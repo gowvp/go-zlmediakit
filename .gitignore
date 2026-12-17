@@ -1,0 +1,14 @@
+/tmp/
+*.log
+/MediaServer
+/MediaServer.exe
+*.test
+*.out
+.idea/
+.vscode/
+.DS_Store
+/log/
+/hls_root/
+/mp4_root/
+/ffmpeg/
+/www/snap/
