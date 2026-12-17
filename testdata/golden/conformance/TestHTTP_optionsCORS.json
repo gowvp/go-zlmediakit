@@ -1,0 +1,74 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "OPTIONS",
+				"target": "/index/api/getApiList",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Origin",
+						"value": "http://example.com"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Access-Control-Allow-Credentials",
+						"value": "true"
+					},
+					{
+						"name": "Access-Control-Allow-Headers",
+						"value": "*"
+					},
+					{
+						"name": "Access-Control-Allow-Methods",
+						"value": "GET, POST, PUT, HEAD, OPTIONS, DELETE"
+					},
+					{
+						"name": "Access-Control-Allow-Origin",
+						"value": "http://example.com"
+					},
+					{
+						"name": "Access-Control-Max-Age",
+						"value": "86400"
+					},
+					{
+						"name": "Allow",
+						"value": "GET, POST, PUT, HEAD, OPTIONS, DELETE"
+					},
+					{
+						"name": "Connection",
+						"value": "close"
+					},
+					{
+						"name": "Content-Length",
+						"value": "0"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Vary",
+						"value": "Origin"
+					}
+				]
+			}
+		}
+	]
+}

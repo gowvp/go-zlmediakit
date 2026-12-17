@@ -401,7 +401,7 @@ for cat in sorted(by):
 - [ ] SYS-017 NoticeCenter 内部事件总线
 - [ ] SYS-018 EventPoller 线程池与任务队列
 - [ ] SYS-019 MediaServer 命令行入口 cmd/MediaServer
-- [ ] SYS-020 对照测试台 conformance 框架
+- [x] SYS-020 对照测试台 conformance 框架（测试：`conformance/`、`conformance/harness/`）
 
 ### TEST 上游自带测试
 

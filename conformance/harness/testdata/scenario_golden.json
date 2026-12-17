@@ -1,0 +1,284 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "404 页面是固定文案",
+			"request": {
+				"method": "GET",
+				"target": "/not_exist_path",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 404,
+				"reason": "Not Found",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "a=1; path=/"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "b=2; path=/"
+					},
+					{
+						"name": "Content-Length",
+						"value": "68"
+					}
+				],
+				"body_text": "<html>\n<head><title>404</title></head>\n<body>missing</body>\n</html>\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getServerConfig?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "130"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : [\n\t\t{\n\t\t\t\"cookie\" : \"<ignored:cookie>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"mediaServerId\" : \"your_server_id\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/trigger",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2"
+					}
+				],
+				"body_text": "{}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "3"
+					}
+				],
+				"body_text": "{}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_publish",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_publish",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "47"
+					}
+				],
+				"body_text": "{\"app\":\"live\",\"mediaServerId\":\"x\",\"stream\":\"t\"}"
+			}
+		},
+		{
+			"kind": "cli",
+			"args": [
+				"--help"
+			],
+			"exit_code": 0,
+			"stdout_text": "MediaServer version <ignored:ver>\n--port 80\n"
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/conf/config.ini",
+			"exists": true,
+			"size": 42,
+			"sha256": "e59bcf63f725c34e497de00d90b0df7b93a40f07e5fe5fe87cebc883454d6be3",
+			"content_text": "[general]\nsecret=<ignored:secret>\nport=80\n"
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/conf/data.bin",
+			"exists": true,
+			"size": 4,
+			"sha256": "3d1f57c984978ef98a18378c8166c1cb8ede02c03eeb6aee7e2f121dfeee3e56"
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/conf/missing.ini",
+			"exists": false
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/conn/1",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Length",
+						"value": "3"
+					}
+				],
+				"body_text": "one"
+			},
+			"conn": 1,
+			"conn_seq": 1
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/conn/2",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Length",
+						"value": "3"
+					}
+				],
+				"body_text": "two"
+			},
+			"conn": 1,
+			"conn_seq": 2
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "RAW",
+				"target": "",
+				"version": "",
+				"headers": [],
+				"body_text": "GET /raw HTTP/1.1\r\nHost: x\r\nX-Raw:  1\r\n\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Server",
+						"value": "ZLMediaKit-4.0"
+					},
+					{
+						"name": "Content-Length",
+						"value": "6"
+					}
+				],
+				"body_text": "raw ok"
+			}
+		}
+	]
+}

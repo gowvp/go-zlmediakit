@@ -1,0 +1,249 @@
+# 对照测试（conformance）
+
+黑盒测试在 `conformance/` 下编写，同一套用例可对 **官方 C++ 版（oracle）** 或 **Go 版 MediaServer** 运行。金样来自官方版的真实观测，存放在 `testdata/golden/`，格式为 **金样 v2**（`spec_version: 2`）。
+
+## 前置条件
+
+- **Go 版 / 单元测试**：Go 1.27+；`go test ./...` 不依赖 Docker。没有 Docker 的机器上，需要官方版的用例会被 `Skip`（设置 `ZLM_REQUIRE_DOCKER=1` 则改为失败）。
+- **oracle 集成测**：Docker 可用；镜像见 `conformance/harness/constants.go`（默认平台 **`linux/amd64`**，可用 `ZLM_ORACLE_PLATFORM` 覆盖；金样在 amd64 录制，arm64 机器上靠 Docker 的转译运行，一个带服务的用例连容器启动约 4 到 6 秒）。
+- **媒体相关**：本机 `ffmpeg` / `ffprobe` 在 `PATH` 中（缺失时相关用例 `Skip`）。
+- **固定线程数**：启动命令使用 `-t 4`（`ConformanceThreadCount`），`getThreadsLoad` 返回 4 条 event poller。
+- **函数注释检查**：交付前用 lintfuncs（审查用的本地小工具，不在仓库里）扫描 `conformance` 下新增和改动的 Go 文件，应当零输出：每个函数有中文注释、不超过 40 行、不用 `_` 丢弃调用的返回值（「尽力清理」类除外）。
+
+## 环境变量
+
+| 变量 | 含义 |
+|------|------|
+| `ZLM_TARGET` | `go`（默认）或 `oracle`；其他值直接报错 |
+| `ZLM_RECORD` | `1` 时录制金样；**仅**与 `ZLM_TARGET=oracle` 联用 |
+| `ZLM_REQUIRE_DOCKER` | `1` 时 Docker 不可用则失败，而非 `Skip` |
+| `ZLM_ORACLE_PLATFORM` | Docker `--platform`，**默认 `linux/amd64`** |
+
+## 录制与比对
+
+```bash
+# 录制（覆盖 testdata/golden/conformance/<用例>.json）
+ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance/... -count=1
+
+# 比对（默认）
+ZLM_TARGET=oracle go test ./conformance/... -count=1
+
+# Go 版（还没实现的用例会被 PendingGo 跳过）
+ZLM_TARGET=go go test ./conformance/... -v
+```
+
+- 金样连录 3 次，`git status --porcelain testdata/golden` 应当在第 2、3 次之后没有变化；再用比对模式跑 3 次应当全部通过。
+- 录制模式只写金样，不比对；比对模式下金样缺失会失败，并提示录制命令。
+- **失败的用例不写金样**：录制时只要用例已经失败（规则不满足、用例被 `Fatalf` 终止、用例自己的断言失败），就不写金样，已有的金样保持原样，日志里会写明原因。一条观测都没有的用例也算失败。
+
+## Case API 速查
+
+```go
+c := harness.NewCase(t, harness.CaseOptions{
+    Start: harness.StartOptions{HookNames: []string{"on_server_started"}}, // 可选
+    NoServer: false, // CLI 用例设为 true
+})
+c.SetVar("name", "value")
+c.Note("给审查者的说明")                       // 写进下一条 http 或 file 观测的 note
+resp := c.HTTP(harness.API("getApiList"), rules...)   // 每次新开一条连接
+conn := c.DialHTTP()                           // 长连接，编号从 1 起，用例结束自动关闭
+c.HTTPOn(conn, req, rules...)                  // 在长连接上发请求，观测里记连接编号和连接内序号
+c.HookWait("/index/hook/on_server_started", 1, 30*time.Second, rules...)
+c.CLI([]string{"-v"}, rules...)
+c.File("/opt/media/conf/config.ini", harness.FileOptions{Content: true}, rules...)
+```
+
+`harness.API("name", "k", "v", …)` 构造 `GET /index/api/<name>?secret={{secret}}&…`。`Request.Raw` 不为空时原样发送，一个字节都不补。
+
+### 命令行（CLI）
+
+- `c.CLI` 记录的是 **真实退出码**，标准输出和标准错误分开保存。命令行以非零退出码结束（比如参数错误）是正常观测，不是测试失败。
+- 无法得到退出码的情况才算失败：启动失败、超过 30 秒、被信号终止。失败信息里带着已经收到的输出。
+- 官方版：在一次性容器里运行 `./MediaServer <参数>`（容器带测试标签和唯一名字，`--rm`）。`docker run` 自己出错（退出码 125）时报错，不会把 docker 的报错当成 MediaServer 的输出记进金样。
+- Go 版：第一次用到命令行时才编译 `cmd/MediaServer`；每次运行都在全新的临时目录里，布局和启动服务时相同（`bin/` 下有 `www`、`default.pem`，`conf/config.ini` 是底稿配置），进程的工作目录是 `bin/`，运行完删除目录。
+
+### 文件（File）
+
+- `remotePath` 必须是官方镜像里的绝对路径；文件不存在记成 `exists: false`，其他取文件失败会终止用例。
+- 带规则时必须设置 `FileOptions{Content: true}`，规则作用于文件内容（写 `InBody`）；规则让内容变了，观测里的大小和哈希按规范化之后的内容算。
+- `Content` 的内容最多记录 1 MiB，更大的文件去掉 `Content` 只比较大小和 sha256。
+
+## 规则（Rule）与 JSON 路径
+
+- `Equals` 与 `Shape` 二选一；`Path` 与 `Regex` 二选一；`Reason` 必填；`Tag` 只用于 `Shape`（只含小写字母、数字、下划线）。
+- 作用位置 `In`：`InBody`、`InHeader("头名")`（头名不区分大小写，作用于所有同名头）、`InStdout`、`InStderr`。规则的作用位置和观测种类不匹配会报错，不会悄悄不生效。
+- `Shape` 是 **整串匹配** 的正则（引擎会包成 `^(?:…)$`），通过后金样里存 `<ignored:Tag>`；`Equals` 里可以写 `{{变量}}`，金样里保存未展开的原文。
+- `Path`（只用于 `InBody`）：`.key`、`["带点.键"]`、`[N]`、`[*]`；根上不写 `$`。作用于 JSON 里的字符串、数字、布尔、null，指向对象或数组会报错。
+- `Regex`：捕获组圈出要被替换的那一段，其余文字原样保留；一次都没匹配算“规则没有命中”。头规则和体、输出规则的 `Regex` 语义相同。
+- 规则未命中、`Equals` 不等、`Shape` 不匹配都会让用例失败，错误里带规则序号、位置、路径和 `Reason`。
+- 内置：响应头 `Date` 必须是 HTTP-date 形状，金样存 `<ignored:date>`（头不存在不报错）。
+- 同一个头可以连续写多条规则，后一条作用在前一条改写之后的值上。
+
+### 例：未登录响应的 `Set-Cookie`
+
+服务端每次下发随机 cookie 和当前时间加 60 秒的过期时间。拆成两条 `Regex` 规则，金样里留下完整结构 `ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/`，所以 cookie 名、属性顺序、`path` 写法变了都会被比对出来：
+
+```go
+harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `^ZLM_UNLOGIN=([^;]*);`, Shape: `[a-f0-9]{32}`, Tag: "cookie", Reason: "…"},
+harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/$`, Shape: harness.HTTPDateShape, Tag: "date", Reason: "…"},
+```
+
+`harness.HTTPDateShape` 是内置 `Date` 规则用的同一个 HTTP-date 形状，不含外层锚点。
+
+## 变量表
+
+| 变量 | 含义 |
+|------|------|
+| `secret` | 本次 `api.secret`（金样写 `{{secret}}`） |
+| `host` | `127.0.0.1:<http.port>` |
+| `mediaServerId` | `ConformanceMediaServerID` |
+| `http.port`、`http.sslport`、`rtmp.port`、… | `Ports` 分配值；端口段为 `起-止` |
+| `hook.host` | oracle：`host.docker.internal:端口`；go：`127.0.0.1:端口` |
+| `hook.base` | `http://<hook.host>/index/hook` |
+
+规则或请求里引用了不在表里的变量会直接报错：`未知变量 "名字"`。
+
+## 金样 v2 格式
+
+单文件 `testdata/golden/<包>/<用例>.json`，缩进用制表符，不转义 `<`、`>`、`&`，末尾带换行：
+
+```json
+{
+	"spec_version": 2,
+	"observations": [
+		{"kind": "http", "note": "…", "request": {...}, "response": {...}, "conn": 1, "conn_seq": 2},
+		{"kind": "hook", "path": "...", "index": 1, "request": {...}},
+		{"kind": "cli", "args": ["-v"], "exit_code": 0, "stdout_text": "...", "stderr_text": "..."},
+		{"kind": "file", "remote_path": "...", "exists": true, "size": 5, "sha256": "...", "content_text": "..."}
+	]
+}
+```
+
+- 每种观测的必写字段：`http` 有 `request`、`response`；`hook` 有 `path`、`index`、`request`；`cli` 有 `args`、`exit_code`（退出码 0 也要写）；`file` 有 `remote_path`、`exists`（不存在写 `false`）。读金样时缺必写字段、有不认识的字段、种类不认识都会报错。
+- `conn`（连接编号，从 1 起）和 `conn_seq`（该连接上的第几个请求）只出现在 `DialHTTP` + `HTTPOn` 的长连接用例里；`c.HTTP` 的观测不写这两个字段。比对时它们和别的字段一起比。
+- 文本字段 `*_text` 与 `*_b64` 互斥：内容是合法 UTF-8 用文本，否则用 base64。
+- 请求只记录不比对；响应比对状态行、全部头（含顺序和大小写）、体字节；`note` 只给审查者看，不比对。响应头改成「按名比对、不比顺序和大小写」的口径见 `docs/architecture.md` 的 ADR-017，由专门的卡改测试台，改完之前以这里写的为准。
+- 金样用临时文件加改名的方式原子写入，写失败不会留下半截金样。
+
+## 差异输出样例
+
+比对失败时，所有差异一次性报出，开头写总处数，每条观测一个标题，明细逐行缩进（最多列 30 条，其余写“（其余 N 条已省略）”）：
+
+```
+与金样不一致（共 6 处）:
+观测 #1 http GET /not_exist_path
+  状态行: 期望 "HTTP/1.1 404 Not Found", 实际 "HTTP/1.0 404 Not Found"
+  响应头 缺少: Server: ZLMediaKit
+  响应头 多出: X-Foo: bar
+  响应头 Content-Type: 期望 "text/html", 实际 "text/plain"
+  响应体 data[0].p: 期望 "8080", 实际 "9090"
+观测 #3 cli [--help]
+  退出码: 期望 1, 实际 0
+```
+
+- JSON 响应体会指出具体的路径；排版差异（缩进、键序、换行）会指出第几行第几列起不同。
+- 观测条数不同会列出缺少或多出的观测；同一位置种类不同只报一行。
+
+## 变异测试（证明测试台会发现差异）
+
+位置：`conformance/harness/case_mutation_*_test.go`，基线用例是 `case_fake_test.go` 里的 `scenario`（11 条观测，涵盖 http、hook、cli、file、长连接、原始请求），它在一个假 MediaServer 上运行，人工审过的金样文本在 `conformance/harness/testdata/scenario_golden.json`。
+
+`TestCase_mutations` 的做法：先在基线世界里录制金样，再让每一种“被测服务只变了一点点”的变异跑一遍比对，报出的文字必须和预期 **逐字相同**，并且只有这一处。至少要有 40 项（`TestCase_mutationsAreEnoughAndUnique` 把关，名字不能重复），覆盖状态行、每一类响应头差异、体字节和排版、JSON 规则、Hook、CLI、File、长连接、观测条数。
+
+新增一项：在对应的表（`httpMutations`、`jsonMutations`、`hookMutations`、`cliMutations`、`fileMutations`、`connMutations`、`countMutations`）里加一行 `mutation{name, mutate, diff 或 fatal}`：
+
+- `mutate` 修改假服务的世界（`model`），例如 `editBody(configAPI, …)`、`editResp(path, …)`；
+- `diff` 写比对时应当报出的完整文本（可以用 `report(title, 明细行…)` 拼）；用例被 `Fatalf` 终止的情形改写 `fatal`。两者必须且只能写一个，名字不能重复。
+
+## PendingGo
+
+```go
+harness.PendingGo(t, "ZLM-57", "实现 getApiList 后删除本行")
+```
+
+- `card` 必须匹配 `^ZLM-[1-9][0-9]*$`；去掉标记的条件不能是空白，最多 200 个 **字符**（不是字节）。不合法时用例直接失败。
+- `ZLM_TARGET=go` 时 `Skip`，原因写成 `Go 版待实现 (ZLM-57): …`；对官方版什么都不做。
+- 静态扫描 `conformance/` 下的 `harness.PendingGo(...)` 调用：参数必须是字符串字面量，卡号和条件的校验与运行时一样；写法不合规的调用由 `TestPendingGoMarkers` 报出（带文件和行号）。
+- 剩余位置清单：`go test ./conformance/ -run TestPendingGoReport -v`，按卡片编号（数字大小）排序。
+- 实现这个功能的卡负责去掉标记。
+
+## 新增用例示例
+
+```go
+func TestEnv_example(t *testing.T) {
+	harness.PendingGo(t, "ZLM-99", "实现某某后删除本行")
+	c := harness.NewCase(t, harness.CaseOptions{})
+	rules := []harness.Rule{
+		{In: harness.InBody, Path: "code", Equals: "0", Reason: "官方 API 成功码"},
+	}
+	c.HTTP(harness.API("getApiList"), rules...)
+}
+```
+
+录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test -run TestEnv_example ./conformance/...`
+
+## 覆盖矩阵
+
+每张功能卡开工前，在研发方案评论里写覆盖矩阵（规则见 `AGENTS.md` 第 5 节第 10 条）：行是功能点，列是用例类别，每格写用例名，或写「不适用：原因」。示意（`getMediaList` 的一行）：
+
+| 功能点 | 正常 | 缺必填 | 非法值 | 鉴权 | 重复与幂等 | 状态变化 | 并发 | 对端异常 | 官方对照 |
+|--------|------|--------|--------|------|------------|----------|------|----------|----------|
+| 按 `schema` 过滤 | `TestMediaList_Schema` | 不适用：参数可选 | `TestMediaList_BadSchema` | `TestMediaList_Secret` | 不适用：只读接口 | `TestMediaList_AfterClose` | `TestMediaList_Parallel` | 不适用：纯 HTTP 请求 | 全部用例对两边各跑一遍 |
+
+要点：
+
+- 格子写不出用例名，就是缺用例；写「不适用」必须说明原因，审查会逐格核对。
+- 矩阵里的用例名必须能在代码里找到；矩阵和代码对不上的，退回。
+- 接口很多的卡，先写生成用例的辅助代码（表驱动），再填矩阵，不要手写几十个雷同用例。
+- 媒体类功能再加一张「推流协议 × 播放协议 × 编码」的矩阵（`AGENTS.md` 第 5 节第 11 条），格子的判据是 ffprobe 解析后的轨道、帧和时间戳比较。
+
+## 覆盖率
+
+交付评论里贴语句覆盖率（规则见 `AGENTS.md` 第 5 节第 12 条）。单元测试和黑盒测试各出一份，合并后看总数。下面的命令在仓库根目录执行，只用 Go 自带的工具（Go 1.20 以上），已在本机实际跑通：
+
+```bash
+mkdir -p tmp/cov/unit tmp/cov/bb tmp/cov/all
+
+# 1. 单元测试：覆盖数据写进 tmp/cov/unit
+go test -race -cover -covermode=atomic -coverpkg=./internal/... ./internal/... -args -test.gocoverdir=$PWD/tmp/cov/unit
+
+# 2. 黑盒：用 -cover 构建 Go 版进程，运行时设置 GOCOVERDIR，让对照用例打到这个进程
+go build -cover -covermode=atomic -o tmp/MediaServer.cover ./cmd/MediaServer
+GOCOVERDIR=$PWD/tmp/cov/bb tmp/MediaServer.cover <命令行参数>
+
+# 3. 合并并汇总
+go tool covdata merge -i=tmp/cov/unit,tmp/cov/bb -o=tmp/cov/all
+go tool covdata percent -i=tmp/cov/all
+go tool covdata textfmt -i=tmp/cov/all -o=tmp/cov/all.txt
+go tool cover -func=tmp/cov/all.txt
+```
+
+- 第 2 步的进程必须正常退出（收到 SIGINT 或 SIGTERM 后从 `main` 返回，或调用 `os.Exit`）才会写出覆盖数据；被 `kill -9` 杀掉的进程没有数据。
+- `go tool cover -func` 输出里覆盖率为 `0.0%` 的函数，逐个在评论里说明：补用例，或写明为什么测不到（比如只有 Windows 才会走到的分支）。
+- 新增的包合并后语句覆盖率低于 80% 的，同样逐个说明。80% 是底线，不是目标，也不能代替覆盖矩阵。
+- `tmp/` 已被 `.gitignore` 忽略，做完清理。
+
+## 金样审查要点
+
+- 看 `note`、每条规则的 `Reason`。
+- 无随机 secret/cookie/端口字面量（应为 `{{变量}}` 或 `<ignored:tag>`）。
+- `{{变量}}` 均在变量表内；amd64 版本串逐字比对（不做 buildTime 规范化）。
+- 随时间变化的值（`Set-Cookie` 的过期时间、`Date`）必须被规则抹成占位符，否则连录 3 次不会一致。
+
+## 常见问题
+
+- **Docker 忙/端口冲突**：测试台用端口锁与唯一容器名；只清理带 `go-zlm-conformance=1` 标签的容器。
+- **arm64 本机**：oracle 默认跑 amd64 镜像（Docker 转译），一个带服务的用例连容器启动约 4 到 6 秒；全部用例约 30 秒。
+- **Go 版全绿**：还没实现的用例用 PendingGo 标记，`go test ./conformance/...` 仍应通过。
+- **`--help` 的退出码和 `-t` 默认值**：官方版 `--help` 以退出码 255 结束（上游捕获异常后 `return -1`），`-v` 是 0。`-t` 的默认值是机器的逻辑 CPU 数（官方版跑在 Docker 虚拟机里，Go 版跑在宿主机上），所以用例用 `helpThreadsRules()` 把它规范化成 `<ignored:threads>`，只验证为数字加对齐空格；这一列其余各行的对齐仍逐字比对。
+- **体里被忽略的数值会让 `Content-Length` 变化**：`getThreadsLoad`、`getStatistic` 的数值位数随机器忙闲变化（`delay` 从 0 变成 12 就多两个字节），所以这两个用例的 `Content-Length` 只验证为数字（`ignoredNumberBodyLengthRule`），体的其余字节仍逐字比对。新增带“忽略数值”的用例时要想一下这一点；改规则后用下面的方法验证，不要只在空闲机器上跑一次。
+- **在 CPU 繁忙时验证不抖动**：`for i in $(seq 14); do (yes >/dev/null &); done`，再对官方版把全部用例比对几次，最后 `pkill -x yes`。不要用并行很多个 `go test` 的办法加压，本机的临时端口会被耗尽（`can't assign requested address`），那是压力方法的问题，不是用例的问题。
+- **Hook 接收器的监听地址**：对官方版监听所有网卡（容器经 `host.docker.internal` 访问）；对 Go 版只监听 `127.0.0.1`。不这样做的话，macOS 上本机别的回环监听可能拿到同一个端口号，发给接收器的 Hook 会被它截走，表现成“等 Hook 超时、收到 0 次”这种偶发失败。
+- **Hook 的 `Content-Length`**：Hook 体里含回调地址，官方版是 `host.docker.internal`，Go 版是 `127.0.0.1`，字节数不同，所以这个头只验证“存在且是数字”，体本身逐字比对。
+
+## 残留容器清理
+
+```bash
+docker ps -a --filter label=go-zlm-conformance=1
+# 本进程异常退出时 TestMain 会清理；也可手工 docker rm
+```

@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "cli",
+			"args": [
+				"-v"
+			],
+			"exit_code": 0,
+			"stdout_text": "编译日期: 2026-12-16T12:43:58\n代码日期: 2026-12-16T11:25:49+08:00\n当前git分支: master\n当前git hash值: 874c96f\n"
+		}
+	]
+}

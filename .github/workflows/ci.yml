@@ -50,3 +50,16 @@ jobs:
           CGO_ENABLED: "0"
           GOOS: ${{ matrix.goos }}
         run: go build ./...
+
+  oracle:
+    name: conformance oracle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: conformance vs golden (official image)
+        env:
+          ZLM_TARGET: oracle
+        run: go test ./conformance/... -count=1 -timeout 20m

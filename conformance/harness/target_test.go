@@ -1,0 +1,120 @@
+package harness
+
+import (
+	"os"
+	"strings"
+	"testing"
+)
+
+// TestTargetFromEnv ZLM_TARGET 没设或写 go 是 Go 版，写 oracle 是官方版；首尾空白忽略；
+// 大小写不同或别的值直接报错并带上原值，免得 CI 配置笔误悄悄跑成默认目标。
+func TestTargetFromEnv(t *testing.T) {
+	cases := []struct {
+		name, value string
+		set         bool
+		want        Target
+		wantErr     string
+	}{
+		{"没设置", "", false, TargetGo, ""},
+		{"空字符串", "", true, TargetGo, ""},
+		{"只有空白", "  \t", true, TargetGo, ""},
+		{"go", "go", true, TargetGo, ""},
+		{"oracle", "oracle", true, TargetOracle, ""},
+		{"oracle 前后有空白", " oracle\n", true, TargetOracle, ""},
+		{"大小写不同", "Oracle", true, TargetGo, `未知的 ZLM_TARGET="Oracle"`},
+		{"别的值", "docker", true, TargetGo, `未知的 ZLM_TARGET="docker"`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.set {
+				t.Setenv("ZLM_TARGET", c.value)
+			} else {
+				unsetEnvForTest(t, "ZLM_TARGET")
+			}
+			got, err := TargetFromEnv()
+			if c.wantErr == "" {
+				if err != nil || got != c.want {
+					t.Fatalf("got=%v err=%v，期望 %v", got, err, c.want)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), c.wantErr) {
+				t.Fatalf("错误 = %v，期望含 %q", err, c.wantErr)
+			}
+		})
+	}
+}
+
+// TestRecordingEnabled 只有 ZLM_RECORD 恰好是 1 才算录制；录制只允许官方版目标，Go 版目标要报错。
+func TestRecordingEnabled(t *testing.T) {
+	cases := []struct {
+		name, record string
+		set          bool
+		target       Target
+		want         bool
+		wantErr      string
+	}{
+		{"没设置，Go 版", "", false, TargetGo, false, ""},
+		{"没设置，官方版", "", false, TargetOracle, false, ""},
+		{"设为 0，官方版", "0", true, TargetOracle, false, ""},
+		{"设为 true 不算", "true", true, TargetOracle, false, ""},
+		{"设为 1，官方版", "1", true, TargetOracle, true, ""},
+		{"设为 1，Go 版", "1", true, TargetGo, false, "ZLM_RECORD=1 只能与 ZLM_TARGET=oracle 一起使用"},
+		{"设为 0，Go 版不报错", "0", true, TargetGo, false, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.set {
+				t.Setenv("ZLM_RECORD", c.record)
+			} else {
+				unsetEnvForTest(t, "ZLM_RECORD")
+			}
+			got, err := RecordingEnabled(c.target)
+			if got != c.want {
+				t.Fatalf("录制 = %v，期望 %v", got, c.want)
+			}
+			if c.wantErr == "" && err != nil {
+				t.Fatalf("不应报错: %v", err)
+			}
+			if c.wantErr != "" && (err == nil || err.Error() != c.wantErr) {
+				t.Fatalf("错误 = %v，期望 %q", err, c.wantErr)
+			}
+		})
+	}
+}
+
+// TestRequireDocker 只有 ZLM_REQUIRE_DOCKER 恰好是 1 才要求 Docker 必须可用。
+func TestRequireDocker(t *testing.T) {
+	cases := []struct {
+		name, value string
+		set         bool
+		want        bool
+	}{
+		{"没设置", "", false, false},
+		{"设为 0", "0", true, false},
+		{"设为 true 不算", "true", true, false},
+		{"设为 1", "1", true, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if c.set {
+				t.Setenv("ZLM_REQUIRE_DOCKER", c.value)
+			} else {
+				unsetEnvForTest(t, "ZLM_REQUIRE_DOCKER")
+			}
+			if got := RequireDocker(); got != c.want {
+				t.Fatalf("RequireDocker() = %v，期望 %v", got, c.want)
+			}
+		})
+	}
+}
+
+// unsetEnvForTest 在当前测试里让环境变量处于“未设置”状态，测试结束后恢复原值。
+// 先用 t.Setenv 登记恢复动作，再真正删除变量，因为 t.Setenv 只能把变量设成某个值。
+func unsetEnvForTest(t *testing.T, name string) {
+	t.Helper()
+	t.Setenv(name, "")
+	if err := os.Unsetenv(name); err != nil {
+		t.Fatal(err)
+	}
+}

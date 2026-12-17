@@ -1,0 +1,180 @@
+package harness
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+)
+
+// ErrRemoteNotExist 表示 Server.CopyFrom 要取的远端文件不存在；只有它才能记成“文件不存在”，
+// 其余错误（容器没了、docker 不可用）都是用例失败。
+var ErrRemoteNotExist = errors.New("远端文件不存在")
+
+// Server 是对照测试台统一的 MediaServer 抽象，测试代码不区分 oracle 与 Go。
+type Server interface {
+	Target() Target
+	Ports() Ports
+	Secret() string
+	HTTPBaseURL() string
+	WorkDir() string
+	ConfigPath() string
+	Logs() string
+	Alive() error
+	Close(ctx context.Context) error
+	CopyFrom(ctx context.Context, remotePath, localPath string) error
+}
+
+// StartOptions 控制启动时的配置覆盖与 Hook 注入。
+type StartOptions struct {
+	ExtraOverlays []ConfigOverlay
+	Hook          *HookServer
+	HookNames     []string
+}
+
+// StartServer 按 ZLM_TARGET 启动对应 MediaServer，并注册 t.Cleanup 自动关闭。
+func StartServer(t *testing.T, opt StartOptions) Server {
+	t.Helper()
+	if staleErr := CleanupStaleContainers(StaleContainerMaxAge); staleErr != nil {
+		t.Logf("清理过期容器: %v", staleErr)
+	}
+	target, err := resolveTarget(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := RecordingEnabled(target); err != nil {
+		t.Fatal(err)
+	}
+	moduleRoot := ModuleRoot(t)
+	base, err := LoadBaseConfig(moduleRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target == TargetOracle {
+		skipIfDockerMissing(t)
+		ctx, cancel := contextWithTimeout(10 * time.Minute)
+		defer cancel()
+		if imgErr := ensureOracleImage(ctx); imgErr != nil {
+			t.Fatal(imgErr)
+		}
+	}
+	var srv Server
+	ports, err := ReservePorts(func(p Ports) error {
+		return launchWithPorts(t, target, moduleRoot, base, opt, p, &srv)
+	})
+	if err != nil {
+		t.Fatalf("启动 MediaServer: %v", err)
+	}
+	registerServerCleanup(t, srv)
+	if err := waitServerReady(srv); err != nil {
+		t.Fatalf("等待就绪: %v", err)
+	}
+	t.Logf("MediaServer 已就绪 target=%v http=%s ports_offset=%d", target, srv.HTTPBaseURL(), ports.BlockOffset)
+	return srv
+}
+
+// resolveTarget 从环境变量解析对照目标并在非法值时终止测试。
+func resolveTarget(t *testing.T) (Target, error) {
+	t.Helper()
+	target, err := TargetFromEnv()
+	if err != nil {
+		return TargetGo, err
+	}
+	return target, nil
+}
+
+// launchWithPorts 合并配置并启动服务，失败时清理半成品 oracle 容器。
+func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt StartOptions, p Ports, srv *Server) error {
+	t.Helper()
+	merged, overlaysErr := buildMergedConfig(base, opt, p, target)
+	if overlaysErr != nil {
+		return overlaysErr
+	}
+	cfgPath := writeTempConfig(t, moduleRoot, merged)
+	started, startErr := startServerByTarget(t, target, moduleRoot, p, cfgPath)
+	if startErr != nil {
+		if o, ok := started.(*oracleServer); ok && len(o.cid) > 0 {
+			if rmErr := dockerRemove(o.cid); rmErr != nil {
+				startErr = errors.Join(startErr, rmErr)
+			}
+		}
+		return startErr
+	}
+	*srv = started
+	return nil
+}
+
+// startServerByTarget 按目标类型调用对应启动函数，部分失败时可能返回半成品 oracle。
+func startServerByTarget(t *testing.T, target Target, moduleRoot string, p Ports, cfgPath string) (Server, error) {
+	if target == TargetOracle {
+		return startOracleServer(t, p, cfgPath)
+	}
+	return startGoServer(t, moduleRoot, p, cfgPath)
+}
+
+// buildMergedConfig 生成合并后的 config.ini 文本。
+func buildMergedConfig(base string, opt StartOptions, p Ports, target Target) (string, error) {
+	overlays, err := buildOverlays(base, opt, p, target)
+	if err != nil {
+		return "", err
+	}
+	return ApplyConfigOverlays(base, overlays)
+}
+
+// buildOverlays 组装端口、额外覆盖与 Hook 回调地址。
+func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]ConfigOverlay, error) {
+	overlays := DefaultPortOverlays(p)
+	overlays = append(overlays, opt.ExtraOverlays...)
+	if opt.Hook == nil {
+		return overlays, nil
+	}
+	names := resolveHookNames(base, opt.HookNames)
+	hookBase := hookBaseURL(target, opt.Hook.Port())
+	hookOverlays, err := HookOverlays(hookBase, names)
+	if err != nil {
+		return nil, err
+	}
+	return append(overlays, hookOverlays...), nil
+}
+
+// resolveHookNames 解析 Hook 名称列表，支持 "*" 展开底稿全部 on_ 键。
+func resolveHookNames(base string, names []string) []string {
+	if len(names) == 0 {
+		return []string{"on_server_started"}
+	}
+	var out []string
+	for _, n := range names {
+		if n == "*" {
+			out = append(out, HookKeysFromConfig(base)...)
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// hookBaseURL 按目标生成容器内可访问的 Hook 根 URL。
+func hookBaseURL(target Target, port int) string {
+	if target == TargetOracle {
+		return fmt.Sprintf("http://host.docker.internal:%d/index/hook", port)
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d/index/hook", port)
+}
+
+// registerServerCleanup 注册关闭与失败时日志输出；后进先出保证失败时先打日志再 Close。
+func registerServerCleanup(t *testing.T, srv Server) {
+	t.Helper()
+	t.Cleanup(func() {
+		ctx, cancel := contextWithTimeout(15 * time.Second)
+		defer cancel()
+		if cerr := srv.Close(ctx); cerr != nil {
+			t.Logf("关闭 MediaServer: %v", cerr)
+		}
+	})
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("MediaServer 日志:\n%s", srv.Logs())
+		}
+	})
+}
