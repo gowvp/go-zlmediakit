@@ -1,0 +1,457 @@
+# go-zlm
+
+## 项目简介
+
+用 Go 实现的流媒体服务器 **MediaServer**，在 HTTP API、Hook 回调、`config.ini`、命令行与各流媒体协议对外行为上与 [ZLMediaKit](https://github.com/ZLMediaKit/ZLMediaKit) 保持一致。本仓库为独立实现，仅以上游公开运行行为为对照基准。
+
+## 当前状态
+
+尚无可运行的 Go 版 MediaServer。功能完成度以下方「功能清单」勾选为准（每项需有测试证据）。配置项总数以 `config.ini` **184** 键为准（含 `api.secret`）；`getServerConfig` 响应为 **183** 键（不含 `api.secret`），见 CFG-017、CFG-018。
+
+进度统计（在仓库根目录执行）：
+
+```bash
+python3 -c "
+import re
+from collections import Counter
+text = open('README.md', encoding='utf-8').read()
+rows = re.findall(r'^- \[( |x)\] ([A-Z]+)-\d{3} .+', text, re.M)
+done = sum(1 for s, _ in rows if s == 'x')
+total = len(rows)
+by = Counter(c for _, c in rows)
+print(f'总体: {done}/{total}')
+for cat in sorted(by):
+    c_done = sum(1 for s, c in rows if c == cat and s == 'x')
+    print(f'{cat}: {c_done}/{by[cat]}')
+"
+```
+
+## 支持平台
+
+- Linux
+- Windows
+- macOS
+
+## 快速开始
+
+待 M0 完成后补充。
+
+## 开发方式
+
+测试先行：先在官方 C++ 版上录制金样（`testdata/golden/`），再实现 Go 版，并用同一套测试验证。
+
+- 项目规则：[AGENTS.md](AGENTS.md)
+- 测试说明：[docs/testing.md](docs/testing.md)
+- 探针工具：[docs/probes.md](docs/probes.md)
+- 里程碑：[docs/roadmap.md](docs/roadmap.md)
+- 上游对照：[docs/source-map.md](docs/source-map.md)
+
+## 功能清单
+
+每一项对应可独立编写测试、独立验收的行为。带 **★** 为 owl 当前依赖，优先实现。
+
+### CLI 命令行参数
+
+- [ ] CLI-001 -h / --help：打印命令行帮助
+- [ ] CLI-002 -d / --daemon：以 Daemon 方式启动
+- [ ] CLI-003 -l / --level：日志等级 LTrace~LError(0~4)
+- [ ] CLI-004 -m / --max_day：日志最多保存天数
+- [ ] CLI-005 -c / --config：配置文件路径
+- [ ] CLI-006 -s / --ssl：SSL 证书文件或目录
+- [ ] CLI-007 -t / --threads：事件触发线程数
+- [ ] CLI-008 --affinity：是否启用 CPU 亲和性
+- [ ] CLI-009 -v / --version：显示版本号
+- [ ] CLI-010 --log-slice：日志切片最大个数
+- [ ] CLI-011 --log-size：单个日志切片容量(MB)
+- [ ] CLI-012 --log-dir：日志保存目录
+
+### CFG 配置项
+
+- [ ] CFG-001 [api] 章节：HTTP API 相关配置
+- [ ] CFG-002 [cluster] 章节：集群溯源配置
+- [ ] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置
+- [ ] CFG-004 [general] 章节：全局通用配置
+- [ ] CFG-005 [hls] 章节：HLS 切片与缓存配置
+- [ ] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）
+- [ ] CFG-007 [http] 章节：HTTP 服务与访问控制
+- [ ] CFG-008 [multicast] 章节：组播地址配置
+- [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
+- [ ] CFG-010 [record] 章节：录制路径与 MP4 选项
+- [ ] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置
+- [ ] CFG-012 [rtmp] 章节：RTMP 服务配置
+- [ ] CFG-013 [rtp] 章节：RTP 全局配置
+- [ ] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置
+- [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
+- [ ] CFG-016 [shell] 章节：Shell 调试服务配置
+- [ ] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）
+- [ ] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret
+- [ ] CFG-019 setServerConfig：接受修改并持久化写入 config.ini
+- [ ] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界
+- [ ] CFG-021 cluster.origin_url：非空时禁用 on_stream_not_found 与 on_stream_none_reader
+- [ ] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待
+- [ ] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长
+- [ ] CFG-024 general.flowThreshold：on_flow_report 流量阈值(KB)
+- [ ] CFG-025 general.mediaServerId：Hook 与集群中的服务器标识
+- [ ] CFG-026 protocol.modify_stamp：时间戳修正策略
+- [ ] CFG-027 protocol.enable_audio：默认是否开启音频转协议
+- [ ] CFG-028 protocol.auto_close：无人观看是否直接关流（绕过 hook）
+- [ ] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★
+- [ ] CFG-030 record.filePath：MP4 录制路径模板
+- [ ] CFG-031 http.allow_ip_range：HTTP/RTSP/RTMP 允许 IP 段
+- [ ] CFG-032 http.forbid_ip_range：HTTP/RTSP/RTMP 禁止 IP 段
+- [ ] CFG-033 http.notFound：启动后写入的自定义 404 页面内容
+- [ ] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口
+- [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
+- [ ] CFG-036 rtc.externIP：WebRTC 对外公告 IP
+- [ ] CFG-037 rtc.icePort：ICE UDP 端口
+
+### API HTTP 接口
+
+- [ ] API-001 HTTP 根路径与静态入口 (/index/)
+- [ ] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)
+- [ ] API-003 为流添加帧探测 (/index/api/addProbe)
+- [ ] API-004 添加拉流代理 (/index/api/addStreamProxy) ★
+- [ ] API-005 添加推流代理 (/index/api/addStreamPusherProxy)
+- [ ] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)
+- [ ] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)
+- [ ] API-008 关闭单路流 (/index/api/close_stream)
+- [ ] API-009 批量关闭流 (/index/api/close_streams) ★
+- [ ] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★
+- [ ] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)
+- [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
+- [ ] API-013 删除录制目录 (/index/api/deleteRecordDirectory)
+- [ ] API-014 删除截图目录 (/index/api/deleteSnapDirectory)
+- [ ] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)
+- [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
+- [ ] API-017 删除推流代理 (/index/api/delStreamPusherProxy)
+- [ ] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)
+- [ ] API-019 下载服务器可执行文件 (/index/api/downloadBin)
+- [ ] API-020 下载文件 (/index/api/downloadFile)
+- [ ] API-021 获取全部会话 (/index/api/getAllSession)
+- [ ] API-022 获取 API 列表 (/index/api/getApiList)
+- [ ] API-023 获取媒体流详情 (/index/api/getMediaInfo)
+- [ ] API-024 获取媒体流列表 (/index/api/getMediaList) ★
+- [ ] API-025 获取播放器列表 (/index/api/getMediaPlayerList)
+- [ ] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)
+- [ ] API-027 获取拉流代理信息 (/index/api/getProxyInfo)
+- [ ] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)
+- [ ] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)
+- [ ] API-030 获取服务器配置 (/index/api/getServerConfig) ★
+- [ ] API-031 获取实时截图 (/index/api/getSnap) ★
+- [ ] API-032 获取统计信息 (/index/api/getStatistic)
+- [ ] API-033 获取线程负载 (/index/api/getThreadsLoad)
+- [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
+- [ ] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)
+- [ ] API-036 查询流是否在线 (/index/api/isMediaOnline)
+- [ ] API-037 查询是否正在录制 (/index/api/isRecording)
+- [ ] API-038 踢掉单个会话 (/index/api/kick_session)
+- [ ] API-039 批量踢会话 (/index/api/kick_sessions)
+- [ ] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)
+- [ ] API-041 列出 RTP 发送端 (/index/api/listRtpSender)
+- [ ] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)
+- [ ] API-043 列出拉流代理 (/index/api/listStreamProxy)
+- [ ] API-044 列出推流代理 (/index/api/listStreamPusherProxy)
+- [ ] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)
+- [ ] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)
+- [ ] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)
+- [ ] API-048 API 登录：摘要认证与 Cookie (/index/api/login)
+- [ ] API-049 API 登出：清除 Cookie (/index/api/logout)
+- [ ] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★
+- [ ] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)
+- [ ] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)
+- [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
+- [ ] API-054 重启服务 (/index/api/restartServer) ★
+- [ ] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)
+- [ ] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)
+- [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
+- [ ] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)
+- [ ] API-059 设置服务器配置 (/index/api/setServerConfig) ★
+- [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
+- [ ] API-061 开始录制 (/index/api/startRecord) ★
+- [ ] API-062 开始录制任务 (/index/api/startRecordTask)
+- [ ] API-063 开始主动发送 RTP (/index/api/startSendRtp)
+- [ ] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)
+- [ ] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)
+- [ ] API-066 停止录制 (/index/api/stopRecord) ★
+- [ ] API-067 停止发送 RTP (/index/api/stopSendRtp)
+- [ ] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)
+- [ ] API-069 获取版本信息 (/index/api/version)
+- [ ] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★
+- [ ] API-071 WHEP 播放 (/index/api/whep)
+- [ ] API-072 WHIP 推流 (/index/api/whip)
+
+### HOOK 回调
+
+- [ ] HOOK-001 on_flow_report：流量统计上报
+- [ ] HOOK-002 on_http_access：HTTP 文件访问鉴权
+- [ ] HOOK-003 on_play：播放鉴权与业务 ★
+- [ ] HOOK-004 on_publish：推流鉴权与业务 ★
+- [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
+- [ ] HOOK-006 on_record_ts：HLS 切片完成
+- [ ] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★
+- [ ] HOOK-008 on_rtsp_auth：RTSP 专属鉴权
+- [ ] HOOK-009 on_rtsp_realm：RTSP Realm
+- [ ] HOOK-010 on_send_rtp_stopped：RTP 发送停止
+- [ ] HOOK-011 on_server_exited：进程退出
+- [ ] HOOK-012 on_server_keepalive：进程保活 ★
+- [ ] HOOK-013 on_server_started：进程启动 ★
+- [ ] HOOK-014 on_shell_login：Shell 登录鉴权
+- [ ] HOOK-015 on_stream_changed：流注册/注销 ★
+- [ ] HOOK-016 on_stream_none_reader：流无人观看 ★
+- [ ] HOOK-017 on_stream_not_found：播放流不存在 ★
+- [ ] HOOK-018 hook.enable：Webhook 总开关
+- [ ] HOOK-019 hook.timeoutSec：Webhook HTTP 超时(秒)
+- [ ] HOOK-020 hook.alive_interval：on_server_keepalive 触发间隔
+- [ ] HOOK-021 hook.stream_changed_schemas：on_stream_changed 协议过滤
+- [ ] HOOK-022 hook.retry：Webhook 失败重试次数
+- [ ] HOOK-023 hook.retry_delay：Webhook 重试间隔(秒)
+
+### PROTO 协议与服务
+
+- [ ] PROTO-001 RTSP 服务器 TCP 传输拉流/推流
+- [ ] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★
+- [ ] PROTO-003 RTSP 服务器 RTP 组播
+- [ ] PROTO-004 RTSP 服务器 RTP over HTTP
+- [ ] PROTO-005 RTSP 服务器端推流(rtp over udp/tcp)
+- [ ] PROTO-006 RTSP 播放客户端
+- [ ] PROTO-007 RTSP 推流客户端
+- [ ] PROTO-008 RTSP Digest 鉴权
+- [ ] PROTO-009 RTSP Basic 鉴权
+- [ ] PROTO-010 RTSP 异步可配置鉴权
+- [ ] PROTO-011 RTSP/RTSPS 直播输出 ★
+- [ ] PROTO-012 RTSP 拉流代理与静音音频
+- [ ] PROTO-013 RTMP 播放服务器
+- [ ] PROTO-014 RTMP 发布服务器
+- [ ] PROTO-015 RTMP 播放器客户端
+- [ ] PROTO-016 RTMP 推流客户端
+- [ ] PROTO-017 RTMP/RTMPS 直播输出 ★
+- [ ] PROTO-018 HTTP-FLV 直播服务 ★
+- [ ] PROTO-019 HTTPS-FLV 直播服务
+- [ ] PROTO-020 HTTP-FLV 播放器
+- [ ] PROTO-021 WebSocket-FLV 直播 ★
+- [ ] PROTO-022 WSS-FLV 直播
+- [ ] PROTO-023 enhanced RTMP H265 推流与播放 ★
+- [ ] PROTO-024 enhanced RTMP AV1
+- [ ] PROTO-025 enhanced RTMP VP8/VP9
+- [ ] PROTO-026 enhanced RTMP OPUS
+- [ ] PROTO-027 HLS MPEG-TS 切片生成
+- [ ] PROTO-028 HLS fMP4 切片生成 ★
+- [ ] PROTO-029 HLS Cookie 长连接与统计
+- [ ] PROTO-030 HLS 播放器拉流转协议
+- [ ] PROTO-031 HLS programDateTime 标签
+- [ ] PROTO-032 HTTP-TS 直播
+- [ ] PROTO-033 HTTPS-TS 直播
+- [ ] PROTO-034 WebSocket-TS 直播
+- [ ] PROTO-035 WSS-TS 直播
+- [ ] PROTO-036 HTTP-fMP4 直播
+- [ ] PROTO-037 HTTPS-fMP4 直播
+- [ ] PROTO-038 WebSocket-fMP4 直播
+- [ ] PROTO-039 WSS-fMP4 直播
+- [ ] PROTO-040 HTTP 目录索引
+- [ ] PROTO-041 HTTP 文件下载与 Range 请求
+- [ ] PROTO-042 HTTP 表单提交
+- [ ] PROTO-043 HTTP Cookie 服务端
+- [ ] PROTO-044 HTTP 跨域访问
+- [ ] PROTO-045 HTTP 文件访问鉴权
+- [ ] PROTO-046 WebSocket 服务器
+- [ ] PROTO-047 WebSocket 客户端
+- [ ] PROTO-048 HTTP 客户端下载(断点续传)
+- [ ] PROTO-049 HTTP 客户端 API 请求器
+- [ ] PROTO-050 HTTP 客户端文件上传
+- [ ] PROTO-051 虚拟主机(域名隔离)
+- [ ] PROTO-052 按需转协议(有人观看才转)
+- [ ] PROTO-053 RTMP/MP4/HLS 转 RTSP
+- [ ] PROTO-054 RTSP/MP4/HLS 转 RTMP
+- [ ] PROTO-055 单流多轨道(多视频/多音频)
+- [ ] PROTO-056 先播后推
+- [ ] PROTO-057 推流异常断开超时重连
+- [ ] PROTO-058 秒开与低延时 GOP 缓存
+- [ ] PROTO-059 IPv6 监听与双栈
+- [ ] PROTO-060 播放器/推流器流量统计
+
+### CODEC 编解码与封装
+
+- [ ] CODEC-001 H264 RTMP/FLV 封装 ★
+- [ ] CODEC-002 H264 RTP 打包 ★
+- [ ] CODEC-003 H264 RTSP/fMP4/TS 轨道 ★
+- [ ] CODEC-004 H265 RTMP enhanced 封装 ★
+- [ ] CODEC-005 H265 RTP 打包 ★
+- [ ] CODEC-006 H265 RTSP/fMP4/TS 轨道 ★
+- [ ] CODEC-007 AAC RTMP/FLV 封装 ★
+- [ ] CODEC-008 AAC RTP 打包 ★
+- [ ] CODEC-009 AAC RTSP/fMP4/TS 轨道 ★
+- [ ] CODEC-010 G711A RTP 打包 ★
+- [ ] CODEC-011 G711U RTP 打包 ★
+- [ ] CODEC-012 Opus RTMP 封装
+- [ ] CODEC-013 Opus RTP 打包
+- [ ] CODEC-014 AV1 RTMP enhanced 封装
+- [ ] CODEC-015 AV1 RTP 打包
+- [ ] CODEC-016 VP8 RTMP enhanced 封装
+- [ ] CODEC-017 VP8 RTP 打包
+- [ ] CODEC-018 VP9 RTMP enhanced 封装
+- [ ] CODEC-019 VP9 RTP 打包
+- [ ] CODEC-020 MP3 RTMP/FLV 封装
+- [ ] CODEC-021 MP3 RTP 打包
+- [ ] CODEC-022 JPEG RTP 打包
+- [ ] CODEC-023 MP2 音频 RTP 打包
+- [ ] CODEC-024 L16 音频 RTP 打包
+- [ ] CODEC-025 仅转发不转协议的编码
+- [ ] CODEC-026 多编码间轨道 Factory 注册
+
+### REC 录制与点播
+
+- [ ] REC-001 MP4 录制 ★
+- [ ] REC-002 MP4 录制 fastStart(moov 前置) ★
+- [ ] REC-003 HLS TS 切片录制
+- [ ] REC-004 HLS fMP4 切片录制 ★
+- [ ] REC-005 FLV 录制
+- [ ] REC-006 MP4 点播 seek
+- [ ] REC-007 HTTP-FLV 点播 MP4
+- [ ] REC-008 WS-FLV 点播 MP4
+- [ ] REC-009 RTSP 点播 MP4
+- [ ] REC-010 RTMP 点播 MP4
+- [ ] REC-011 on_record_mp4 回调负载 ★
+- [ ] REC-012 on_record_ts 切片通知
+
+### PROXY 拉流、推流代理与转发
+
+- [ ] PROXY-001 拉流代理 addStreamProxy ★
+- [ ] PROXY-002 删除拉流代理 delStreamProxy
+- [ ] PROXY-003 列出拉流代理 listStreamProxy
+- [ ] PROXY-004 拉流代理详情 getProxyInfo
+- [ ] PROXY-005 推流代理 addStreamPusherProxy
+- [ ] PROXY-006 删除推流代理 delStreamPusherProxy
+- [ ] PROXY-007 列出推流代理 listStreamPusherProxy
+- [ ] PROXY-008 推流代理详情 getProxyPusherInfo
+- [ ] PROXY-009 PlayerProxy 先播后推
+- [ ] PROXY-010 FFmpeg 拉流 addFFmpegSource
+- [ ] PROXY-011 删除 FFmpeg 源 delFFmpegSource
+- [ ] PROXY-012 列出 FFmpeg 源 listFFmpegSource
+- [ ] PROXY-013 FFmpeg 拉流任意容器/协议
+- [ ] PROXY-014 FFmpeg 实时截图 getSnap ★
+- [ ] PROXY-015 默认截图占位图 api.defaultSnap(www/logo.png 47255 字节) ★
+
+### RTP 与 GB28181
+
+- [ ] RTP-001 GB28181 UDP RTP 收流 ★
+- [ ] RTP-002 GB28181 TCP 被动 RTP 收流 ★
+- [ ] RTP-003 GB28181 TCP 主动 RTP 收流
+- [ ] RTP-004 RTP PS 流解复用 ★
+- [ ] RTP-005 RTP TS/ES 推流接入
+- [ ] RTP-006 RTP ehome 推流
+- [ ] RTP-007 RTP 收流 SSRC 过滤 ★
+- [ ] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★
+- [ ] RTP-009 openRtpServer 收流端口 ★
+- [ ] RTP-010 closeRtpServer 关闭收流 ★
+- [ ] RTP-011 openRtpServerMultiplex 端口复用
+- [ ] RTP-012 listRtpServer 列表
+- [ ] RTP-013 connectRtpServer 连远端
+- [ ] RTP-014 startSendRtp 主动发送
+- [ ] RTP-015 startSendRtpPassive 被动发送
+- [ ] RTP-016 startSendRtpTalk 语音对讲
+- [ ] RTP-017 stopSendRtp 停止发送
+- [ ] RTP-018 listRtpSender 列表
+- [ ] RTP-019 getRtpInfo 查询
+- [ ] RTP-020 updateRtpServerSSRC 更新 SSRC
+- [ ] RTP-021 pauseRtpCheck/resumeRtpCheck
+- [ ] RTP-022 RTP 组播发送
+- [ ] RTP-023 双向语音对讲
+
+### RTC WebRTC
+
+- [ ] RTC-001 WebRTC 播放(HTTP API webrtc) ★
+- [ ] RTC-002 WebRTC 推流
+- [ ] RTC-003 WHIP 推流端点
+- [ ] RTC-004 WHEP 播放端点
+- [ ] RTC-005 ICE UDP 连通 ★
+- [ ] RTC-006 ICE TCP 模式
+- [ ] RTC-007 DTLS-SRTP 加解密 ★
+- [ ] RTC-008 NACK/RTX 丢包重传
+- [ ] RTC-009 TWCC 拥塞控制
+- [ ] RTC-010 REMB/PLI/SR/RR RTCP
+- [ ] RTC-011 DataChannel
+- [ ] RTC-012 WebRTC 房间与 broadcastMessage
+- [ ] RTC-013 WebrtcRoomKeeper 保活
+- [ ] RTC-014 Simulcast 推流
+- [ ] RTC-015 WebRTC GOP 缓冲秒开 ★
+- [ ] RTC-016 ICE-full 客户端拉流/推流/P2P
+- [ ] RTC-017 TURN 穿透(与官方行为一致)
+- [ ] RTC-018 WebRTC 单端口多线程
+- [ ] RTC-019 delete_webrtc 清理会话
+- [ ] RTC-020 listWebrtcRooms/listWebrtcRoomKeepers
+
+### SYS 系统能力
+
+- [ ] SYS-001 日志切片与 log-dir/log-size/log-slice
+- [ ] SYS-002 Daemon 守护进程模式
+- [ ] SYS-003 CPU 亲和性 --affinity
+- [ ] SYS-004 getThreadsLoad 线程负载
+- [ ] SYS-005 getWorkThreadsLoad 工作线程负载
+- [ ] SYS-006 getStatistic 统计接口
+- [ ] SYS-007 SSL 证书热加载(-s/default.pem)
+- [ ] SYS-008 api.secret HTTP API 鉴权
+- [ ] SYS-009 restartServer 平滑重启 ★
+- [ ] SYS-010 version 命令行与 API
+- [ ] SYS-011 config.ini 热加载与保存
+- [ ] SYS-012 http.allow_ip_range/forbid_ip_range 访问控制
+- [ ] SYS-013 cluster 溯源回源
+- [ ] SYS-014 multicast 组播 RTP
+- [ ] SYS-015 Shell Telnet 调试服务
+- [ ] SYS-016 无人观看自动关流策略
+- [ ] SYS-017 NoticeCenter 内部事件总线
+- [ ] SYS-018 EventPoller 线程池与任务队列
+- [ ] SYS-019 MediaServer 命令行入口 cmd/MediaServer
+- [ ] SYS-020 对照测试台 conformance 框架
+
+### TEST 上游自带测试
+
+- [ ] TEST-001 门禁用例 test_av1_rtmp
+- [ ] TEST-002 门禁用例 test_amf
+- [ ] TEST-003 门禁用例 test_hls_cookie_data
+- [ ] TEST-004 门禁用例 test_http_cookie_path_bounds
+- [ ] TEST-005 门禁用例 test_media_source_tracks
+- [ ] TEST-006 门禁用例 test_rtcp_xr_bounds
+- [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
+- [ ] TEST-008 门禁用例 test_rtp_session_bounds
+- [ ] TEST-009 门禁用例 test_sortor
+- [ ] TEST-010 门禁用例 test_stun_attribute_bounds
+- [ ] TEST-011 门禁用例 test_webrtc_regression
+- [ ] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py
+- [ ] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py
+- [ ] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py
+
+
+## 不做的功能
+
+以下能力永久不实现，**不进入**上方功能清单。
+
+### SRT
+
+- 协议：SRT 推流/播放/UDP 服务（`main.cpp` 中 `ENABLE_SRT` 相关逻辑）。
+- 配置：`config.ini` 的 `[srt]` 章节（`timeoutSec`、`port`、`latencyMul`、`pktBufSize`、`passphrase`）。
+- 说明：`addFFmpegSource` 在上游可拉取 `srt://` 地址，Go 版不提供 SRT 监听与 SRT 协议栈；若需拉取 SRT 源，不在本项目范围内。
+
+### ONVIF
+
+- HTTP API：`/index/api/searchOnvifDevice`、`/index/api/getStreamUrl`（依赖 `Onvif/` 与 SOAP）。
+- 配置：`config.ini` 的 `[onvif]` 章节（`port`）。
+
+## 范围说明
+
+下列内容存在于上游仓库或配置中，但**不属于**官方 MediaServer 进程对外运行行为。用户已确认下列内容全部不做，不进入功能清单。
+
+表中的目录和内容都指上游仓库；本仓库自己的 `tools/builder`、`tools/probes`（测试用工具）不在此列。
+
+| 范围 | 说明 | 状态 |
+|------|------|------|
+| C API (`api/`) | 嵌入式 SDK 接口 | 不做（用户已确认） |
+| 语言绑定 (`golang/` 等) | 非 MediaServer 本体 | 不做（用户已确认） |
+| Python 插件 | `ENABLE_PYTHON` 编译开关（官方镜像未启用）、`server/pyinvoker.*`、`python.plugin` 配置键（只在启用时注册，默认 `config.ini` 没有 `[python]` 章节）、pybind11 | 不做（用户已确认） |
+| Android/iOS 工程 | 移动端示例与打包 | 不做（用户已确认） |
+| `player/` | 独立播放器程序 | 不做（用户已确认） |
+| `package/`、`docker/`、`k8s/` | 打包与部署脚本 | 不做（用户已确认） |
+| `tools/`、`postman/` | 辅助工具与接口集合 | 不做（用户已确认） |
+
+## 许可证
+
+MIT，详见 [LICENSE](LICENSE)。
