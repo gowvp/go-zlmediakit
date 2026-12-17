@@ -1,0 +1,9 @@
+{
+	"split_result": [
+		"  Alpha",
+		"Beta",
+		"Gamma  "
+	],
+	"str_to_lower_result": "hello_rtsp",
+	"trim_result": "Alpha,Beta,Gamma"
+}
