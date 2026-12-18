@@ -103,6 +103,7 @@ func (a *API) registerImplemented() {
 	a.register("/index/api/downloadFile", (*call).downloadFile)
 	a.register("/index/api/login", (*call).login)
 	a.register("/index/api/logout", (*call).logout)
+	a.registerMediaAPIs()
 }
 
 // placeholder 返回占位处理函数：回 -1 和固定前缀加路径，让对照工具能认出这个接口还没实现。

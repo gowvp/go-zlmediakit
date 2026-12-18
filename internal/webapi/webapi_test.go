@@ -120,8 +120,8 @@ func TestRoutesAndPlaceholders(t *testing.T) {
 	if len(list) != len(officialPaths) || len(officialPaths) != 74 {
 		t.Fatalf("路径个数 %d，期望 74", len(list))
 	}
-	m := e.apiJSON(t, "/INDEX/API/GETMEDIALIST")
-	if m["code"] != float64(-1) || m["msg"] != notImplementedPrefix+"/index/api/getMediaList" {
+	m := e.apiJSON(t, "/INDEX/API/GETSNAP")
+	if m["code"] != float64(-1) || m["msg"] != notImplementedPrefix+"/index/api/getSnap" {
 		t.Errorf("占位响应不对: %v", m)
 	}
 	if code := e.status(t, "/index/api/noSuchApi"); code != http.StatusNotFound {

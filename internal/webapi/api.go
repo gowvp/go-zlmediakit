@@ -19,6 +19,8 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/jsonx"
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
@@ -26,6 +28,7 @@ import (
 const (
 	codeSuccess     = 0
 	codeOtherFailed = -1
+	codeNotFound    = -500
 	codeAuthFailed  = -100
 	codeInvalidArgs = -300
 	codeException   = -400
@@ -50,6 +53,12 @@ type Options struct {
 
 	// EventPool 和 WorkPool 是两组负载统计，getThreadsLoad、getWorkThreadsLoad 读它们；为空时按空数组返回。
 	EventPool, WorkPool *loadgroup.Pool
+
+	// Media 是流注册表，流与会话管理类接口读它；为空时新建一个空的。
+	Media *media.Registry
+
+	// Sessions 是会话登记表，getAllSession、kick_session(s) 读它；为空时新建一个空的。
+	Sessions *netx.Registry
 
 	// ExePath 是 MediaServer 可执行文件路径，downloadBin 下载它；ExeDir 是它所在目录，
 	// 相对路径形式的 api.downloadRoot 以它为基准。为空时取当前进程的可执行文件。
@@ -85,6 +94,12 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	}
 	if opts.Stats == nil {
 		opts.Stats = stat.NewRegistry()
+	}
+	if opts.Media == nil {
+		opts.Media = media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(opts.Config.Snapshot()) })
+	}
+	if opts.Sessions == nil {
+		opts.Sessions = netx.NewRegistry()
 	}
 	if err := fillExePaths(&opts); err != nil {
 		return nil, err

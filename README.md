@@ -112,13 +112,13 @@ for cat in sorted(by):
 
 - [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
 - [ ] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)
-- [ ] API-003 为流添加帧探测 (/index/api/addProbe)
+- [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-004 添加拉流代理 (/index/api/addStreamProxy) ★
 - [ ] API-005 添加推流代理 (/index/api/addStreamPusherProxy)
 - [ ] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)
 - [ ] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)
-- [ ] API-008 关闭单路流 (/index/api/close_stream)
-- [ ] API-009 批量关闭流 (/index/api/close_streams) ★
+- [x] API-008 关闭单路流 (/index/api/close_stream)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-009 批量关闭流 (/index/api/close_streams) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★
 - [ ] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)
 - [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
@@ -130,11 +130,11 @@ for cat in sorted(by):
 - [ ] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)
 - [x] API-019 下载服务器可执行文件 (/index/api/downloadBin)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-020 下载文件 (/index/api/downloadFile)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-021 获取全部会话 (/index/api/getAllSession)
+- [x] API-021 获取全部会话 (/index/api/getAllSession)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-022 获取 API 列表 (/index/api/getApiList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-023 获取媒体流详情 (/index/api/getMediaInfo)
-- [ ] API-024 获取媒体流列表 (/index/api/getMediaList) ★
-- [ ] API-025 获取播放器列表 (/index/api/getMediaPlayerList)
+- [x] API-023 获取媒体流详情 (/index/api/getMediaInfo)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)
 - [ ] API-027 获取拉流代理信息 (/index/api/getProxyInfo)
 - [ ] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)
@@ -145,10 +145,10 @@ for cat in sorted(by):
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
 - [x] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-036 查询流是否在线 (/index/api/isMediaOnline)
+- [x] API-036 查询流是否在线 (/index/api/isMediaOnline)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-037 查询是否正在录制 (/index/api/isRecording)
-- [ ] API-038 踢掉单个会话 (/index/api/kick_session)
-- [ ] API-039 批量踢会话 (/index/api/kick_sessions)
+- [x] API-038 踢掉单个会话 (/index/api/kick_session)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-039 批量踢会话 (/index/api/kick_sessions)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)
 - [ ] API-041 列出 RTP 发送端 (/index/api/listRtpSender)
 - [ ] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)

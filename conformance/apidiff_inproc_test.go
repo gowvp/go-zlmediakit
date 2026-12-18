@@ -35,6 +35,8 @@ const (
 var inprocAPIs = []string{
 	"version", "getStatistic", "getThreadsLoad", "getWorkThreadsLoad", "getServerConfig", "setServerConfig",
 	"getApiList", "index", "restartServer", "downloadBin", "downloadFile", "login", "logout",
+	"getMediaList", "getMediaInfo", "isMediaOnline", "getMediaPlayerList", "close_stream", "close_streams",
+	"getAllSession", "kick_session", "kick_sessions", "addProbe",
 }
 
 // startInprocAPI 在本机随机端口上启动带 webapi 的 HTTP 核心，测试结束自动关闭，返回端口。
