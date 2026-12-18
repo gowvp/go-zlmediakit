@@ -21,6 +21,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
@@ -59,6 +60,10 @@ type Options struct {
 
 	// Sessions 是会话登记表，getAllSession、kick_session(s) 读它；为空时新建一个空的。
 	Sessions *netx.Registry
+
+	// RTP 是 RTP 收流服务管理器，openRtpServer 等接口用它；为空时按本 Options 里的配置、流注册表和会话登记表新建一个
+	// （没有 Hook，也没有任何协议输出）。
+	RTP *rtpserver.Manager
 
 	// ExePath 是 MediaServer 可执行文件路径，downloadBin 下载它；ExeDir 是它所在目录，
 	// 相对路径形式的 api.downloadRoot 以它为基准。为空时取当前进程的可执行文件。
@@ -100,6 +105,9 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	}
 	if opts.Sessions == nil {
 		opts.Sessions = netx.NewRegistry()
+	}
+	if opts.RTP == nil {
+		opts.RTP = rtpserver.NewManager(&rtpserver.Env{Config: opts.Config, Registry: opts.Media, Sessions: opts.Sessions})
 	}
 	if err := fillExePaths(&opts); err != nil {
 		return nil, err

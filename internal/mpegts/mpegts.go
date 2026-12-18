@@ -24,6 +24,12 @@ type AccessUnit struct {
 // ReadVideo 从 r 读完整个 TS 流，把第一路 H.264 或 H.265 视频的每个访问单元交给 onFrame。
 // 返回视频编码名（"H264" 或 "H265"）。流被截断时已读出的帧照常回调；读到末尾返回 nil，数据损坏返回错误。
 func ReadVideo(r io.Reader, onFrame func(AccessUnit)) (string, error) {
+	return ReadVideoStream(r, nil, onFrame)
+}
+
+// ReadVideoStream 和 ReadVideo 一样，但在解析完 PAT/PMT、读第一帧之前先调用 onCodec 告知视频编码，
+// 边收边解的场景（RTP 收流）要先建轨道再收帧。onCodec 可以为 nil。
+func ReadVideoStream(r io.Reader, onCodec func(codec string), onFrame func(AccessUnit)) (string, error) {
 	rd := &mpegts.Reader{R: r}
 	if err := rd.Initialize(); err != nil {
 		return "", fmt.Errorf("mpegts: 解析 PAT/PMT 失败: %w", err)
@@ -36,9 +42,15 @@ func ReadVideo(r io.Reader, onFrame func(AccessUnit)) (string, error) {
 	for _, t := range rd.Tracks() {
 		switch t.Codec.(type) {
 		case *codecs.H264:
+			if onCodec != nil {
+				onCodec("H264")
+			}
 			rd.OnDataH264(t, cb)
 			return "H264", readAll(rd)
 		case *codecs.H265:
+			if onCodec != nil {
+				onCodec("H265")
+			}
 			rd.OnDataH265(t, cb)
 			return "H265", readAll(rd)
 		}

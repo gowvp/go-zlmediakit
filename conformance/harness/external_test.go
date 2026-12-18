@@ -406,7 +406,7 @@ func TestFillFromServer_externalHookBase(t *testing.T) {
 	withHook := &externalServer{target: TargetAttach, addr: ExternalAddr{HostPort: "127.0.0.1:1", Secret: "s"}, hookBase: "http://host.docker.internal:61588/index/hook"}
 	vars := newVarTable()
 	vars.fillFromServer(withHook, TargetAttach, 0)
-	if got := mustExpand(t, vars, "{{hook.base}}|{{hook.host}}"); got != "http://host.docker.internal:61588/index/hook|host.docker.internal:61588" {
+	if got := mustExpand(t, vars, "{{hook.base}}|{{hook.host}}|{{hook.hostname}}"); got != "http://host.docker.internal:61588/index/hook|host.docker.internal:61588|host.docker.internal" {
 		t.Fatalf("有 Hook 配置: %q", got)
 	}
 	noHook := &externalServer{target: TargetAttach, addr: ExternalAddr{HostPort: "127.0.0.1:1", Secret: "s"}}

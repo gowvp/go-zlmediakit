@@ -60,6 +60,23 @@ func (p *Packet) Seq() uint16 { return binary.BigEndian.Uint16(p.Data[tcpHeaderS
 // Stamp 返回 RTP 时间戳。
 func (p *Packet) Stamp() uint32 { return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+4:]) }
 
+// Mark 返回 RTP 头里的 marker 位。
+func (p *Packet) Mark() bool { return p.Data[tcpHeaderSize+1]&0x80 != 0 }
+
+// Payload 返回有效负载：去掉固定头、CSRC、扩展头和末尾的填充。Track 已经校验过长度，所以不会越界。
+func (p *Packet) Payload() []byte {
+	rtp := p.RTP()
+	size, err := payloadSize(rtp)
+	if err != nil || size <= 0 {
+		return nil
+	}
+	end := len(rtp)
+	if rtp[0]&0x20 != 0 {
+		end -= int(rtp[len(rtp)-1])
+	}
+	return rtp[end-size : end]
+}
+
 // Track 接收一路 RTP 流：校验报文、锁定 payload type 和 SSRC、折算 NTP 时间戳，再交给 Sortor 排序后输出。
 // 同一个 Track 只能由一个 goroutine 使用。
 type Track struct {

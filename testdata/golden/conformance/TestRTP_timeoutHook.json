@@ -1,0 +1,150 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=idle1&ssrc=77&re_use_port=1&tcp_mode=1",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_rtp_server_timeout",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_rtp_server_timeout",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"hook_index\" : 0,\n\t\"local_port\" : \"<ignored:rtp_port>\",\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"re_use_port\" : true,\n\t\"ssrc\" : 77,\n\t\"stream_id\" : \"idle1\",\n\t\"tcp_mode\" : 1,\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/listRtpServer?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "16"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0\n}\n"
+			}
+		}
+	]
+}

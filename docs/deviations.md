@@ -20,3 +20,5 @@
 | API：getThreadsLoad、getWorkThreadsLoad | 每个事件线程、工作线程一项，`name` 是线程名，`fd_count` 是线程上的描述符数 | 每个协程分组一项，名字沿用 `event poller N`、`work poller N`，按分组统计负载和延迟 | Go 用协程，没有一一对应的线程；字段、名字格式和分组个数（默认取 CPU 核数）与官方版一致，数值随运行变化，对照时只比形状 |
 | API：getStatistic 里 Buffer、Frame 等计数 | 反映 C++ 对象的实时个数 | `Frame`、`FrameImp`、`Buffer`、`BufferRaw`、`BufferLikeString`、`BufferList`、`RtpPacket`、`RtmpPacket` 恒为 0 | Go 版没有这些对象（缓冲区是 `[]byte`，帧和包是普通值），没有可计数的对应物；键名和类型与官方版一致 |
 | 命令行：`--affinity` | 把事件线程、工作线程绑定到 CPU 核上 | 选项照常接受，`--help` 输出一致，但不绑核 | Go 用协程由运行时调度，把协程组绑到核上没有意义也做不到；只影响调度，外部看不出区别（`internal/cli/cli_test.go` 的 `TestParseForms`） |
+| RTP 收流：直接封装的负载类型 | `RtpProcess` 收到的负载不是 PS、TS 时，按 `CommonRtpDecoder` 等逐编码的解码器（H264、H265、AAC、G711、Opus 等）直接拆 RTP 负载 | 这类负载的包被识别后丢弃，不生成轨道 | 逐编码的 RTP 解封装由 RTP 打包／解包的功能卡实现，本卡只做 PS、TS、ehome 三种 GB28181 常见封装；接入后改为真正解码（`internal/rtpserver/process_test.go` 的 `TestProcessDirectPayloadIgnored`） |
+| RTP 收流：没有任何输出时的解码 | 流建好后没有人观看、没开 dump 时，`RtpProcess` 直接丢弃数据，不再解码 | 同样规则，但当前没有任何协议输出工厂时照常解码，保证轨道和流登记完整 | 各协议输出由 RTMP、RTSP、HLS 等卡实现；在此之前丢弃数据会让流永远建不起来；输出实现后规则与官方版完全一致（`internal/rtpserver/process.go` 的 `dispatch`） |

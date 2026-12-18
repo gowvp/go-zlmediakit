@@ -2,6 +2,7 @@ package rtp
 
 import (
 	"encoding/binary"
+	"reflect"
 	"testing"
 	"time"
 
@@ -278,5 +279,34 @@ func TestTrackNtpDisabled(t *testing.T) {
 	p, err := tr.Input(media.TrackVideo, 90000, rtpPacket(96, 1, 180000, 1, 4))
 	if err != nil || p == nil || p.NtpStamp != 2000 {
 		t.Fatalf("应为 2000ms：%+v %v", p, err)
+	}
+}
+
+// TestPacketPayload 负载要去掉固定头、CSRC、扩展头和填充；marker 位来自第二个字节的最高位。
+func TestPacketPayload(t *testing.T) {
+	tr := NewTrack(DefaultMaxSizeKB, newFake().now)
+	raw := rtpPacket(96, 7, 1000, 5, 0)
+	raw[0] |= 0x02 // 2 个 CSRC
+	raw[1] |= 0x80 // marker
+	raw = append(raw, make([]byte, 8)...)
+	raw = append(raw, 0, 0, 0, 1) // 扩展头：profile 0，长度 1 个字
+	raw = append(raw, 9, 9, 9, 9)
+	raw[0] |= 0x10
+	raw = append(raw, 1, 2, 3, 0xAA, 0xBB)
+	raw[0] |= 0x20 // 末尾 2 字节是填充，最后一个字节是填充长度
+	raw[len(raw)-1] = 2
+	p := accept(t, tr, raw)
+	if p == nil {
+		t.Fatal("应被接受")
+	}
+	if got := p.Payload(); !reflect.DeepEqual(got, []byte{1, 2, 3}) {
+		t.Fatalf("负载应为 1 2 3：%v", got)
+	}
+	if !p.Mark() {
+		t.Fatal("marker 位应为真")
+	}
+	empty := accept(t, tr, rtpPacket(96, 8, 1000, 5, 0))
+	if empty == nil || empty.Payload() != nil || empty.Mark() {
+		t.Fatal("空负载应返回 nil")
 	}
 }

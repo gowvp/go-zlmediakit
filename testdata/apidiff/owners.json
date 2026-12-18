@@ -25,8 +25,7 @@
 			"pending": "ZLM-15 在 Go 版里实现 broadcastMessage，并且本接口的差分用例全部与官方版一致"
 		},
 		"closeRtpServer": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 closeRtpServer，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"close_stream": {
 			"card": "ZLM-48"
@@ -35,8 +34,7 @@
 			"card": "ZLM-48"
 		},
 		"connectRtpServer": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 connectRtpServer，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"delFFmpegSource": {
 			"card": "ZLM-10",
@@ -100,8 +98,7 @@
 			"pending": "ZLM-9 在 Go 版里实现 getProxyPusherInfo，并且本接口的差分用例全部与官方版一致"
 		},
 		"getRtpInfo": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 getRtpInfo，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"getServerConfig": {
 			"card": "ZLM-57"
@@ -151,8 +148,7 @@
 			"pending": "ZLM-36 在 Go 版里实现 listRtpSender，并且本接口的差分用例全部与官方版一致"
 		},
 		"listRtpServer": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 listRtpServer，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"listStreamProxy": {
 			"card": "ZLM-28",
@@ -181,16 +177,13 @@
 			"card": "ZLM-57"
 		},
 		"openRtpServer": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 openRtpServer，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"openRtpServerMultiplex": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 openRtpServerMultiplex，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"pauseRtpCheck": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 pauseRtpCheck，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"pauseStream": {
 			"card": "ZLM-28",
@@ -200,8 +193,7 @@
 			"card": "ZLM-57"
 		},
 		"resumeRtpCheck": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 resumeRtpCheck，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"searchOnvifDevice": {
 			"never": "AGENTS.md 规定永久不做 ONVIF"
@@ -254,8 +246,7 @@
 			"pending": "ZLM-36 在 Go 版里实现 stopSendRtp，并且本接口的差分用例全部与官方版一致"
 		},
 		"updateRtpServerSSRC": {
-			"card": "ZLM-37",
-			"pending": "ZLM-37 在 Go 版里实现 updateRtpServerSSRC，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-37"
 		},
 		"version": {
 			"card": "ZLM-57"

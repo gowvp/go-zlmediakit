@@ -129,6 +129,7 @@ harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/
 | `mediaServerId` | `ConformanceMediaServerID` |
 | `http.port`、`http.sslport`、`rtmp.port`、… | `Ports` 分配值；端口段为 `起-止` |
 | `hook.host` | oracle：`host.docker.internal:端口`；go：`127.0.0.1:端口` |
+| `hook.hostname` | `hook.host` 去掉端口：oracle：`host.docker.internal`；go：`127.0.0.1`（容器或本机访问宿主上测试台监听的地址） |
 | `hook.base` | `http://<hook.host>/index/hook` |
 
 规则或请求里引用了不在表里的变量会直接报错：`未知变量 "名字"`。

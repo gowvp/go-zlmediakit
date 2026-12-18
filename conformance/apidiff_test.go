@@ -131,7 +131,7 @@ func casesInGroup(cases []apidiff.Case, group string) []apidiff.Case {
 func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, cases []apidiff.Case) {
 	if api.Name == "getStatistic" {
 		// 接口已实现，但官方版的 UdpServer 计数（金样 13 个）来自 RTP 代理、WebRTC 等 UDP 监听，现在 Go 版还没有。
-		harness.PendingGo(t, "ZLM-37", "Go 版实现 RTP 代理、WebRTC 等 UDP 监听后，UdpServer 计数与官方版一致时删除本分支")
+		harness.PendingGo(t, "ZLM-18", "RTP 代理的 UDP 监听已由 ZLM-37 实现；官方版 UdpServer 计数 13 里其余部分来自 WebRTC 等 UDP 监听，WebRTC 卡实现后 UdpServer 与官方版一致时删除本分支")
 	}
 	r.skipUnlessRunnable(t, api)
 	if !r.target.External() {

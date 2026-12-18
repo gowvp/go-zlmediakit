@@ -12,12 +12,13 @@ import (
 
 const (
 	// 媒体类回调的地址配置键。
-	keyOnPublish        = "hook.on_publish"
-	keyOnPlay           = "hook.on_play"
-	keyOnFlowReport     = "hook.on_flow_report"
-	keyOnStreamChanged  = "hook.on_stream_changed"
-	keyOnStreamNoneRead = "hook.on_stream_none_reader"
-	keyOnStreamNotFound = "hook.on_stream_not_found"
+	keyOnPublish          = "hook.on_publish"
+	keyOnRtpServerTimeout = "hook.on_rtp_server_timeout"
+	keyOnPlay             = "hook.on_play"
+	keyOnFlowReport       = "hook.on_flow_report"
+	keyOnStreamChanged    = "hook.on_stream_changed"
+	keyOnStreamNoneRead   = "hook.on_stream_none_reader"
+	keyOnStreamNotFound   = "hook.on_stream_not_found"
 
 	// keyStreamChangedSchemas 是 on_stream_changed 只关心哪些协议的过滤配置，用 / 分隔。
 	keyStreamChangedSchemas = "hook.stream_changed_schemas"

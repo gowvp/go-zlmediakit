@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
 const (
@@ -81,6 +83,18 @@ func (c *Client) keepaliveOnce(ctx context.Context, stats func() map[string]any)
 		return
 	}
 	c.report(ctx, url, map[string]any{"data": stats()})
+}
+
+// RtpServerTimeout 发送 on_rtp_server_timeout：openRtpServer 开的收流端口在超时时间内一直没有数据，服务被移除时通知。
+// 体里是端口、流标识、TCP 模式、是否复用端口和过滤用的 SSRC。不看响应，失败只记日志。
+func (c *Client) RtpServerTimeout(ctx context.Context, localPort uint16, t media.MediaTuple, tcpMode int, reusePort bool, ssrc uint32) {
+	if !c.Enabled(keyOnRtpServerTimeout) {
+		return
+	}
+	c.report(ctx, c.cfg.Snapshot().Get(keyOnRtpServerTimeout), map[string]any{
+		"local_port": localPort, "vhost": t.Vhost, "app": t.App, "stream_id": t.Stream,
+		"tcp_mode": tcpMode, "re_use_port": reusePort, "ssrc": ssrc,
+	})
 }
 
 // report 发送一次无需处理响应的回调，失败只记日志。

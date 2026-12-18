@@ -118,3 +118,56 @@ func TestListen_Close(t *testing.T) {
 		t.Fatal("关闭后不应还能连上")
 	}
 }
+
+// TestDialTCPFrom 从指定本地端口发起 TCP 连接：对端看到的来源端口就是这个端口；对端不存在时报错。
+func TestDialTCPFrom(t *testing.T) {
+	ln, err := ListenTCP(context.Background(), "127.0.0.1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	free, err := ListenUDPPlain(context.Background(), "127.0.0.1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := portOf(t, free.LocalAddr())
+	if err := free.Close(); err != nil {
+		t.Fatal(err)
+	}
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		if c, err := ln.Accept(); err == nil {
+			accepted <- c
+		}
+	}()
+	c, err := DialTCPFrom(context.Background(), uint16(port), ln.Addr().String(), time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	srv := <-accepted
+	defer srv.Close()
+	if got := portOf(t, srv.RemoteAddr()); got != port {
+		t.Fatalf("来源端口应是 %d，实际 %d", port, got)
+	}
+	dead := ln.Addr().String()
+	if err := ln.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DialTCPFrom(context.Background(), 0, dead, time.Second); err == nil {
+		t.Fatal("对端不存在应报错")
+	}
+}
+
+// TestListenUDPPlain 不带复用选项的 UDP 监听：同一端口第二次绑定必须失败。
+func TestListenUDPPlain(t *testing.T) {
+	a, err := ListenUDPPlain(context.Background(), "127.0.0.1", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	if b, err := ListenUDPPlain(context.Background(), "127.0.0.1", uint16(portOf(t, a.LocalAddr()))); err == nil {
+		_ = b.Close() // 尽力清理：不应成功，若成功也要关掉
+		t.Fatal("端口被占用时不应绑定成功")
+	}
+}

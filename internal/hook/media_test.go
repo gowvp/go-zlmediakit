@@ -3,6 +3,7 @@ package hook
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"slices"
 	"sync"
@@ -438,5 +439,23 @@ func TestMediaHooksConcurrent(t *testing.T) {
 	}
 	if len(seen) != 40 {
 		t.Errorf("应收到 40 个请求: %d", len(seen))
+	}
+}
+
+// TestRtpServerTimeout on_rtp_server_timeout：体里的字段、类型和官方一致；没配置地址时不发。
+func TestRtpServerTimeout(t *testing.T) {
+	r := newReceiver(t)
+	conf := map[string]string{"hook.enable": "1", "hook.retry": "0", "hook.timeoutSec": "1"}
+	New(newConfig(t, conf), nil).RtpServerTimeout(context.Background(), 30000, testInfo().MediaTuple, 1, true, 77)
+	if r.count() != 0 {
+		t.Fatal("没配地址不应发送")
+	}
+	conf["hook.on_rtp_server_timeout"] = r.srv.URL + "/on_rtp_server_timeout"
+	New(newConfig(t, conf), nil).RtpServerTimeout(context.Background(), 30000, testInfo().MediaTuple, 1, true, 77)
+	r.waitN(t, 1)
+	got := r.at(0).body
+	wantKeys(t, "on_rtp_server_timeout", got, "local_port", "vhost", "app", "stream_id", "tcp_mode", "re_use_port", "ssrc")
+	if fmt.Sprint(got["local_port"]) != "30000" || fmt.Sprint(got["tcp_mode"]) != "1" || fmt.Sprint(got["ssrc"]) != "77" || got["re_use_port"] != true || got["stream_id"] != testInfo().Stream {
+		t.Fatalf("体不对：%#v", got)
 	}
 }

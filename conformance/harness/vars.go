@@ -2,6 +2,7 @@ package harness
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"strings"
 )
@@ -89,6 +90,7 @@ func (v *varTable) fillFromServer(srv Server, target Target, hookPort int) {
 		hookHost = hostOfURL(hookBase)
 	}
 	v.set("hook.host", hookHost)
+	v.set("hook.hostname", hostnameOf(hookHost))
 	v.set("hook.base", hookBase)
 }
 
@@ -104,4 +106,12 @@ func hostOfURL(raw string) string {
 		return ""
 	}
 	return u.Host
+}
+
+// hostnameOf 去掉 host:port 里的端口，只留主机名；不带端口时原样返回。
+func hostnameOf(hostPort string) string {
+	if h, _, err := net.SplitHostPort(hostPort); err == nil {
+		return h
+	}
+	return hostPort
 }

@@ -138,3 +138,27 @@ func TestMuxThenFFprobe(t *testing.T) {
 		t.Errorf("ffprobe 输出 %q err=%v", out, err)
 	}
 }
+
+// TestReadVideoStreamCodecFirst 编码要在第一帧之前通知，边收边解的调用方才来得及先建轨道。
+func TestReadVideoStreamCodecFirst(t *testing.T) {
+	var buf bytes.Buffer
+	w, err := NewH264Writer(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sps := []byte{0x67, 0x42, 0x00, 0x1e, 0xda, 0x05, 0x07, 0xe8}
+	pps := []byte{0x68, 0xce, 0x38, 0x80}
+	idr := []byte{0x65, 0x88, 0x84, 0x00, 0x10}
+	if err := w.WriteH264(9000, 9000, [][]byte{sps, pps, idr}); err != nil {
+		t.Fatal(err)
+	}
+	var order []string
+	codec, err := ReadVideoStream(&buf, func(c string) { order = append(order, "codec:"+c) },
+		func(AccessUnit) { order = append(order, "frame") })
+	if err != nil || codec != "H264" {
+		t.Fatalf("codec=%q err=%v", codec, err)
+	}
+	if len(order) < 2 || order[0] != "codec:H264" || order[1] != "frame" {
+		t.Fatalf("回调顺序不对：%v", order)
+	}
+}

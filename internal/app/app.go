@@ -25,6 +25,9 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 	"github.com/gowvp/go-zlmediakit/internal/logx"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
 	"github.com/gowvp/go-zlmediakit/internal/version"
@@ -124,25 +127,31 @@ func run(opts cli.Options, exe string) int {
 	eventPool := loadgroup.NewPool(opts.Threads, eventPoolPrefix)
 	workPool := loadgroup.NewPool(opts.Threads, workPoolPrefix)
 	hs := httpx.New(cfg)
+	hc := hook.New(cfg, httpclient.New())
+	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
+	sessions := netx.NewRegistry()
+	rtpMgr := rtpserver.NewManager(&rtpserver.Env{Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions})
 	_, err := webapi.New(hs, webapi.Options{
-		Config: cfg, ConfigPath: opts.Config, Stats: stats,
+		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})
 	if err != nil {
 		slog.Error("创建 HTTP API 失败", "err", err)
 		return exitFailure
 	}
-	hc := hook.New(cfg, httpclient.New())
+	stopBind := hc.BindMedia(ctx, reg)
 	go hc.ServerStarted(ctx)
 	stopKeepalive := hc.StartKeepalive(ctx, func() map[string]any { return statsData(stats) })
 
-	if err := listenHTTP(cfg, store, hs, eventPool); err != nil {
+	if err := startListeners(cfg, store, hs, eventPool, rtpMgr); err != nil {
 		slog.Error("Start server failed", "err", err)
 		stopKeepalive()
 		time.Sleep(failedStartPause)
 		return exitFailure
 	}
 	waitAndReload(ctx, cfg, store, opts)
+	rtpMgr.CloseAll()
+	stopBind()
 	shutdown(hs, hc, stopKeepalive)
 	return 0
 }
@@ -154,6 +163,18 @@ func statsData(stats *stat.Registry) map[string]any {
 		data[k] = v
 	}
 	return data
+}
+
+// startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 rtp_proxy.port 的常驻 RTP 收流服务。
+func startListeners(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, rtpMgr *rtpserver.Manager) error {
+	if err := listenHTTP(cfg, store, hs, pool); err != nil {
+		return err
+	}
+	snap := cfg.Snapshot()
+	if port := snap.Uint16("rtp_proxy.port"); port != 0 {
+		return rtpMgr.StartDefault(snap.Get("general.listen_ip"), port)
+	}
+	return nil
 }
 
 // listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。

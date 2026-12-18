@@ -83,7 +83,7 @@ for cat in sorted(by):
 - [ ] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置
 - [ ] CFG-012 [rtmp] 章节：RTMP 服务配置
 - [ ] CFG-013 [rtp] 章节：RTP 全局配置
-- [ ] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置
+- [x] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置（测试：`internal/rtpserver/server_test.go`）
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
 - [ ] CFG-016 [shell] 章节：Shell 调试服务配置
 - [x] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）（测试：`internal/config/config_test.go`）
@@ -103,7 +103,7 @@ for cat in sorted(by):
 - [ ] CFG-031 http.allow_ip_range：HTTP/RTSP/RTMP 允许 IP 段
 - [ ] CFG-032 http.forbid_ip_range：HTTP/RTSP/RTMP 禁止 IP 段
 - [ ] CFG-033 http.notFound：启动后写入的自定义 404 页面内容
-- [ ] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口
+- [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
 - [ ] CFG-036 rtc.externIP：WebRTC 对外公告 IP
 - [ ] CFG-037 rtc.icePort：ICE UDP 端口
@@ -119,8 +119,8 @@ for cat in sorted(by):
 - [ ] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)
 - [x] API-008 关闭单路流 (/index/api/close_stream)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-009 批量关闭流 (/index/api/close_streams) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [ ] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★
-- [ ] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)
+- [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
+- [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
 - [ ] API-013 删除录制目录 (/index/api/deleteRecordDirectory)
 - [ ] API-014 删除截图目录 (/index/api/deleteSnapDirectory)
@@ -138,7 +138,7 @@ for cat in sorted(by):
 - [ ] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)
 - [ ] API-027 获取拉流代理信息 (/index/api/getProxyInfo)
 - [ ] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)
-- [ ] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)
+- [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-031 获取实时截图 (/index/api/getSnap) ★
 - [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
@@ -151,7 +151,7 @@ for cat in sorted(by):
 - [x] API-039 批量踢会话 (/index/api/kick_sessions)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)
 - [ ] API-041 列出 RTP 发送端 (/index/api/listRtpSender)
-- [ ] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)
+- [x] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-043 列出拉流代理 (/index/api/listStreamProxy)
 - [ ] API-044 列出推流代理 (/index/api/listStreamPusherProxy)
 - [ ] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)
@@ -159,12 +159,12 @@ for cat in sorted(by):
 - [ ] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)
 - [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★
-- [ ] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)
-- [ ] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)
+- [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
+- [x] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
+- [x] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
 - [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`）
-- [ ] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)
+- [x] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)
 - [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
 - [ ] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)
@@ -177,7 +177,7 @@ for cat in sorted(by):
 - [ ] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)
 - [ ] API-066 停止录制 (/index/api/stopRecord) ★
 - [ ] API-067 停止发送 RTP (/index/api/stopSendRtp)
-- [ ] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)
+- [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
 - [ ] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★
 - [ ] API-071 WHEP 播放 (/index/api/whep)
@@ -191,7 +191,7 @@ for cat in sorted(by):
 - [ ] HOOK-004 on_publish：推流鉴权与业务 ★
 - [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
 - [ ] HOOK-006 on_record_ts：HLS 切片完成
-- [ ] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★
+- [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
 - [ ] HOOK-008 on_rtsp_auth：RTSP 专属鉴权
 - [ ] HOOK-009 on_rtsp_realm：RTSP Realm
 - [ ] HOOK-010 on_send_rtp_stopped：RTP 发送停止
@@ -336,27 +336,27 @@ for cat in sorted(by):
 
 ### RTP 与 GB28181
 
-- [ ] RTP-001 GB28181 UDP RTP 收流 ★
-- [ ] RTP-002 GB28181 TCP 被动 RTP 收流 ★
-- [ ] RTP-003 GB28181 TCP 主动 RTP 收流
+- [x] RTP-001 GB28181 UDP RTP 收流 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-002 GB28181 TCP 被动 RTP 收流 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-003 GB28181 TCP 主动 RTP 收流（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-004 RTP PS 流解复用 ★（测试：`internal/mpegps/oracle_test.go`、`internal/mpegps/unit_test.go`；TS 封装 `internal/mpegts/mpegts_test.go`）
-- [ ] RTP-005 RTP TS/ES 推流接入
-- [ ] RTP-006 RTP ehome 推流
-- [ ] RTP-007 RTP 收流 SSRC 过滤 ★
+- [x] RTP-005 RTP TS/ES 推流接入（测试：`internal/rtpserver/process_test.go`）
+- [x] RTP-006 RTP ehome 推流（测试：`internal/rtpserver/splitter_test.go`）
+- [x] RTP-007 RTP 收流 SSRC 过滤 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★
-- [ ] RTP-009 openRtpServer 收流端口 ★
-- [ ] RTP-010 closeRtpServer 关闭收流 ★
-- [ ] RTP-011 openRtpServerMultiplex 端口复用
-- [ ] RTP-012 listRtpServer 列表
-- [ ] RTP-013 connectRtpServer 连远端
+- [x] RTP-009 openRtpServer 收流端口 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-010 closeRtpServer 关闭收流 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-012 listRtpServer 列表（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-013 connectRtpServer 连远端（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] RTP-014 startSendRtp 主动发送
 - [ ] RTP-015 startSendRtpPassive 被动发送
 - [ ] RTP-016 startSendRtpTalk 语音对讲
 - [ ] RTP-017 stopSendRtp 停止发送
 - [ ] RTP-018 listRtpSender 列表
-- [ ] RTP-019 getRtpInfo 查询
-- [ ] RTP-020 updateRtpServerSSRC 更新 SSRC
-- [ ] RTP-021 pauseRtpCheck/resumeRtpCheck
+- [x] RTP-019 getRtpInfo 查询（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-020 updateRtpServerSSRC 更新 SSRC（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] RTP-021 pauseRtpCheck/resumeRtpCheck（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] RTP-022 RTP 组播发送
 - [ ] RTP-023 双向语音对讲
 
@@ -415,7 +415,7 @@ for cat in sorted(by):
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
 - [x] TEST-006 门禁用例 test_rtcp_xr_bounds（测试：`internal/rtp/rtcp_oracle_test.go`）
 - [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
-- [ ] TEST-008 门禁用例 test_rtp_session_bounds
+- [x] TEST-008 门禁用例 test_rtp_session_bounds（测试：`internal/rtpserver/splitter_test.go`）
 - [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
 - [ ] TEST-010 门禁用例 test_stun_attribute_bounds
 - [ ] TEST-011 门禁用例 test_webrtc_regression
