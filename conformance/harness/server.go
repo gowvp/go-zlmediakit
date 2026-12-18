@@ -41,11 +41,21 @@ func serverHostPort(srv Server) string {
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(srv.Ports().HTTP))
 }
 
-// StartOptions 控制启动时的配置覆盖与 Hook 注入。
+// StartOptions 控制启动时的配置覆盖、Hook 注入与线程数。
 type StartOptions struct {
 	ExtraOverlays []ConfigOverlay
 	Hook          *HookServer
 	HookNames     []string
+	// Threads 是 MediaServer -t 的值；0 表示用 ConformanceThreadCount。
+	Threads int
+}
+
+// threadsOrDefault 返回实际传给 -t 的线程数：没指定（0 或负数）就用固定的 ConformanceThreadCount。
+func (o StartOptions) threadsOrDefault() int {
+	if o.Threads > 0 {
+		return o.Threads
+	}
+	return ConformanceThreadCount
 }
 
 // StartServer 按 ZLM_TARGET 启动对应 MediaServer，并注册 t.Cleanup 自动关闭。
@@ -116,7 +126,7 @@ func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt S
 		return overlaysErr
 	}
 	cfgPath := writeTempConfig(t, moduleRoot, merged)
-	started, startErr := startServerByTarget(t, target, moduleRoot, p, cfgPath)
+	started, startErr := startServerByTarget(t, target, moduleRoot, p, cfgPath, opt.threadsOrDefault())
 	if startErr != nil {
 		if o, ok := started.(*oracleServer); ok && len(o.cid) > 0 {
 			if rmErr := dockerRemove(o.cid); rmErr != nil {
@@ -130,11 +140,11 @@ func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt S
 }
 
 // startServerByTarget 按目标类型调用对应启动函数，部分失败时可能返回半成品 oracle。
-func startServerByTarget(t *testing.T, target Target, moduleRoot string, p Ports, cfgPath string) (Server, error) {
+func startServerByTarget(t *testing.T, target Target, moduleRoot string, p Ports, cfgPath string, threads int) (Server, error) {
 	if target == TargetOracle {
-		return startOracleServer(t, p, cfgPath)
+		return startOracleServer(t, p, cfgPath, threads)
 	}
-	return startGoServer(t, moduleRoot, p, cfgPath)
+	return startGoServer(t, moduleRoot, p, cfgPath, threads)
 }
 
 // buildMergedConfig 生成合并后的 config.ini 文本。

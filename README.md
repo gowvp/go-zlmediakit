@@ -401,7 +401,7 @@ for cat in sorted(by):
 - [ ] SYS-015 Shell Telnet 调试服务
 - [ ] SYS-016 无人观看自动关流策略
 - [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）
-- [ ] SYS-018 EventPoller 线程池与任务队列
+- [x] SYS-018 EventPoller 线程池与任务队列（负载统计分组，不实现线程池类）（测试：`internal/loadgroup/loadgroup_test.go`、`internal/netx/groups_test.go`）
 - [ ] SYS-019 MediaServer 命令行入口 cmd/MediaServer
 - [x] SYS-020 对照测试台 conformance 框架（测试：`conformance/`、`conformance/harness/`）
 

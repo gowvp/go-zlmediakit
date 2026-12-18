@@ -7,6 +7,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 )
 
 const (
@@ -58,6 +60,9 @@ type TCPOptions struct {
 	Kind        string        // 会话类型，登记到会话信息里
 	IdleTimeout time.Duration // 空闲超时，0 表示不限制
 	SendTimeout time.Duration // 发送超时，0 表示用 DefaultSendTimeout
+	// Groups 是负载统计分组：不为空时，监听端口在每个分组里各登记一个描述符，
+	// 每条新连接挂到最空的分组并在关闭时撤销，getThreadsLoad 的 fd_count 由此而来；为空表示不统计。
+	Groups *loadgroup.Pool
 }
 
 // TCPServer 是 TCP 服务：每接受一条连接就登记会话并起一个 goroutine 调用处理函数，
@@ -92,6 +97,9 @@ func (s *TCPServer) Serve(ln net.Listener) error {
 	}
 	s.ln = ln
 	s.mu.Unlock()
+	if s.opts.Groups != nil {
+		defer s.opts.Groups.TrackListener()()
+	}
 
 	backoff := time.Duration(0)
 	for {
@@ -158,6 +166,11 @@ func (s *TCPServer) startConn(raw net.Conn) {
 		_ = raw.Close() // 尽力清理：踢人时关闭连接，处理函数会因读写出错而退出
 	})
 	c := &Conn{Conn: raw, ID: id, idle: s.opts.IdleTimeout, send: s.opts.SendTimeout}
+	if s.opts.Groups != nil {
+		release := s.opts.Groups.Assign().Track()
+		unreg := remove
+		remove = func() { release(); unreg() }
+	}
 	go s.run(c, remove)
 }
 

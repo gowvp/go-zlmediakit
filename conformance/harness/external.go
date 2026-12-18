@@ -332,6 +332,8 @@ func localOnlyReason(opt CaseOptions) string {
 		return "需要 Hook 接收器，外部服务的 Hook 地址不归测试台管"
 	case len(opt.Start.ExtraOverlays) > 0:
 		return "需要覆盖配置，外部服务的配置不归测试台管"
+	case opt.Start.Threads > 0:
+		return "需要指定 -t 线程数，外部服务的启动参数不归测试台管"
 	case opt.NeedsLocal:
 		return "用例声明需要自启服务（比如取容器内文件）"
 	}

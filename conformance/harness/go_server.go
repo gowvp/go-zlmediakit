@@ -133,7 +133,7 @@ func buildMediaServerOnce(t *testing.T, moduleRoot string, cover bool) string {
 }
 
 // startGoServer 为单次测试创建独立运行目录并启动 Go MediaServer 进程。
-func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string) (Server, error) {
+func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string, threads int) (Server, error) {
 	t.Helper()
 	coverDir, err := coverDirFromEnv()
 	if err != nil {
@@ -148,7 +148,7 @@ func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string)
 		rmErr := os.RemoveAll(root) // 尽力清理：准备运行目录失败
 		return nil, errors.Join(err, rmErr)
 	}
-	srv, err := launchGoServerProcess(ports, goLaunch{bin: bin, root: root, binDir: binDir, confDir: confDir, coverDir: coverDir})
+	srv, err := launchGoServerProcess(ports, goLaunch{bin: bin, root: root, binDir: binDir, confDir: confDir, coverDir: coverDir, threads: threads})
 	if err != nil {
 		return nil, err
 	}
@@ -190,9 +190,18 @@ func populateGoRunTree(moduleRoot, binDir, confDir, cfgPath string) error {
 }
 
 // goLaunch 是启动 Go 版子进程需要的路径：可执行文件、隔离运行目录、bin 与 conf 子目录，
-// 以及覆盖数据目录（空表示不收集覆盖率）。
+// 覆盖数据目录（空表示不收集覆盖率），以及 -t 线程数（0 表示用 ConformanceThreadCount）。
 type goLaunch struct {
 	bin, root, binDir, confDir, coverDir string
+	threads                              int
+}
+
+// threadCount 返回传给 -t 的线程数：没指定（0 或负数）就用 ConformanceThreadCount。
+func (l goLaunch) threadCount() int {
+	if l.threads <= 0 {
+		return ConformanceThreadCount
+	}
+	return l.threads
 }
 
 // launchGoServerProcess 启动 MediaServer 子进程并登记退出监视；开了覆盖率收集时先创建目录并设置 GOCOVERDIR。
@@ -204,7 +213,7 @@ func launchGoServerProcess(ports Ports, l goLaunch) (*goServer, error) {
 		return nil, errors.Join(err, rmErr)
 	}
 	cmd := exec.Command(l.bin,
-		"-t", fmt.Sprintf("%d", ConformanceThreadCount),
+		"-t", fmt.Sprintf("%d", l.threadCount()),
 		"-s", "default.pem",
 		"-c", "../conf/config.ini",
 		"-l", "0",

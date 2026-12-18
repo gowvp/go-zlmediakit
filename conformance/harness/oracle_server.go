@@ -20,12 +20,12 @@ type oracleServer struct {
 }
 
 // startOracleServer 创建并启动 oracle 容器，不负责注册测试清理（由 StartServer 统一处理）。
-func startOracleServer(t *testing.T, ports Ports, cfgPath string) (Server, error) {
+func startOracleServer(t *testing.T, ports Ports, cfgPath string, threads int) (Server, error) {
 	t.Helper()
 	ctx, cancel := contextWithTimeout(2 * time.Minute)
 	defer cancel()
 	name := formatContainerName(os.Getpid(), nextContainerSeq())
-	args := oracleMediaServerArgs()
+	args := oracleMediaServerArgs(threads)
 	cid, err := dockerCreate(ctx, dockerRunOptions{Name: name, Image: OracleImage(), Ports: ports, Args: args}, cfgPath)
 	if err != nil {
 		return nil, err
@@ -42,11 +42,11 @@ func startOracleServer(t *testing.T, ports Ports, cfgPath string) (Server, error
 	}, nil
 }
 
-// oracleMediaServerArgs 返回容器内 MediaServer 的固定启动参数。
-func oracleMediaServerArgs() []string {
+// oracleMediaServerArgs 返回容器内 MediaServer 的启动参数，-t 取调用方给的线程数。
+func oracleMediaServerArgs(threads int) []string {
 	return []string{
 		"./MediaServer",
-		"-t", fmt.Sprintf("%d", ConformanceThreadCount),
+		"-t", fmt.Sprintf("%d", threads),
 		"-s", "default.pem",
 		"-c", "/opt/media/conf/config.ini",
 		"-l", "0",
