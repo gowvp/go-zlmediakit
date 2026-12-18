@@ -44,6 +44,7 @@ for cat in sorted(by):
 - 架构决策：[docs/architecture.md](docs/architecture.md)
 - 测试说明：[docs/testing.md](docs/testing.md)
 - 探针工具：[docs/probes.md](docs/probes.md)
+- 媒体流比较工具：[docs/testing.md](docs/testing.md#媒体流比较mediadiff)
 - 里程碑：[docs/roadmap.md](docs/roadmap.md)
 - 功能与上游源码对照：[docs/source-map.md](docs/source-map.md)
 
@@ -441,7 +442,7 @@ for cat in sorted(by):
 
 下列内容存在于上游仓库或配置中，但**不属于**官方 MediaServer 进程对外运行行为。用户已确认下列内容全部不做，不进入功能清单。
 
-表中的目录和内容都指上游仓库；本仓库自己的 `tools/builder`、`tools/probes`（测试用工具）不在此列。
+表中的目录和内容都指上游仓库；本仓库自己的 `tools/builder`、`tools/probes`、`tools/mediadiff`（测试用工具）不在此列。
 
 | 范围 | 说明 | 状态 |
 |------|------|------|

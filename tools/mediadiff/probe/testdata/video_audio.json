@@ -1,0 +1,13 @@
+{
+    "packets": [
+        {"codec_type": "video", "stream_index": 0, "pts": 0, "pts_time": "0.000000", "dts": -2048, "dts_time": "-0.133333", "duration_time": "0.066667", "size": "4066", "flags": "K__"},
+        {"codec_type": "video", "stream_index": 0, "pts": 4096, "pts_time": "0.266667", "dts": -1024, "dts_time": "-0.066667", "duration_time": "0.066667", "size": "662", "flags": "___"},
+        {"codec_type": "audio", "stream_index": 1, "pts": -1024, "pts_time": "-0.023220", "dts_time": "-0.023220", "duration_time": "0.023220", "size": "256", "flags": "KD_"},
+        {"codec_type": "video", "stream_index": 0, "dts_time": "0.0335", "size": "10", "flags": "___"}
+    ],
+    "streams": [
+        {"index": 0, "codec_name": "h264", "codec_type": "video", "width": 320, "height": 240, "r_frame_rate": "15/1", "avg_frame_rate": "15/1"},
+        {"index": 1, "codec_name": "aac", "codec_type": "audio", "sample_rate": "44100", "channels": 2, "r_frame_rate": "0/0", "avg_frame_rate": "0/0"}
+    ],
+    "format": {"duration": "2.000000"}
+}

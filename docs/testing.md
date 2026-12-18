@@ -261,6 +261,43 @@ go tool cover -func=tmp/cov/all.txt
 - 新增的包合并后语句覆盖率低于 80% 的，同样逐个说明。80% 是底线，不是目标，也不能代替覆盖矩阵。
 - `tmp/` 已被 `.gitignore` 忽略，做完清理。
 
+## 媒体流比较（mediadiff）
+
+`tools/mediadiff` 比较两路媒体流（官方版和 Go 版对同一份推流输出的拉流结果）的轨道参数和逐帧信息。流程：`capture` 用 ffmpeg 把直播流按 `-c copy` 抓成文件，`probe` 用 ffprobe 读成轨道和逐包信息，`mediadiff.Compare` 逐条给出差异。需要本机有 `ffmpeg`、`ffprobe`，缺失时相关测试 `Skip`。
+
+命令行（退出码 0 没有差异，1 有差异，2 参数或运行出错）：
+
+```bash
+go run ./tools/mediadiff/cmd/mediadiff [开关] A.flv B.flv
+# 常用开关：-only video|audio  -tol 2（时间戳容差，毫秒）  -dur-tol 5  -fps-tol 1
+#          -inband（比较关键帧里是否带齐 SPS/PPS/VPS）  -sizes（比较帧大小）
+#          -skip-a N -skip-b N（丢掉两边视频开头的帧，对齐起点）  -no-rebase  -allow-non-key-first
+```
+
+在代码里用：先 `capture.Run(ctx, capture.Source{URL: ..., Frames: 30, Output: "a.flv"})` 抓流（秒数 `Duration` 和帧数 `Frames` 二选一，输出格式按文件后缀推断，RTSP 固定走 TCP），再 `probe.Run` 读文件，最后 `mediadiff.Compare(a, b, opt)`。`Report.String()` 逐行列出差异。
+
+比较规则与取舍：
+
+- 所有容差默认 0（严格相等），要放宽必须显式写在 `Options` 里并写明原因。时间戳在 ffprobe 里是秒，统一四舍五入成毫秒后比较，容差边界上算通过。
+- 默认把每一边的时间戳平移到以 0 开始（用各轨首包里最小的那个时间做偏移，音视频之间的相对时间差保留），因为两次拉流的起点不同。`-no-rebase` 关掉。
+- 两边帧数不同时，后面的帧会整体错位，只报第一处有差异的帧，不把后面每一帧都报一遍。
+- 帧大小默认不比（编码器参数不同时大小本来就会不同），`-sizes` 打开。
+- 参数集检查（`-inband`）只比“两边都是关键帧”的帧：FLV、RTMP 把 SPS/PPS 放在序列头里，包内不带，TS 每个关键帧前都带，所以只在同协议之间比较才有意义。
+- 帧序号从 1 起，丢帧（`-skip-*`）只作用于视频轨。
+
+在官方版上的实测（`ZLM_TARGET=oracle go test ./tools/mediadiff -run TestOracle -v`，H.264 + AAC，15 帧每秒，每秒一个关键帧，每次抓 30 帧，连跑 3 次结果一致）：
+
+| 比较 | 容差 | 结果 |
+|------|------|------|
+| HTTP-FLV 连抓两次（视频） | 全部 0 | 没有差异 |
+| HTTP-FLV 与 RTMP（视频、音频） | 全部 0 | 没有差异 |
+| HTTP-FLV 与 HTTP-TS（视频） | 时间戳 2 毫秒、时长 5 毫秒 | 没有差异（不放宽时总时长相差 1 毫秒，是 TS 的 90kHz 时间基换算毫秒的舍入） |
+| HTTP-TS 连抓两次，关键帧带 SPS/PPS | 全部 0 | 没有差异 |
+| HTTP-FLV 与 HLS、HTTP-fMP4、RTSP（只比视频轨参数） | 总时长不比 | 没有差异（起点和封装不同，逐帧不比） |
+| HTTP-FLV 与 HTTP-TS（音频） | — | 音频包数相差几个（封装不同），只记录不断言 |
+
+用 Go 版对比官方版时，建议先用上表的容差（时间戳 2 毫秒、时长 5 毫秒）跑同协议比较，再逐项收紧或按实测放宽。
+
 ## 金样审查要点
 
 - 看 `note`、每条规则的 `Reason`。
