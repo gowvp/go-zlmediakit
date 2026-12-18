@@ -447,8 +447,23 @@ docker ps -a --filter label=go-zlm-conformance=1
 - `docs/roadmap.md`：每个清单编号恰好落在 M0–M6、M8 其中一个里程碑；M7 是验收行，不拥有编号。
 - README、`docs/` 文档和 Go 注释里不得出现 `AGENTS.md` 第 8 节禁用的口径。
 - 仓库里不能有 `NOTICE` 文件，`LICENSE` 的 sha256 不能变。
+- 三平台交叉编译（`TestRepo_crossBuild`）：以 `CGO_ENABLED=0` 分别为 `linux/amd64`、`linux/arm64`、`windows/amd64`、`darwin/arm64`、`darwin/amd64` 编译仓库里每个含 Go 文件的一级目录（跳过 `tmp/`、`testdata/`、`.git` 和隐藏目录），任何一个目标编不过就变红，问题行原样报出。这样「本机 macOS 能编译、Linux 编不过」会在 `go test ./...` 里直接暴露。各目标并行构建，缓存热的时候约 5 秒，第一次要按目标平台重新编译依赖，会慢几分钟；它只保证能编译，不运行测试。单独跑：`go test ./tools/repoguard -run TestRepo_crossBuild -count=1`。
 
 手工单独跑 lint：`go run ./tools/lintfuncs/cmd/lintfuncs <目录或文件>`，输出 `文件:行 规则 说明`，有违规时退出码为 1。这些检查只报告，不自动修复。
+
+### 在 macOS、Windows 上验证 Linux 下的真实行为
+
+交叉编译通过只说明能编译。套接字选项、文件系统这类依赖操作系统的行为，要把某个包的测试编成 Linux 测试二进制，放进 Docker 的 Linux 容器里运行（Apple 芯片的 Docker 里 `linux/arm64` 是原生运行，`linux/amd64` 靠模拟，二进制是静态的，任何 Linux 镜像都能跑）：
+
+```bash
+# 以 internal/netx 为例：编出 linux/arm64 的测试二进制
+CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go test -c -o tmp/netx.arm64 ./internal/netx
+# 把仓库按相同路径只读挂进容器（有的测试按编译时的源码路径找金样），在包目录里运行
+docker run --rm --mount type=bind,source="$PWD",target="$PWD",readonly -w "$PWD/internal/netx" \
+  ubuntu:24.04 "$PWD/tmp/netx.arm64" -test.count=1
+```
+
+挂载要用 `--mount type=bind,source=X,target=X`；在 Docker Desktop（macOS）上，`-v X:X` 把宿主路径挂到容器里的同一路径，容器里看不到仓库内容。容器里不能加 `-race`（交叉编译开竞态检测需要 CGO），竞态检查仍在本机跑。
 
 ## 媒体轨道（`internal/media`）的对照
 

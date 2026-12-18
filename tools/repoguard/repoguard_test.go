@@ -137,3 +137,25 @@ func TestRepo_noNoticeAndLicense(t *testing.T) {
 	}
 	report(t, CheckLicense([]byte(readRepoFile(t, root, "LICENSE")), wantLicenseSHA256))
 }
+
+// TestRepo_crossBuild 全仓 Go 包必须能为每个交付平台构建通过（AGENTS.md 第 7 节）。
+// 「本机能编译、Linux 编不过」这类问题只有交叉编译才暴露，所以放进每次 go test ./... 里自动检查，
+// 不靠人记得手工跑。各平台并行构建；同包的 TestRepo_lintfuncs 会读全仓 .go 文件，所以改任何 .go 文件
+// 都会让这个包的测试缓存失效，不会拿到过期的通过结果。
+func TestRepo_crossBuild(t *testing.T) {
+	root := repoRoot(t)
+	patterns, err := PackagePatterns(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range DeliveryTargets {
+		t.Run(strings.ReplaceAll(target.String(), "/", "_"), func(t *testing.T) {
+			t.Parallel()
+			problems, err := CrossBuild(root, target, patterns...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			report(t, problems)
+		})
+	}
+}
