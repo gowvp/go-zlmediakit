@@ -54,6 +54,29 @@ const (
 // errBodyTooLarge 表示响应体超过 MaxBodyBytes。
 var errBodyTooLarge = errors.New(errTextBodyTooLarge)
 
+// Error 是请求在网络层失败的原因：Text 是对外可见的错误文字，和官方版一致；
+// Code 是官方版 SockException 的错误码（netx.Sock* 常量）。Hook 调用失败时错误文字要写成「码(文字)」，
+// 所以要把码带出来；其他调用方只用 Error() 的文字。
+type Error struct {
+	Code int
+	Text string
+}
+
+// Error 返回错误文字，不含错误码。
+func (e *Error) Error() string { return e.Text }
+
+// ErrCode 返回 err 对应的官方版错误码；不是本包按官方规则产生的错误时（比如地址非法）返回 netx.SockOther。
+func ErrCode(err error) int {
+	var he *Error
+	if errors.As(err, &he) {
+		return he.Code
+	}
+	return netx.SockOther
+}
+
+// timeoutError 构造官方版超时错误：错误码固定是超时，文字是三种超时说明之一。
+func timeoutError(text string) *Error { return &Error{Code: netx.SockTimeout, Text: text} }
+
 // Options 是一次请求的参数；零值就是官方版的默认行为。
 type Options struct {
 	Method string            // 请求方法，空表示 GET
@@ -134,7 +157,7 @@ func (c *Client) Do(ctx context.Context, rawURL string, o Options) (*Response, e
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	if o.CompleteTimeout > 0 {
-		timer := time.AfterFunc(o.CompleteTimeout, func() { cancel(errors.New(errTextCompleteTimeout)) })
+		timer := time.AfterFunc(o.CompleteTimeout, func() { cancel(timeoutError(errTextCompleteTimeout)) })
 		defer timer.Stop()
 	}
 	k := &call{ctx: ctx, cancel: cancel, opts: o, hdrWait: cmpOr(o.HeaderTimeout, DefaultHeaderTimeout), client: c}
@@ -179,7 +202,7 @@ func (k *call) once(rawURL, method string, body []byte) (*Response, error) {
 	if k.opts.CompleteTimeout > 0 {
 		return k.finish(cl.Do(req))
 	}
-	hdrTimer := time.AfterFunc(k.hdrWait, func() { k.cancel(errors.New(errTextHeaderTimeout)) })
+	hdrTimer := time.AfterFunc(k.hdrWait, func() { k.cancel(timeoutError(errTextHeaderTimeout)) })
 	defer hdrTimer.Stop()
 	resp, err := cl.Do(req)
 	hdrTimer.Stop()
@@ -209,7 +232,7 @@ func causeOr(ctx context.Context, err error) error {
 	if c := context.Cause(ctx); c != nil && !errors.Is(c, context.Canceled) {
 		return c
 	}
-	return errors.New(netx.ErrText(err))
+	return &Error{Code: netx.SockErrCode(err), Text: netx.ErrText(err)}
 }
 
 // buildRequest 按官方版的规则组装请求：校验协议、拆出用户信息、写默认头与调用方的头；
@@ -330,7 +353,7 @@ func (k *call) readBody(resp *http.Response) ([]byte, error) {
 	idle := cmpOr(k.opts.BodyTimeout, DefaultBodyTimeout)
 	var timer *time.Timer
 	if idle > 0 && k.opts.CompleteTimeout <= 0 {
-		timer = time.AfterFunc(idle, func() { k.cancel(errors.New(errTextBodyTimeout)) })
+		timer = time.AfterFunc(idle, func() { k.cancel(timeoutError(errTextBodyTimeout)) })
 		defer timer.Stop()
 	}
 	var buf bytes.Buffer
@@ -370,7 +393,7 @@ func settle(ctx context.Context, resp *http.Response, got int, readErr error) er
 		case chunked && got == 0:
 			return errors.New(errTextNoBody)
 		case total < 0 && got == 0:
-			return errors.New(errTextEOF)
+			return &Error{Code: netx.SockEOF, Text: errTextEOF}
 		}
 		return nil
 	}

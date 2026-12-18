@@ -195,19 +195,19 @@ for cat in sorted(by):
 - [ ] HOOK-008 on_rtsp_auth：RTSP 专属鉴权
 - [ ] HOOK-009 on_rtsp_realm：RTSP Realm
 - [ ] HOOK-010 on_send_rtp_stopped：RTP 发送停止
-- [ ] HOOK-011 on_server_exited：进程退出
-- [ ] HOOK-012 on_server_keepalive：进程保活 ★
-- [ ] HOOK-013 on_server_started：进程启动 ★
+- [x] HOOK-011 on_server_exited：进程退出（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [ ] HOOK-014 on_shell_login：Shell 登录鉴权
 - [ ] HOOK-015 on_stream_changed：流注册/注销 ★
 - [ ] HOOK-016 on_stream_none_reader：流无人观看 ★
 - [ ] HOOK-017 on_stream_not_found：播放流不存在 ★
-- [ ] HOOK-018 hook.enable：Webhook 总开关
-- [ ] HOOK-019 hook.timeoutSec：Webhook HTTP 超时(秒)
-- [ ] HOOK-020 hook.alive_interval：on_server_keepalive 触发间隔
+- [x] HOOK-018 hook.enable：Webhook 总开关（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-019 hook.timeoutSec：Webhook HTTP 超时(秒)（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-020 hook.alive_interval：on_server_keepalive 触发间隔（测试：`internal/hook/hook_test.go`）
 - [ ] HOOK-021 hook.stream_changed_schemas：on_stream_changed 协议过滤
-- [ ] HOOK-022 hook.retry：Webhook 失败重试次数
-- [ ] HOOK-023 hook.retry_delay：Webhook 重试间隔(秒)
+- [x] HOOK-022 hook.retry：Webhook 失败重试次数（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-023 hook.retry_delay：Webhook 重试间隔(秒)（测试：`internal/hook/hook_test.go`）
 
 ### PROTO 协议与服务
 

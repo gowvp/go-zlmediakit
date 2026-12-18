@@ -197,3 +197,30 @@ func tcpPair(t *testing.T) (cli, srv net.Conn) {
 	})
 	return cli, r.c
 }
+
+// TestSockErrCode 各类网络错误要归到官方版 SockException 的错误码：
+// 对端关闭 1、超时 2、被拒绝 3、被重置 4、域名解析失败 5，认不出的都是 255；被包裹后同样能认出来。
+func TestSockErrCode(t *testing.T) {
+	cases := []struct {
+		name string
+		err  error
+		want int
+	}{
+		{"对端关闭", io.EOF, SockEOF},
+		{"读到一半断开", io.ErrUnexpectedEOF, SockEOF},
+		{"截止时间到", os.ErrDeadlineExceeded, SockTimeout},
+		{"系统超时", syscall.ETIMEDOUT, SockTimeout},
+		{"被拒绝", &net.OpError{Op: "dial", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}, SockRefused},
+		{"被重置", fmt.Errorf("包了一层: %w", syscall.ECONNRESET), SockReset},
+		{"域名不存在", &net.DNSError{Err: "no such host", Name: "x.invalid", IsNotFound: true}, SockDNS},
+		{"域名临时失败", &net.DNSError{Err: "timeout", IsTimeout: true}, SockDNS},
+		{"管道破裂", syscall.EPIPE, SockOther},
+		{"认不出的错误", errors.New("乱七八糟"), SockOther},
+		{"空错误", nil, SockOther},
+	}
+	for _, c := range cases {
+		if got := SockErrCode(c.err); got != c.want {
+			t.Errorf("%s: SockErrCode(%v) = %d, want %d", c.name, c.err, got, c.want)
+		}
+	}
+}

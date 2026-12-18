@@ -1,0 +1,171 @@
+// Package hook 是 Go 版向外部业务服务发送 Hook 回调的客户端，行为和官方版 do_http_hook 一致：
+// 请求是 POST 加 JSON 体，体里自动带上 mediaServerId 和递增的 hook_index；
+// 网络错误、状态码不是 200、响应不是 JSON、code 不是整数时按 hook.retry 重试，
+// code 不是 0 表示业务拒绝，不重试。服务器级回调（启动、保活、退出）见 server.go。
+package hook
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"maps"
+	"math"
+	"strconv"
+	"sync/atomic"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/httpclient"
+	"github.com/gowvp/go-zlmediakit/internal/jsonx"
+)
+
+const (
+	// 下面几项是 Hook 相关的配置键。
+	keyEnable     = "hook.enable"
+	keyTimeout    = "hook.timeoutSec"
+	keyRetry      = "hook.retry"
+	keyRetryDelay = "hook.retry_delay"
+
+	// bodyKeyMediaServerID 和 bodyKeyIndex 是官方版给每个 Hook 请求体自动加的两个字段。
+	bodyKeyMediaServerID = "mediaServerId"
+	bodyKeyIndex         = "hook_index"
+
+	// vhostKey 是体里的虚拟主机字段；非空时请求头多带一个 X-VHOST。
+	vhostKey = "vhost"
+
+	contentTypeJSON = "application/json"
+)
+
+// Error 是一次 Hook 调用失败的原因。Msg 的文字格式沿用官方版（比如「[network err]:...」），
+// 媒体类回调会把它原样回给客户端；Retryable 表示这种失败是否会触发重试。
+type Error struct {
+	Msg       string
+	Retryable bool
+}
+
+// Error 返回失败原因文字。
+func (e *Error) Error() string { return e.Msg }
+
+// Client 发送 Hook 请求，可以被多个 goroutine 同时使用。
+type Client struct {
+	cfg   *config.Config
+	http  *httpclient.Client
+	index atomic.Uint64 // 下一个 hook_index，每次发出请求（含重试）加一
+}
+
+// New 创建 Hook 客户端；hc 为空时新建一个 HTTP 客户端。
+func New(cfg *config.Config, hc *httpclient.Client) *Client {
+	if hc == nil {
+		hc = httpclient.New()
+	}
+	return &Client{cfg: cfg, http: hc}
+}
+
+// Enabled 返回总开关打开，且 url 对应的配置项（比如 hook.on_server_started）不为空。
+func (c *Client) Enabled(urlKey string) bool {
+	snap := c.cfg.Snapshot()
+	return snap.Bool(keyEnable) && snap.Get(urlKey) != ""
+}
+
+// Post 向 url 发送一次 Hook 请求并按配置重试，成功（HTTP 200 且 code 为 0）返回解析后的响应对象；
+// 失败返回 *Error。body 不会被修改。重试期间 ctx 被取消时立即返回取消原因。
+func (c *Client) Post(ctx context.Context, url string, body map[string]any) (map[string]any, error) {
+	snap := c.cfg.Snapshot()
+	retries := int(snap.Uint32(keyRetry))
+	delay := time.Duration(max(snap.Float64(keyRetryDelay), 0) * float64(time.Second))
+	for attempt := 0; ; attempt++ {
+		obj, err := c.once(ctx, url, body)
+		var he *Error
+		if err == nil || !errors.As(err, &he) || !he.Retryable || attempt >= retries {
+			return obj, err
+		}
+		slog.Warn("Hook 调用失败，准备重试", "url", url, "err", err.Error(), "attempt", attempt+1)
+		select {
+		case <-ctx.Done():
+			return nil, context.Cause(ctx)
+		case <-time.After(delay):
+		}
+	}
+}
+
+// once 发一次请求：补上 mediaServerId 和 hook_index，按 hook.timeoutSec 设总超时，再解析响应。
+func (c *Client) once(ctx context.Context, url string, body map[string]any) (map[string]any, error) {
+	snap := c.cfg.Snapshot()
+	payload := maps.Clone(body)
+	if payload == nil {
+		payload = map[string]any{}
+	}
+	payload[bodyKeyMediaServerID] = snap.Get(config.KeyMediaServerID)
+	payload[bodyKeyIndex] = c.index.Add(1) - 1
+	data, err := jsonx.Marshal(payload)
+	if err != nil {
+		return nil, &Error{Msg: "[marshal failed]:" + err.Error()}
+	}
+	header := map[string]string{"Content-Type": contentTypeJSON}
+	if vhost, ok := payload[vhostKey].(string); ok && vhost != "" {
+		header["X-VHOST"] = vhost
+	}
+	timeout := time.Duration(snap.Float64(keyTimeout) * float64(time.Second))
+	resp, err := c.http.Do(ctx, url, httpclient.Options{
+		Method: "POST", Header: header, Body: data, CompleteTimeout: timeout, CharSet: snap.Get("http.charSet"),
+	})
+	if err != nil {
+		return nil, &Error{Msg: networkErrText(err), Retryable: true}
+	}
+	return parseResponse(resp)
+}
+
+// networkErrText 写网络层失败的文字：官方版直接把 SockException 输出到文字里，格式是「错误码(原因)」，
+// 比如超时是「[network err]:2(wait http response complete timeout)」。
+func networkErrText(err error) string {
+	return fmt.Sprintf("[network err]:%d(%s)", httpclient.ErrCode(err), err.Error())
+}
+
+// parseFailText 写应答体解析失败的文字：官方版用 jsoncpp 解析，报错原文带行列号和原因（多行，以换行结尾）。
+// jsoncpp 也认为有错时用它的原文；jsoncpp 能解析而 jsonx.Parse 不接受的畸形写法（见 docs/deviations.md）
+// 官方版根本不会报错，没有对应的原文，退回 jsonx.Parse 的报错。
+func parseFailText(body []byte, err error) string {
+	if text, failed := jsonx.ErrorText(body); failed {
+		return text
+	}
+	return err.Error()
+}
+
+// parseResponse 按官方版 parse_http_response 判断一次响应：状态码必须是 200，体必须是 JSON 且 code 是整数，
+// code 为 0 才算成功；code 非 0 是业务拒绝，不重试。
+func parseResponse(resp *httpclient.Response) (map[string]any, error) {
+	if resp.Status != 200 {
+		return nil, &Error{Msg: "[bad http status code]:" + strconv.Itoa(resp.Status), Retryable: true}
+	}
+	v, err := jsonx.Parse(resp.Body)
+	if err != nil {
+		return nil, &Error{Msg: "[parse json failed]:" + parseFailText(resp.Body, err), Retryable: true}
+	}
+	obj, _ := v.(map[string]any)
+	code, ok := jsonInt(obj["code"])
+	if !ok {
+		return nil, &Error{Msg: fmt.Sprintf("[json code]:code not int:%v", obj["code"]), Retryable: true}
+	}
+	if code != 0 {
+		return nil, &Error{Msg: fmt.Sprintf("[auth failed]: code:%d msg:%v", code, obj["msg"])}
+	}
+	return obj, nil
+}
+
+// jsonInt 判断 JSON 值能否当 64 位整数：整数、没有小数部分的浮点数都可以，字符串、布尔、null 不行（对应 jsoncpp 的 isInt64）。
+func jsonInt(v any) (int64, bool) {
+	n, ok := v.(json.Number)
+	if !ok {
+		return 0, false
+	}
+	if i, err := n.Int64(); err == nil {
+		return i, true
+	}
+	f, err := n.Float64()
+	if err != nil || f != math.Trunc(f) || f < math.MinInt64 || f >= math.MaxInt64 {
+		return 0, false
+	}
+	return int64(f), true
+}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"strings"
 	"syscall"
 )
 
@@ -173,6 +174,39 @@ func ErrText(err error) string {
 		return fmt.Sprintf("Unknown system error %d", unknownCode(errno))
 	}
 	return uvTexts[unknownName]
+}
+
+// 官方版 SockException 的错误码（ZLToolKit Socket.h 的 ErrCode 枚举取值）。
+// Hook 调用失败时，错误文字里的网络错误要写成「码(文字)」，所以要能从 Go 错误里分出码来。
+const (
+	SockEOF     = 1   // Err_eof：对端正常关闭
+	SockTimeout = 2   // Err_timeout：超时
+	SockRefused = 3   // Err_refused：连接被拒绝
+	SockReset   = 4   // Err_reset：连接被重置
+	SockDNS     = 5   // Err_dns：域名解析失败
+	SockOther   = 255 // Err_other：其他错误
+)
+
+// SockErrCode 把 Go 的网络错误归到官方版 SockException 的错误码。
+// 归类规则和官方版 toSockException 一致：被拒绝、超时、被重置各有自己的码，
+// 对端关闭是 eof，域名解析失败是 dns，其余（含认不出的错误）都是 other。
+func SockErrCode(err error) int {
+	name, ok := uvName(err)
+	switch {
+	case !ok:
+		return SockOther
+	case name == eofName:
+		return SockEOF
+	case name == "ETIMEDOUT":
+		return SockTimeout
+	case name == "ECONNREFUSED":
+		return SockRefused
+	case name == "ECONNRESET":
+		return SockReset
+	case strings.HasPrefix(name, "EAI_"):
+		return SockDNS
+	}
+	return SockOther
 }
 
 // uvName 把错误归类到 libuv 错误名；归不进去时返回 false。
