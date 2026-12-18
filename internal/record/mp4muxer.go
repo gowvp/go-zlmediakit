@@ -201,9 +201,9 @@ func trackConfig(t media.Track) (TrackConfig, error) {
 	var err error
 	switch tr := t.(type) {
 	case *media.H264Track:
-		cfg.Extra, err = AVCConfig(tr.SPS(), tr.PPS())
+		cfg.Extra, err = media.AVCConfig(tr.SPS(), tr.PPS())
 	case *media.H265Track:
-		cfg.Extra, err = HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
+		cfg.Extra, err = media.HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
 	case *media.AACTrack:
 		cfg.Extra, err = media.RegenerateAACConfig(tr.Config())
 	}

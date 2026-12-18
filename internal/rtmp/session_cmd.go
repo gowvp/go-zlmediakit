@@ -526,11 +526,12 @@ func (s *session) onMedia(m *message) error {
 		}
 	}
 	for _, p := range slices.Backward(s.preConfig) {
-		s.publisher.WritePacket(p)
+		if err := s.publisher.WritePacket(p); err != nil {
+			return err
+		}
 	}
 	s.preConfig = nil
-	s.publisher.WritePacket(pkt)
-	return nil
+	return s.publisher.WritePacket(pkt)
 }
 
 // holdConfig 暂存推流成功之前收到的配置帧：每种类型只保留第一个，补写时按后收到的先写的顺序，和官方版一致。

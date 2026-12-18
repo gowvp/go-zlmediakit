@@ -41,11 +41,11 @@ func TestCodecInfoFor(t *testing.T) {
 // TestAVCConfig 过短的参数集报错；基线档位没有扩展字段，高档位多 4 个字节。
 func TestAVCConfig(t *testing.T) {
 	for _, c := range []struct{ sps, pps []byte }{{nil, []byte{1}}, {[]byte{0x67, 0x42, 0}, []byte{1}}, {[]byte{0x67, 0x42, 0, 0x1f}, nil}} {
-		if _, err := AVCConfig(c.sps, c.pps); !errors.Is(err, ErrBadParameterSet) {
+		if _, err := media.AVCConfig(c.sps, c.pps); !errors.Is(err, media.ErrBadParameterSet) {
 			t.Errorf("sps=%v pps=%v: got %v", c.sps, c.pps, err)
 		}
 	}
-	base, err := AVCConfig([]byte{0x67, 0x42, 0xc0, 0x1f, 0xaa}, []byte{0x68, 0xce})
+	base, err := media.AVCConfig([]byte{0x67, 0x42, 0xc0, 0x1f, 0xaa}, []byte{0x68, 0xce})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestAVCConfig_highProfile(t *testing.T) {
 			tr = h
 		}
 	}
-	out, err := AVCConfig(tr.SPS(), tr.PPS())
+	out, err := media.AVCConfig(tr.SPS(), tr.PPS())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestAVCConfig_highProfile(t *testing.T) {
 func TestAVCConfig_extensionProfiles(t *testing.T) {
 	pps := []byte{0x68, 0xce}
 	for _, profile := range []byte{100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134} {
-		out, err := AVCConfig([]byte{0x67, profile, 0, 0x1f, 0xa0, 0, 0}, pps)
+		out, err := media.AVCConfig([]byte{0x67, profile, 0, 0x1f, 0xa0, 0, 0}, pps)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,7 +92,7 @@ func TestAVCConfig_extensionProfiles(t *testing.T) {
 		}
 	}
 	for _, profile := range []byte{66, 77, 88, 99, 101, 255} {
-		out, err := AVCConfig([]byte{0x67, profile, 0, 0x1f, 0xff}, pps)
+		out, err := media.AVCConfig([]byte{0x67, profile, 0, 0x1f, 0xff}, pps)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -104,10 +104,10 @@ func TestAVCConfig_extensionProfiles(t *testing.T) {
 
 // TestHEVCConfig 过短或缺失的参数集报错；样片能生成包含 VPS、SPS、PPS 三个数组的 hvcC。
 func TestHEVCConfig(t *testing.T) {
-	if _, err := HEVCConfig(nil, nil, nil); !errors.Is(err, ErrBadParameterSet) {
+	if _, err := media.HEVCConfig(nil, nil, nil); !errors.Is(err, media.ErrBadParameterSet) {
 		t.Errorf("空参数集应当报错, got %v", err)
 	}
-	if _, err := HEVCConfig([]byte{0x40, 1, 2}, []byte{0x42, 1, 2}, []byte{0x44, 1}); !errors.Is(err, ErrBadParameterSet) {
+	if _, err := media.HEVCConfig([]byte{0x40, 1, 2}, []byte{0x42, 1, 2}, []byte{0x44, 1}); !errors.Is(err, media.ErrBadParameterSet) {
 		t.Errorf("过短的参数集应当报错, got %v", err)
 	}
 	src := loadFLVSource(t, filepath.Join(mediaDir, "h265_aac.mp4"))
@@ -116,7 +116,7 @@ func TestHEVCConfig(t *testing.T) {
 		if !ok {
 			continue
 		}
-		out, err := HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
+		out, err := media.HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
 		if err != nil {
 			t.Fatal(err)
 		}

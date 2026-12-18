@@ -27,11 +27,12 @@ var annexBStartCode = []byte{0, 0, 0, 1}
 // Frame 是一帧媒体数据。Data 含前缀：视频是起始码（3 或 4 字节，Prefix 记长度），
 // AAC 是 7 字节 ADTS 头；没有前缀的帧 Prefix 为 0。这样和官方的 Frame 一样，既能表示整包也能表示拆开的 NAL。
 type Frame struct {
-	Codec  CodecID
-	DTS    uint64
-	PTS    uint64 // 为 0 表示和 DTS 相同
-	Data   []byte
-	Prefix int
+	Codec    CodecID
+	DTS      uint64
+	PTS      uint64 // 为 0 表示和 DTS 相同
+	Data     []byte
+	Prefix   int
+	forceKey bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 }
 
 // Payload 返回去掉前缀的数据。
@@ -80,6 +81,9 @@ func (f Frame) Decodable() bool {
 
 // IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；非 H.264、H.265 的帧官方默认不是关键帧。
 func (f Frame) IsKey() bool {
+	if f.forceKey {
+		return true
+	}
 	t := f.nalType()
 	switch f.Codec {
 	case CodecH264:
@@ -151,10 +155,21 @@ type Track interface {
 	Info() TrackInfo
 }
 
-// trackBase 是各轨道共用的部分：编码类型和统计。
+// BitRateTrack 是带码率的轨道：码率是推流端声明的（比如 RTMP 元数据里的 videodatarate、audiodatarate），单位 bit/s，
+// 没声明时为 0。所有内置轨道都实现它；单独做成可选接口，是为了不让只关心帧的实现被迫带上码率。
+type BitRateTrack interface {
+	Track
+	// BitRate 返回码率（bit/s），没声明时为 0。
+	BitRate() int
+	// SetBitRate 设置码率（bit/s）。
+	SetBitRate(bps int)
+}
+
+// trackBase 是各轨道共用的部分：编码类型、码率和统计。
 type trackBase struct {
-	codec CodecID
-	stats *trackStats
+	codec   CodecID
+	bitRate int // 推流端声明的码率（bit/s），0 表示没声明
+	stats   *trackStats
 }
 
 // newTrackBase 创建共用部分，now 用于 GOP 间隔计时，nil 表示系统时钟。
@@ -166,6 +181,12 @@ func newTrackBase(codec CodecID, now func() time.Time) trackBase {
 func (b *trackBase) Codec() CodecID {
 	return b.codec
 }
+
+// BitRate 返回推流端声明的码率（bit/s），没声明时为 0。
+func (b *trackBase) BitRate() int { return b.bitRate }
+
+// SetBitRate 记下推流端声明的码率（bit/s）；官方在轨道加入复用器之前设置它。
+func (b *trackBase) SetBitRate(bps int) { b.bitRate = bps }
 
 // forward 把一帧计入统计，并作为转发结果返回。
 func (b *trackBase) forward(f Frame) Frame {

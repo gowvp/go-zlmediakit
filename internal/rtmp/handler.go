@@ -53,8 +53,9 @@ type Publisher interface {
 	// 元数据不是对象或 ECMA 数组时必须返回错误，会话会断开连接。
 	SetMetaData(meta any) error
 
-	// WritePacket 写入一个音视频包。
-	WritePacket(p *Packet)
+	// WritePacket 写入一个音视频包。媒体源拒绝这个包（官方版此处会抛异常，比如包头长度不够、
+	// 编码和声明的不一致）时返回错误，会话会断开推流连接。
+	WritePacket(p *Packet) error
 
 	// ContinuePush 返回推流连接异常断开后保留这一路流等待续推的时长，0 表示不保留。
 	ContinuePush() time.Duration

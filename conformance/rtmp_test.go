@@ -55,3 +55,33 @@ func TestRTMP_concurrent(t *testing.T) {
 	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp）后删除本行")
 	scenarios.RunRTMP(t, "TestRTMP_concurrent")
 }
+
+// TestRTMP_bridge 的用例说明见 scenarios 包里 rtmp_bridge.go：默认配置（rtmp.directProxy=1）下，推流脚本经媒体源转给播放器的原包直通表现。
+func TestRTMP_bridge(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp 与 internal/rtmpmedia）后删除本行")
+	scenarios.RunRTMP(t, "TestRTMP_bridge")
+}
+
+// TestRTMP_bridgeRemux 的用例说明见 scenarios 包里 rtmp_bridge.go：rtmp.directProxy=0 时，推流先解复用成帧再重新封装给播放器的表现。
+func TestRTMP_bridgeRemux(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp 与 internal/rtmpmedia）后删除本行")
+	scenarios.RunRTMP(t, "TestRTMP_bridgeRemux")
+}
+
+// TestRTMP_bridgeLegacy 的用例说明见 scenarios 包里 rtmp_bridge.go：rtmp.directProxy=0 且 rtmp.enhanced=0 时国内扩展封装的表现。
+func TestRTMP_bridgeLegacy(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp 与 internal/rtmpmedia）后删除本行")
+	scenarios.RunRTMP(t, "TestRTMP_bridgeLegacy")
+}
+
+// TestRTMP_bridgeEdge 的用例说明见 scenarios 包里 rtmp_bridge.go：默认配置下，元数据缺编码号、首个包编码不支持、元数据声明了视频却只有音频时的直通表现。
+func TestRTMP_bridgeEdge(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp 与 internal/rtmpmedia）后删除本行")
+	scenarios.RunRTMP(t, "TestRTMP_bridgeEdge")
+}
+
+// TestRTMP_bridgeEdgeRemux 的用例说明见 scenarios 包里 rtmp_bridge.go：rtmp.directProxy=0 时，元数据缺编码号、首个包编码不支持、元数据带码率字段时的重新封装表现。
+func TestRTMP_bridgeEdgeRemux(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "MediaServer 启动 RTMP 服务（接入 internal/rtmp 与 internal/rtmpmedia）后删除本行")
+	scenarios.RunRTMP(t, "TestRTMP_bridgeEdgeRemux")
+}

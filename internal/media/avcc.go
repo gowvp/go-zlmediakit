@@ -1,4 +1,4 @@
-package record
+package media
 
 import (
 	"errors"
@@ -6,12 +6,8 @@ import (
 	"github.com/bluenviron/mediacommon/v2/pkg/bits"
 )
 
-// NAL 类型编号和各种固定长度，来自 H.264、H.265 标准。
+// avcC、hvcC 里的各种固定长度，来自 H.264、H.265 标准。
 const (
-	hevcNALVPS = 32
-	hevcNALSPS = 33
-	hevcNALPPS = 34
-
 	// avcRecordLengthSize 是 avcC、hvcC 里 NAL 长度前缀的字节数（lengthSizeMinusOne = 3）。
 	avcRecordLengthSize = 4
 	// hevcPTLFixedLen 是 profile_tier_level 在没有子层时的字节数。
@@ -25,8 +21,8 @@ const (
 // ErrBadParameterSet 表示 SPS、PPS、VPS 内容太短或语法不对，没法生成解码配置。
 var ErrBadParameterSet = errors.New("参数集内容无效，无法生成解码配置")
 
-// avcHighProfiles 是 avcC 末尾要带色度格式和位深扩展字段的 profile_idc，和官方 libflv 的判断一致。
-var avcHighProfiles = [...]byte{100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134}
+// avcRecordExtensionProfiles 是 avcC 末尾要带色度格式和位深扩展字段的 profile_idc，和官方 libflv 的判断一致。
+var avcRecordExtensionProfiles = [...]byte{100, 110, 122, 244, 44, 83, 86, 118, 128, 138, 139, 134}
 
 // unescapeRBSP 去掉 NAL 里的防竞争字节（00 00 03 里的 03），得到可以按位解析的 RBSP。
 func unescapeRBSP(nal []byte) []byte {
@@ -64,15 +60,16 @@ func AVCConfig(sps, pps []byte) ([]byte, error) {
 	out = append(out, sps...)
 	out = append(out, 1, byte(len(pps)>>8), byte(len(pps)))
 	out = append(out, pps...)
-	if isAVCHighProfile(sps[1]) {
+	if avcRecordHasExtension(sps[1]) {
 		out = append(out, avcExtension[:]...)
 	}
 	return out, nil
 }
 
-// isAVCHighProfile 判断 profile_idc 是否属于带扩展字段的那一组。
-func isAVCHighProfile(profile byte) bool {
-	for _, p := range avcHighProfiles {
+// avcRecordHasExtension 判断 profile_idc 是否属于 avcC 末尾带扩展字段的那一组。
+// 它和 SPS 解析里判断「有 chroma_format_idc」用的名单不同：官方这两处的名单本来就不一样。
+func avcRecordHasExtension(profile byte) bool {
+	for _, p := range avcRecordExtensionProfiles {
 		if p == profile {
 			return true
 		}
@@ -138,8 +135,8 @@ func parseHEVCVPS(vps []byte, out *hevcProfile) error {
 	return nil
 }
 
-// parseHEVCSPS 读 SPS 里的 profile_tier_level、色度格式和位深（会覆盖 VPS 里取到的 profile）。
-func parseHEVCSPS(sps []byte, out *hevcProfile) error {
+// parseHEVCRecordSPS 读 SPS 里的 profile_tier_level、色度格式和位深（会覆盖 VPS 里取到的 profile）。
+func parseHEVCRecordSPS(sps []byte, out *hevcProfile) error {
 	rbsp := unescapeRBSP(sps)
 	if len(rbsp) < 15 {
 		return ErrBadParameterSet
@@ -200,7 +197,7 @@ func HEVCConfig(vps, sps, pps []byte) ([]byte, error) {
 	if err := parseHEVCVPS(vps, &p); err != nil {
 		return nil, err
 	}
-	if err := parseHEVCSPS(sps, &p); err != nil {
+	if err := parseHEVCRecordSPS(sps, &p); err != nil {
 		return nil, err
 	}
 	out := make([]byte, 0, hevcRecordHeaderLen+len(vps)+len(sps)+len(pps)+15)
@@ -212,7 +209,7 @@ func HEVCConfig(vps, sps, pps []byte) ([]byte, error) {
 	for _, set := range []struct {
 		typ byte
 		nal []byte
-	}{{hevcNALVPS, vps}, {hevcNALSPS, sps}, {hevcNALPPS, pps}} {
+	}{{h265NALVPS, vps}, {h265NALSPS, sps}, {h265NALPPS, pps}} {
 		out = append(out, 0x80|set.typ, 0, 1, byte(len(set.nal)>>8), byte(len(set.nal)))
 		out = append(out, set.nal...)
 	}

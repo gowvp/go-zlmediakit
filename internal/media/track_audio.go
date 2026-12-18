@@ -199,14 +199,17 @@ func (t *G711Track) Input(f Frame) ([]Frame, error) {
 // OpusTrack 是 Opus 音频轨，参数固定为 48000Hz、双声道、16 位。
 type OpusTrack struct {
 	audioTrack
+	extra []byte // RTMP Opus 序列头（OpusHead）
 }
 
 // NewOpusTrack 创建 Opus 轨道。
 func NewOpusTrack(now func() time.Time) *OpusTrack {
-	return &OpusTrack{audioTrack{
-		trackBase:  newTrackBase(CodecOpus, now),
-		sampleRate: opusSampleRate, channels: opusChannels, sampleBit: audioSampleBit,
-	}}
+	return &OpusTrack{
+		audioTrack: audioTrack{
+			trackBase:  newTrackBase(CodecOpus, now),
+			sampleRate: opusSampleRate, channels: opusChannels, sampleBit: audioSampleBit,
+		},
+	}
 }
 
 // Ready 恒为真：音频参数是固定的。

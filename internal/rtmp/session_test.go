@@ -56,11 +56,12 @@ func waitEnded(t *testing.T, reg *netx.Registry) {
 
 // recPublisher 是记录型推流写入权：把收到的调用都送进通道，让测试按顺序检查。
 type recPublisher struct {
-	hold    time.Duration // ContinuePush 返回的时长
-	metaErr error         // SetMetaData 要返回的错误
-	metas   chan any
-	packets chan *Packet
-	stops   chan time.Duration
+	hold     time.Duration // ContinuePush 返回的时长
+	metaErr  error         // SetMetaData 要返回的错误
+	writeErr error         // WritePacket 要返回的错误
+	metas    chan any
+	packets  chan *Packet
+	stops    chan time.Duration
 }
 
 // newRecPublisher 创建记录型推流写入权。
@@ -80,8 +81,11 @@ func (p *recPublisher) SetMetaData(meta any) error {
 	return p.metaErr
 }
 
-// WritePacket 记录写入的包。
-func (p *recPublisher) WritePacket(pkt *Packet) { p.packets <- pkt }
+// WritePacket 记录写入的包，按配置返回错误。
+func (p *recPublisher) WritePacket(pkt *Packet) error {
+	p.packets <- pkt
+	return p.writeErr
+}
 
 // ContinuePush 返回声明的续推时长。
 func (p *recPublisher) ContinuePush() time.Duration { return p.hold }
@@ -362,6 +366,21 @@ func TestPublishedMediaRejectedMetadata(t *testing.T) {
 	s.Drain("end", w.UntilClosed(), w.MaxWait(statusWait))
 	if !s.Closed() || recv(t, pub.stops) != 0 {
 		t.Errorf("元数据被拒绝时应该断开连接并注销推流: closed=%v", s.Closed())
+	}
+	waitEnded(t, reg)
+}
+
+// TestPublishedMediaRejectedPacket 媒体源拒绝音视频包（返回错误）时，服务端断开推流连接并归还推流权。
+func TestPublishedMediaRejectedPacket(t *testing.T) {
+	t.Parallel()
+	pub := newRecPublisher(0)
+	pub.writeErr = errors.New("包不合法")
+	port, reg := startTracked(t, NewServer(DefaultConfig(), newRecHandler(pub)))
+	s := openPublisher(t, port, "bad_packet")
+	sendMedia(s, w.TypeVideo, w.H264Config())
+	s.Drain("end", w.UntilClosed(), w.MaxWait(statusWait))
+	if !s.Closed() || recv(t, pub.stops) != 0 {
+		t.Errorf("包被拒绝时应该断开连接并注销推流: closed=%v", s.Closed())
 	}
 	waitEnded(t, reg)
 }

@@ -45,8 +45,10 @@ func Metadata() []byte {
 }
 
 // H264Config 返回 AVC 序列头视频包（avcC：版本、profile、级别、SPS 和 PPS）。
-func H264Config() []byte {
-	sps, pps := mustHex(spsHex), mustHex(ppsHex)
+func H264Config() []byte { return avcConfigPacket(mustHex(spsHex), mustHex(ppsHex)) }
+
+// avcConfigPacket 把一组 SPS、PPS 包成 AVC 序列头视频包：avcC 里只有版本、profile、级别、SPS 和 PPS，不带 High 档的扩展字节。
+func avcConfigPacket(sps, pps []byte) []byte {
 	out := []byte{videoKeyHead, 0, 0, 0, 0, 1, sps[1], sps[2], sps[3], 0xFF, 0xE1, byte(len(sps) >> 8), byte(len(sps))}
 	out = append(out, sps...)
 	out = append(out, 1, byte(len(pps)>>8), byte(len(pps)))

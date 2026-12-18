@@ -67,9 +67,9 @@ func RTMPNames() []string {
 	return out
 }
 
-// FindRTMP 按名字找 RTMP 用例组。
+// FindRTMP 按名字找 RTMP 用例组：协议层的用例组和桥接用例组都能找到。
 func FindRTMP(name string) (RTMPGroup, bool) {
-	for _, g := range RTMPGroups() {
+	for _, g := range append(RTMPGroups(), BridgeGroups()...) {
 		if g.Name == name {
 			return g, true
 		}

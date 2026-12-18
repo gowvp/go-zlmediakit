@@ -232,10 +232,10 @@ for cat in sorted(by):
 - [ ] PROTO-020 HTTP-FLV 播放器
 - [ ] PROTO-021 WebSocket-FLV 直播 ★
 - [ ] PROTO-022 WSS-FLV 直播
-- [ ] PROTO-023 enhanced RTMP H265 推流与播放 ★
+- [x] PROTO-023 enhanced RTMP H265 推流与播放 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [ ] PROTO-024 enhanced RTMP AV1
 - [ ] PROTO-025 enhanced RTMP VP8/VP9
-- [ ] PROTO-026 enhanced RTMP OPUS
+- [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [ ] PROTO-028 HLS fMP4 切片生成 ★
 - [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
@@ -273,18 +273,18 @@ for cat in sorted(by):
 
 ### CODEC 编解码与封装
 
-- [ ] CODEC-001 H264 RTMP/FLV 封装 ★
+- [x] CODEC-001 H264 RTMP/FLV 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-002 H264 RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-003 H264 RTSP/fMP4/TS 轨道 ★
-- [ ] CODEC-004 H265 RTMP enhanced 封装 ★
+- [x] CODEC-004 H265 RTMP enhanced 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-005 H265 RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-006 H265 RTSP/fMP4/TS 轨道 ★
-- [ ] CODEC-007 AAC RTMP/FLV 封装 ★
+- [x] CODEC-007 AAC RTMP/FLV 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-008 AAC RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-009 AAC RTSP/fMP4/TS 轨道 ★
 - [x] CODEC-010 G711A RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
-- [ ] CODEC-012 Opus RTMP 封装
+- [x] CODEC-012 Opus RTMP 封装（测试：`internal/rtmpmedia/replay_test.go`）
 - [ ] CODEC-013 Opus RTP 打包
 - [ ] CODEC-014 AV1 RTMP enhanced 封装
 - [ ] CODEC-015 AV1 RTP 打包
@@ -413,7 +413,7 @@ for cat in sorted(by):
 - [x] TEST-004 门禁用例 test_http_cookie_path_bounds（测试：`internal/httpfile/httpfile_test.go`）
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
 - [x] TEST-006 门禁用例 test_rtcp_xr_bounds（测试：`internal/rtp/rtcp_oracle_test.go`）
-- [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
+- [x] TEST-007 门禁用例 test_rtmp_audio_bounds（测试：`internal/rtmpmedia/audio_bounds_test.go`）
 - [x] TEST-008 门禁用例 test_rtp_session_bounds（测试：`internal/rtpserver/splitter_test.go`）
 - [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
 - [x] TEST-010 门禁用例 test_stun_attribute_bounds（测试：`internal/webrtc/stun_bounds_test.go`）

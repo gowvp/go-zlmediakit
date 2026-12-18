@@ -145,7 +145,7 @@ func (s *fakeSource) MetaData() (any, bool) {
 	return s.meta, s.hasMeta
 }
 
-// ConfigFrames 按官方版容器的遍历顺序回调配置帧：后出现的类型在前。
+// ConfigFrames 按直通媒体源入队逆序回调配置帧。
 func (s *fakeSource) ConfigFrames(fn func(*Packet)) {
 	s.reg.mu.Lock()
 	frames := append([]*Packet(nil), s.configs...)
@@ -218,7 +218,7 @@ func copyInto(dst, src map[string]any) {
 
 // WritePacket 写入一个音视频包：配置帧先保存下来，缓存还没建立时就到此为止，已经建立（比如续推）时照常写进缓存发给在线的播放器；
 // 第一个非配置包到来时建立缓存，有元数据就登记。
-func (p *fakePublisher) WritePacket(pkt *Packet) {
+func (p *fakePublisher) WritePacket(pkt *Packet) error {
 	src := p.src
 	src.reg.mu.Lock()
 	defer src.reg.mu.Unlock()
@@ -228,7 +228,7 @@ func (p *fakePublisher) WritePacket(pkt *Packet) {
 	if pkt.IsConfigFrame() {
 		src.addConfig(pkt)
 		if src.rg == nil {
-			return
+			return nil
 		}
 	}
 	if src.rg == nil {
@@ -238,6 +238,7 @@ func (p *fakePublisher) WritePacket(pkt *Packet) {
 		}
 	}
 	src.rg.Write(pkt, !src.haveVideo || pkt.IsVideoKeyFrame())
+	return nil
 }
 
 // addConfig 保存配置帧：同一类型后到的帧替换先到的，位置保持第一次出现的顺序。

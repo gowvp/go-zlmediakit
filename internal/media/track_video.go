@@ -112,6 +112,10 @@ func (t *H264Track) input(f Frame) []Frame {
 		t.latestPPS = true
 		out = append(out, t.forward(f))
 	default:
+		// 紧跟在 SPS、PPS 之后的非关键帧也按关键帧处理，避免识别不出关键帧。
+		if t.latestSPS && t.latestPPS && !f.IsDroppable() && !f.IsKey() {
+			f.forceKey = true
+		}
 		if f.IsKey() && !(t.latestSPS && t.latestPPS) {
 			out = append(out, t.insertConfig(f)...)
 		}
