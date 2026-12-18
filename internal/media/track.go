@@ -1,0 +1,243 @@
+package media
+
+import "time"
+
+// H.264、H.265 的 NAL 类型编号，数值来自标准，官方 H264.h、H265.h 里用到的那几个。
+const (
+	h264NALBP  = 1
+	h264NALIDR = 5
+	h264NALSEI = 6
+	h264NALSPS = 7
+	h264NALPPS = 8
+	h264NALAUD = 9
+
+	h265NALIRAPFirst = 16 // BLA_W_LP
+	h265NALIRAPLast  = 23 // RSV_IRAP_VCL23
+	h265NALVPS       = 32
+	h265NALSPS       = 33
+	h265NALPPS       = 34
+	h265NALAUD       = 35
+	h265NALSEIPrefix = 39
+	h265NALSEISuffix = 40
+)
+
+// annexBStartCode 是官方 createConfigFrame 给补发的配置帧加的 4 字节起始码。
+var annexBStartCode = []byte{0, 0, 0, 1}
+
+// Frame 是一帧媒体数据。Data 含前缀：视频是起始码（3 或 4 字节，Prefix 记长度），
+// AAC 是 7 字节 ADTS 头；没有前缀的帧 Prefix 为 0。这样和官方的 Frame 一样，既能表示整包也能表示拆开的 NAL。
+type Frame struct {
+	Codec  CodecID
+	DTS    uint64
+	PTS    uint64 // 为 0 表示和 DTS 相同
+	Data   []byte
+	Prefix int
+}
+
+// Payload 返回去掉前缀的数据。
+func (f Frame) Payload() []byte {
+	if f.Prefix < 0 || f.Prefix > len(f.Data) {
+		return nil
+	}
+	return f.Data[f.Prefix:]
+}
+
+// nalByte 返回 NAL 单元的第 i 个字节（0 是 NAL 头），不够长返回 0。
+// 官方直接读内存，短帧会读到越界数据；这里按 0 处理，不会 panic。
+func (f Frame) nalByte(i int) byte {
+	p := f.Payload()
+	if i >= len(p) {
+		return 0
+	}
+	return p[i]
+}
+
+// nalType 返回 NAL 类型：H.264 取低 5 位，H.265 取第 1 到 6 位；其他编码返回 -1。
+func (f Frame) nalType() int {
+	switch f.Codec {
+	case CodecH264:
+		return int(f.nalByte(0) & 0x1F)
+	case CodecH265:
+		return int(f.nalByte(0)>>1) & 0x3F
+	default:
+		return -1
+	}
+}
+
+// decodable 判断这一帧能不能独立解码：H.264 是 1 到 5 类并且 first_mb_in_slice 起始位为 1，
+// H.265 是 0 到 23 类并且 first_slice_segment_in_pic_flag 为 1，规则和官方 decodeAble 一致。
+func (f Frame) decodable() bool {
+	t := f.nalType()
+	switch f.Codec {
+	case CodecH264:
+		return t >= h264NALBP && t <= h264NALIDR && f.nalByte(1)&0x80 != 0
+	case CodecH265:
+		return t >= 0 && t <= h265NALIRAPLast && f.nalByte(2)&0x80 != 0
+	default:
+		return true
+	}
+}
+
+// IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；非 H.264、H.265 的帧官方默认不是关键帧。
+func (f Frame) IsKey() bool {
+	t := f.nalType()
+	switch f.Codec {
+	case CodecH264:
+		return t == h264NALIDR && f.decodable()
+	case CodecH265:
+		return t >= h265NALIRAPFirst && t <= h265NALIRAPLast && f.decodable()
+	default:
+		return false
+	}
+}
+
+// IsConfig 判断是不是配置帧（SPS、PPS、VPS）。
+func (f Frame) IsConfig() bool {
+	t := f.nalType()
+	switch f.Codec {
+	case CodecH264:
+		return t == h264NALSPS || t == h264NALPPS
+	case CodecH265:
+		return t == h265NALVPS || t == h265NALSPS || t == h265NALPPS
+	default:
+		return false
+	}
+}
+
+// IsDroppable 判断是不是可以丢弃的帧（SEI、AUD），丢掉不影响解码。
+func (f Frame) IsDroppable() bool {
+	t := f.nalType()
+	switch f.Codec {
+	case CodecH264:
+		return t == h264NALSEI || t == h264NALAUD
+	case CodecH265:
+		return t == h265NALAUD || t == h265NALSEIPrefix || t == h265NALSEISuffix
+	default:
+		return false
+	}
+}
+
+// TrackInfo 是 getMediaList 里 tracks 数组一项的内容，字段含义和官方 dumpTracks 一致。
+// 视频轨没有的字段（采样率等）和音频轨没有的字段（宽高等）为 0。
+type TrackInfo struct {
+	CodecID   CodecID
+	CodecName string
+	Ready     bool
+	CodecType TrackType
+	Frames    uint64
+	Duration  int64
+
+	SampleRate int
+	Channels   int
+	SampleBit  int
+
+	Width         int
+	Height        int
+	KeyFrames     uint64
+	FPS           float64 // 官方输出的是 double（四舍五入后的整数值），JSON 里要写成 25.0 这种形式
+	GopSize       int
+	GopIntervalMs int
+}
+
+// Track 是一条媒体轨道：接收帧、缓存配置、给出编码参数。
+type Track interface {
+	// Codec 返回编码类型。
+	Codec() CodecID
+	// Ready 返回轨道参数是否已经齐全（H.264 要 SPS 和 PPS，H.265 要 VPS、SPS、PPS，AAC 要配置）。
+	Ready() bool
+	// Input 输入一帧，返回应当继续往下游转发的帧（可能含补发的配置帧，也可能是空）。
+	Input(f Frame) ([]Frame, error)
+	// Info 返回 getMediaList 里这条轨道的信息。
+	Info() TrackInfo
+}
+
+// trackBase 是各轨道共用的部分：编码类型和统计。
+type trackBase struct {
+	codec CodecID
+	stats *trackStats
+}
+
+// newTrackBase 创建共用部分，now 用于 GOP 间隔计时，nil 表示系统时钟。
+func newTrackBase(codec CodecID, now func() time.Time) trackBase {
+	return trackBase{codec: codec, stats: newTrackStats(now)}
+}
+
+// Codec 返回编码类型。
+func (b *trackBase) Codec() CodecID {
+	return b.codec
+}
+
+// forward 把一帧计入统计，并作为转发结果返回。
+func (b *trackBase) forward(f Frame) Frame {
+	b.stats.record(f.DTS, f.Codec.TrackType() == TrackVideo, f.IsKey(), f.IsConfig(), f.IsDroppable())
+	return f
+}
+
+// baseInfo 填好各类轨道共有的字段。
+func (b *trackBase) baseInfo(ready bool) TrackInfo {
+	return TrackInfo{
+		CodecID:   b.codec,
+		CodecName: b.codec.Name(),
+		Ready:     ready,
+		CodecType: b.codec.TrackType(),
+		Frames:    b.stats.frames,
+		Duration:  b.stats.duration(),
+	}
+}
+
+// configFrame 生成补发的配置帧：4 字节起始码加参数集，DTS 取触发它的帧的 DTS。
+func configFrame(codec CodecID, data []byte, dts uint64) Frame {
+	buf := make([]byte, 0, len(annexBStartCode)+len(data))
+	buf = append(buf, annexBStartCode...)
+	buf = append(buf, data...)
+	return Frame{Codec: codec, DTS: dts, Data: buf, Prefix: len(annexBStartCode)}
+}
+
+// startCodeLen 返回数据开头的起始码长度：00 00 00 01 是 4，00 00 01 是 3，其余是 0，和官方 prefixSize 一致。
+func startCodeLen(data []byte) int {
+	if len(data) < 4 || data[0] != 0 || data[1] != 0 {
+		return 0
+	}
+	if data[2] == 0 && data[3] == 1 {
+		return 4
+	}
+	if data[2] == 1 {
+		return 3
+	}
+	return 0
+}
+
+// splitAnnexB 把一帧里连在一起的多个 NAL 按起始码拆开，逐个回调（子帧含自己的起始码），
+// 规则和官方 splitH264 一致，包括搜索范围少看最后 3 个字节这个细节。
+func splitAnnexB(data []byte, prefix int, cb func(sub []byte, prefix int)) {
+	if prefix < 0 || prefix > len(data) {
+		return
+	}
+	start := prefix
+	for {
+		next := indexStartCode(data, start)
+		if next < 0 {
+			cb(data[start-prefix:], prefix)
+			return
+		}
+		nextPrefix := 3
+		if next > 0 && data[next-1] == 0 {
+			next--
+			nextPrefix = 4
+		}
+		cb(data[start-prefix:next], prefix)
+		start = next + nextPrefix
+		prefix = nextPrefix
+	}
+}
+
+// indexStartCode 在 data[from:] 里找 00 00 01，只在 i 小于 剩余长度-3 的范围内找（官方 memfind 的写法）。
+func indexStartCode(data []byte, from int) int {
+	n := len(data) - from
+	for i := 0; i < n-3; i++ {
+		if data[from+i] == 0 && data[from+i+1] == 0 && data[from+i+2] == 1 {
+			return from + i
+		}
+	}
+	return -1
+}

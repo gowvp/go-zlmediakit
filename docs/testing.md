@@ -334,3 +334,18 @@ docker ps -a --filter label=go-zlm-conformance=1
 - 仓库里不能有 `NOTICE` 文件，`LICENSE` 的 sha256 不能变。
 
 手工单独跑 lint：`go run ./tools/lintfuncs/cmd/lintfuncs <目录或文件>`，输出 `文件:行 规则 说明`，有违规时退出码为 1。这些检查只报告，不自动修复。
+
+## 媒体轨道（`internal/media`）的对照
+
+轨道模型（编码名表、H.264/H.265/AAC 参数解析、统计、轨道 Factory）有两类官方版证据：
+
+| 证据 | 位置 | Go 测试 |
+|------|------|---------|
+| 模块探针金样：编码名表、`getAVCInfo`、`getHEVCInfo`、AAC 配置读写、`FrameDispatcher` 统计 | `tools/probes/media/native/{codec,avc,hevc,aac,stats}.cpp` → `testdata/golden/probes/media_{codec,avc,hevc,aac,stats}.json` | `internal/media/{codec,h264,h265,aac,stats}_test.go` 逐条回放 |
+| 黑盒金样：官方版收到 RTMP 推流后 `getMediaInfo` 报告的轨道（H264、H265、AAC、PCMA、PCMU） | `conformance/media_tracks_test.go` → `testdata/golden/conformance/TestMedia_trackInfo.json` | `internal/media/track_oracle_test.go` 用 `testdata/media` 里同参数的素材算出 `Info()`，和金样逐字段比 |
+
+- 探针录制：`tools/probes/record.sh media <组>`（组名 `codec`、`avc`、`hevc`、`aac`、`stats`），连跑 3 次一致才写入。探针里的上游断言会让进程退出，所以探针用 try/catch 记录「是否抛异常」，Go 版对应返回 `ErrAACAssert`。
+- 黑盒录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test -run TestMedia_trackInfo ./conformance`。它需要本机有 `ffmpeg`；Go 版的 `TestMedia_trackInfo` 在实现 `getMediaInfo` 的卡完成前用 `PendingGo` 跳过。
+- 用 `getMediaInfo` 而不是 `getMediaList`：上游只在请求恰好落在流所属线程时才给 `getMediaList` 的轨道加 `loss`，金样会时有时无；`getMediaInfo` 总在流所属线程里生成，稳定。
+- 随运行变化的字段（帧数、时长、关键帧数、GOP 大小与间隔、字节数、连接信息）在用例里用带原因的规则列出；编码、宽高、帧率、采样率、声道、位深、就绪状态不放宽。
+- `testdata/media` 里的裸码流素材由 `testdata/media/README.md` 里的命令生成。

@@ -9,3 +9,4 @@
 | SRT 端口 | 默认配置下官方版会在 UDP 9000（`srt.port`）上监听 SRT 服务 | 不监听 `srt.port`，该端口没有任何服务 | SRT 是永久不做的功能（见 README「范围说明」）；监听布局对照金样 `testdata/golden/net/listen_ports.json` 时显式排除 UDP 9000（`internal/netx/layout_test.go` 的 `srtUDPPort`） |
 | 会话 id 里的 fd | 会话 id 是 `<自增序号>-<套接字 fd>`，fd 是 C++ 进程里真实的文件描述符 | 格式相同，fd 是 Go 进程里真实的套接字 fd（Windows 上是句柄值） | fd 数值本来就随进程和环境变化，客户端不应依赖；序号部分和官方版一样从 1 递增 |
 | 证书文件夹的加载顺序 | 加载 `-s` 指向的文件夹时按 `readdir` 的顺序逐个加载，顺序随文件系统而异；最后加载成功的证书是默认证书 | 按文件名字典序加载，最后加载成功的证书是默认证书 | `readdir` 顺序在不同系统、不同文件系统上本来就不确定，没有可复现的目标；字典序可预测（`internal/tlsconf/store_test.go` 的 `TestLoadPath_Dir`） |
+| AAC 多帧 ADTS 包的时间戳推算 | 采样率为 0（AudioSpecificConfig 解析不出采样率）时，对一个含多帧的 ADTS 包做 `1024*1000/采样率` 会整数除零，进程崩溃 | `AACTrack.Input` 返回 `ErrAACZeroSampleRate`，进程继续运行，该包第一帧已转发 | 让进程因一个畸形码流崩溃没有可复现的目标，也不是任何客户端能依赖的行为（`internal/media/track_test.go` 的 `TestAACTrackErrors`） |

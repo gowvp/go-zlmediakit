@@ -297,8 +297,8 @@ for cat in sorted(by):
 - [ ] CODEC-022 JPEG RTP 打包
 - [ ] CODEC-023 MP2 音频 RTP 打包
 - [ ] CODEC-024 L16 音频 RTP 打包
-- [ ] CODEC-025 仅转发不转协议的编码
-- [ ] CODEC-026 多编码间轨道 Factory 注册
+- [x] CODEC-025 仅转发不转协议的编码（测试：`internal/media/factory_test.go`）
+- [x] CODEC-026 多编码间轨道 Factory 注册（测试：`internal/media/factory_test.go`）
 
 ### REC 录制与点播
 

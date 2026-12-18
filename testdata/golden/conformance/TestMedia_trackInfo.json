@@ -1,0 +1,205 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaInfo?secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=h264_aac",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"aliveSecond\" : \"<ignored:seconds>\",\n\t\"app\" : \"live\",\n\t\"bytesSpeed\" : \"<ignored:speed>\",\n\t\"code\" : 0,\n\t\"createStamp\" : \"<ignored:stamp>\",\n\t\"isRecordingHLS\" : true,\n\t\"isRecordingMP4\" : false,\n\t\"originSock\" : \n\t{\n\t\t\"identifier\" : \"<ignored:sockid>\",\n\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\"peer_port\" : \"<ignored:port>\"\n\t},\n\t\"originType\" : 1,\n\t\"originTypeStr\" : \"rtmp_push\",\n\t\"originUrl\" : \"rtmp://__defaultVhost__/live/h264_aac\",\n\t\"params\" : \"\",\n\t\"readerCount\" : 0,\n\t\"schema\" : \"rtmp\",\n\t\"stream\" : \"h264_aac\",\n\t\"totalBytes\" : \"<ignored:bytes>\",\n\t\"totalReaderCount\" : 0,\n\t\"tracks\" : \n\t[\n\t\t{\n\t\t\t\"channels\" : 1,\n\t\t\t\"codec_id\" : 2,\n\t\t\t\"codec_id_name\" : \"mpeg4-generic\",\n\t\t\t\"codec_type\" : 1,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"sample_bit\" : 16,\n\t\t\t\"sample_rate\" : 44100\n\t\t},\n\t\t{\n\t\t\t\"codec_id\" : 0,\n\t\t\t\"codec_id_name\" : \"H264\",\n\t\t\t\"codec_type\" : 0,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"fps\" : 15.0,\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"gop_interval_ms\" : \"<ignored:gop>\",\n\t\t\t\"gop_size\" : \"<ignored:gop>\",\n\t\t\t\"height\" : 240,\n\t\t\t\"key_frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"width\" : 320\n\t\t}\n\t],\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaInfo?secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=h265_g711a",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"aliveSecond\" : \"<ignored:seconds>\",\n\t\"app\" : \"live\",\n\t\"bytesSpeed\" : \"<ignored:speed>\",\n\t\"code\" : 0,\n\t\"createStamp\" : \"<ignored:stamp>\",\n\t\"isRecordingHLS\" : true,\n\t\"isRecordingMP4\" : false,\n\t\"originSock\" : \n\t{\n\t\t\"identifier\" : \"<ignored:sockid>\",\n\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\"peer_port\" : \"<ignored:port>\"\n\t},\n\t\"originType\" : 1,\n\t\"originTypeStr\" : \"rtmp_push\",\n\t\"originUrl\" : \"rtmp://__defaultVhost__/live/h265_g711a\",\n\t\"params\" : \"\",\n\t\"readerCount\" : 0,\n\t\"schema\" : \"rtmp\",\n\t\"stream\" : \"h265_g711a\",\n\t\"totalBytes\" : \"<ignored:bytes>\",\n\t\"totalReaderCount\" : 0,\n\t\"tracks\" : \n\t[\n\t\t{\n\t\t\t\"channels\" : 1,\n\t\t\t\"codec_id\" : 3,\n\t\t\t\"codec_id_name\" : \"PCMA\",\n\t\t\t\"codec_type\" : 1,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"sample_bit\" : 16,\n\t\t\t\"sample_rate\" : 8000\n\t\t},\n\t\t{\n\t\t\t\"codec_id\" : 1,\n\t\t\t\"codec_id_name\" : \"H265\",\n\t\t\t\"codec_type\" : 0,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"fps\" : 25.0,\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"gop_interval_ms\" : \"<ignored:gop>\",\n\t\t\t\"gop_size\" : \"<ignored:gop>\",\n\t\t\t\"height\" : 360,\n\t\t\t\"key_frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"width\" : 640\n\t\t}\n\t],\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaInfo?secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=h264_g711u",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"aliveSecond\" : \"<ignored:seconds>\",\n\t\"app\" : \"live\",\n\t\"bytesSpeed\" : \"<ignored:speed>\",\n\t\"code\" : 0,\n\t\"createStamp\" : \"<ignored:stamp>\",\n\t\"isRecordingHLS\" : true,\n\t\"isRecordingMP4\" : false,\n\t\"originSock\" : \n\t{\n\t\t\"identifier\" : \"<ignored:sockid>\",\n\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\"peer_port\" : \"<ignored:port>\"\n\t},\n\t\"originType\" : 1,\n\t\"originTypeStr\" : \"rtmp_push\",\n\t\"originUrl\" : \"rtmp://__defaultVhost__/live/h264_g711u\",\n\t\"params\" : \"\",\n\t\"readerCount\" : 0,\n\t\"schema\" : \"rtmp\",\n\t\"stream\" : \"h264_g711u\",\n\t\"totalBytes\" : \"<ignored:bytes>\",\n\t\"totalReaderCount\" : 0,\n\t\"tracks\" : \n\t[\n\t\t{\n\t\t\t\"channels\" : 1,\n\t\t\t\"codec_id\" : 4,\n\t\t\t\"codec_id_name\" : \"PCMU\",\n\t\t\t\"codec_type\" : 1,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"sample_bit\" : 16,\n\t\t\t\"sample_rate\" : 8000\n\t\t},\n\t\t{\n\t\t\t\"codec_id\" : 0,\n\t\t\t\"codec_id_name\" : \"H264\",\n\t\t\t\"codec_type\" : 0,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"fps\" : 30.0,\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"gop_interval_ms\" : \"<ignored:gop>\",\n\t\t\t\"gop_size\" : \"<ignored:gop>\",\n\t\t\t\"height\" : 720,\n\t\t\t\"key_frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"width\" : 1280\n\t\t}\n\t],\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaInfo?secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=aac_48000",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"aliveSecond\" : \"<ignored:seconds>\",\n\t\"app\" : \"live\",\n\t\"bytesSpeed\" : \"<ignored:speed>\",\n\t\"code\" : 0,\n\t\"createStamp\" : \"<ignored:stamp>\",\n\t\"isRecordingHLS\" : true,\n\t\"isRecordingMP4\" : false,\n\t\"originSock\" : \n\t{\n\t\t\"identifier\" : \"<ignored:sockid>\",\n\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\"peer_port\" : \"<ignored:port>\"\n\t},\n\t\"originType\" : 1,\n\t\"originTypeStr\" : \"rtmp_push\",\n\t\"originUrl\" : \"rtmp://__defaultVhost__/live/aac_48000\",\n\t\"params\" : \"\",\n\t\"readerCount\" : 0,\n\t\"schema\" : \"rtmp\",\n\t\"stream\" : \"aac_48000\",\n\t\"totalBytes\" : \"<ignored:bytes>\",\n\t\"totalReaderCount\" : 0,\n\t\"tracks\" : \n\t[\n\t\t{\n\t\t\t\"channels\" : 1,\n\t\t\t\"codec_id\" : 2,\n\t\t\t\"codec_id_name\" : \"mpeg4-generic\",\n\t\t\t\"codec_type\" : 1,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"sample_bit\" : 16,\n\t\t\t\"sample_rate\" : 48000\n\t\t}\n\t],\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		}
+	]
+}

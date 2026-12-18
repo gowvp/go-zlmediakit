@@ -1,0 +1,1890 @@
+{
+	"cases" : 
+	[
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 280,
+						"frames" : 8,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 320,
+						"frames" : 9,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 360,
+						"frames" : 10,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 400,
+						"frames" : 11,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 440,
+						"frames" : 12,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 480,
+						"frames" : 13,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 520,
+						"frames" : 14,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 560,
+						"frames" : 15,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 600,
+						"frames" : 16,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 640,
+						"frames" : 17,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 680,
+						"frames" : 18,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 720,
+						"frames" : 19,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 760,
+						"frames" : 20,
+						"gop_size" : 10,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 800,
+						"frames" : 21,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 840,
+						"frames" : 22,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 880,
+						"frames" : 23,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 920,
+						"frames" : 24,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 960,
+						"frames" : 25,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 1000,
+						"frames" : 26,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 1040,
+						"frames" : 27,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 1080,
+						"frames" : 28,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 1120,
+						"frames" : 29,
+						"gop_size" : 10,
+						"key_frames" : 3
+					},
+					{
+						"duration" : 1160,
+						"frames" : 30,
+						"gop_size" : 10,
+						"key_frames" : 3
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1000,
+						"key" : true,
+						"pts" : 1000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1040,
+						"key" : false,
+						"pts" : 1040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1080,
+						"key" : false,
+						"pts" : 1080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1120,
+						"key" : false,
+						"pts" : 1120
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1160,
+						"key" : false,
+						"pts" : 1160
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1200,
+						"key" : false,
+						"pts" : 1200
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1240,
+						"key" : false,
+						"pts" : 1240
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1280,
+						"key" : false,
+						"pts" : 1280
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1320,
+						"key" : false,
+						"pts" : 1320
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1360,
+						"key" : false,
+						"pts" : 1360
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1400,
+						"key" : true,
+						"pts" : 1400
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1440,
+						"key" : false,
+						"pts" : 1440
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1480,
+						"key" : false,
+						"pts" : 1480
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1520,
+						"key" : false,
+						"pts" : 1520
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1560,
+						"key" : false,
+						"pts" : 1560
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1600,
+						"key" : false,
+						"pts" : 1600
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1640,
+						"key" : false,
+						"pts" : 1640
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1680,
+						"key" : false,
+						"pts" : 1680
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1720,
+						"key" : false,
+						"pts" : 1720
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1760,
+						"key" : false,
+						"pts" : 1760
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1800,
+						"key" : true,
+						"pts" : 1800
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1840,
+						"key" : false,
+						"pts" : 1840
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1880,
+						"key" : false,
+						"pts" : 1880
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1920,
+						"key" : false,
+						"pts" : 1920
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1960,
+						"key" : false,
+						"pts" : 1960
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2000,
+						"key" : false,
+						"pts" : 2000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2040,
+						"key" : false,
+						"pts" : 2040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2080,
+						"key" : false,
+						"pts" : 2080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2120,
+						"key" : false,
+						"pts" : 2120
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2160,
+						"key" : false,
+						"pts" : 2160
+					}
+				]
+			},
+			"name" : "video_gop10"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 23,
+						"frames" : 2,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 46,
+						"frames" : 3,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 69,
+						"frames" : 4,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 92,
+						"frames" : 5,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 115,
+						"frames" : 6,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 138,
+						"frames" : 7,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 161,
+						"frames" : 8,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 184,
+						"frames" : 9,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 207,
+						"frames" : 10,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 230,
+						"frames" : 11,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 253,
+						"frames" : 12,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 276,
+						"frames" : 13,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 299,
+						"frames" : 14,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 322,
+						"frames" : 15,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 345,
+						"frames" : 16,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 368,
+						"frames" : 17,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 391,
+						"frames" : 18,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 414,
+						"frames" : 19,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 437,
+						"frames" : 20,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 460,
+						"frames" : 21,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 483,
+						"frames" : 22,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 506,
+						"frames" : 23,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 529,
+						"frames" : 24,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 552,
+						"frames" : 25,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 575,
+						"frames" : 26,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 598,
+						"frames" : 27,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 621,
+						"frames" : 28,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 644,
+						"frames" : 29,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 667,
+						"frames" : 30,
+						"gop_size" : 0,
+						"key_frames" : 0
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5000,
+						"key" : false,
+						"pts" : 5000
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5023,
+						"key" : false,
+						"pts" : 5023
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5046,
+						"key" : false,
+						"pts" : 5046
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5069,
+						"key" : false,
+						"pts" : 5069
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5092,
+						"key" : false,
+						"pts" : 5092
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5115,
+						"key" : false,
+						"pts" : 5115
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5138,
+						"key" : false,
+						"pts" : 5138
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5161,
+						"key" : false,
+						"pts" : 5161
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5184,
+						"key" : false,
+						"pts" : 5184
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5207,
+						"key" : false,
+						"pts" : 5207
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5230,
+						"key" : false,
+						"pts" : 5230
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5253,
+						"key" : false,
+						"pts" : 5253
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5276,
+						"key" : false,
+						"pts" : 5276
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5299,
+						"key" : false,
+						"pts" : 5299
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5322,
+						"key" : false,
+						"pts" : 5322
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5345,
+						"key" : false,
+						"pts" : 5345
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5368,
+						"key" : false,
+						"pts" : 5368
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5391,
+						"key" : false,
+						"pts" : 5391
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5414,
+						"key" : false,
+						"pts" : 5414
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5437,
+						"key" : false,
+						"pts" : 5437
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5460,
+						"key" : false,
+						"pts" : 5460
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5483,
+						"key" : false,
+						"pts" : 5483
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5506,
+						"key" : false,
+						"pts" : 5506
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5529,
+						"key" : false,
+						"pts" : 5529
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5552,
+						"key" : false,
+						"pts" : 5552
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5575,
+						"key" : false,
+						"pts" : 5575
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5598,
+						"key" : false,
+						"pts" : 5598
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5621,
+						"key" : false,
+						"pts" : 5621
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5644,
+						"key" : false,
+						"pts" : 5644
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 5667,
+						"key" : false,
+						"pts" : 5667
+					}
+				]
+			},
+			"name" : "audio_only"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 0,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 7,
+						"gop_size" : 6,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 240,
+						"frames" : 8,
+						"gop_size" : 6,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 280,
+						"frames" : 9,
+						"gop_size" : 6,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 320,
+						"frames" : 10,
+						"gop_size" : 6,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 360,
+						"frames" : 11,
+						"gop_size" : 6,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 400,
+						"frames" : 12,
+						"gop_size" : 6,
+						"key_frames" : 2
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 0,
+						"key" : true,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 40,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 80,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 120,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 160,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 200,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 240,
+						"key" : true,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 280,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 320,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 360,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 400,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 440,
+						"key" : false,
+						"pts" : 0
+					}
+				]
+			},
+			"name" : "dts_from_zero_pts_zero"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 3,
+						"gop_size" : 2,
+						"key_frames" : 2
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1000,
+						"key" : true,
+						"pts" : 1000
+					},
+					{
+						"codec" : 0,
+						"config" : true,
+						"drop" : false,
+						"dts" : 1000,
+						"key" : false,
+						"pts" : 1000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : true,
+						"dts" : 1040,
+						"key" : false,
+						"pts" : 1040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1080,
+						"key" : false,
+						"pts" : 1080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1120,
+						"key" : true,
+						"pts" : 1120
+					}
+				]
+			},
+			"name" : "config_and_drop_skipped"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 280,
+						"frames" : 8,
+						"gop_size" : 7,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 320,
+						"frames" : 9,
+						"gop_size" : 7,
+						"key_frames" : 2
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2000,
+						"key" : true,
+						"pts" : 2000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2040,
+						"key" : false,
+						"pts" : 2040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2080,
+						"key" : false,
+						"pts" : 2080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2120,
+						"key" : false,
+						"pts" : 2120
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2160,
+						"key" : false,
+						"pts" : 2160
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2200,
+						"key" : false,
+						"pts" : 2200
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 9000,
+						"key" : false,
+						"pts" : 9000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 9040,
+						"key" : true,
+						"pts" : 9040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 9080,
+						"key" : false,
+						"pts" : 9080
+					}
+				]
+			},
+			"name" : "forward_jump_over_max_delta"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 280,
+						"frames" : 8,
+						"gop_size" : 7,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 320,
+						"frames" : 9,
+						"gop_size" : 7,
+						"key_frames" : 2
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2000,
+						"key" : true,
+						"pts" : 2000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2040,
+						"key" : false,
+						"pts" : 2040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2080,
+						"key" : false,
+						"pts" : 2080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2120,
+						"key" : false,
+						"pts" : 2120
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2160,
+						"key" : false,
+						"pts" : 2160
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2200,
+						"key" : false,
+						"pts" : 2200
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1000,
+						"key" : false,
+						"pts" : 1000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1040,
+						"key" : true,
+						"pts" : 1040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1080,
+						"key" : false,
+						"pts" : 1080
+					}
+				]
+			},
+			"name" : "backward_jump"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 500,
+						"frames" : 8,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 501,
+						"frames" : 9,
+						"gop_size" : 1,
+						"key_frames" : 1
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2000,
+						"key" : true,
+						"pts" : 2000
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2040,
+						"key" : false,
+						"pts" : 2040
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2080,
+						"key" : false,
+						"pts" : 2080
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2120,
+						"key" : false,
+						"pts" : 2120
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2160,
+						"key" : false,
+						"pts" : 2160
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2200,
+						"key" : false,
+						"pts" : 2200
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 1990,
+						"key" : false,
+						"pts" : 1990
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2250,
+						"key" : false,
+						"pts" : 2250
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 2251,
+						"key" : false,
+						"pts" : 2251
+					}
+				]
+			},
+			"name" : "small_backward_and_repeat"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 280,
+						"frames" : 8,
+						"gop_size" : 1,
+						"key_frames" : 1
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 100,
+						"key" : true,
+						"pts" : 180
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 140,
+						"key" : false,
+						"pts" : 2140
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 180,
+						"key" : false,
+						"pts" : 260
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 220,
+						"key" : false,
+						"pts" : 2220
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 260,
+						"key" : false,
+						"pts" : 340
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 300,
+						"key" : false,
+						"pts" : 2300
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 340,
+						"key" : false,
+						"pts" : 420
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 380,
+						"key" : false,
+						"pts" : 2380
+					}
+				]
+			},
+			"name" : "big_cts"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 40,
+						"frames" : 2,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 80,
+						"frames" : 3,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 120,
+						"frames" : 4,
+						"gop_size" : 1,
+						"key_frames" : 1
+					},
+					{
+						"duration" : 160,
+						"frames" : 5,
+						"gop_size" : 4,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 200,
+						"frames" : 6,
+						"gop_size" : 4,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 240,
+						"frames" : 7,
+						"gop_size" : 4,
+						"key_frames" : 2
+					},
+					{
+						"duration" : 280,
+						"frames" : 8,
+						"gop_size" : 4,
+						"key_frames" : 2
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 100,
+						"key" : true,
+						"pts" : 100
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 140,
+						"key" : false,
+						"pts" : 220
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 180,
+						"key" : false,
+						"pts" : 180
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 220,
+						"key" : false,
+						"pts" : 300
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 260,
+						"key" : true,
+						"pts" : 260
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 300,
+						"key" : false,
+						"pts" : 380
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 340,
+						"key" : false,
+						"pts" : 340
+					},
+					{
+						"codec" : 0,
+						"config" : false,
+						"drop" : false,
+						"dts" : 380,
+						"key" : false,
+						"pts" : 460
+					}
+				]
+			},
+			"name" : "b_frames_cts"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : 
+				[
+					{
+						"duration" : 0,
+						"frames" : 1,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 0,
+						"frames" : 2,
+						"gop_size" : 0,
+						"key_frames" : 0
+					},
+					{
+						"duration" : 23,
+						"frames" : 3,
+						"gop_size" : 0,
+						"key_frames" : 0
+					}
+				]
+			},
+			"input" : 
+			{
+				"frames" : 
+				[
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 0,
+						"key" : false,
+						"pts" : 0
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 23,
+						"key" : true,
+						"pts" : 23
+					},
+					{
+						"codec" : 2,
+						"config" : false,
+						"drop" : false,
+						"dts" : 46,
+						"key" : true,
+						"pts" : 46
+					}
+				]
+			},
+			"name" : "audio_key_flag_ignored"
+		},
+		{
+			"expect" : 
+			{
+				"steps" : []
+			},
+			"input" : 
+			{
+				"frames" : []
+			},
+			"name" : "no_frames"
+		}
+	],
+	"probe" : "media/stats",
+	"upstream" : "ZLMediaKit/src/Extension/Frame.h FrameDispatcher::doStatistics, ZLMediaKit/src/Common/Stamp.cpp"
+}
