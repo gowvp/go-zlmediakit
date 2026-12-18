@@ -3,9 +3,6 @@ package webapi
 import (
 	"crypto/md5" //nolint:gosec // 官方版登录摘要就是 MD5，必须一致
 	"encoding/hex"
-	"net"
-	"net/netip"
-	"strings"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -28,9 +25,6 @@ const (
 	// digestPrefix 是登录摘要的固定前缀：MD5("zlmediakit:" + 密钥 + ":" + 登录前 Cookie 值)。
 	digestPrefix = "zlmediakit:"
 
-	// keyAllowIPRange 是允许访问接口的 IP 范围配置键。
-	keyAllowIPRange = "http.allow_ip_range"
-
 	msgLoginFirst      = "Please login first"
 	msgIPNotAllowed    = "Your ip is not allowed to access the service."
 	msgDigestMismatch  = "Digest does not match, incorrect secret?"
@@ -47,7 +41,7 @@ const (
 // 此时如果请求里没带登录前 Cookie 会新发一个，随响应的 Set-Cookie 头和体里的 cookie 字段一起返回。
 func (c *call) checkSecret() error {
 	snap := c.api.cfg.Snapshot()
-	if !ipAllowed(clientIP(c.r.RemoteAddr), snap.Get(keyAllowIPRange)) {
+	if !c.api.hs.ClientAllowed(c.r.Request) {
 		return &apiError{code: codeAuthFailed, msg: msgIPNotAllowed}
 	}
 	header := c.r.Header.Get(headerCookie)
@@ -74,57 +68,6 @@ func (c *call) authError(msg string) *apiError {
 		body[k] = v
 	}
 	return &apiError{code: codeAuthFailed, msg: msg, headers: append([]httpx.Header(nil), c.headers...), body: body}
-}
-
-// clientIP 从连接的对端地址取出 IP；取不出来返回无效地址。IPv4 映射的 IPv6 地址还原成 IPv4。
-func clientIP(remote string) netip.Addr {
-	host, _, err := net.SplitHostPort(remote)
-	if err != nil {
-		host = remote
-	}
-	addr, err := netip.ParseAddr(host)
-	if err != nil {
-		return netip.Addr{}
-	}
-	return addr.Unmap().WithZone("")
-}
-
-// ipAllowed 判断 IP 是否在允许范围内。
-// 范围是逗号分隔的「单个 IP」或「起点-终点」，写错的项被忽略，没有任何有效项就不限制；IPv4 和 IPv6 不互相比较。
-func ipAllowed(ip netip.Addr, ranges string) bool {
-	valid := false
-	for item := range strings.SplitSeq(ranges, ",") {
-		item = strings.TrimSpace(item)
-		if item == "" {
-			continue
-		}
-		lo, hi, ok := parseIPRange(item)
-		if !ok {
-			continue
-		}
-		valid = true
-		if ip.IsValid() && ip.Is4() == lo.Is4() && ip.Compare(lo) >= 0 && ip.Compare(hi) <= 0 {
-			return true
-		}
-	}
-	return !valid
-}
-
-// parseIPRange 解析一项范围；两端必须同是 IPv4 或同是 IPv6。
-func parseIPRange(item string) (lo, hi netip.Addr, ok bool) {
-	loText, hiText, isRange := strings.Cut(item, "-")
-	lo, err := netip.ParseAddr(strings.TrimSpace(loText))
-	if err != nil {
-		return lo, hi, false
-	}
-	if !isRange {
-		return lo.Unmap(), lo.Unmap(), true
-	}
-	hi, err = netip.ParseAddr(strings.TrimSpace(hiText))
-	if err != nil || lo.Is4() != hi.Is4() {
-		return lo, hi, false
-	}
-	return lo, hi, true
 }
 
 // login 对应 /index/api/login：客户端用「登录前 Cookie 值 + 密钥」算出摘要，对上了就换发登录后的 Cookie。

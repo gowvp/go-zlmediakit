@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/version"
 )
@@ -231,7 +232,7 @@ func (c *call) downloadFile() error {
 		c.replyText(http.StatusUnauthorized, msgOutsideRoot)
 		return nil
 	}
-	if c.checkSecret() != nil && !c.fileAccessAllowed() {
+	if c.checkSecret() != nil && !c.fileAccessAllowed(filePath) {
 		return nil
 	}
 	c.sendFile(fileReply{path: filePath, extra: c.saveNameHeader()})
@@ -239,16 +240,28 @@ func (c *call) downloadFile() error {
 }
 
 // fileAccessAllowed 处理密钥没通过时的文件访问判断：官方版此时把请求交给 on_http_access 监听者。
-// 没开 Hook（或没配 on_http_access）时默认监听者只按 IP 白名单放行；
-// 开了 Hook 时要回调外部服务，由 Hook 功能接入，目前按「没有监听者」回 401。
+// 开了 Hook（总开关打开且配了 on_http_access）就回调外部服务，只看它回的 err 字段，缓存相关的字段这里不用；
+// 否则默认监听者只按 IP 白名单放行。没有 Hook 客户端却又开了 Hook 时按「没有监听者」回 401。
 // 不放行时已经回复了 401，返回 false。
-func (c *call) fileAccessAllowed() bool {
+func (c *call) fileAccessAllowed(filePath string) bool {
 	snap := c.api.cfg.Snapshot()
 	if snap.Bool(keyHookEnable) && snap.Get(keyHookHTTPAccess) != "" {
-		c.replyText(http.StatusUnauthorized, msgNoAccessEvent)
-		return false
+		if c.api.opts.Hooks == nil {
+			c.replyText(http.StatusUnauthorized, msgNoAccessEvent)
+			return false
+		}
+		_, rawQuery, _ := strings.Cut(c.r.RequestURI, "?")
+		res := c.api.opts.Hooks.HTTPAccess(c.r.Context(), hook.AccessRequest{
+			Session: hook.Session{IP: c.api.hs.PeerIP(c.r.Request), Port: httpx.PeerPort(c.r.Request), ID: c.api.hs.SessionID(c.r.Request)},
+			Path:    c.r.Path, FilePath: filePath, Params: rawQuery, Headers: httpx.HeaderMap(c.r.Request),
+		})
+		if res.Err != "" {
+			c.replyText(http.StatusUnauthorized, res.Err)
+			return false
+		}
+		return true
 	}
-	if !ipAllowed(clientIP(c.r.RemoteAddr), snap.Get(keyAllowIPRange)) {
+	if !c.api.hs.ClientAllowed(c.r.Request) {
 		c.replyText(http.StatusUnauthorized, msgIPNotAllowed)
 		return false
 	}

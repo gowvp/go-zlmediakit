@@ -1,0 +1,97 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/../conf/config.ini",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "641"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html>\r\n<head>\r\n<title>File Index</title>\r\n</head>\r\n<body>\r\n<h1>Index of /</h1>\r\n<li><span>0</span>\t<a href=\"ZLMRTCClient.js\">ZLMRTCClient.js (298.98KB)</a></li>\r\n<li><span>1</span>\t<a href=\"ZLMRTCClient.js.map\">ZLMRTCClient.js.map (589.94KB)</a></li>\r\n<li><span>2</span>\t<a href=\"logo.ico\">logo.ico (1.40KB)</a></li>\r\n<li><span>3</span>\t<a href=\"logo.png\">logo.png (46.15KB)</a></li>\r\n<li><span>4</span>\t<a href=\"readme/\">readme/</a></li>\r\n<li><span>5</span>\t<a href=\"swagger/\">swagger/</a></li>\r\n<li><span>6</span>\t<a href=\"webassist/\">webassist/</a></li>\r\n<li><span>7</span>\t<a href=\"webrtc/\">webrtc/</a></li>\r\n<ul>\r\n</ul>\r\n</body></html>"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/readme/../../conf/config.ini",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "641"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html>\r\n<head>\r\n<title>File Index</title>\r\n</head>\r\n<body>\r\n<h1>Index of /</h1>\r\n<li><span>0</span>\t<a href=\"ZLMRTCClient.js\">ZLMRTCClient.js (298.98KB)</a></li>\r\n<li><span>1</span>\t<a href=\"ZLMRTCClient.js.map\">ZLMRTCClient.js.map (589.94KB)</a></li>\r\n<li><span>2</span>\t<a href=\"logo.ico\">logo.ico (1.40KB)</a></li>\r\n<li><span>3</span>\t<a href=\"logo.png\">logo.png (46.15KB)</a></li>\r\n<li><span>4</span>\t<a href=\"readme/\">readme/</a></li>\r\n<li><span>5</span>\t<a href=\"swagger/\">swagger/</a></li>\r\n<li><span>6</span>\t<a href=\"webassist/\">webassist/</a></li>\r\n<li><span>7</span>\t<a href=\"webrtc/\">webrtc/</a></li>\r\n<ul>\r\n</ul>\r\n</body></html>"
+			}
+		}
+	]
+}

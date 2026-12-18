@@ -114,7 +114,7 @@ func TestPublishRejectAndFailures(t *testing.T) {
 		reply func(http.ResponseWriter)
 		want  string
 	}{
-		"拒绝":       {textReply(200, `{"code":-1,"msg":"no"}`), "[auth failed]: code:-1 msg:no"},
+		"拒绝":       {textReply(200, `{"code":-1,"msg":"no"}`), "[auth failed]: code:-1 msg:\"no\""},
 		"状态码":      {textReply(500, ``), "[bad http status code]:500"},
 		"非 JSON":   {textReply(200, `nope`), "[parse json failed]:"},
 		"code 非整数": {textReply(200, `{"code":"0"}`), "[json code]:code not int:"},

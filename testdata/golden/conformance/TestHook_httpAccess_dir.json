@@ -1,0 +1,200 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/webassist/js/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "711"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_HTTP_COOKIE=<ignored:cookie>;expires=<ignored:date>;path=/webassist/js/"
+					}
+				],
+				"body_text": "<html>\r\n<head>\r\n<title>File Index</title>\r\n</head>\r\n<body>\r\n<h1>Index of /webassist/js/</h1>\r\n<li><a href=\"/\">root</a></li>\r\n<li><a href=\"../\">../</a></li>\r\n<li><span>0</span>\t<a href=\"ZLMRTCClient.js\">ZLMRTCClient.js (265.56KB)</a></li>\r\n<li><span>1</span>\t<a href=\"ZLMRTCClient.js.map\">ZLMRTCClient.js.map (530.62KB)</a></li>\r\n<li><span>2</span>\t<a href=\"axios.min.js\">axios.min.js (31.58KB)</a></li>\r\n<li><span>3</span>\t<a href=\"echarts.min.js\">echarts.min.js (1000.68KB)</a></li>\r\n<li><span>4</span>\t<a href=\"qs.js\">qs.js (70.27KB)</a></li>\r\n<li><span>5</span>\t<a href=\"utils.js\">utils.js (2.21KB)</a></li>\r\n<li><span>6</span>\t<a href=\"vue.min.js\">vue.min.js (104.79KB)</a></li>\r\n<ul>\r\n</ul>\r\n</body></html>"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_http_access",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_http_access",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"file_path\" : \"<ignored:bin_dir>/www/webassist/js/\",\n\t\"header.Host\" : \"{{host}}\",\n\t\"hook_index\" : 0,\n\t\"id\" : \"<ignored:sockid>\",\n\t\"ip\" : \"<ignored:ip>\",\n\t\"is_dir\" : true,\n\t\"mediaServerId\" : \"conformance-test\",\n\t\"params\" : \"\",\n\t\"path\" : \"/webassist/js/\",\n\t\"port\" : \"<ignored:port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/webassist/js/utils.js",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Cookie",
+						"value": "{{cookie}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2263"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/javascript; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "function findDifferentProperties(objA, objB, prefix = '') {\n    const differentProps = {};\n\n    for (const key in objA) {\n        if (objA.hasOwnProperty(key)) {\n            const propPath = prefix ? `${prefix}.${key}` : key;\n            if (typeof objA[key] === 'object' && typeof objB[key] === 'object') {\n                const nestedDifferences = findDifferentProperties(objA[key], objB[key], propPath);\n                if (Object.keys(nestedDifferences).length > 0) {\n                    differentProps[key] = nestedDifferences;\n                }\n            } else if (objA[key] !== objB[key]) {\n                // differentProps[key] = {\n                //     oldValue: objA[key],\n                //     newValue: objB[key],\n                // };\n                differentProps[key] = objB[key];\n            }\n        }\n    }\n    return differentProps;\n}\n\nfunction flattenObject(obj, parentKey = '') {\n    const result = {};\n\n    for (const key in obj) {\n        if (obj.hasOwnProperty(key)) {\n            const newKey = parentKey ? `${parentKey}.${key}` : key;\n\n            if (typeof obj[key] === 'object' && !Array.isArray(obj[key])) {\n                const flattened = flattenObject(obj[key], newKey);\n                Object.assign(result, flattened);\n            } else {\n                result[newKey] = obj[key];\n            }\n        }\n    }\n\n    return result;\n}\n\nfunction byteString(value) {\n    const GB = 1024 * 1024 * 1024;\n    const MB = 1024 * 1024;\n    if (value >= GB) {\n        return (value / GB).toFixed(2).toString() + \"GB\"\n    }\n    else if (value >= MB) {\n        return (value / MB).toFixed(2).toString() + \"MB\"\n    }\n    else if (value >= 1024) {\n        return (value / 1024).toFixed(2).toString() + \"KB\"\n    }\n    else {\n        return value.toString() + \"byte\"\n    }\n}\n\nfunction durationFormat(seconds) {\n    seconds = Math.floor(seconds);\n    const hours = Math.floor(seconds / 3600);\n    const minutes = Math.floor((seconds % 3600) / 60);\n    const secs = seconds % 60;\n\n    const formattedHours = String(hours).padStart(2, '0');\n    const formattedMinutes = String(minutes).padStart(2, '0');\n    const formattedSeconds = String(secs).padStart(2, '0');\n    return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`;\n}"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/webassist/js",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Cookie",
+						"value": "{{cookie}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "730"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_HTTP_COOKIE=<ignored:cookie>;expires=<ignored:date>;path=/webassist/js/"
+					}
+				],
+				"body_text": "<html>\r\n<head>\r\n<title>File Index</title>\r\n</head>\r\n<body>\r\n<h1>Index of /webassist/js</h1>\r\n<li><a href=\"/\">root</a></li>\r\n<li><a href=\"./\">../</a></li>\r\n<li><span>0</span>\t<a href=\"js/ZLMRTCClient.js\">ZLMRTCClient.js (265.56KB)</a></li>\r\n<li><span>1</span>\t<a href=\"js/ZLMRTCClient.js.map\">ZLMRTCClient.js.map (530.62KB)</a></li>\r\n<li><span>2</span>\t<a href=\"js/axios.min.js\">axios.min.js (31.58KB)</a></li>\r\n<li><span>3</span>\t<a href=\"js/echarts.min.js\">echarts.min.js (1000.68KB)</a></li>\r\n<li><span>4</span>\t<a href=\"js/qs.js\">qs.js (70.27KB)</a></li>\r\n<li><span>5</span>\t<a href=\"js/utils.js\">utils.js (2.21KB)</a></li>\r\n<li><span>6</span>\t<a href=\"js/vue.min.js\">vue.min.js (104.79KB)</a></li>\r\n<ul>\r\n</ul>\r\n</body></html>"
+			}
+		}
+	]
+}

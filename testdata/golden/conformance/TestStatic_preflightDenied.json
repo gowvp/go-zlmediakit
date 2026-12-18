@@ -1,0 +1,54 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "OPTIONS",
+				"target": "/logo.png",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Origin",
+						"value": "http://a.example.com"
+					},
+					{
+						"name": "Access-Control-Request-Headers",
+						"value": "X-A"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Allow",
+						"value": "GET, POST, PUT, HEAD, OPTIONS, DELETE"
+					},
+					{
+						"name": "Connection",
+						"value": "close"
+					},
+					{
+						"name": "Content-Length",
+						"value": "0"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				]
+			}
+		}
+	]
+}

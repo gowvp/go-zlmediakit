@@ -1,0 +1,51 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/webassist/js",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "730"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html>\r\n<head>\r\n<title>File Index</title>\r\n</head>\r\n<body>\r\n<h1>Index of /webassist/js</h1>\r\n<li><a href=\"/\">root</a></li>\r\n<li><a href=\"./\">../</a></li>\r\n<li><span>0</span>\t<a href=\"js/ZLMRTCClient.js\">ZLMRTCClient.js (265.56KB)</a></li>\r\n<li><span>1</span>\t<a href=\"js/ZLMRTCClient.js.map\">ZLMRTCClient.js.map (530.62KB)</a></li>\r\n<li><span>2</span>\t<a href=\"js/axios.min.js\">axios.min.js (31.58KB)</a></li>\r\n<li><span>3</span>\t<a href=\"js/echarts.min.js\">echarts.min.js (1000.68KB)</a></li>\r\n<li><span>4</span>\t<a href=\"js/qs.js\">qs.js (70.27KB)</a></li>\r\n<li><span>5</span>\t<a href=\"js/utils.js\">utils.js (2.21KB)</a></li>\r\n<li><span>6</span>\t<a href=\"js/vue.min.js\">vue.min.js (104.79KB)</a></li>\r\n<ul>\r\n</ul>\r\n</body></html>"
+			}
+		}
+	]
+}

@@ -19,6 +19,8 @@ type diffGroup struct {
 type diffOptions struct {
 	// StrictHeaders 为真时头名大小写和头的先后顺序也比较；默认只比头的有无和值。
 	StrictHeaders bool
+	// IgnoreStatusReason 为真时状态行只比版本和状态码，不比状态文字。
+	IgnoreStatusReason bool
 }
 
 // diffObservations 逐条比较金样里的观测和这次运行收集的观测，返回全部差异。
@@ -111,8 +113,12 @@ func diffRequest(want, got encodedHTTPReq, opt diffOptions) []string {
 // diffHTTPObs 比较两条 http 观测：状态行、响应头、响应体、是否分块，然后是请求和连接编号。
 func diffHTTPObs(want, got httpObs, opt diffOptions) []string {
 	var out []string
-	wl := fmt.Sprintf("%s %d %s", want.resp.version, want.resp.status, want.resp.reason)
-	gl := fmt.Sprintf("%s %d %s", got.resp.version, got.resp.status, got.resp.reason)
+	wr, gr := want.resp.reason, got.resp.reason
+	if opt.IgnoreStatusReason {
+		wr, gr = "", ""
+	}
+	wl := fmt.Sprintf("%s %d %s", want.resp.version, want.resp.status, wr)
+	gl := fmt.Sprintf("%s %d %s", got.resp.version, got.resp.status, gr)
 	if wl != gl {
 		out = append(out, fmt.Sprintf("状态行: 期望 %q, 实际 %q", wl, gl))
 	}

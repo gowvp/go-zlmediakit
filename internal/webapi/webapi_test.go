@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 )
@@ -288,6 +290,38 @@ func TestDownloadFileAccess(t *testing.T) {
 	}
 }
 
+// TestDownloadFileHook secret 不对且开了 on_http_access 时回调 Hook：放行就下载，拒绝就回 401 加原因，Hook 请求体里带路径和文件。
+func TestDownloadFileHook(t *testing.T) {
+	root := t.TempDir()
+	file := writeFile(t, root, "a.txt", "abc")
+	reply := `{"code":0,"err":""}`
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil || json.Unmarshal(b, &got) != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		if _, err := io.WriteString(w, reply); err != nil {
+			t.Errorf("写 Hook 响应: %v", err)
+		}
+	}))
+	defer srv.Close()
+	ini := "[api]\ndownloadRoot=" + filepath.ToSlash(root) + "\n[hook]\nenable=1\non_http_access=" + srv.URL + "/h\nretry=0\n"
+	e := startAPI(t, ini, func(o *Options) { o.Hooks = hook.New(o.Config, nil) })
+	target := "/index/api/downloadFile?secret=wrong&file_path=" + url.QueryEscape(file)
+	if resp, body := e.do(t, target); resp.StatusCode != 200 || body != "abc" {
+		t.Errorf("Hook 放行: %d %q", resp.StatusCode, body)
+	}
+	if got["path"] != "/index/api/downloadFile" || got["file_path"] != file || got["is_dir"] != false || got["params"] == "" {
+		t.Errorf("Hook 请求体: %v", got)
+	}
+	reply = `{"code":0,"err":"no way"}`
+	if resp, body := e.do(t, target); resp.StatusCode != 401 || body != "no way" {
+		t.Errorf("Hook 拒绝: %d %q", resp.StatusCode, body)
+	}
+}
+
 // TestDownloadBin 下载可执行文件本身。
 func TestDownloadBin(t *testing.T) {
 	e := startAPI(t, "", nil)
@@ -334,28 +368,6 @@ func TestRestartScript(t *testing.T) {
 	want := "@echo off\ntaskkill /f /im MediaServer.exe\nstart \"\" \"C:/zlm/MediaServer.exe\"\ndel %0"
 	if got := restartScript("C:/zlm/MediaServer.exe"); got != want {
 		t.Errorf("restartScript = %q", got)
-	}
-}
-
-// TestIPAllowed IP 白名单：空表和全错的表不限制；单个 IP、区间、IPv6、写错的项。
-func TestIPAllowed(t *testing.T) {
-	cases := []struct {
-		ip, ranges string
-		want       bool
-	}{
-		{"1.2.3.4", "", true},
-		{"1.2.3.4", "bad,also-bad", true},
-		{"1.2.3.4", "1.2.3.4", true},
-		{"1.2.3.5", "1.2.3.4", false},
-		{"1.2.3.5", "1.2.3.1-1.2.3.9", true},
-		{"::1", "1.2.3.1-1.2.3.9", false},
-		{"::1", "::1", true},
-		{"1.2.3.5", "bad, 1.2.3.1-1.2.3.9", true},
-	}
-	for _, c := range cases {
-		if got := ipAllowed(clientIP(net.JoinHostPort(c.ip, "80")), c.ranges); got != c.want {
-			t.Errorf("ipAllowed(%s, %q) = %v", c.ip, c.ranges, got)
-		}
 	}
 }
 

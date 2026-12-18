@@ -1,0 +1,117 @@
+package httpx
+
+import (
+	"net"
+	"net/http"
+	"net/netip"
+	"strconv"
+	"strings"
+)
+
+const (
+	// keyForwardedIPHeader 是「代理转发真实客户端 IP 的请求头名」配置键，为空表示不信任任何头。
+	keyForwardedIPHeader = "http.forwarded_ip_header"
+
+	// keyAllowIPRange 是允许访问 HTTP 接口和文件的 IP 范围配置键。
+	keyAllowIPRange = "http.allow_ip_range"
+)
+
+// PeerIP 返回客户端 IP 的文字形式：配置了 http.forwarded_ip_header 且请求里带了非空的该头时，原样取这个头的值，
+// 否则取连接对端地址（IPv4 映射的 IPv6 地址还原成 IPv4）。它同时用于白名单判断和 Hook 请求体里的 ip 字段。
+func (s *Server) PeerIP(r *http.Request) string {
+	if name := s.cfg.Snapshot().Get(keyForwardedIPHeader); name != "" {
+		if v := r.Header.Get(name); v != "" {
+			return v
+		}
+	}
+	return remoteIP(r.RemoteAddr)
+}
+
+// SessionID 为一个请求生成会话标识，格式和官方版一样是「序号-数字」，用于 Hook 请求体的 id 字段；
+// Go 取不到套接字编号，第二段用对端端口代替。
+func (s *Server) SessionID(r *http.Request) string {
+	return strconv.FormatUint(s.sessionSeq.Add(1), 10) + "-" + strconv.Itoa(PeerPort(r))
+}
+
+// PeerPort 返回连接对端的端口，取不出来返回 0。
+func PeerPort(r *http.Request) int {
+	_, port, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	for _, c := range port {
+		if c < '0' || c > '9' {
+			return 0
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n
+}
+
+// ClientIP 是 PeerIP 解析成地址后的结果；解析不出来（比如转发头里写了乱七八糟的东西）返回无效地址。
+func (s *Server) ClientIP(r *http.Request) netip.Addr { return ParseIP(s.PeerIP(r)) }
+
+// remoteIP 从连接的对端地址取出 IP 文字；取不出来时原样返回。
+func remoteIP(remote string) string {
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	if addr, err := netip.ParseAddr(host); err == nil {
+		return addr.Unmap().WithZone("").String()
+	}
+	return host
+}
+
+// ParseIP 把文字解析成地址；IPv4 映射的 IPv6 地址还原成 IPv4，写错了返回无效地址。
+func ParseIP(text string) netip.Addr {
+	addr, err := netip.ParseAddr(text)
+	if err != nil {
+		return netip.Addr{}
+	}
+	return addr.Unmap().WithZone("")
+}
+
+// IPAllowed 判断 IP 是否在允许范围内。
+// 范围是逗号分隔的「单个 IP」或「起点-终点」，写错的项被忽略，没有任何有效项就不限制；IPv4 和 IPv6 不互相比较。
+func IPAllowed(ip netip.Addr, ranges string) bool {
+	valid := false
+	for item := range strings.SplitSeq(ranges, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		lo, hi, ok := parseIPRange(item)
+		if !ok {
+			continue
+		}
+		valid = true
+		if ip.IsValid() && ip.Is4() == lo.Is4() && ip.Compare(lo) >= 0 && ip.Compare(hi) <= 0 {
+			return true
+		}
+	}
+	return !valid
+}
+
+// ClientAllowed 按 http.allow_ip_range 判断这个请求的客户端能否访问接口和文件。
+func (s *Server) ClientAllowed(r *http.Request) bool {
+	return IPAllowed(s.ClientIP(r), s.cfg.Snapshot().Get(keyAllowIPRange))
+}
+
+// parseIPRange 解析一项范围；两端必须同是 IPv4 或同是 IPv6。
+func parseIPRange(item string) (lo, hi netip.Addr, ok bool) {
+	loText, hiText, isRange := strings.Cut(item, "-")
+	lo, err := netip.ParseAddr(strings.TrimSpace(loText))
+	if err != nil {
+		return lo, hi, false
+	}
+	if !isRange {
+		return lo.Unmap(), lo.Unmap(), true
+	}
+	hi, err = netip.ParseAddr(strings.TrimSpace(hiText))
+	if err != nil || lo.Is4() != hi.Is4() {
+		return lo, hi, false
+	}
+	return lo, hi, true
+}

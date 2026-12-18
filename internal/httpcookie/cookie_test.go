@@ -153,3 +153,61 @@ func TestDefaultClockAndConcurrency(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// TestUIDMaxClient 同一用户标识下只留一个 Cookie：再登记时最老的被删掉；用户标识为空时每个 Cookie 各自独立。
+func TestUIDMaxClient(t *testing.T) {
+	m := newFixedManager()
+	first := m.AddFor("N", "u1", time.Minute, nil)
+	if first.UID() != "u1" || m.GetByUID("N", "u1") != first {
+		t.Fatal("按用户标识找不到刚登记的 Cookie")
+	}
+	second := m.AddFor("N", "u1", time.Minute, nil)
+	if m.Get("N", first.Value()) != nil || m.GetByUID("N", "u1") != second || m.Len() != 1 {
+		t.Errorf("同一用户标识的旧 Cookie 应被顶掉，Len=%d", m.Len())
+	}
+	a, b := m.Add("N", time.Minute), m.Add("N", time.Minute)
+	if a.UID() != a.Value() || m.Get("N", a.Value()) != a || m.Get("N", b.Value()) != b {
+		t.Error("匿名 Cookie 的用户标识是它自己的值，互不影响")
+	}
+	if m.GetByUID("N", "") != nil || m.GetByUID("", "u1") != nil || m.GetByUID("N", "none") != nil || m.GetByUID("Other", "u1") != nil {
+		t.Error("空用户标识、空名字、不存在的用户标识都应找不到")
+	}
+}
+
+// TestAttachAndTouch 附加数据原样带回；Touch 让有效期从现在重新计；Header 的过期时间是当前时间加有效期。
+func TestAttachAndTouch(t *testing.T) {
+	m, clk := newTestManager()
+	c := m.AddFor("N", "", 10*time.Second, "data")
+	if c.Attach() != "data" {
+		t.Error("附加数据丢了")
+	}
+	clk.advance(8 * time.Second)
+	c.Touch()
+	clk.advance(8 * time.Second)
+	if m.Get("N", c.Value()) == nil {
+		t.Error("Touch 之后 8 秒内不应过期")
+	}
+	if !strings.Contains(c.Header("/p"), "expires=Fri, Dec 18 2026 04:58:42 GMT;path=/p") {
+		t.Errorf("过期时间应是当前时间加有效期: %s", c.Header("/p"))
+	}
+	clk.advance(11 * time.Second)
+	if m.Get("N", c.Value()) != nil {
+		t.Error("超过有效期应过期")
+	}
+}
+
+// TestUIDIndexCleanup 过期清理和删除都要同步清掉用户标识索引，不留悬空项。
+func TestUIDIndexCleanup(t *testing.T) {
+	m, clk := newTestManager()
+	c := m.AddFor("N", "u", time.Second, nil)
+	m.Delete(c)
+	if m.GetByUID("N", "u") != nil {
+		t.Error("删除后按用户标识不应再找到")
+	}
+	m.AddFor("N", "u", time.Second, nil)
+	clk.advance(time.Minute)
+	m.Add("Other", time.Minute) // 登记新 Cookie 时顺带清理过期项
+	if m.GetByUID("N", "u") != nil || m.Len() != 1 {
+		t.Errorf("过期项应被清理，Len=%d", m.Len())
+	}
+}

@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -155,7 +156,7 @@ func TestRetryRules(t *testing.T) {
 		{"非 JSON", textReply(200, "not json"), 3, "[parse json failed]:"},
 		{"code 是字符串", textReply(200, `{"code":"0"}`), 3, "[json code]:code not int:"},
 		{"缺 code", textReply(200, `{}`), 3, "[json code]:code not int:"},
-		{"code 非 0 不重试", textReply(200, `{"code":-1,"msg":"no"}`), 1, "[auth failed]: code:-1 msg:no"},
+		{"code 非 0 不重试", textReply(200, `{"code":-1,"msg":"no"}`), 1, "[auth failed]: code:-1 msg:\"no\""},
 		{"code 是 0.0 算成功", textReply(200, `{"code":0.0}`), 1, ""},
 	}
 	for _, tc := range cases {
@@ -290,6 +291,21 @@ func TestParseHelpers(t *testing.T) {
 	for i, x := range v.([]any) {
 		if _, ok := jsonInt(x); ok != want[i] {
 			t.Errorf("jsonInt(%v) ok=%v", x, ok)
+		}
+	}
+}
+
+// TestJSONSeconds second 字段的转换：整数、布尔、缺失、字符串、超范围。
+func TestJSONSeconds(t *testing.T) {
+	for _, c := range []struct {
+		in   any
+		want int
+	}{
+		{json.Number("60"), 60}, {json.Number("-1"), -1}, {json.Number("1.0"), 1}, {true, 1}, {false, 0},
+		{nil, 0}, {"60", 0}, {json.Number("99999999999"), 0},
+	} {
+		if got := jsonSeconds(c.in); got != c.want {
+			t.Errorf("jsonSeconds(%#v) = %d, want %d", c.in, got, c.want)
 		}
 	}
 }

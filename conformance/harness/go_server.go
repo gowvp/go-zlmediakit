@@ -148,6 +148,11 @@ func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string,
 		rmErr := os.RemoveAll(root) // 尽力清理：准备运行目录失败
 		return nil, errors.Join(err, rmErr)
 	}
+	bin, err = copyBinaryToRunTree(bin, binDir)
+	if err != nil {
+		rmErr := os.RemoveAll(root) // 尽力清理：复制可执行文件失败
+		return nil, errors.Join(err, rmErr)
+	}
 	srv, err := launchGoServerProcess(ports, goLaunch{bin: bin, root: root, binDir: binDir, confDir: confDir, coverDir: coverDir, threads: threads})
 	if err != nil {
 		return nil, err
@@ -187,6 +192,20 @@ func populateGoRunTree(moduleRoot, binDir, confDir, cfgPath string) error {
 		return err
 	}
 	return copyFile(cfgPath, filepath.Join(confDir, "config.ini"))
+}
+
+// copyBinaryToRunTree 把可执行文件复制到运行目录的 bin/ 下并返回新路径。
+// 官方版里可执行文件就在 bin/，相对路径的网站根目录（./www）以它所在目录为基准，
+// 所以 Go 版也要从运行目录里启动，www 才找得到。
+func copyBinaryToRunTree(bin, binDir string) (string, error) {
+	dst := filepath.Join(binDir, filepath.Base(bin))
+	if err := copyFile(bin, dst); err != nil {
+		return "", err
+	}
+	if err := os.Chmod(dst, 0o755); err != nil {
+		return "", err
+	}
+	return dst, nil
 }
 
 // goLaunch 是启动 Go 版子进程需要的路径：可执行文件、隔离运行目录、bin 与 conf 子目录，

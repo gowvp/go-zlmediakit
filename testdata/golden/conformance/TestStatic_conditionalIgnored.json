@@ -1,0 +1,105 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/readme/index.html",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "If-Modified-Since",
+						"value": "Wed, 01 Jan 2099 00:00:00 GMT"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "285"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html>\n<head><title>欢迎使用ZLMediaKit</title></head>\n<body bgcolor=\"white\">\n<center><h1>欢迎使用ZLMediaKit,请阅读<a href=\"https://github.com/ZLMediaKit/ZLMediaKit/wiki\" title=\"wiki\">wiki</a> 获取更多帮助!</h1></center>\n<hr>\n<center>ZLMediaKit</center>\n</body>\n</html>"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/readme/index.html",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "If-None-Match",
+						"value": "*"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "285"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html>\n<head><title>欢迎使用ZLMediaKit</title></head>\n<body bgcolor=\"white\">\n<center><h1>欢迎使用ZLMediaKit,请阅读<a href=\"https://github.com/ZLMediaKit/ZLMediaKit/wiki\" title=\"wiki\">wiki</a> 获取更多帮助!</h1></center>\n<hr>\n<center>ZLMediaKit</center>\n</body>\n</html>"
+			}
+		}
+	]
+}

@@ -211,25 +211,49 @@ func TestHeadIgnoresConnectionClose(t *testing.T) {
 	}
 }
 
-// TestOptionsAllow OPTIONS 回 200，带 Allow，没有注册跨域判断时不输出跨域头，并关闭连接。
+// TestOptionsAllow OPTIONS 回 200，带 Allow 并关闭连接；来源在白名单里时多回预检用的跨域头，
+// 请求头列表原样回显（没写就是 *），不在白名单里就只有 Allow。
 func TestOptionsAllow(t *testing.T) {
-	s, port := startServer(t, loadConfig(t))
+	_, port := startServer(t, loadConfig(t, "allow_origins=http://a.com, HTTP://C.com"))
 	req := "OPTIONS /x HTTP/1.1\r\nHost: x\r\nOrigin: http://a.com\r\n\r\n"
 	out := exchange(t, port, req)
-	if !strings.Contains(out, "Allow: GET, POST, PUT, HEAD, OPTIONS, DELETE\r\n") || strings.Contains(out, "Access-Control") ||
-		!strings.Contains(out, "Connection: close\r\n") {
-		t.Errorf("无跨域判断: %q", out)
-	}
-	s.OriginAllowed = func(o string) bool { return o == "http://a.com" }
-	out = exchange(t, port, req)
-	for _, want := range []string{"Access-Control-Allow-Origin: http://a.com\r\n", "Access-Control-Allow-Credentials: true\r\n", "Vary: Origin\r\n"} {
+	for _, want := range []string{
+		"Allow: GET, POST, PUT, HEAD, OPTIONS, DELETE\r\n", "Connection: close\r\n",
+		"Access-Control-Allow-Origin: http://a.com\r\n", "Access-Control-Allow-Credentials: true\r\n",
+		"Access-Control-Allow-Headers: *\r\n", "Access-Control-Allow-Methods: GET, POST, PUT, HEAD, OPTIONS, DELETE\r\n",
+		"Access-Control-Max-Age: 86400\r\n", "Vary: Origin\r\n",
+	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("缺少 %q: %q", want, out)
 		}
 	}
+	out = exchange(t, port, strings.Replace(req, "\r\n\r\n", "\r\nAccess-Control-Request-Headers: X-A, X-B\r\n\r\n", 1))
+	if !strings.Contains(out, "Access-Control-Allow-Headers: X-A, X-B\r\n") {
+		t.Errorf("没有回显请求头列表: %q", out)
+	}
+	out = exchange(t, port, strings.Replace(req, "http://a.com", "http://c.com", 1))
+	if !strings.Contains(out, "Access-Control-Allow-Origin: http://c.com\r\n") {
+		t.Errorf("白名单比较应不分大小写: %q", out)
+	}
 	out = exchange(t, port, strings.Replace(req, "http://a.com", "http://b.com", 1))
-	if strings.Contains(out, "Access-Control") {
+	if strings.Contains(out, "Access-Control") || !strings.Contains(out, "Allow: GET") {
 		t.Errorf("不允许的来源不应有跨域头: %q", out)
+	}
+}
+
+// TestOriginAllowedList 白名单为空不允许任何来源，含 * 允许所有来源，没有 Origin 头永远不加跨域头。
+func TestOriginAllowedList(t *testing.T) {
+	for _, tc := range []struct {
+		list, origin string
+		want         bool
+	}{
+		{"", "http://a.com", false}, {"*", "http://a.com", true}, {"http://b.com, *", "http://a.com", true},
+		{"*", "", false}, {" , ,", "http://a.com", false},
+	} {
+		s := New(loadConfig(t, "allow_origins="+tc.list))
+		if got := s.originAllowed(tc.origin); got != tc.want {
+			t.Errorf("originAllowed(%q, %q) = %v", tc.list, tc.origin, got)
+		}
 	}
 }
 

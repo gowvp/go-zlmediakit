@@ -124,7 +124,6 @@ func TestWS_keyIsNotBase64(t *testing.T) {
 
 // TestHTTP_optionsCORS 比对 OPTIONS 预检返回的跨域相关响应头。
 func TestHTTP_optionsCORS(t *testing.T) {
-	harness.PendingGo(t, "ZLM-59", "实现 OPTIONS CORS 后删除本行")
 	c := harness.NewCase(t, harness.CaseOptions{})
 	c.HTTP(harness.Request{
 		Method: "OPTIONS", Target: "/index/api/getApiList",

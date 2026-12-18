@@ -41,6 +41,10 @@ type CaseOptions struct {
 	// 只给确实要锁死头顺序的用例使用。
 	StrictHeaders bool
 
+	// IgnoreStatusReason 为真时，这个用例比对状态行只看版本和状态码，不比状态文字。
+	// 只给 docs/deviations.md 登记过的“保持连接时的状态文字”差异使用（net/http 不允许改状态文字）。
+	IgnoreStatusReason bool
+
 	// NeedsLocal 声明用例需要测试台自己启动服务（比如用 File 取容器内文件）；外部地址模式下自动跳过。
 	NeedsLocal bool
 }
@@ -58,6 +62,9 @@ type caseEnv struct {
 
 	// strictHeaders 来自 CaseOptions.StrictHeaders：比对时是否连头名大小写和先后顺序一起比。
 	strictHeaders bool
+
+	// ignoreStatusReason 来自 CaseOptions.IgnoreStatusReason：比对状态行时是否忽略状态文字。
+	ignoreStatusReason bool
 
 	// peer 与 peerVars 只在双地址模式（TargetDual）下有值：srv 是官方版，peer 是 Go 版，各用各的变量表。
 	peer     Server
@@ -127,7 +134,7 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 	if pkg == "" {
 		pkg = defaultGoldenPackage
 	}
-	env := caseEnv{target: target, recording: rec, golden: GoldenPath(t, pkg, name), vars: newVarTable(), strictHeaders: opt.StrictHeaders}
+	env := caseEnv{target: target, recording: rec, golden: GoldenPath(t, pkg, name), vars: newVarTable(), strictHeaders: opt.StrictHeaders, ignoreStatusReason: opt.IgnoreStatusReason}
 	env.runCLI = newCLIRunner(t, target)
 	attachServer(t, &env, opt)
 	c := newCase(t, env)
@@ -221,7 +228,7 @@ func (c *Case) recordGolden() {
 
 // diffOptions 按用例选项给出比对口径。
 func (c *Case) diffOptions() diffOptions {
-	return diffOptions{StrictHeaders: c.env.strictHeaders}
+	return diffOptions{StrictHeaders: c.env.strictHeaders, IgnoreStatusReason: c.env.ignoreStatusReason}
 }
 
 // compareGolden 读取金样并和本次观测逐项比对，所有差异一次性报出。

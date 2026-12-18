@@ -10,6 +10,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,13 +28,22 @@ const (
 	sweepInterval = 10 * time.Second
 )
 
-// Cookie 是一个已登记的 Cookie。字段创建后不再改变，只有过期时间能被 SetExpired 提前。
+// maxClientPerUID 是同一个用户标识下同时有效的 Cookie 个数：登记新 Cookie 时，该用户标识下已有的最老 Cookie 会被删掉。
+// 官方版 addCookie 的 max_client 默认就是 1，所有调用方都用默认值。
+const maxClientPerUID = 1
+
+// Cookie 是一个已登记的 Cookie。名字、值、用户标识和附加数据创建后不再改变；
+// 有效期按「距最近一次刷新的时间」算，Touch 刷新，Expire 把有效期归零。
 type Cookie struct {
-	name  string
-	value string
+	name   string
+	value  string
+	uid    string
+	attach any
+	now    func() time.Time
 
 	mu      sync.Mutex
-	expires time.Time
+	ttl     time.Duration
+	touched time.Time
 }
 
 // Name 返回 Cookie 名。
@@ -42,19 +52,33 @@ func (c *Cookie) Name() string { return c.name }
 // Value 返回 Cookie 的随机值。
 func (c *Cookie) Value() string { return c.value }
 
+// UID 返回登记时给的用户标识；没给时等于 Cookie 值。
+func (c *Cookie) UID() string { return c.uid }
+
+// Attach 返回登记时带的附加数据（比如文件访问鉴权的结果），没带时为 nil。
+func (c *Cookie) Attach() any { return c.attach }
+
+// Touch 刷新有效期，让它从现在起重新计时。
+func (c *Cookie) Touch() {
+	c.mu.Lock()
+	c.touched = c.now()
+	c.mu.Unlock()
+}
+
 // Header 返回写进 Set-Cookie 头的文字：名字=值;expires=过期时间;path=路径。
+// 过期时间每次都按「当前时间加有效期」现算，和官方版一致，不是登记时刻加有效期。
 func (c *Cookie) Header(path string) string {
 	c.mu.Lock()
-	exp := c.expires
+	exp := c.now().Add(c.ttl)
 	c.mu.Unlock()
 	return fmt.Sprintf("%s=%s;expires=%s;path=%s", c.name, c.value, exp.UTC().Format(expireLayout), path)
 }
 
-// expired 判断在 now 这一刻 Cookie 是否已过期；官方版是存活时间严格大于有效期才算过期。
+// expired 判断在 now 这一刻 Cookie 是否已过期；官方版是距上次刷新的时间严格大于有效期才算过期。
 func (c *Cookie) expired(now time.Time) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return now.After(c.expires)
+	return now.Sub(c.touched) > c.ttl
 }
 
 // Manager 管理全部 Cookie，可以被多个 goroutine 同时使用。
@@ -62,7 +86,8 @@ type Manager struct {
 	now func() time.Time
 
 	mu        sync.Mutex
-	cookies   map[string]map[string]*Cookie // 名字 -> 值 -> Cookie
+	cookies   map[string]map[string]*Cookie   // 名字 -> 值 -> Cookie
+	byUID     map[string]map[string][]*Cookie // 名字 -> 用户标识 -> Cookie（按登记先后）
 	lastSweep time.Time
 }
 
@@ -71,11 +96,18 @@ func New(now func() time.Time) *Manager {
 	if now == nil {
 		now = time.Now
 	}
-	return &Manager{now: now, cookies: map[string]map[string]*Cookie{}}
+	return &Manager{now: now, cookies: map[string]map[string]*Cookie{}, byUID: map[string]map[string][]*Cookie{}}
 }
 
-// Add 登记一个新 Cookie，有效期 ttl。随机值若和已有的重复就重新生成，保证同名下值唯一。
+// Add 登记一个匿名 Cookie（用户标识就是它自己的值），有效期 ttl。
 func (m *Manager) Add(name string, ttl time.Duration) *Cookie {
+	return m.AddFor(name, "", ttl, nil)
+}
+
+// AddFor 登记一个 Cookie，有效期 ttl，随机值若和已有的重复就重新生成。
+// uid 为空时用 Cookie 值当用户标识；同一用户标识下已有 maxClientPerUID 个 Cookie 时先删掉最老的。
+// attach 是调用方要跟着 Cookie 保存的数据，之后用 Attach 取回。
+func (m *Manager) AddFor(name, uid string, ttl time.Duration, attach any) *Cookie {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	now := m.now()
@@ -85,30 +117,57 @@ func (m *Manager) Add(name string, ttl time.Duration) *Cookie {
 		byValue = map[string]*Cookie{}
 		m.cookies[name] = byValue
 	}
-	for {
-		value := randomValue()
-		if _, dup := byValue[value]; dup {
-			continue
-		}
-		c := &Cookie{name: name, value: value, expires: now.Add(ttl)}
-		byValue[value] = c
-		return c
+	value := randomValue()
+	for byValue[value] != nil {
+		value = randomValue()
 	}
+	if uid == "" {
+		uid = value
+	}
+	if olds := m.byUID[name][uid]; len(olds) >= maxClientPerUID {
+		m.deleteLocked(olds[0])
+	}
+	c := &Cookie{name: name, value: value, uid: uid, attach: attach, now: m.now, ttl: ttl, touched: now}
+	byValue[value] = c
+	if m.byUID[name] == nil {
+		m.byUID[name] = map[string][]*Cookie{}
+	}
+	m.byUID[name][uid] = append(m.byUID[name][uid], c)
+	return c
 }
 
 // Get 按名字和值查询；不存在或已过期返回 nil，过期的顺手删掉。
 func (m *Manager) Get(name, value string) *Cookie {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.getLocked(name, value)
+}
+
+// getLocked 是 Get 的实现；调用方必须持有 mu。
+func (m *Manager) getLocked(name, value string) *Cookie {
 	c := m.cookies[name][value]
 	if c == nil {
 		return nil
 	}
 	if c.expired(m.now()) {
-		delete(m.cookies[name], value)
+		m.deleteLocked(c)
 		return nil
 	}
 	return c
+}
+
+// GetByUID 按用户标识找该名字下最老的那个 Cookie；用户标识为空、没有或已过期返回 nil。
+func (m *Manager) GetByUID(name, uid string) *Cookie {
+	if name == "" || uid == "" {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	olds := m.byUID[name][uid]
+	if len(olds) == 0 {
+		return nil
+	}
+	return m.getLocked(name, olds[0].value)
 }
 
 // FromHeader 从请求的 Cookie 头里找名字对应的 Cookie。查找规则照官方版：
@@ -135,7 +194,8 @@ func (m *Manager) Expire(c *Cookie) {
 		return
 	}
 	c.mu.Lock()
-	c.expires = m.now()
+	c.ttl = 0
+	c.touched = m.now()
 	c.mu.Unlock()
 	m.Delete(c)
 }
@@ -147,7 +207,21 @@ func (m *Manager) Delete(c *Cookie) {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	m.deleteLocked(c)
+}
+
+// deleteLocked 把 Cookie 从值索引和用户标识索引里都去掉；调用方必须持有 mu。
+func (m *Manager) deleteLocked(c *Cookie) {
+	if m.cookies[c.name][c.value] != c {
+		return
+	}
 	delete(m.cookies[c.name], c.value)
+	olds := slices.DeleteFunc(m.byUID[c.name][c.uid], func(o *Cookie) bool { return o == c })
+	if len(olds) == 0 {
+		delete(m.byUID[c.name], c.uid)
+		return
+	}
+	m.byUID[c.name][c.uid] = olds
 }
 
 // Len 返回当前登记的 Cookie 总数（含还没被清理的过期项），供测试和排查使用。
@@ -168,13 +242,14 @@ func (m *Manager) sweepLocked(now time.Time) {
 	}
 	m.lastSweep = now
 	for name, byValue := range m.cookies {
-		for value, c := range byValue {
+		for _, c := range byValue {
 			if c.expired(now) {
-				delete(byValue, value)
+				m.deleteLocked(c)
 			}
 		}
 		if len(byValue) == 0 {
 			delete(m.cookies, name)
+			delete(m.byUID, name)
 		}
 	}
 }

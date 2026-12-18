@@ -73,8 +73,8 @@ func NewCaseWithServer(t *testing.T, opt CaseOptions, srv Server) *Case {
 		golden:        GoldenPath(t, pkg, name),
 		srv:           srv,
 		vars:          newVarTable(),
-		strictHeaders: opt.StrictHeaders,
-		runCLI:        unsupportedCLI,
+		strictHeaders: opt.StrictHeaders, ignoreStatusReason: opt.IgnoreStatusReason,
+		runCLI: unsupportedCLI,
 	}
 	env.vars.fillFromServer(srv, TargetGo, 0)
 	c := newCase(t, env)

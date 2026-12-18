@@ -425,3 +425,23 @@ func TestDiffObservations_strictHeaders(t *testing.T) {
 		}
 	}
 }
+
+// TestDiffObservations_ignoreStatusReason 状态文字不同时默认报差异；打开 IgnoreStatusReason 后只比状态码，
+// 状态码不同仍然报出来。
+func TestDiffObservations_ignoreStatusReason(t *testing.T) {
+	want := headerObs()
+	g := headerObs().(httpObs)
+	g.resp.reason = "Other"
+	var got observation = g
+	if groups := diffObservations([]observation{want}, []observation{got}, diffOptions{}); len(groups) == 0 {
+		t.Fatal("默认口径应报状态文字差异")
+	}
+	if groups := diffObservations([]observation{want}, []observation{got}, diffOptions{IgnoreStatusReason: true}); len(groups) != 0 {
+		t.Fatalf("忽略状态文字后不应有差异: %s", formatDiff(groups))
+	}
+	g.resp.status = 500
+	got = g
+	if groups := diffObservations([]observation{want}, []observation{got}, diffOptions{IgnoreStatusReason: true}); len(groups) == 0 {
+		t.Fatal("状态码不同仍应报差异")
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/jsonx"
@@ -68,6 +69,9 @@ type Options struct {
 	// ExePath 是 MediaServer 可执行文件路径，downloadBin 下载它；ExeDir 是它所在目录，
 	// 相对路径形式的 api.downloadRoot 以它为基准。为空时取当前进程的可执行文件。
 	ExePath, ExeDir string
+
+	// Hooks 是 Hook 客户端，downloadFile 在密钥没通过时用它回调 on_http_access；为空表示没有监听者。
+	Hooks *hook.Client
 
 	// Restart 在 restartServer 响应发出一秒后被调用，由入口负责真正重启进程；为空时只回响应。
 	Restart func()

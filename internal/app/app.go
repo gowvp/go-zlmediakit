@@ -22,6 +22,8 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpclient"
+	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
+	"github.com/gowvp/go-zlmediakit/internal/httpfile"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 	"github.com/gowvp/go-zlmediakit/internal/logx"
@@ -131,8 +133,10 @@ func run(opts cli.Options, exe string) int {
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
 	sessions := netx.NewRegistry()
 	rtpMgr := rtpserver.NewManager(&rtpserver.Env{Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions})
+	cookies := httpcookie.New(nil)
+	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe)))
 	_, err := webapi.New(hs, webapi.Options{
-		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr,
+		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})
 	if err != nil {

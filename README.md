@@ -100,9 +100,9 @@ for cat in sorted(by):
 - [ ] CFG-028 protocol.auto_close：无人观看是否直接关流（绕过 hook）
 - [ ] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
-- [ ] CFG-031 http.allow_ip_range：HTTP/RTSP/RTMP 允许 IP 段
+- [x] CFG-031 http.allow_ip_range：HTTP/RTSP/RTMP 允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`）
 - [ ] CFG-032 http.forbid_ip_range：HTTP/RTSP/RTMP 禁止 IP 段
-- [ ] CFG-033 http.notFound：启动后写入的自定义 404 页面内容
+- [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
 - [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
 - [ ] CFG-036 rtc.externIP：WebRTC 对外公告 IP
@@ -186,7 +186,7 @@ for cat in sorted(by):
 ### HOOK 回调
 
 - [ ] HOOK-001 on_flow_report：流量统计上报
-- [ ] HOOK-002 on_http_access：HTTP 文件访问鉴权
+- [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [ ] HOOK-003 on_play：播放鉴权与业务 ★
 - [ ] HOOK-004 on_publish：推流鉴权与业务 ★
 - [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
@@ -250,12 +250,12 @@ for cat in sorted(by):
 - [ ] PROTO-037 HTTPS-fMP4 直播
 - [ ] PROTO-038 WebSocket-fMP4 直播
 - [ ] PROTO-039 WSS-fMP4 直播
-- [ ] PROTO-040 HTTP 目录索引
-- [ ] PROTO-041 HTTP 文件下载与 Range 请求
+- [x] PROTO-040 HTTP 目录索引（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
+- [x] PROTO-041 HTTP 文件下载与 Range 请求（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] PROTO-042 HTTP 表单提交（测试：`internal/httpx/form_test.go`、`conformance/http_args_test.go`）
-- [ ] PROTO-043 HTTP Cookie 服务端
-- [ ] PROTO-044 HTTP 跨域访问
-- [ ] PROTO-045 HTTP 文件访问鉴权
+- [x] PROTO-043 HTTP Cookie 服务端（测试：`internal/httpcookie/cookie_test.go`、`conformance/static_test.go`）
+- [x] PROTO-044 HTTP 跨域访问（测试：`conformance/static_test.go`、`internal/httpx/server_test.go`）
+- [x] PROTO-045 HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] PROTO-046 WebSocket 服务器（测试：`internal/wsx/handshake_test.go`、`internal/wsx/frame_test.go`、`internal/wsx/conn_test.go`、`conformance/ws_test.go`）
 - [ ] PROTO-047 WebSocket 客户端
 - [ ] PROTO-048 HTTP 客户端下载(断点续传)
@@ -411,7 +411,7 @@ for cat in sorted(by):
 - [ ] TEST-001 门禁用例 test_av1_rtmp
 - [ ] TEST-002 门禁用例 test_amf
 - [ ] TEST-003 门禁用例 test_hls_cookie_data
-- [ ] TEST-004 门禁用例 test_http_cookie_path_bounds
+- [x] TEST-004 门禁用例 test_http_cookie_path_bounds（测试：`internal/httpfile/httpfile_test.go`）
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
 - [x] TEST-006 门禁用例 test_rtcp_xr_bounds（测试：`internal/rtp/rtcp_oracle_test.go`）
 - [ ] TEST-007 门禁用例 test_rtmp_audio_bounds

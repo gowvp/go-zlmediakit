@@ -13,6 +13,7 @@ import (
 	"maps"
 	"math"
 	"strconv"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -149,7 +150,7 @@ func parseResponse(resp *httpclient.Response) (map[string]any, error) {
 		return nil, &Error{Msg: fmt.Sprintf("[json code]:code not int:%v", obj["code"]), Retryable: true}
 	}
 	if code != 0 {
-		return nil, &Error{Msg: fmt.Sprintf("[auth failed]: code:%d msg:%v", code, obj["msg"])}
+		return nil, &Error{Msg: fmt.Sprintf("[auth failed]: code:%d msg:%s", code, jsonText(obj["msg"]))}
 	}
 	return obj, nil
 }
@@ -168,4 +169,14 @@ func jsonInt(v any) (int64, bool) {
 		return 0, false
 	}
 	return int64(f), true
+}
+
+// jsonText 把一个 JSON 值按 jsoncpp 的写法转成文字（字符串带双引号，缺失是 null），去掉结尾换行。
+// 官方版把 result["msg"] 直接流式输出到错误文字里，所以回给调用方的错误里字符串带着引号。
+func jsonText(v any) string {
+	b, err := jsonx.Marshal(v)
+	if err != nil {
+		return "null"
+	}
+	return strings.TrimRight(string(b), "\n")
 }

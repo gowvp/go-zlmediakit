@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -68,9 +69,7 @@ type Server struct {
 	cfg        *config.Config
 	serverName string
 
-	// OriginAllowed 判断跨域请求的 Origin 是否允许；为 nil 表示不输出任何跨域头。
-	// 官方版的规则由 http.allow_origins 决定，放在处理跨域的功能里设置。
-	OriginAllowed func(origin string) bool
+	sessionSeq atomic.Uint64
 
 	mu       sync.RWMutex
 	handlers [stageCount][]Handler
@@ -231,7 +230,8 @@ func (s *Server) dispatch(w http.ResponseWriter, r *Request, snap *config.Snapsh
 		// 官方版对 HEAD 不查资源，一律 200，且不理会请求里的 Connection: close。
 		s.Respond(w, r.Request, Reply{Status: http.StatusOK})
 	case http.MethodOptions:
-		s.Respond(w, r.Request, Reply{Status: http.StatusOK, Headers: []Header{{"Allow", allowedMethods}}, Close: true})
+		hdr := append([]Header{{"Allow", allowedMethods}}, s.preflightHeaders(r.Request)...)
+		s.Respond(w, r.Request, Reply{Status: http.StatusOK, Headers: hdr, Close: true})
 	case http.MethodGet:
 		s.serveGet(w, r, snap, closeAfter)
 	default:
@@ -267,6 +267,9 @@ func webSocketHeaders(hs wsx.Handshake) []Header {
 	}
 	return hdr
 }
+
+// Drop 不回任何响应直接断开连接，给处理器在遇到官方版会抛异常关会话的请求时用。
+func (s *Server) Drop(w http.ResponseWriter, r *http.Request) { s.dropConnection(w, r) }
 
 // dropConnection 不回任何响应直接断开连接，对应官方版遇到非法请求时抛异常关会话。
 func (s *Server) dropConnection(w http.ResponseWriter, r *http.Request) {

@@ -3,6 +3,7 @@ package httpx
 import (
 	"bufio"
 	"bytes"
+	"io"
 	"net"
 	"net/http"
 	"slices"
@@ -48,6 +49,13 @@ type Reply struct {
 
 	Body []byte
 
+	// BodyReader 非空时用它当响应体（Body 被忽略），长度固定为 BodySize；用于大文件，避免整个读进内存。
+	// Respond 发完（或发送失败）后会关闭它。
+	BodyReader io.ReadCloser
+
+	// BodySize 是 BodyReader 里要发送的字节数。
+	BodySize int64
+
 	// Close 为真表示回完就断开连接，Connection 头写 close（调用方的 Headers 里另有 Connection 时以它为准）。
 	Close bool
 
@@ -92,6 +100,14 @@ func (hs headerSet) sorted() headerSet {
 // DateString 把时间写成官方版 Date 头的格式，比如 Fri, Dec 18 2026 04:58:16 GMT。
 func DateString(t time.Time) string { return t.UTC().Format(dateLayout) }
 
+// size 返回响应体的字节数。
+func (rep Reply) size() int64 {
+	if rep.BodyReader != nil {
+		return rep.BodySize
+	}
+	return int64(len(rep.Body))
+}
+
 // buildHeaders 按官方版 HttpSession::sendResponse 的规则补齐公共头：Date、Server、Connection、
 // 允许跨域时的三个头、Keep-Alive、Content-Length、Content-Type。调用方已经给的头不会被覆盖，Content-Length 例外：它总是等于响应体长度。
 func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
@@ -104,7 +120,7 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 	} else {
 		hs.emplace("Connection", "keep-alive")
 	}
-	if origin := r.Header.Get("Origin"); origin != "" && s.OriginAllowed != nil && s.OriginAllowed(origin) {
+	if origin := r.Header.Get("Origin"); origin != "" && s.originAllowed(origin) {
 		hs.emplace("Access-Control-Allow-Origin", origin)
 		hs.emplace("Access-Control-Allow-Credentials", "true")
 		hs.emplace("Vary", "Origin")
@@ -112,8 +128,9 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 	if !rep.Close {
 		hs.emplace("Keep-Alive", "timeout="+strconv.Itoa(snap.Int("http.keepAliveSecond"))+", max="+strconv.Itoa(keepAliveMax))
 	}
-	hs.set("Content-Length", strconv.Itoa(len(rep.Body)))
-	if len(rep.Body) > 0 {
+	size := rep.size()
+	hs.set("Content-Length", strconv.FormatInt(size, 10))
+	if size > 0 {
 		ct := rep.ContentType
 		if ct == "" {
 			ct = defaultContentType
@@ -127,6 +144,9 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 // 要断开连接的响应（Close、请求要求 close、HTTP/1.0 请求）自己写出完整报文再关连接，
 // 这样状态文字、Connection 头都和官方版一致；其余响应交给标准库在长连接上发送。
 func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
+	if rep.BodyReader != nil {
+		defer rep.BodyReader.Close() //nolint:errcheck // 尽力清理：文件已读完或发送失败
+	}
 	hs := s.buildHeaders(r, rep)
 	if rep.Close || rep.Shutdown || r.Close || (r.ProtoMajor == 1 && r.ProtoMinor == 0) {
 		if s.writeAndClose(w, r, rep, hs) {
@@ -140,10 +160,20 @@ func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
 	w.WriteHeader(rep.Status)
 	if r.Method != http.MethodHead {
 		// 写失败说明对端已断开，没有补救办法，连接会由标准库关掉。
-		if _, err := w.Write(rep.Body); err != nil {
+		if err := rep.writeBody(w); err != nil {
 			s.logWriteError(r, err)
 		}
 	}
+}
+
+// writeBody 把响应体写给 w：有 BodyReader 就按 BodySize 流式复制，否则写 Body。
+func (rep Reply) writeBody(w io.Writer) error {
+	if rep.BodyReader != nil {
+		_, err := io.CopyN(w, rep.BodyReader, rep.BodySize)
+		return err
+	}
+	_, err := w.Write(rep.Body)
+	return err
 }
 
 // writeAndClose 接管连接，写出完整响应后关闭连接；响应写不出去时也关闭。
@@ -164,12 +194,16 @@ func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply
 		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
 	}
 	buf.WriteString("\r\n")
-	if r.Method != http.MethodHead {
+	if r.Method != http.MethodHead && rep.BodyReader == nil {
 		buf.Write(rep.Body)
 	}
 	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err == nil {
 		if _, err := conn.Write(buf.Bytes()); err != nil {
 			s.logWriteError(r, err)
+		} else if r.Method != http.MethodHead && rep.BodyReader != nil {
+			if err := rep.writeBody(conn); err != nil {
+				s.logWriteError(r, err)
+			}
 		}
 	}
 	lingerClose(conn, rw.Reader)
