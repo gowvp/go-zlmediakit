@@ -14,10 +14,11 @@ import (
 	"log/slog"
 	"maps"
 	"os"
-	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/events"
 )
 
 const (
@@ -96,10 +97,12 @@ type Config struct {
 	loadMu sync.Mutex // 串行化 Load、EnsureSecret，让「改状态、发快照、通知」成为一个整体
 	ref    *iniDoc    // 当前 ini 状态，只在持有 loadMu 时读写
 	snap   atomic.Pointer[Snapshot]
+	reload events.Bus[reloadEvent] // 重新加载完成事件，订阅者通过 OnReload 登记
+}
 
-	subMu  sync.Mutex
-	subs   map[int]func(old, cur *Snapshot)
-	nextID int
+// reloadEvent 是「配置重新加载完成」事件，携带加载前后的快照。
+type reloadEvent struct {
+	old, cur *Snapshot
 }
 
 // New 创建配置中心，载入官方版全部 184 个键的默认值。
@@ -113,7 +116,7 @@ func New() *Config {
 
 // newConfig 用给定的键和默认值创建配置中心；New 用全部官方默认值，测试可以传入自己的小集合。
 func newConfig(entries []entry) *Config {
-	c := &Config{ref: newINIDoc(), subs: map[int]func(old, cur *Snapshot){}}
+	c := &Config{ref: newINIDoc()}
 	for _, e := range entries {
 		c.ref.values[e.key] = e.value
 	}
@@ -153,30 +156,10 @@ func (c *Config) publish() *Snapshot {
 // 参数是加载前后的快照。返回的函数用来取消订阅，重复取消无副作用。
 // fn 里不要再调用 Load 或 EnsureSecret，否则会死锁。
 func (c *Config) OnReload(fn func(old, cur *Snapshot)) (cancel func()) {
-	c.subMu.Lock()
-	defer c.subMu.Unlock()
-	id := c.nextID
-	c.nextID++
-	c.subs[id] = fn
-	return func() {
-		c.subMu.Lock()
-		defer c.subMu.Unlock()
-		delete(c.subs, id)
+	if fn == nil {
+		return func() {}
 	}
-}
-
-// notify 按订阅顺序（即订阅编号从小到大）调用全部订阅者。
-func (c *Config) notify(old, cur *Snapshot) {
-	c.subMu.Lock()
-	ids := slices.Sorted(maps.Keys(c.subs))
-	fns := make([]func(old, cur *Snapshot), 0, len(ids))
-	for _, id := range ids {
-		fns = append(fns, c.subs[id])
-	}
-	c.subMu.Unlock()
-	for _, fn := range fns {
-		fn(old, cur)
-	}
+	return c.reload.Subscribe(func(e reloadEvent) { fn(e.old, e.cur) })
 }
 
 // Load 读取配置文件并合并到当前配置，行为和官方版 loadIniConfig 一致：
@@ -196,7 +179,7 @@ func (c *Config) Load(path string) (loaded bool, err error) {
 		slog.Warn("unknow config", "key", key)
 	}
 	old := c.publish()
-	c.notify(old, c.snap.Load())
+	c.reload.Emit(reloadEvent{old: old, cur: c.snap.Load()})
 	return true, nil
 }
 

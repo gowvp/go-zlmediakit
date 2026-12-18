@@ -399,7 +399,7 @@ for cat in sorted(by):
 - [ ] SYS-014 multicast 组播 RTP
 - [ ] SYS-015 Shell Telnet 调试服务
 - [ ] SYS-016 无人观看自动关流策略
-- [ ] SYS-017 NoticeCenter 内部事件总线
+- [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）
 - [ ] SYS-018 EventPoller 线程池与任务队列
 - [ ] SYS-019 MediaServer 命令行入口 cmd/MediaServer
 - [x] SYS-020 对照测试台 conformance 框架（测试：`conformance/`、`conformance/harness/`）

@@ -373,3 +373,17 @@ func TestRandString(t *testing.T) {
 		t.Fatal("长度 0 应返回空串")
 	}
 }
+
+// TestOnReload_Nil 订阅 nil 回调被忽略，返回的取消函数可安全调用。
+func TestOnReload_Nil(t *testing.T) {
+	cfg := New()
+	cancel := cfg.OnReload(nil)
+	cancel()
+	path := filepath.Join(t.TempDir(), "c.ini")
+	if err := os.WriteFile(path, []byte("[http]\nport=90\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if loaded, err := cfg.Load(path); err != nil || !loaded {
+		t.Fatalf("Load = %v, %v", loaded, err)
+	}
+}
