@@ -50,6 +50,10 @@ type Reply struct {
 
 	// Close 为真表示回完就断开连接，Connection 头写 close（调用方的 Headers 里另有 Connection 时以它为准）。
 	Close bool
+
+	// Shutdown 为真表示回完就断开连接，但响应头照常写 Connection: keep-alive：
+	// 官方版 API 在业务异常（鉴权失败、参数错误等）后会异步关闭会话，响应里却没有 close 的声明。
+	Shutdown bool
 }
 
 // headerSet 是按“先到先得”规则累积的响应头，名字不区分大小写，对应官方版 StrCaseMap 的 emplace。
@@ -124,14 +128,14 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 // 这样状态文字、Connection 头都和官方版一致；其余响应交给标准库在长连接上发送。
 func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
 	hs := s.buildHeaders(r, rep)
-	if rep.Close || r.Close || (r.ProtoMajor == 1 && r.ProtoMinor == 0) {
+	if rep.Close || rep.Shutdown || r.Close || (r.ProtoMajor == 1 && r.ProtoMinor == 0) {
 		if s.writeAndClose(w, r, rep, hs) {
 			return
 		}
 	}
 	h := w.Header()
 	for _, kv := range hs {
-		h[kv.Name] = []string{kv.Value}
+		h[kv.Name] = append(h[kv.Name], kv.Value)
 	}
 	w.WriteHeader(rep.Status)
 	if r.Method != http.MethodHead {

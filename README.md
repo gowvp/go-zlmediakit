@@ -87,9 +87,9 @@ for cat in sorted(by):
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
 - [ ] CFG-016 [shell] 章节：Shell 调试服务配置
 - [x] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）（测试：`internal/config/config_test.go`）
-- [ ] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret
-- [ ] CFG-019 setServerConfig：接受修改并持久化写入 config.ini
-- [ ] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界
+- [x] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] CFG-019 setServerConfig：接受修改并持久化写入 config.ini（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界（测试：`internal/webapi/webapi_test.go`）
 - [ ] CFG-021 cluster.origin_url：非空时禁用 on_stream_not_found 与 on_stream_none_reader
 - [ ] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待
 - [ ] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长
@@ -110,7 +110,7 @@ for cat in sorted(by):
 
 ### API HTTP 接口
 
-- [ ] API-001 HTTP 根路径与静态入口 (/index/)
+- [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
 - [ ] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)
 - [ ] API-003 为流添加帧探测 (/index/api/addProbe)
 - [ ] API-004 添加拉流代理 (/index/api/addStreamProxy) ★
@@ -128,10 +128,10 @@ for cat in sorted(by):
 - [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
 - [ ] API-017 删除推流代理 (/index/api/delStreamPusherProxy)
 - [ ] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)
-- [ ] API-019 下载服务器可执行文件 (/index/api/downloadBin)
-- [ ] API-020 下载文件 (/index/api/downloadFile)
+- [x] API-019 下载服务器可执行文件 (/index/api/downloadBin)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] API-020 下载文件 (/index/api/downloadFile)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-021 获取全部会话 (/index/api/getAllSession)
-- [ ] API-022 获取 API 列表 (/index/api/getApiList)
+- [x] API-022 获取 API 列表 (/index/api/getApiList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-023 获取媒体流详情 (/index/api/getMediaInfo)
 - [ ] API-024 获取媒体流列表 (/index/api/getMediaList) ★
 - [ ] API-025 获取播放器列表 (/index/api/getMediaPlayerList)
@@ -139,12 +139,12 @@ for cat in sorted(by):
 - [ ] API-027 获取拉流代理信息 (/index/api/getProxyInfo)
 - [ ] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)
 - [ ] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)
-- [ ] API-030 获取服务器配置 (/index/api/getServerConfig) ★
+- [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-031 获取实时截图 (/index/api/getSnap) ★
-- [ ] API-032 获取统计信息 (/index/api/getStatistic)
-- [ ] API-033 获取线程负载 (/index/api/getThreadsLoad)
+- [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
-- [ ] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)
+- [x] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-036 查询流是否在线 (/index/api/isMediaOnline)
 - [ ] API-037 查询是否正在录制 (/index/api/isRecording)
 - [ ] API-038 踢掉单个会话 (/index/api/kick_session)
@@ -157,8 +157,8 @@ for cat in sorted(by):
 - [ ] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)
 - [ ] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)
 - [ ] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)
-- [ ] API-048 API 登录：摘要认证与 Cookie (/index/api/login)
-- [ ] API-049 API 登出：清除 Cookie (/index/api/logout)
+- [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★
 - [ ] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)
 - [ ] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)
@@ -168,7 +168,7 @@ for cat in sorted(by):
 - [ ] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)
 - [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
 - [ ] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)
-- [ ] API-059 设置服务器配置 (/index/api/setServerConfig) ★
+- [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
 - [ ] API-061 开始录制 (/index/api/startRecord) ★
 - [ ] API-062 开始录制任务 (/index/api/startRecordTask)
@@ -178,7 +178,7 @@ for cat in sorted(by):
 - [ ] API-066 停止录制 (/index/api/stopRecord) ★
 - [ ] API-067 停止发送 RTP (/index/api/stopSendRtp)
 - [ ] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)
-- [ ] API-069 获取版本信息 (/index/api/version)
+- [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
 - [ ] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★
 - [ ] API-071 WHEP 播放 (/index/api/whep)
 - [ ] API-072 WHIP 推流 (/index/api/whip)
@@ -388,11 +388,11 @@ for cat in sorted(by):
 - [x] SYS-001 日志切片与 log-dir/log-size/log-slice（测试：`internal/logx/logx_test.go`、`internal/logx/rolling_test.go`）
 - [ ] SYS-002 Daemon 守护进程模式
 - [ ] SYS-003 CPU 亲和性 --affinity
-- [ ] SYS-004 getThreadsLoad 线程负载
-- [ ] SYS-005 getWorkThreadsLoad 工作线程负载
-- [ ] SYS-006 getStatistic 统计接口
+- [x] SYS-004 getThreadsLoad 线程负载（测试：`conformance/apidiff_inproc_test.go`）
+- [x] SYS-005 getWorkThreadsLoad 工作线程负载（测试：`conformance/apidiff_inproc_test.go`）
+- [x] SYS-006 getStatistic 统计接口（测试：`conformance/apidiff_inproc_test.go`）
 - [x] SYS-007 SSL 证书热加载(-s/default.pem)（测试：`internal/tlsconf/golden_test.go`、`internal/tlsconf/store_test.go`、`internal/tlsconf/parse_test.go`）
-- [ ] SYS-008 api.secret HTTP API 鉴权
+- [x] SYS-008 api.secret HTTP API 鉴权（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] SYS-009 restartServer 平滑重启 ★
 - [ ] SYS-010 version 命令行与 API
 - [ ] SYS-011 config.ini 热加载与保存
