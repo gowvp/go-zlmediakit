@@ -413,10 +413,10 @@ for cat in sorted(by):
 - [ ] TEST-003 门禁用例 test_hls_cookie_data
 - [ ] TEST-004 门禁用例 test_http_cookie_path_bounds
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
-- [ ] TEST-006 门禁用例 test_rtcp_xr_bounds
+- [x] TEST-006 门禁用例 test_rtcp_xr_bounds（测试：`internal/rtp/rtcp_oracle_test.go`）
 - [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
 - [ ] TEST-008 门禁用例 test_rtp_session_bounds
-- [ ] TEST-009 门禁用例 test_sortor
+- [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
 - [ ] TEST-010 门禁用例 test_stun_attribute_bounds
 - [ ] TEST-011 门禁用例 test_webrtc_regression
 - [ ] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py
