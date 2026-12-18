@@ -2,12 +2,14 @@ package conformance
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -107,7 +109,7 @@ func leafPattern(leaf string) string {
 
 // runDualChild 重新运行当前测试二进制，按 pattern 选叶子，目标是双地址模式，官方版一侧和 Go 一侧分别连两个服务；
 // 返回合并后的输出和进程的退出错误（退出码为 0 时为 nil）。环境里原有的 ZLM_ 开头的变量都先去掉，免得外面的设置串进来。
-func runDualChild(t *testing.T, pattern string, oracleSide, goSide selfSide) (string, error) {
+func runDualChild(t *testing.T, pattern string, oracleSide, goSide selfSide, extraEnv ...string) (string, error) {
 	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
@@ -121,14 +123,43 @@ func runDualChild(t *testing.T, pattern string, oracleSide, goSide selfSide) (st
 		"ZLM_ORACLE_ADDR="+oracleSide.addr, "ZLM_ORACLE_SECRET="+oracleSide.secret,
 		"ZLM_GO_ADDR="+goSide.addr, "ZLM_GO_SECRET="+goSide.secret,
 	)
+	cmd.Env = append(cmd.Env, extraEnv...)
 	out, runErr := cmd.CombinedOutput()
 	return string(out), runErr
 }
 
 // runSelfChild 用假服务自检：只跑 selfLeaf，两侧都用同一个假 secret。
-func runSelfChild(t *testing.T, oracleAddr, goAddr string) (string, error) {
+func runSelfChild(t *testing.T, oracleAddr, goAddr string, extraEnv ...string) (string, error) {
 	t.Helper()
-	return runDualChild(t, leafPattern(selfLeaf), selfSide{oracleAddr, selfSecret}, selfSide{goAddr, selfSecret})
+	return runDualChild(t, leafPattern(selfLeaf), selfSide{oracleAddr, selfSecret}, selfSide{goAddr, selfSecret}, extraEnv...)
+}
+
+// pendingLogoutOwners 在临时目录写一份负责卡登记：内容和仓库里的一样，只是把 logout 改成待实现，
+// 返回文件路径。logout 在真实登记里早已是已实现，自检「待实现占位响应」时不能再依赖它。
+func pendingLogoutOwners(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(harness.ModuleRoot(t), apiDiffOwnersFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc map[string]any
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	apis, ok := doc["apis"].(map[string]any)
+	if !ok {
+		t.Fatal("owners.json 里没有 apis 对象")
+	}
+	apis["logout"] = map[string]any{"card": "ZLM-57", "pending": "ZLM-57 自检用的待实现登记"}
+	out, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "owners.json")
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
 }
 
 // envWithoutZLM 返回去掉所有 ZLM_ 开头变量的环境副本。
@@ -170,14 +201,16 @@ func TestAPIDiffSelf_detectsTamperedField(t *testing.T) {
 // TestAPIDiffSelf_pendingOnPlaceholder 验证 Go 版返回待实现占位响应的接口被归为待实现：叶子跳过，
 // 跳过原因就是负责卡登记里写的卡号和条件，没有报差异。
 func TestAPIDiffSelf_pendingOnPlaceholder(t *testing.T) {
-	out, err := runSelfChild(t, startFakeServer(t, fakeHonest), startFakeServer(t, fakePlaceholder))
+	ownersPath := pendingLogoutOwners(t)
+	out, err := runSelfChild(t, startFakeServer(t, fakeHonest), startFakeServer(t, fakePlaceholder), envOwnersFile+"="+ownersPath)
 	if err != nil {
 		t.Fatalf("待实现的接口不该让测试失败: %v\n%s", err, out)
 	}
-	owner := loadAPIDiffPlan(t).owners.APIs["logout"]
-	if owner.State() != apidiff.StatePending {
-		t.Skipf("logout 已经登记为 %s，不再是待实现，本用例失去前提", owner.State())
+	owners, err := apidiff.LoadOwners(ownersPath, loadAPIDiffPlan(t).spec)
+	if err != nil {
+		t.Fatal(err)
 	}
+	owner := owners.APIs["logout"]
 	if !strings.Contains(out, "--- SKIP: "+selfLeaf) || !strings.Contains(out, pendingSkipText(owner)) {
 		t.Errorf("叶子没有按登记跳过:\n%s", out)
 	}

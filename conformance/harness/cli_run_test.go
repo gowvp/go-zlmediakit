@@ -296,3 +296,18 @@ func TestGoCLIRunner_setupFailures(t *testing.T) {
 		})
 	}
 }
+
+// TestMapExeDirToOracle 验证路径映射：目录换成 /opt/media/bin/，对齐空格按最长默认值重新补，没有路径的输出不动。
+func TestMapExeDirToOracle(t *testing.T) {
+	in := "  -c  --config   有参  默认:/tmp/a/b/config.ini  选填  配置\n" +
+		"  -t  --threads  有参  默认:8                      选填  线程\n"
+	want := "  -c  --config   有参  默认:/opt/media/bin/config.ini  选填  配置\n" +
+		"  -t  --threads  有参  默认:8                          选填  线程\n"
+	if got := string(mapExeDirToOracle([]byte(in), "/tmp/a/b/")); got != want {
+		t.Errorf("映射结果不对:\n%s\n期望:\n%s", got, want)
+	}
+	plain := []byte("编译日期: x\n")
+	if got := mapExeDirToOracle(plain, "/tmp/a/b/"); string(got) != string(plain) {
+		t.Errorf("没有路径的输出被改动: %q", got)
+	}
+}

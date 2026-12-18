@@ -6,8 +6,7 @@
 			"pending": "ZLM-10 在 Go 版里实现 addFFmpegSource，并且本接口的差分用例全部与官方版一致"
 		},
 		"addProbe": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 addProbe，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"addStreamProxy": {
 			"card": "ZLM-28",
@@ -30,12 +29,10 @@
 			"pending": "ZLM-37 在 Go 版里实现 closeRtpServer，并且本接口的差分用例全部与官方版一致"
 		},
 		"close_stream": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 close_stream，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"close_streams": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 close_streams，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"connectRtpServer": {
 			"card": "ZLM-37",
@@ -70,36 +67,29 @@
 			"pending": "ZLM-15 在 Go 版里实现 delete_webrtc，并且本接口的差分用例全部与官方版一致"
 		},
 		"downloadBin": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 downloadBin，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"downloadFile": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 downloadFile，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"getAllSession": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 getAllSession，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"getApiList": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 getApiList，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"getMP4RecordFile": {
 			"card": "ZLM-22",
 			"pending": "ZLM-22 在 Go 版里实现 getMP4RecordFile，并且本接口的差分用例全部与官方版一致"
 		},
 		"getMediaInfo": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 getMediaInfo，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"getMediaList": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 getMediaList，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"getMediaPlayerList": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 getMediaPlayerList，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"getProxyInfo": {
 			"card": "ZLM-28",
@@ -114,51 +104,43 @@
 			"pending": "ZLM-37 在 Go 版里实现 getRtpInfo，并且本接口的差分用例全部与官方版一致"
 		},
 		"getServerConfig": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 getServerConfig，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"getSnap": {
 			"card": "ZLM-21",
 			"pending": "ZLM-21 在 Go 版里实现 getSnap，并且本接口的差分用例全部与官方版一致"
 		},
 		"getStatistic": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 getStatistic，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"getStreamUrl": {
 			"never": "AGENTS.md 规定永久不做 ONVIF（这个接口通过 ONVIF 设备取流地址）"
 		},
 		"getThreadsLoad": {
-			"card": "ZLM-65",
-			"pending": "ZLM-65 在 Go 版里实现 getThreadsLoad，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-65"
 		},
 		"getWebrtcProxyPlayerInfo": {
 			"card": "ZLM-14",
 			"pending": "ZLM-14 在 Go 版里实现 getWebrtcProxyPlayerInfo，并且本接口的差分用例全部与官方版一致"
 		},
 		"getWorkThreadsLoad": {
-			"card": "ZLM-65",
-			"pending": "ZLM-65 在 Go 版里实现 getWorkThreadsLoad，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-65"
 		},
 		"index": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 index，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"isMediaOnline": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 isMediaOnline，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"isRecording": {
 			"card": "ZLM-23",
 			"pending": "ZLM-23 在 Go 版里实现 isRecording，并且本接口的差分用例全部与官方版一致"
 		},
 		"kick_session": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 kick_session，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"kick_sessions": {
-			"card": "ZLM-48",
-			"pending": "ZLM-48 在 Go 版里实现 kick_sessions，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-48"
 		},
 		"listFFmpegSource": {
 			"card": "ZLM-10",
@@ -193,12 +175,10 @@
 			"pending": "ZLM-22 在 Go 版里实现 loadMP4File，并且本接口的差分用例全部与官方版一致"
 		},
 		"login": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 login，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"logout": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 logout，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"openRtpServer": {
 			"card": "ZLM-37",
@@ -217,8 +197,7 @@
 			"pending": "ZLM-28 在 Go 版里实现 pauseStream，并且本接口的差分用例全部与官方版一致"
 		},
 		"restartServer": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 restartServer，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"resumeRtpCheck": {
 			"card": "ZLM-37",
@@ -240,8 +219,7 @@
 			"pending": "ZLM-22 在 Go 版里实现 setRecordSpeed，并且本接口的差分用例全部与官方版一致"
 		},
 		"setServerConfig": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 setServerConfig，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"setStreamSpeed": {
 			"card": "ZLM-28",
@@ -280,8 +258,7 @@
 			"pending": "ZLM-37 在 Go 版里实现 updateRtpServerSSRC，并且本接口的差分用例全部与官方版一致"
 		},
 		"version": {
-			"card": "ZLM-57",
-			"pending": "ZLM-57 在 Go 版里实现 version，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-57"
 		},
 		"webrtc": {
 			"card": "ZLM-18",

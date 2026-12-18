@@ -55,18 +55,18 @@ for cat in sorted(by):
 
 ### CLI 命令行参数
 
-- [ ] CLI-001 -h / --help：打印命令行帮助
-- [ ] CLI-002 -d / --daemon：以 Daemon 方式启动
-- [ ] CLI-003 -l / --level：日志等级 LTrace~LError(0~4)
-- [ ] CLI-004 -m / --max_day：日志最多保存天数
-- [ ] CLI-005 -c / --config：配置文件路径
-- [ ] CLI-006 -s / --ssl：SSL 证书文件或目录
-- [ ] CLI-007 -t / --threads：事件触发线程数
-- [ ] CLI-008 --affinity：是否启用 CPU 亲和性
-- [ ] CLI-009 -v / --version：显示版本号
-- [ ] CLI-010 --log-slice：日志切片最大个数
-- [ ] CLI-011 --log-size：单个日志切片容量(MB)
-- [ ] CLI-012 --log-dir：日志保存目录
+- [x] CLI-001 -h / --help：打印命令行帮助（测试：`internal/cli/cli_test.go`、`conformance/cli_test.go`）
+- [x] CLI-002 -d / --daemon：以 Daemon 方式启动（测试：`internal/app/process_test.go`）
+- [x] CLI-003 -l / --level：日志等级 LTrace~LError(0~4)（测试：`internal/cli/cli_test.go`）
+- [x] CLI-004 -m / --max_day：日志最多保存天数（测试：`internal/cli/cli_test.go`）
+- [x] CLI-005 -c / --config：配置文件路径（测试：`internal/app/process_test.go`）
+- [x] CLI-006 -s / --ssl：SSL 证书文件或目录（测试：`internal/app/process_test.go`）
+- [x] CLI-007 -t / --threads：事件触发线程数（测试：`conformance/env_test.go`）
+- [x] CLI-008 --affinity：是否启用 CPU 亲和性（测试：`internal/cli/cli_test.go`）
+- [x] CLI-009 -v / --version：显示版本号（测试：`conformance/cli_test.go`）
+- [x] CLI-010 --log-slice：日志切片最大个数（测试：`internal/cli/cli_test.go`）
+- [x] CLI-011 --log-size：单个日志切片容量(MB)（测试：`internal/cli/cli_test.go`）
+- [x] CLI-012 --log-dir：日志保存目录（测试：`internal/app/process_test.go`）
 
 ### CFG 配置项
 
@@ -163,7 +163,7 @@ for cat in sorted(by):
 - [ ] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)
 - [ ] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)
 - [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
-- [ ] API-054 重启服务 (/index/api/restartServer) ★
+- [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`）
 - [ ] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)
 - [ ] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)
 - [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
@@ -386,16 +386,16 @@ for cat in sorted(by):
 ### SYS 系统能力
 
 - [x] SYS-001 日志切片与 log-dir/log-size/log-slice（测试：`internal/logx/logx_test.go`、`internal/logx/rolling_test.go`）
-- [ ] SYS-002 Daemon 守护进程模式
+- [x] SYS-002 Daemon 守护进程模式（测试：`internal/app/process_test.go`）
 - [ ] SYS-003 CPU 亲和性 --affinity
 - [x] SYS-004 getThreadsLoad 线程负载（测试：`conformance/apidiff_inproc_test.go`）
 - [x] SYS-005 getWorkThreadsLoad 工作线程负载（测试：`conformance/apidiff_inproc_test.go`）
 - [x] SYS-006 getStatistic 统计接口（测试：`conformance/apidiff_inproc_test.go`）
 - [x] SYS-007 SSL 证书热加载(-s/default.pem)（测试：`internal/tlsconf/golden_test.go`、`internal/tlsconf/store_test.go`、`internal/tlsconf/parse_test.go`）
 - [x] SYS-008 api.secret HTTP API 鉴权（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] SYS-009 restartServer 平滑重启 ★
-- [ ] SYS-010 version 命令行与 API
-- [ ] SYS-011 config.ini 热加载与保存
+- [x] SYS-009 restartServer 平滑重启 ★（测试：`internal/app/process_test.go`）
+- [x] SYS-010 version 命令行与 API（测试：`conformance/cli_test.go`）
+- [x] SYS-011 config.ini 热加载与保存（测试：`internal/app/process_test.go`）
 - [ ] SYS-012 http.allow_ip_range/forbid_ip_range 访问控制
 - [ ] SYS-013 cluster 溯源回源
 - [ ] SYS-014 multicast 组播 RTP
@@ -403,7 +403,7 @@ for cat in sorted(by):
 - [ ] SYS-016 无人观看自动关流策略
 - [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）
 - [x] SYS-018 EventPoller 线程池与任务队列（负载统计分组，不实现线程池类）（测试：`internal/loadgroup/loadgroup_test.go`、`internal/netx/groups_test.go`）
-- [ ] SYS-019 MediaServer 命令行入口 cmd/MediaServer
+- [x] SYS-019 MediaServer 命令行入口 cmd/MediaServer（测试：`internal/app/process_test.go`）
 - [x] SYS-020 对照测试台 conformance 框架（测试：`conformance/`、`conformance/harness/`）
 
 ### TEST 上游自带测试

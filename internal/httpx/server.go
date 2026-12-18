@@ -3,11 +3,13 @@ package httpx
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"errors"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -72,7 +74,7 @@ type Server struct {
 
 	mu       sync.RWMutex
 	handlers [stageCount][]Handler
-	srv      *http.Server
+	srvs     []*http.Server
 }
 
 // New 创建服务核心，配置每个请求都从 cfg 当前快照里读取，所以配置重载后新请求立即生效。
@@ -101,7 +103,8 @@ func (s *Server) run(stage Stage, w http.ResponseWriter, r *Request) bool {
 }
 
 // Serve 在监听器上提供 HTTP 服务，直到 Close；正常关闭时返回 nil。
-// 连接空闲超时取 http.keepAliveSecond，启动时读一次。
+// 同一个 Server 可以在多个监听器（比如 HTTP 和 HTTPS 端口）上各调用一次 Serve，处理器共用，Close 会全部关闭。
+// 连接空闲超时取 http.keepAliveSecond，启动时读一次；TLSNextProto 设成空表，是为了在 TLS 监听器上也不启用 HTTP/2（官方版只讲 HTTP/1.x）。
 func (s *Server) Serve(ln net.Listener) error {
 	keepAlive := time.Duration(s.cfg.Snapshot().Int("http.keepAliveSecond")) * time.Second
 	srv := &http.Server{
@@ -109,9 +112,10 @@ func (s *Server) Serve(ln net.Listener) error {
 		IdleTimeout:       keepAlive,
 		ReadHeaderTimeout: keepAlive,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
+		TLSNextProto:      map[string]func(*http.Server, *tls.Conn, http.Handler){},
 	}
 	s.mu.Lock()
-	s.srv = srv
+	s.srvs = append(s.srvs, srv)
 	s.mu.Unlock()
 	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
@@ -119,20 +123,20 @@ func (s *Server) Serve(ln net.Listener) error {
 	return nil
 }
 
-// Close 关闭监听并断开所有连接；没有调用过 Serve 时什么也不做。
+// Close 关闭所有监听并断开所有连接；没有调用过 Serve 时什么也不做。
 func (s *Server) Close() error {
 	s.mu.RLock()
-	srv := s.srv
+	srvs := slices.Clone(s.srvs)
 	s.mu.RUnlock()
-	if srv == nil {
-		return nil
-	}
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
-	if err := srv.Shutdown(ctx); err != nil {
-		return srv.Close()
+	var errs []error
+	for _, srv := range srvs {
+		if err := srv.Shutdown(ctx); err != nil {
+			errs = append(errs, srv.Close())
+		}
 	}
-	return nil
+	return errors.Join(errs...)
 }
 
 // newRequest 按官方版规则拆开请求目标：路径部分用 URLDecodePath 解码，查询串解析成参数。
@@ -149,6 +153,21 @@ func newRequest(r *http.Request) (*Request, bool) {
 	return req, true
 }
 
+// hasBothLengthHeaders 判断请求是否同时带了 Transfer-Encoding 和 Content-Length。
+// 标准库解析时会把这两个头都从 Header 里删掉，但在两者并存时（请求有走私嫌疑）会把 Close 置为 true，
+// 所以「有传输编码、Close 为 true、而客户端自己没有写 Connection: close」就说明两个头并存。
+func hasBothLengthHeaders(r *http.Request) bool {
+	if len(r.TransferEncoding) == 0 || !r.Close {
+		return false
+	}
+	for _, v := range r.Header.Values("Connection") {
+		if strings.Contains(strings.ToLower(v), "close") {
+			return false
+		}
+	}
+	return true
+}
+
 // ServeHTTP 实现 http.Handler：先做方法、传输编码、请求体大小的检查，再按方法走各处理阶段。
 func (s *Server) ServeHTTP(w http.ResponseWriter, hr *http.Request) {
 	r, ok := newRequest(hr)
@@ -158,6 +177,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, hr *http.Request) {
 	}
 	snap := s.cfg.Snapshot()
 	switch {
+	case hasBothLengthHeaders(hr):
+		// 官方版对同时带 Transfer-Encoding 和 Content-Length 的请求回 400 并断开。
+		s.Respond(w, hr, Reply{Status: http.StatusBadRequest, Close: true})
 	case len(hr.TransferEncoding) > 0:
 		// 官方版不支持带 Transfer-Encoding 的请求体，回 501 并断开。
 		s.Respond(w, hr, Reply{Status: http.StatusNotImplemented, Close: true})

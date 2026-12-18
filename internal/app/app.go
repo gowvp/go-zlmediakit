@@ -1,0 +1,237 @@
+// Package app 是 MediaServer 进程的启动与退出流程：解析命令行、初始化日志、加载配置和证书、
+// 创建各个服务并监听端口、响应退出和重新加载信号，对外效果和官方版的 main 一致。
+package app
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"syscall"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/cli"
+	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
+	"github.com/gowvp/go-zlmediakit/internal/httpclient"
+	"github.com/gowvp/go-zlmediakit/internal/httpx"
+	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
+	"github.com/gowvp/go-zlmediakit/internal/logx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
+	"github.com/gowvp/go-zlmediakit/internal/version"
+	"github.com/gowvp/go-zlmediakit/internal/webapi"
+)
+
+const (
+	// exitFailure 是启动失败时的退出码，对应官方版 main 返回 -1。
+	exitFailure = 255
+
+	// exitHookTimeout 是退出时发送 on_server_exited 最长等待多久，超时就放弃，不拖住进程退出。
+	exitHookTimeout = 3 * time.Second
+
+	// failedStartPause 是监听失败后、退出之前的停顿，让日志有时间写出来，也和官方版一致。
+	failedStartPause = time.Second
+
+	// eventPoolPrefix 和 workPoolPrefix 是两组协程分组的名字前缀，和官方版线程名一致。
+	eventPoolPrefix = "event poller "
+	workPoolPrefix  = "work poller "
+)
+
+// Main 是 MediaServer 的入口逻辑：args 是不含程序名的命令行参数，console 是标准输出。
+// 返回进程退出码。
+func Main(args []string, console io.Writer) int {
+	exe, err := os.Executable()
+	if err != nil {
+		fmt.Fprintln(console, err)
+		return exitFailure
+	}
+	opts, out := cli.Parse(args, cli.Env{ExeDir: filepath.Dir(exe) + string(os.PathSeparator), CPUs: runtime.NumCPU()})
+	if out != nil {
+		if _, err := io.WriteString(console, out.Out); err != nil {
+			return exitFailure
+		}
+		return out.Code
+	}
+	logger, closer, logErr := logx.New(logx.Options{
+		Level: opts.Level, Dir: opts.LogDir, MaxDay: opts.MaxDay,
+		MaxSlice: opts.LogSlice, MaxSizeMB: opts.LogSizeMB, Console: console,
+	})
+	defer func() {
+		if err := closer.Close(); err != nil {
+			fmt.Fprintln(console, "关闭日志文件失败:", err)
+		}
+	}()
+	slog.SetDefault(logger)
+	if logErr != nil {
+		slog.Warn("日志文件不可用，只输出到控制台", "err", logErr)
+	}
+	return runProcess(args, opts, exe)
+}
+
+// runProcess 处理守护模式，再运行服务；守护模式下第一次启动失败时通知父进程一起退出。
+func runProcess(args []string, opts cli.Options, exe string) int {
+	notifyParent := false
+	if opts.Daemon {
+		child, first, code := daemonize(args)
+		if !child {
+			return code
+		}
+		notifyParent = first
+	}
+	code := run(opts, exe)
+	if code != 0 && notifyParent {
+		killParent()
+	}
+	return code
+}
+
+// prepare 读配置文件（缺失时写出默认配置）、保证 api.secret 不是默认值，并加载证书。
+// 这几步失败都只记日志不退出，和官方版一致。
+func prepare(opts cli.Options) (*config.Config, *tlsconf.Store) {
+	cfg := config.New()
+	if _, err := cfg.Load(opts.Config); err != nil {
+		slog.Warn("写出默认配置失败", "path", opts.Config, "err", err)
+	}
+	if changed, err := cfg.EnsureSecret(opts.Config); err != nil {
+		slog.Warn("保存新的 api.secret 失败", "path", opts.Config, "err", err)
+	} else if changed {
+		slog.Warn("api.secret 无效，已改成随机值并保存", "path", opts.Config)
+	}
+	store := tlsconf.NewStore()
+	if _, err := store.LoadPath(opts.SSL); err != nil {
+		slog.Warn("加载证书失败", "path", opts.SSL, "err", err)
+	}
+	return cfg, store
+}
+
+// run 完成启动、等待退出信号、有序关闭的全过程，返回退出码。
+func run(opts cli.Options, exe string) int {
+	slog.Info(version.ServerName())
+	cfg, store := prepare(opts)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	stats := stat.NewRegistry()
+	eventPool := loadgroup.NewPool(opts.Threads, eventPoolPrefix)
+	workPool := loadgroup.NewPool(opts.Threads, workPoolPrefix)
+	hs := httpx.New(cfg)
+	_, err := webapi.New(hs, webapi.Options{
+		Config: cfg, ConfigPath: opts.Config, Stats: stats,
+		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
+	})
+	if err != nil {
+		slog.Error("创建 HTTP API 失败", "err", err)
+		return exitFailure
+	}
+	hc := hook.New(cfg, httpclient.New())
+	go hc.ServerStarted(ctx)
+	stopKeepalive := hc.StartKeepalive(ctx, func() map[string]any { return statsData(stats) })
+
+	if err := listenHTTP(cfg, store, hs, eventPool); err != nil {
+		slog.Error("Start server failed", "err", err)
+		stopKeepalive()
+		time.Sleep(failedStartPause)
+		return exitFailure
+	}
+	waitAndReload(ctx, cfg, store, opts)
+	shutdown(hs, hc, stopKeepalive)
+	return 0
+}
+
+// statsData 把对象计数整理成 keepalive 的 data 字段。
+func statsData(stats *stat.Registry) map[string]any {
+	data := map[string]any{}
+	for k, v := range stats.Snapshot() {
+		data[k] = v
+	}
+	return data
+}
+
+// listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。
+func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool) error {
+	snap := cfg.Snapshot()
+	ip := snap.Get("general.listen_ip")
+	var lns []net.Listener
+	if port := snap.Int("http.port"); port != 0 {
+		ln, err := listen(ip, port)
+		if err != nil {
+			return err
+		}
+		lns = append(lns, ln)
+	}
+	if port := snap.Int("http.sslport"); port != 0 {
+		ln, err := listen(ip, port)
+		if err != nil {
+			closeAll(lns)
+			return err
+		}
+		lns = append(lns, tls.NewListener(ln, store.ServerConfig()))
+	}
+	for _, ln := range lns {
+		pool.TrackListener()
+		go serve(hs, ln)
+	}
+	return nil
+}
+
+// listen 在 ip:port 上监听 TCP。
+func listen(ip string, port int) (net.Listener, error) {
+	return net.Listen("tcp", net.JoinHostPort(ip, strconv.Itoa(port)))
+}
+
+// closeAll 关闭一批监听器，用于启动中途失败时撤销已经打开的监听。
+func closeAll(lns []net.Listener) {
+	for _, ln := range lns {
+		_ = ln.Close() // 尽力清理：启动失败后撤销已打开的监听
+	}
+}
+
+// serve 在监听器上跑 HTTP 服务，异常结束只记日志（关闭时返回 nil）。
+func serve(hs *httpx.Server, ln net.Listener) {
+	if err := hs.Serve(ln); err != nil && !errors.Is(err, net.ErrClosed) {
+		slog.Error("HTTP 服务异常结束", "addr", ln.Addr().String(), "err", err)
+	}
+}
+
+// waitAndReload 阻塞到收到退出信号；期间收到 SIGHUP 就重新加载配置文件和证书。
+func waitAndReload(ctx context.Context, cfg *config.Config, store *tlsconf.Store, opts cli.Options) {
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	defer signal.Stop(hup)
+	for {
+		select {
+		case <-ctx.Done():
+			slog.Info("收到退出信号，开始退出")
+			return
+		case <-hup:
+			if _, err := cfg.Load(opts.Config); err != nil {
+				slog.Warn("重新加载配置失败", "path", opts.Config, "err", err)
+			}
+			if _, err := store.LoadPath(opts.SSL); err != nil {
+				slog.Warn("重新加载证书失败", "path", opts.SSL, "err", err)
+			}
+		}
+	}
+}
+
+// shutdown 先关闭服务和保活定时器，再汇报 on_server_exited（最多等 exitHookTimeout），
+// 顺序和官方版一致：服务对象先销毁，最后才发退出回调。
+func shutdown(hs *httpx.Server, hc *hook.Client, stopKeepalive func()) {
+	stopKeepalive()
+	if err := hs.Close(); err != nil {
+		slog.Warn("关闭 HTTP 服务出错", "err", err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), exitHookTimeout)
+	defer cancel()
+	hc.ServerExited(ctx)
+	slog.Info("程序退出完毕!")
+}

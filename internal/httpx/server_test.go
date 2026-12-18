@@ -442,12 +442,17 @@ func TestStatusMessageForWire(t *testing.T) {
 	}
 }
 
-// TestChunkedWithLengthIs501 同时带 Transfer-Encoding 和 Content-Length：官方版回 400，Go 版回 501（已登记的差异）。
-func TestChunkedWithLengthIs501(t *testing.T) {
+// TestChunkedWithLengthIs400 同时带 Transfer-Encoding 和 Content-Length：和官方版一样回 400 并断开；
+// 客户端自己写了 Connection: close 时不能被误判成两个头并存，仍按只带 Transfer-Encoding 回 501。
+func TestChunkedWithLengthIs400(t *testing.T) {
 	_, port := startServer(t, loadConfig(t))
 	out := exchange(t, port, "POST /x HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n3\r\nabc\r\n0\r\n\r\n")
-	if !strings.HasPrefix(out, "HTTP/1.1 501 Not Implemented\r\n") || !strings.Contains(out, "Connection: close\r\n") {
+	if !strings.HasPrefix(out, "HTTP/1.1 400 Bad Request\r\n") || !strings.Contains(out, "Connection: close\r\n") {
 		t.Errorf("响应: %q", out)
+	}
+	out = exchange(t, port, "POST /x HTTP/1.1\r\nHost: x\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n")
+	if !strings.HasPrefix(out, "HTTP/1.1 501 Not Implemented\r\n") {
+		t.Errorf("带 Connection: close 的分块请求响应: %q", out)
 	}
 }
 

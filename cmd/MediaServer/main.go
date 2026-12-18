@@ -1,12 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"os"
+
+	"github.com/gowvp/go-zlmediakit/internal/app"
 )
 
-// main 是 MediaServer 可执行文件的入口，对应上游 server/main.cpp；当前只向标准输出说明服务尚未实现并以退出码 1 结束，完整启动逻辑由后续功能卡实现。
+// main 是 MediaServer 可执行文件的入口，把命令行参数（不含程序名）交给 app.Main，用它返回的退出码结束进程。
 func main() {
-	fmt.Println("MediaServer 尚未实现")
-	os.Exit(1)
+	os.Exit(app.Main(os.Args[1:], os.Stdout))
 }

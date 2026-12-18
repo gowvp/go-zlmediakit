@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -127,6 +128,46 @@ func newGoCLIRunner(binPath func() string, moduleRoot string) cliRunner {
 		if err := populateGoRunTree(moduleRoot, binDir, confDir, cfg); err != nil {
 			return CLIResult{}, err
 		}
-		return runCLIProcess(ctx, binPath(), args, binDir)
+		bin := binPath()
+		res, err := runCLIProcess(ctx, bin, args, binDir)
+		res.Stdout = mapExeDirToOracle(res.Stdout, filepath.Dir(bin)+string(os.PathSeparator))
+		return res, err
 	}
+}
+
+const (
+	// oracleExeDir 是官方镜像里 MediaServer 所在的目录，--help 的默认值里会出现它。
+	oracleExeDir = "/opt/media/bin/"
+
+	// helpDefaultMarker 和 helpDefaultEnd 圈出 --help 每行默认值和后面对齐空格的位置。
+	helpDefaultMarker = "默认:"
+	helpDefaultEnd    = "选填"
+)
+
+// mapExeDirToOracle 把 Go 版 --help 输出里的可执行文件目录换成官方镜像里的 /opt/media/bin/，
+// 并按换完之后最长的默认值重新补对齐空格，这样不依赖测试机上的临时路径就能和金样逐字比对。
+// 输出里没有出现 exeDir（比如 -v 的输出、错误提示）时原样返回，其余文字一个字都不改。
+func mapExeDirToOracle(stdout []byte, exeDir string) []byte {
+	text := string(stdout)
+	if !strings.Contains(text, exeDir) {
+		return stdout
+	}
+	lines := strings.Split(strings.ReplaceAll(text, exeDir, oracleExeDir), "\n")
+	values := make([]string, len(lines))
+	widest := 0
+	for i, l := range lines {
+		if _, rest, ok := strings.Cut(l, helpDefaultMarker); ok {
+			values[i], _, _ = strings.Cut(rest, " ")
+			widest = max(widest, len(values[i]))
+		}
+	}
+	for i, l := range lines {
+		head, rest, ok := strings.Cut(l, helpDefaultMarker)
+		if !ok {
+			continue
+		}
+		_, tail, _ := strings.Cut(rest, helpDefaultEnd)
+		lines[i] = head + helpDefaultMarker + values[i] + strings.Repeat(" ", widest-len(values[i])+2) + helpDefaultEnd + tail
+	}
+	return []byte(strings.Join(lines, "\n"))
 }

@@ -50,7 +50,6 @@ var urlArgCases = []argCase{
 
 // TestHTTP_urlArgs 用 version 接口的 secret 校验比对 URL 参数解析：每种写法官方版是通过还是 -100。
 func TestHTTP_urlArgs(t *testing.T) {
-	harness.PendingGo(t, "ZLM-57", "实现 version 与 secret 校验后删除本行")
 	for _, tc := range urlArgCases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := harness.NewCase(t, harness.CaseOptions{Name: "TestHTTP_urlArgs_" + tc.name})
@@ -90,7 +89,6 @@ var formCases = []formCase{
 
 // TestHTTP_formArgs 比对 POST 表单提交：请求体里的参数能被接口读到（用 version 的 secret 校验观察）。
 func TestHTTP_formArgs(t *testing.T) {
-	harness.PendingGo(t, "ZLM-57", "实现 version 与 secret 校验后删除本行")
 	for _, tc := range formCases {
 		t.Run(tc.name, func(t *testing.T) {
 			c := harness.NewCase(t, harness.CaseOptions{Name: "TestHTTP_formArgs_" + tc.name})
