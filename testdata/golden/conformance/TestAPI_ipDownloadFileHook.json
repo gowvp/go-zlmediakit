@@ -1,0 +1,96 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/downloadFile?file_path=%2Fzlm-conformance-no-such-file",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "X-Real-Ip",
+						"value": "9.9.9.9"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 404,
+				"reason": "Not Found",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "259"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/html; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_http_access",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_http_access",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"file_path\" : \"/zlm-conformance-no-such-file\",\n\t\"header.Host\" : \"{{host}}\",\n\t\"header.X-Real-Ip\" : \"9.9.9.9\",\n\t\"hook_index\" : 0,\n\t\"id\" : \"<ignored:sockid>\",\n\t\"ip\" : \"<ignored:ip>\",\n\t\"is_dir\" : false,\n\t\"mediaServerId\" : \"conformance-test\",\n\t\"params\" : \"file_path=%2Fzlm-conformance-no-such-file\",\n\t\"path\" : \"/index/api/downloadFile\",\n\t\"port\" : \"<ignored:port>\"\n}\n"
+			}
+		}
+	]
+}

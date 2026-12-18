@@ -395,7 +395,7 @@ for cat in sorted(by):
 - [x] SYS-009 restartServer 平滑重启 ★（测试：`internal/app/process_test.go`）
 - [x] SYS-010 version 命令行与 API（测试：`conformance/cli_test.go`）
 - [x] SYS-011 config.ini 热加载与保存（测试：`internal/app/process_test.go`）
-- [ ] SYS-012 http.allow_ip_range 访问控制（HTTP 接口与文件访问）
+- [x] SYS-012 http.allow_ip_range 访问控制（HTTP 接口与文件访问）（测试：`conformance/static_test.go`、`conformance/api_ip_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] SYS-013 cluster 溯源回源
 - [ ] SYS-014 multicast 组播 RTP
 - [ ] SYS-015 Shell Telnet 调试服务

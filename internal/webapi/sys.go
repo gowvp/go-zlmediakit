@@ -240,6 +240,7 @@ func (c *call) downloadFile() error {
 }
 
 // fileAccessAllowed 处理密钥没通过时的文件访问判断：官方版此时把请求交给 on_http_access 监听者。
+// 这一步和接口鉴权一样在下一轮事件循环里执行，客户端地址（白名单判断和回调请求体里的 ip）一律取连接地址，不看转发头。
 // 开了 Hook（总开关打开且配了 on_http_access）就回调外部服务，只看它回的 err 字段，缓存相关的字段这里不用；
 // 否则默认监听者只按 IP 白名单放行。没有 Hook 客户端却又开了 Hook 时按「没有监听者」回 401。
 // 不放行时已经回复了 401，返回 false。
@@ -252,7 +253,7 @@ func (c *call) fileAccessAllowed(filePath string) bool {
 		}
 		_, rawQuery, _ := strings.Cut(c.r.RequestURI, "?")
 		res := c.api.opts.Hooks.HTTPAccess(c.r.Context(), hook.AccessRequest{
-			Session: hook.Session{IP: c.api.hs.PeerIP(c.r.Request), Port: httpx.PeerPort(c.r.Request), ID: c.api.hs.SessionID(c.r.Request)},
+			Session: hook.Session{IP: httpx.ConnIP(c.r.Request), Port: httpx.PeerPort(c.r.Request), ID: c.api.hs.SessionID(c.r.Request)},
 			Path:    c.r.Path, FilePath: filePath, Params: rawQuery, Headers: httpx.HeaderMap(c.r.Request),
 		})
 		if res.Err != "" {
@@ -261,7 +262,7 @@ func (c *call) fileAccessAllowed(filePath string) bool {
 		}
 		return true
 	}
-	if !c.api.hs.ClientAllowed(c.r.Request) {
+	if !c.api.hs.ConnAllowed(c.r.Request) {
 		c.replyText(http.StatusUnauthorized, msgIPNotAllowed)
 		return false
 	}

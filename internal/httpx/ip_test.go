@@ -75,3 +75,23 @@ func TestPeerIPForwarded(t *testing.T) {
 		t.Error("坏端口应返回 0")
 	}
 }
+
+// TestConnAllowedIgnoresForwarded 连接地址的白名单判断完全不看转发头：头里写范围内的地址放不开范围外的连接，
+// 头里写范围外的地址也拦不住范围内的连接；ConnIP 只返回连接地址（IPv4 映射的 IPv6 还原成 IPv4）。
+func TestConnAllowedIgnoresForwarded(t *testing.T) {
+	s := newIPServer(t, "[http]\nforwarded_ip_header=X-Real-IP\nallow_ip_range=10.0.0.0-10.255.255.255\n")
+	in := &http.Request{RemoteAddr: "[::ffff:10.1.2.3]:5555", Header: http.Header{"X-Real-Ip": {"8.8.8.8"}}}
+	out := &http.Request{RemoteAddr: "8.8.4.4:5555", Header: http.Header{"X-Real-Ip": {"10.1.2.3"}}}
+	if !s.ConnAllowed(in) || s.ClientAllowed(in) {
+		t.Errorf("范围内的连接: ConnAllowed=%v（应放行） ClientAllowed=%v（按转发头应拦）", s.ConnAllowed(in), s.ClientAllowed(in))
+	}
+	if s.ConnAllowed(out) || !s.ClientAllowed(out) {
+		t.Errorf("范围外的连接: ConnAllowed=%v（应拦） ClientAllowed=%v（按转发头应放行）", s.ConnAllowed(out), s.ClientAllowed(out))
+	}
+	if got := ConnIP(in); got != "10.1.2.3" {
+		t.Errorf("ConnIP = %q", got)
+	}
+	if got := ConnIP(&http.Request{RemoteAddr: "bad"}); got != "bad" {
+		t.Errorf("取不出端口时原样返回: %q", got)
+	}
+}

@@ -24,8 +24,13 @@ func (s *Server) PeerIP(r *http.Request) string {
 			return v
 		}
 	}
-	return remoteIP(r.RemoteAddr)
+	return ConnIP(r)
 }
+
+// ConnIP 返回连接对端地址的文字形式（IPv4 映射的 IPv6 地址还原成 IPv4），完全不看转发头。
+// 官方版的接口和 downloadFile 在下一轮事件循环里才执行，此时请求头已被清掉，取到的一直是连接地址，
+// 所以接口的白名单判断和 downloadFile 回调请求体里的 ip 字段都用它。
+func ConnIP(r *http.Request) string { return remoteIP(r.RemoteAddr) }
 
 // SessionID 为一个请求生成会话标识，格式和官方版一样是「序号-数字」，用于 Hook 请求体的 id 字段；
 // Go 取不到套接字编号，第二段用对端端口代替。
@@ -94,9 +99,14 @@ func IPAllowed(ip netip.Addr, ranges string) bool {
 	return !valid
 }
 
-// ClientAllowed 按 http.allow_ip_range 判断这个请求的客户端能否访问接口和文件。
+// ClientAllowed 按 http.allow_ip_range 判断这个请求的客户端能否访问文件：配了转发头就按头里的地址判断，接口不走这里，见 ConnAllowed。
 func (s *Server) ClientAllowed(r *http.Request) bool {
 	return IPAllowed(s.ClientIP(r), s.cfg.Snapshot().Get(keyAllowIPRange))
+}
+
+// ConnAllowed 按 http.allow_ip_range 判断这个请求的连接对端能否访问，完全不看转发头；用于接口和 downloadFile。
+func (s *Server) ConnAllowed(r *http.Request) bool {
+	return IPAllowed(ParseIP(ConnIP(r)), s.cfg.Snapshot().Get(keyAllowIPRange))
 }
 
 // parseIPRange 解析一项范围；两端必须同是 IPv4 或同是 IPv6。

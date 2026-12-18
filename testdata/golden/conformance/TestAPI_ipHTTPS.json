@@ -1,0 +1,26 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "HTTPS 接口 IP 范围",
+			"value": [
+				{
+					"body": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t{\n\t\t\"branchName\" : \"master\",\n\t\t\"buildTime\" : \"2026-12-16T12:43:58\",\n\t\t\"commitHash\" : \"874c96f\"\n\t}\n}\n",
+					"name": "范围放开",
+					"status": 200
+				},
+				{
+					"body": "{\n\t\"changed\" : 1,\n\t\"code\" : 0\n}\n",
+					"name": "在线改范围",
+					"status": 200
+				},
+				{
+					"body": "{\n\t\"code\" : -100,\n\t\"msg\" : \"Your ip is not allowed to access the service.\"\n}\n",
+					"name": "范围外",
+					"status": 200
+				}
+			]
+		}
+	]
+}

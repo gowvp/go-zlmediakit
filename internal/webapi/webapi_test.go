@@ -322,6 +322,57 @@ func TestDownloadFileHook(t *testing.T) {
 	}
 }
 
+// TestAuthIgnoresForwardedHeader 接口的 IP 校验按连接地址判断，不看 http.forwarded_ip_header：
+// 范围外的连接带范围内的转发头照样被拦，范围内的连接带范围外的转发头照样放行
+// （官方版的接口在下一轮事件循环里才执行，此时请求头已被清掉）。
+func TestAuthIgnoresForwardedHeader(t *testing.T) {
+	denied := startAPI(t, "[http]\nallow_ip_range=10.0.0.1-10.0.0.9\nforwarded_ip_header=X-Real-IP\n", nil)
+	if _, body := denied.do(t, "/index/api/version?secret="+testSecret, "X-Real-IP", "10.0.0.5"); !strings.Contains(body, msgIPNotAllowed) {
+		t.Errorf("转发头不该放开范围外的连接: %s", body)
+	}
+	allowed := startAPI(t, "[http]\nallow_ip_range=127.0.0.1\nforwarded_ip_header=X-Real-IP\n", nil)
+	for _, v := range []string{"8.8.8.8", "abc", "::1"} {
+		if _, body := allowed.do(t, "/index/api/version?secret="+testSecret, "X-Real-IP", v); !strings.Contains(body, `"code" : 0`) {
+			t.Errorf("转发头 %q 不该拦住范围内的连接: %s", v, body)
+		}
+	}
+}
+
+// TestDownloadFileForwarded downloadFile 的文件访问判断同样按连接地址：默认监听者按连接地址查白名单，
+// 回调 on_http_access 的请求体里 ip 也是连接地址，都不受转发头影响。
+func TestDownloadFileForwarded(t *testing.T) {
+	root := t.TempDir()
+	file := writeFile(t, root, "a.txt", "abc")
+	target := "/index/api/downloadFile?secret=wrong&file_path=" + url.QueryEscape(file)
+	rootIni := "[api]\ndownloadRoot=" + filepath.ToSlash(root) + "\n"
+
+	deny := rootIni + "[http]\nallow_ip_range=10.0.0.1\nforwarded_ip_header=X-Real-IP\n"
+	if resp, body := startAPI(t, deny, nil).do(t, target, "X-Real-IP", "10.0.0.1"); resp.StatusCode != 401 || body != msgIPNotAllowed {
+		t.Errorf("转发头不该放开范围外的连接: %d %q", resp.StatusCode, body)
+	}
+
+	var got map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil || json.Unmarshal(b, &got) != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		if _, err := io.WriteString(w, `{"code":0,"err":""}`); err != nil {
+			t.Errorf("写 Hook 响应: %v", err)
+		}
+	}))
+	defer srv.Close()
+	ini := rootIni + "[http]\nforwarded_ip_header=X-Real-IP\n[hook]\nenable=1\non_http_access=" + srv.URL + "/h\nretry=0\n"
+	e := startAPI(t, ini, func(o *Options) { o.Hooks = hook.New(o.Config, nil) })
+	if resp, body := e.do(t, target, "X-Real-IP", "9.9.9.9"); resp.StatusCode != 200 || body != "abc" {
+		t.Fatalf("Hook 放行: %d %q", resp.StatusCode, body)
+	}
+	if got["ip"] != "127.0.0.1" {
+		t.Errorf("Hook 请求体里的 ip 应该是连接地址 127.0.0.1，实际 %v", got["ip"])
+	}
+}
+
 // TestDownloadBin 下载可执行文件本身。
 func TestDownloadBin(t *testing.T) {
 	e := startAPI(t, "", nil)

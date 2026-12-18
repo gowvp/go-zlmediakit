@@ -37,11 +37,12 @@ const (
 )
 
 // checkSecret 对应官方版 check_secret：依次检查客户端 IP、登录 Cookie、secret 参数。
+// IP 按连接地址判断，不看 http.forwarded_ip_header（官方版接口在下一轮事件循环里才执行，请求头已被清掉）。
 // 官方版没有「本机免密」规则，这里也没有。通过时返回 nil；没通过返回 -100，
 // 此时如果请求里没带登录前 Cookie 会新发一个，随响应的 Set-Cookie 头和体里的 cookie 字段一起返回。
 func (c *call) checkSecret() error {
 	snap := c.api.cfg.Snapshot()
-	if !c.api.hs.ClientAllowed(c.r.Request) {
+	if !c.api.hs.ConnAllowed(c.r.Request) {
 		return &apiError{code: codeAuthFailed, msg: msgIPNotAllowed}
 	}
 	header := c.r.Header.Get(headerCookie)
