@@ -349,3 +349,22 @@ docker ps -a --filter label=go-zlm-conformance=1
 - 用 `getMediaInfo` 而不是 `getMediaList`：上游只在请求恰好落在流所属线程时才给 `getMediaList` 的轨道加 `loss`，金样会时有时无；`getMediaInfo` 总在流所属线程里生成，稳定。
 - 随运行变化的字段（帧数、时长、关键帧数、GOP 大小与间隔、字节数、连接信息）在用例里用带原因的规则列出；编码、宽高、帧率、采样率、声道、位深、就绪状态不放宽。
 - `testdata/media` 里的裸码流素材由 `testdata/media/README.md` 里的命令生成。
+
+## HTTP 服务核心（`internal/httpx`）的对照
+
+HTTP 核心（方法分发、响应头与响应行、长连接、404 页、WebSocket 握手判断、URL 与表单参数解析）有三类官方版证据：
+
+| 证据 | 位置 | Go 测试 |
+|------|------|---------|
+| 模块探针金样：`Parser::parseArgs`、`strCoding` 的四个编码、解码函数、`HttpConst::getHttpStatusMessage` | `tools/probes/http/native/{args,status}.cpp` → `testdata/golden/probes/http_{args,status}.json` | `internal/httpx/{args,status}_test.go` 逐条回放（约 5800 条参数、编码用例，-3 到 600 加极端值的状态文字） |
+| 黑盒金样：官方版对各种请求的完整响应（404 页、HEAD/POST/PUT/DELETE、405、501/400、`Connection: close`、HTTP/1.0、`Expect: 100-continue`、同一连接 102 个请求、WebSocket 握手判断） | `conformance/scenarios/http.go`（用例代码）→ `testdata/golden/conformance/TestHTTP_*.json`、`TestWS_*.json` | 见下 |
+| 比对口径：金样里写的就是官方版的真实输出，Go 版的响应逐项和它一致 | — | — |
+
+**一份用例两处使用**：用例代码只写一遍（`conformance/scenarios`），`conformance/http_test.go` 里每个 `TestHTTP_*`、`TestWS_*` 调 `scenarios.Run` 对整个 MediaServer 跑（官方版录制、Go 版比对）；`internal/httpx/server_test.go` 的 `TestScenariosReplayOfficialGoldens` 用 `harness.NewCaseWithServer` 把同一批用例对进程内的核心回放，读的是同一份金样。MediaServer 入口（ZLM-55）启动 HTTP 服务之前，黑盒的 Go 版标记为 `PendingGo`（卡号 ZLM-55），进程内回放就是 Go 版的证据。
+
+- 新增用例：在 `scenarios.All()` 里加一项，在 `conformance/http_test.go` 里加同名测试函数（`TestEveryScenarioHasBlackBoxEntryAndGolden` 会检查入口和金样都在），官方版录制 3 次一致后才提交金样：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestHTTP_名字$' -timeout 60m`。
+- `harness.NewCaseWithServer(t, opts, harness.NewInProcessServer(port, secret))`：只回放，永远和金样比对，不读 `ZLM_TARGET`、`ZLM_RECORD`。
+- `Case.HTTPOnUnrecorded` 在长连接上发请求但不记观测，用于“同一连接连发 102 个请求，只记第 1 个和最后 1 个”。
+- 探针录制：`tools/probes/record.sh http args`、`tools/probes/record.sh http status`，连跑 3 次一致才写入。
+- 已知差异不放宽断言：`knownDifferences`（`server_test.go`）显式列出回放时跳过的用例和原因，每条都在 `docs/deviations.md` 登记，并有专门用例断言 Go 版的实际行为。
+- 变异检查：Date 格式、Keep-Alive 的 max、405 是否关连接、404 页内容、POST 404 是否带内容、`+` 解码、`%FF` 的处理、HEAD 状态码，改坏任何一项，上面的用例都会变红。

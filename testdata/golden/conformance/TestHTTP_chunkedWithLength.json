@@ -1,0 +1,38 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "RAW",
+				"target": "",
+				"version": "",
+				"headers": [],
+				"body_text": "POST /not_exist_path HTTP/1.1\r\nHost: {{host}}\r\nTransfer-Encoding: chunked\r\nContent-Length: 3\r\n\r\n3\r\nabc\r\n0\r\n\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 400,
+				"reason": "Bad Request",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "close"
+					},
+					{
+						"name": "Content-Length",
+						"value": "0"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				]
+			}
+		}
+	]
+}

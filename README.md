@@ -251,7 +251,7 @@ for cat in sorted(by):
 - [ ] PROTO-039 WSS-fMP4 直播
 - [ ] PROTO-040 HTTP 目录索引
 - [ ] PROTO-041 HTTP 文件下载与 Range 请求
-- [ ] PROTO-042 HTTP 表单提交
+- [x] PROTO-042 HTTP 表单提交（测试：`internal/httpx/form_test.go`、`conformance/http_args_test.go`）
 - [ ] PROTO-043 HTTP Cookie 服务端
 - [ ] PROTO-044 HTTP 跨域访问
 - [ ] PROTO-045 HTTP 文件访问鉴权

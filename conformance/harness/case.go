@@ -118,7 +118,7 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 	}
 	name := opt.Name
 	if name == "" {
-		name = strings.ReplaceAll(t.Name(), "/", "__")
+		name = sanitizeCaseName(t.Name())
 	}
 	if err := checkCaseName(name); err != nil {
 		t.Fatal(err)
@@ -133,6 +133,11 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 	c := newCase(t, env)
 	t.Cleanup(c.Finish)
 	return c
+}
+
+// sanitizeCaseName 把测试名变成金样名：子测试名里的 / 换成 __。
+func sanitizeCaseName(testName string) string {
+	return strings.ReplaceAll(testName, "/", "__")
 }
 
 // newCLIRunner 按目标选择命令行运行方式：官方版在一次性容器里运行，Go 版运行构建出的二进制；
@@ -329,6 +334,45 @@ func (c *Case) HTTPOn(conn *HTTPConn, req Request, rules ...Rule) Response {
 	c.peerHTTPOn(conn, req, compiled)
 	c.note = ""
 	return resp
+}
+
+// Fatalf 供对照用例在自己的检查失败时终止用例；被终止的用例不比对也不写金样。
+func (c *Case) Fatalf(format string, args ...any) {
+	c.t.Helper()
+	c.fatalf(format, args...)
+}
+
+// HTTPOnUnrecorded 在长连接上发请求但不记入观测，返回官方侧（双地址模式下是主侧）的响应供用例检查；
+// 用于“同一连接连发上百个请求”这类只关心首尾的场景，中间的请求照样占连接内的序号。
+func (c *Case) HTTPOnUnrecorded(conn *HTTPConn, req Request) Response {
+	c.t.Helper()
+	if conn == nil || conn.id < 1 || conn.id > len(c.conns) || c.conns[conn.id-1] != conn {
+		c.fatalf("HTTPOnUnrecorded 的连接不是本用例 DialHTTP 返回的")
+	}
+	wire, err := prepareWireRequest(req, c.env.vars, conn.host)
+	if err != nil {
+		c.fatalf("HTTPOnUnrecorded 准备请求: %v", err)
+	}
+	resp, err := conn.RoundTrip(wire)
+	if err != nil {
+		c.fatalf("HTTP%s（连接 %d 第 %d 个请求）%s %s: %v", c.sideLabel(false), conn.id, conn.Seq(), req.Method, req.Target, err)
+	}
+	if conn.peer != nil {
+		c.quietPeer(conn, req)
+	}
+	return resp
+}
+
+// quietPeer 把同一个请求发给对端连接但不记观测，让两边连接内的请求序号保持一致。
+func (c *Case) quietPeer(conn *HTTPConn, req Request) {
+	c.t.Helper()
+	wire, err := prepareWireRequest(req, c.env.peerVars, conn.peer.host)
+	if err != nil {
+		c.fatalf("HTTPOnUnrecorded 准备请求%s: %v", c.sideLabel(true), err)
+	}
+	if _, err := conn.peer.RoundTrip(wire); err != nil {
+		c.fatalf("HTTP%s（连接 %d 第 %d 个请求）%s %s: %v", c.sideLabel(true), conn.id, conn.peer.Seq(), req.Method, req.Target, err)
+	}
 }
 
 // addHTTP 把一次 HTTP 往返规范化后追加到观测列表；规则不满足就终止用例，录制和比对一样。

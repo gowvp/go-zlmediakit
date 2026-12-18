@@ -1,0 +1,191 @@
+package httpx
+
+import (
+	"bufio"
+	"bytes"
+	"net"
+	"net/http"
+	"slices"
+	"strconv"
+	"time"
+)
+
+const (
+	// dateLayout 是 Date 头的格式，对应官方版 strftime 的 "%a, %b %d %Y %H:%M:%S GMT"：
+	// 月份写在日前面、年份在后面，和标准的 RFC 1123 不同，必须照官方版来。
+	dateLayout = "Mon, Jan 02 2006 15:04:05 GMT"
+
+	// keepAliveMax 是 Keep-Alive 头里的 max 值；官方版固定写 100，也从不按它去限制请求数。
+	keepAliveMax = 100
+
+	// defaultContentType 是有响应体却没指定类型时用的类型。
+	defaultContentType = "text/plain"
+
+	// writeTimeout 是直接写响应时给连接的写超时。
+	writeTimeout = 10 * time.Second
+
+	// lingerTimeout 和 lingerMaxBytes 限制回完响应、断开连接前读掉对端剩余数据所花的时间和字节数：
+	// 不读就关会让对端收到连接重置、读不到刚发出的响应。
+	lingerTimeout  = time.Second
+	lingerMaxBytes = 1 << 20
+)
+
+// Header 是一个响应头。名字的大小写按调用方写的原样输出（比如 Sec-WebSocket-Accept）。
+type Header struct {
+	Name  string
+	Value string
+}
+
+// Reply 描述一次响应，由 Server.Respond 补齐公共的头并发出。
+type Reply struct {
+	Status int
+
+	// Headers 是调用方指定的头；和核心补的默认头同名（不区分大小写）时以调用方的为准。
+	Headers []Header
+
+	// ContentType 不含 charset；有响应体而这里为空时用 text/plain。没有响应体时不输出 Content-Type。
+	ContentType string
+
+	Body []byte
+
+	// Close 为真表示回完就断开连接，Connection 头写 close（调用方的 Headers 里另有 Connection 时以它为准）。
+	Close bool
+}
+
+// headerSet 是按“先到先得”规则累积的响应头，名字不区分大小写，对应官方版 StrCaseMap 的 emplace。
+type headerSet []Header
+
+// emplace 名字还没有时才追加。
+func (hs *headerSet) emplace(name, value string) {
+	if !hs.has(name) {
+		*hs = append(*hs, Header{name, value})
+	}
+}
+
+// set 名字已有时覆盖它的值，没有就追加。
+func (hs *headerSet) set(name, value string) {
+	for i := range *hs {
+		if equalFoldASCII((*hs)[i].Name, name) {
+			(*hs)[i].Value = value
+			return
+		}
+	}
+	*hs = append(*hs, Header{name, value})
+}
+
+// has 判断名字是否已经存在。
+func (hs headerSet) has(name string) bool {
+	return slices.ContainsFunc(hs, func(h Header) bool { return equalFoldASCII(h.Name, name) })
+}
+
+// sorted 返回按名字排序（不区分大小写）的副本，输出顺序和官方版一致。
+func (hs headerSet) sorted() headerSet {
+	out := slices.Clone(hs)
+	slices.SortStableFunc(out, func(a, b Header) int { return compareFoldASCII(a.Name, b.Name) })
+	return out
+}
+
+// DateString 把时间写成官方版 Date 头的格式，比如 Fri, Dec 18 2026 04:58:16 GMT。
+func DateString(t time.Time) string { return t.UTC().Format(dateLayout) }
+
+// buildHeaders 按官方版 HttpSession::sendResponse 的规则补齐公共头：Date、Server、Connection、
+// 允许跨域时的三个头、Keep-Alive、Content-Length、Content-Type。调用方已经给的头不会被覆盖，Content-Length 例外：它总是等于响应体长度。
+func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
+	snap := s.cfg.Snapshot()
+	hs := headerSet(slices.Clone(rep.Headers))
+	hs.emplace("Date", DateString(time.Now()))
+	hs.emplace("Server", s.serverName)
+	if rep.Close {
+		hs.emplace("Connection", "close")
+	} else {
+		hs.emplace("Connection", "keep-alive")
+	}
+	if origin := r.Header.Get("Origin"); origin != "" && s.OriginAllowed != nil && s.OriginAllowed(origin) {
+		hs.emplace("Access-Control-Allow-Origin", origin)
+		hs.emplace("Access-Control-Allow-Credentials", "true")
+		hs.emplace("Vary", "Origin")
+	}
+	if !rep.Close {
+		hs.emplace("Keep-Alive", "timeout="+strconv.Itoa(snap.Int("http.keepAliveSecond"))+", max="+strconv.Itoa(keepAliveMax))
+	}
+	hs.set("Content-Length", strconv.Itoa(len(rep.Body)))
+	if len(rep.Body) > 0 {
+		ct := rep.ContentType
+		if ct == "" {
+			ct = defaultContentType
+		}
+		hs.emplace("Content-Type", ct+"; charset="+snap.Get("http.charSet"))
+	}
+	return hs
+}
+
+// Respond 发出一次响应，是核心里响应头和响应行的唯一出口。
+// 要断开连接的响应（Close、请求要求 close、HTTP/1.0 请求）自己写出完整报文再关连接，
+// 这样状态文字、Connection 头都和官方版一致；其余响应交给标准库在长连接上发送。
+func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
+	hs := s.buildHeaders(r, rep)
+	if rep.Close || r.Close || (r.ProtoMajor == 1 && r.ProtoMinor == 0) {
+		if s.writeAndClose(w, r, rep, hs) {
+			return
+		}
+	}
+	h := w.Header()
+	for _, kv := range hs {
+		h[kv.Name] = []string{kv.Value}
+	}
+	w.WriteHeader(rep.Status)
+	if r.Method != http.MethodHead {
+		// 写失败说明对端已断开，没有补救办法，连接会由标准库关掉。
+		if _, err := w.Write(rep.Body); err != nil {
+			s.logWriteError(r, err)
+		}
+	}
+}
+
+// writeAndClose 接管连接，写出完整响应后关闭连接；响应写不出去时也关闭。
+// 写响应的方式不支持接管连接（比如测试里的记录器）时返回 false，由调用方走普通写法。
+func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply, hs headerSet) bool {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		return false
+	}
+	conn, rw, err := hj.Hijack()
+	if err != nil {
+		s.logWriteError(r, err)
+		return false
+	}
+	var buf bytes.Buffer
+	buf.WriteString("HTTP/1.1 " + strconv.Itoa(rep.Status) + " " + StatusMessage(rep.Status) + "\r\n")
+	for _, kv := range hs.sorted() {
+		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
+	}
+	buf.WriteString("\r\n")
+	if r.Method != http.MethodHead {
+		buf.Write(rep.Body)
+	}
+	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err == nil {
+		if _, err := conn.Write(buf.Bytes()); err != nil {
+			s.logWriteError(r, err)
+		}
+	}
+	lingerClose(conn, rw.Reader)
+	return true
+}
+
+// lingerClose 先告诉对端不会再写，再把对端剩余的数据读掉一小段，最后关闭连接。
+func lingerClose(conn net.Conn, br *bufio.Reader) {
+	if tc, ok := conn.(*net.TCPConn); ok {
+		_ = tc.CloseWrite() // 尽力清理：对端没收到半关闭只会多等一会儿
+	}
+	if err := conn.SetReadDeadline(time.Now().Add(lingerTimeout)); err == nil {
+		buf := make([]byte, 4096)
+		for total := 0; total < lingerMaxBytes; {
+			n, err := br.Read(buf)
+			total += n
+			if err != nil {
+				break
+			}
+		}
+	}
+	_ = conn.Close() // 尽力清理：连接已经用完
+}
