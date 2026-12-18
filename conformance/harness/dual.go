@@ -82,7 +82,7 @@ func (c *Case) addPeerObs(req Request, resp Response, rules []compiledRule, conn
 // 沿用金样比对的差异文字，“期望”是官方版，“实际”是 Go 版。
 func (c *Case) compareSides() {
 	c.t.Helper()
-	groups := diffObservations(c.obs, c.peerObs)
+	groups := diffObservations(c.obs, c.peerObs, c.diffOptions())
 	if len(groups) == 0 {
 		return
 	}

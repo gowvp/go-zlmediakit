@@ -15,14 +15,20 @@ type diffGroup struct {
 	lines  []string
 }
 
+// diffOptions 是比对口径的开关。
+type diffOptions struct {
+	// StrictHeaders 为真时头名大小写和头的先后顺序也比较；默认只比头的有无和值。
+	StrictHeaders bool
+}
+
 // diffObservations 逐条比较金样里的观测和这次运行收集的观测，返回全部差异。
-func diffObservations(want, got []observation) []diffGroup {
+func diffObservations(want, got []observation, opt diffOptions) []diffGroup {
 	var groups []diffGroup
 	if len(want) != len(got) {
 		groups = append(groups, diffObservationCount(want, got))
 	}
 	for i := range min(len(want), len(got)) {
-		if g, ok := diffOneObservation(i+1, want[i], got[i]); ok {
+		if g, ok := diffOneObservation(i+1, want[i], got[i], opt); ok {
 			groups = append(groups, g)
 		}
 	}
@@ -42,16 +48,16 @@ func diffObservationCount(want, got []observation) diffGroup {
 }
 
 // diffOneObservation 比较同一位置上的两条观测；没有差异时第二个返回值为 false。
-func diffOneObservation(n int, want, got observation) (diffGroup, bool) {
+func diffOneObservation(n int, want, got observation, opt diffOptions) (diffGroup, bool) {
 	if want.kindName() != got.kindName() {
 		return diffGroup{header: fmt.Sprintf("观测 #%d 种类: 期望 %q, 实际 %q", n, want.kindName(), got.kindName())}, true
 	}
 	var lines []string
 	switch w := want.(type) {
 	case httpObs:
-		lines = diffHTTPObs(w, got.(httpObs))
+		lines = diffHTTPObs(w, got.(httpObs), opt)
 	case hookObs:
-		lines = diffHookObs(w, got.(hookObs))
+		lines = diffHookObs(w, got.(hookObs), opt)
 	case cliObs:
 		lines = diffCLIObs(w, got.(cliObs))
 	case fileObs:
@@ -84,29 +90,29 @@ func requestLine(r encodedHTTPReq) string {
 }
 
 // diffRequest 比较两个请求：请求行、全部头（有序）、体。
-func diffRequest(want, got encodedHTTPReq) []string {
+func diffRequest(want, got encodedHTTPReq, opt diffOptions) []string {
 	var out []string
 	if w, g := requestLine(want), requestLine(got); w != g {
 		out = append(out, fmt.Sprintf("请求行: 期望 %q, 实际 %q", w, g))
 	}
-	out = append(out, diffHeaders("请求头", want.headers, got.headers)...)
+	out = append(out, diffHeaders("请求头", want.headers, got.headers, opt.StrictHeaders)...)
 	return append(out, diffBody("请求体", want.body, got.body)...)
 }
 
 // diffHTTPObs 比较两条 http 观测：状态行、响应头、响应体、是否分块，然后是请求和连接编号。
-func diffHTTPObs(want, got httpObs) []string {
+func diffHTTPObs(want, got httpObs, opt diffOptions) []string {
 	var out []string
 	wl := fmt.Sprintf("%s %d %s", want.resp.version, want.resp.status, want.resp.reason)
 	gl := fmt.Sprintf("%s %d %s", got.resp.version, got.resp.status, got.resp.reason)
 	if wl != gl {
 		out = append(out, fmt.Sprintf("状态行: 期望 %q, 实际 %q", wl, gl))
 	}
-	out = append(out, diffHeaders("响应头", want.resp.headers, got.resp.headers)...)
+	out = append(out, diffHeaders("响应头", want.resp.headers, got.resp.headers, opt.StrictHeaders)...)
 	out = append(out, diffBody("响应体", want.resp.body, got.resp.body)...)
 	if want.resp.chunked != got.resp.chunked {
 		out = append(out, fmt.Sprintf("分块传输: 期望 %t, 实际 %t", want.resp.chunked, got.resp.chunked))
 	}
-	out = append(out, diffRequest(want.req, got.req)...)
+	out = append(out, diffRequest(want.req, got.req, opt)...)
 	if want.conn != got.conn {
 		out = append(out, fmt.Sprintf("连接编号: 期望 %d, 实际 %d", want.conn, got.conn))
 	}
@@ -117,7 +123,7 @@ func diffHTTPObs(want, got httpObs) []string {
 }
 
 // diffHookObs 比较两条 hook 观测：路径、序号、请求行、全部头（有序）、体。
-func diffHookObs(want, got hookObs) []string {
+func diffHookObs(want, got hookObs, opt diffOptions) []string {
 	var out []string
 	if want.path != got.path {
 		out = append(out, fmt.Sprintf("路径: 期望 %q, 实际 %q", want.path, got.path))
@@ -125,7 +131,7 @@ func diffHookObs(want, got hookObs) []string {
 	if want.index != got.index {
 		out = append(out, fmt.Sprintf("序号: 期望 %d, 实际 %d", want.index, got.index))
 	}
-	return append(out, diffRequest(want.req, got.req)...)
+	return append(out, diffRequest(want.req, got.req, opt)...)
 }
 
 // diffCLIObs 比较两条 cli 观测：参数、退出码、标准输出、标准错误。

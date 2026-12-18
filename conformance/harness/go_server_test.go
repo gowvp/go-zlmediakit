@@ -75,7 +75,7 @@ func startHarnessHelper(t *testing.T, role string) (*exec.Cmd, string, chan erro
 // TestGoServer_closeRunningProcess 运行中 Close 应返回 nil 并删除运行目录，重复 Close 也很快结束。
 func TestGoServer_closeRunningProcess(t *testing.T) {
 	cmd, root, done := startHarnessHelper(t, "sleep")
-	srv := &goServer{cmd: cmd, root: root, done: done}
+	srv := &goServer{cmd: cmd, root: root, done: done, exited: make(chan struct{})}
 	go srv.watchProcess()
 	if err := srv.Alive(); err != nil {
 		t.Fatalf("运行中 Alive: %v", err)
@@ -99,7 +99,7 @@ func TestGoServer_closeRunningProcess(t *testing.T) {
 // TestGoServer_aliveAfterSelfExit 子进程自行退出后 Alive 应报告退出码，Close 仍返回 nil。
 func TestGoServer_aliveAfterSelfExit(t *testing.T) {
 	cmd, root, done := startHarnessHelper(t, "exit3")
-	srv := &goServer{cmd: cmd, root: root, done: done}
+	srv := &goServer{cmd: cmd, root: root, done: done, exited: make(chan struct{})}
 	go srv.watchProcess()
 	deadline := time.Now().Add(5 * time.Second)
 	var aliveErr error

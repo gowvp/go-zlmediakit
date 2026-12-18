@@ -50,10 +50,6 @@ var hookMutations = []mutation{
 		diff: lit(report(title4, `请求头 Content-Type: 期望 "application/json", 实际 "text/plain"`)),
 	},
 	{
-		name: "hook/请求头顺序不同", mutate: hookEdit(func(h *Request) { h.Headers[0], h.Headers[1] = h.Headers[1], h.Headers[0] }),
-		diff: lit(report(title4, "请求头 顺序不同: 期望 [Host Accept Content-Type Content-Length], 实际 [Host Content-Type Accept Content-Length]")),
-	},
-	{
 		name: "hook/请求体同长度值不同", mutate: hookBodyEdit(`"stream":"t"`, `"stream":"u"`),
 		diff: lit(report(title4, `请求体 stream: 期望 "t", 实际 "u"`)),
 	},

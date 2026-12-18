@@ -39,9 +39,14 @@ func runCLIProcess(ctx context.Context, bin string, args []string, dir string) (
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	cmd.WaitDelay = cliWaitDelay
+	env, err := coverEnv()
+	if err != nil {
+		return CLIResult{}, err
+	}
+	cmd.Env = env
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	res := CLIResult{Stdout: stdout.Bytes(), Stderr: stderr.Bytes()}
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return res, fmt.Errorf("运行 %s 超时或被取消: %w\nstdout: %s\nstderr: %s", bin, ctxErr, res.Stdout, res.Stderr)

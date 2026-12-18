@@ -57,16 +57,8 @@ var httpMutations = []mutation{
 		diff: lit(report(title1, `响应头 Content-Type: 期望 "text/html", 实际 "text/plain"`)),
 	},
 	{
-		name: "http/响应头顺序不同", mutate: editResp("/not_exist_path", func(r *wireResponse) { r.Headers[0], r.Headers[1] = r.Headers[1], r.Headers[0] }),
-		diff: lit(report(title1, "响应头 顺序不同: 期望 [Server Content-Type Connection Date Set-Cookie Set-Cookie Content-Length], 实际 [Content-Type Server Connection Date Set-Cookie Set-Cookie Content-Length]")),
-	},
-	{
 		name: "http/重复头第二个不同", mutate: editResp("/not_exist_path", func(r *wireResponse) { r.Headers[5].Value = "b=3; path=/" }),
 		diff: lit(report(title1, `响应头 Set-Cookie（第 2 个）: 期望 "b=2; path=/", 实际 "b=3; path=/"`)),
-	},
-	{
-		name: "http/响应头名称大小写不同", mutate: editResp("/not_exist_path", func(r *wireResponse) { r.Headers[0].Name = "server" }),
-		diff: lit(report(title1, `响应头 名称大小写不同: 期望 "Server", 实际 "server"`)),
 	},
 	{
 		name: "http/Date不是HTTP日期", mutate: editResp("/not_exist_path", func(r *wireResponse) { setHeader(r.Headers, "Date", "yesterday") }),

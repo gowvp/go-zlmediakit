@@ -49,9 +49,10 @@ func headerOccurrences(h []Header) map[string]int {
 }
 
 // diffHeaders 比较两个有序头列表，label 是“响应头”或“请求头”。
-// 配对以后才比值和大小写，所以删掉第一个头只会报“多出”，不会把后面每个头都报成不同；
-// 全部配完之后相对顺序不同再单独报一行“顺序不同”。
-func diffHeaders(label string, want, got []Header) []string {
+// 默认口径（ADR-017 第三条）：头名不分大小写、不比较头与头之间的先后顺序；
+// 按小写名字配对，同名头按出现次序配对，配对以后逐字比值，所以删掉第一个头只会报“缺少”，
+// 不会把后面每个头都报成不同。strict 为真时再比头名写法和先后顺序，供需要锁死它们的用例使用。
+func diffHeaders(label string, want, got []Header, strict bool) []string {
 	pairs, missing, extra := pairHeaders(want, got)
 	var out []string
 	for _, i := range missing {
@@ -61,6 +62,9 @@ func diffHeaders(label string, want, got []Header) []string {
 		out = append(out, fmt.Sprintf("%s 多出: %s: %s", label, got[i].Name, got[i].Value))
 	}
 	out = append(out, diffPairValues(label, want, got, pairs)...)
+	if !strict {
+		return out
+	}
 	out = append(out, diffPairNames(label, want, got, pairs)...)
 	if line := diffPairOrder(label, want, got, pairs); line != "" {
 		out = append(out, line)
@@ -88,7 +92,7 @@ func diffPairValues(label string, want, got []Header, pairs []headerPair) []stri
 	return out
 }
 
-// diffPairNames 比较配上对的头的名字写法（大小写）。
+// diffPairNames 比较配上对的头的名字写法（大小写），只在严格口径下使用。
 func diffPairNames(label string, want, got []Header, pairs []headerPair) []string {
 	var out []string
 	for _, p := range pairs {
@@ -99,7 +103,7 @@ func diffPairNames(label string, want, got []Header, pairs []headerPair) []strin
 	return out
 }
 
-// diffPairOrder 只看配上对的头：它们在两个列表里的相对顺序不同就返回一行说明，否则返回空串。
+// diffPairOrder 只在严格口径下使用，只看配上对的头：它们在两个列表里的相对顺序不同就返回一行说明，否则返回空串。
 func diffPairOrder(label string, want, got []Header, pairs []headerPair) string {
 	inGotOrder := slices.Clone(pairs)
 	slices.SortFunc(inGotOrder, func(a, b headerPair) int { return a.g - b.g })

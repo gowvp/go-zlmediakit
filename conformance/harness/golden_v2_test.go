@@ -145,7 +145,7 @@ func TestLoadGoldenV2_exactText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if groups := diffObservations(exactObservations(), obs); len(groups) != 0 {
+	if groups := diffObservations(exactObservations(), obs, diffOptions{}); len(groups) != 0 {
 		t.Fatalf("读回的观测与预期不同:\n%s", formatDiff(groups))
 	}
 	out := filepath.Join(dir, "out.json")
@@ -170,7 +170,7 @@ func TestGoldenV2_roundTripAllKinds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if groups := diffObservations(want, got); len(groups) != 0 {
+	if groups := diffObservations(want, got, diffOptions{}); len(groups) != 0 {
 		t.Fatalf("读回的观测与原观测不同:\n%s", formatDiff(groups))
 	}
 	second := filepath.Join(dir, "second.json")

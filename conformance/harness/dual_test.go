@@ -3,6 +3,7 @@ package harness
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -272,6 +273,49 @@ func TestAttach_comparesGoldenAgainstExternalServer(t *testing.T) {
 		}
 		if mutate && (len(rt.errs) != 1 || !strings.Contains(rt.errs[0], "Gone")) {
 			t.Fatalf("attach 应报出状态行差异: %q", rt.errs)
+		}
+	}
+}
+
+// reorderHeaders 把 404 页的头换成另一种写法：除 Content-Length 外头名全小写，Server 和 Content-Type 互换位置，其余头原样，值不变；
+// 两条 Set-Cookie 的相对次序不变，所以只有头名写法与先后顺序不同。
+func reorderHeaders(m *model) {
+	m.edit("/not_exist_path", func(r *wireResponse) {
+		hs := slices.Clone(r.Headers)
+		hs[0], hs[1] = hs[1], hs[0]
+		for i := range hs {
+			if hs[i].Name != "Content-Length" { // 假服务靠这个名字把 auto 换成真实长度
+				hs[i].Name = strings.ToLower(hs[i].Name)
+			}
+		}
+		r.Headers = hs
+	})
+}
+
+// TestDual_headerSpellingAndOrderIgnoredByDefault 默认口径：Go 版一侧头名写法、头的先后顺序不同不算差异。
+func TestDual_headerSpellingAndOrderIgnoredByDefault(t *testing.T) {
+	right := baselineModel()
+	reorderHeaders(right)
+	w := newDualWorld(t, baselineModel(), right)
+	w.run(dualFlow)
+	if len(w.rt.errs) != 0 || len(w.rt.fatals) != 0 {
+		t.Fatalf("头名大小写、顺序不同不应报差异: errs=%q fatals=%q", w.rt.errs, w.rt.fatals)
+	}
+}
+
+// TestDual_strictHeadersReportsSpellingAndOrder 严格开关传到并排比对：同一组差异此时被报出来。
+func TestDual_strictHeadersReportsSpellingAndOrder(t *testing.T) {
+	right := baselineModel()
+	reorderHeaders(right)
+	w := newDualWorld(t, baselineModel(), right)
+	w.c.env.strictHeaders = true
+	w.run(dualFlow)
+	if len(w.rt.errs) != 1 {
+		t.Fatalf("应有一条差异报告: errs=%q fatals=%q", w.rt.errs, w.rt.fatals)
+	}
+	for _, must := range []string{"响应头 名称大小写不同", "响应头 顺序不同"} {
+		if !strings.Contains(w.rt.errs[0], must) {
+			t.Errorf("严格口径缺少 %q:\n%s", must, w.rt.errs[0])
 		}
 	}
 }

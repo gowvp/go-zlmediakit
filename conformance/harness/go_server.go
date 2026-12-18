@@ -16,6 +16,15 @@ import (
 	"time"
 )
 
+const (
+	// envCoverDir 是黑盒覆盖率开关：设成目录路径，就用 -cover 构建 Go 版进程并把覆盖数据写进这个目录。
+	envCoverDir = "ZLM_COVER_DIR"
+
+	// coverExitWait 是开了覆盖率收集时，Close 发出中断信号后等进程正常退出的最长时间，超时才强杀。
+	coverExitWait = 10 * time.Second
+)
+
+// goServer 是测试台启动的 Go 版 MediaServer 子进程。
 type goServer struct {
 	ports     Ports
 	secret    string
@@ -26,6 +35,9 @@ type goServer struct {
 	root      string
 	logPath   string
 	done      chan error
+	exited    chan struct{} // 子进程结束后被关闭，供 terminate 等待
+	coverDir  string        // 非空表示开了覆盖率收集：Close 先让进程正常退出，覆盖数据才会写出
+	coverWait time.Duration // 开了覆盖率收集时等进程正常退出的上限，默认 coverExitWait
 	closeOnce sync.Once
 	exitMu    sync.Mutex
 	waitErr   error
@@ -46,8 +58,61 @@ func exeNameFor(goos, name string) string {
 	return name
 }
 
-// buildMediaServerOnce 在本进程内只构建一次 MediaServer 二进制到 tmp 目录。
-func buildMediaServerOnce(t *testing.T, moduleRoot string) string {
+// goBinaryName 返回构建出的 MediaServer 文件名；覆盖率构建用另一个名字，避免和普通构建互相覆盖。
+func goBinaryName(goos string, cover bool) string {
+	name := "MediaServer"
+	if cover {
+		name += "-cover"
+	}
+	return exeNameFor(goos, name)
+}
+
+// coverDirFromEnv 读取 ZLM_COVER_DIR：空值表示关闭，其余转成绝对路径（相对路径以测试进程的工作目录为准）。
+func coverDirFromEnv() (string, error) {
+	v := strings.TrimSpace(os.Getenv(envCoverDir))
+	if v == "" {
+		return "", nil
+	}
+	abs, err := filepath.Abs(v)
+	if err != nil {
+		return "", fmt.Errorf("%s=%q: %w", envCoverDir, v, err)
+	}
+	return abs, nil
+}
+
+// coverEnv 返回运行 Go 版进程要用的环境变量：开了覆盖率收集时在继承的环境里加上 GOCOVERDIR（目录不存在就创建），
+// 否则返回 nil，表示子进程直接继承当前环境。
+func coverEnv() ([]string, error) {
+	dir, err := coverDirFromEnv()
+	if err != nil || dir == "" {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	return append(os.Environ(), "GOCOVERDIR="+dir), nil
+}
+
+// buildGoBinary 在 moduleRoot 下把 pkg 构建成 out；cover 为真时带上 -cover -covermode=atomic，
+// 让进程运行时按 GOCOVERDIR 写出覆盖数据。失败时错误里带上 go build 的输出。
+func buildGoBinary(moduleRoot, pkg, out string, cover bool) error {
+	args := []string{"build"}
+	if cover {
+		args = append(args, "-cover", "-covermode=atomic")
+	}
+	args = append(args, "-o", out, pkg)
+	cmd := exec.Command("go", args...)
+	cmd.Dir = moduleRoot
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%w: %s", err, stderr.String())
+	}
+	return nil
+}
+
+// buildMediaServerOnce 在本进程内只构建一次 MediaServer 二进制到 tmp 目录；cover 为真时构建带覆盖率的版本。
+func buildMediaServerOnce(t *testing.T, moduleRoot string, cover bool) string {
 	t.Helper()
 	goBuildOnce.Do(func() {
 		dir := filepath.Join(moduleRoot, "tmp", "conformance-build")
@@ -55,14 +120,8 @@ func buildMediaServerOnce(t *testing.T, moduleRoot string) string {
 			goBuildErr = err
 			return
 		}
-		out := filepath.Join(dir, exeNameFor(runtime.GOOS, "MediaServer"))
-		cmd := exec.Command("go", "build", "-o", out, "./cmd/MediaServer")
-		cmd.Dir = moduleRoot
-		var stderr bytes.Buffer
-		cmd.Stderr = &stderr
-		goBuildErr = cmd.Run()
-		if goBuildErr != nil {
-			goBuildErr = fmt.Errorf("%w: %s", goBuildErr, stderr.String())
+		out := filepath.Join(dir, goBinaryName(runtime.GOOS, cover))
+		if goBuildErr = buildGoBinary(moduleRoot, "./cmd/MediaServer", out, cover); goBuildErr != nil {
 			return
 		}
 		goBinaryPath = out
@@ -76,7 +135,11 @@ func buildMediaServerOnce(t *testing.T, moduleRoot string) string {
 // startGoServer 为单次测试创建独立运行目录并启动 Go MediaServer 进程。
 func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string) (Server, error) {
 	t.Helper()
-	bin := buildMediaServerOnce(t, moduleRoot)
+	coverDir, err := coverDirFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	bin := buildMediaServerOnce(t, moduleRoot, coverDir != "")
 	root, binDir, confDir, err := createGoRunRoot(moduleRoot)
 	if err != nil {
 		return nil, err
@@ -85,7 +148,11 @@ func startGoServer(t *testing.T, moduleRoot string, ports Ports, cfgPath string)
 		rmErr := os.RemoveAll(root) // 尽力清理：准备运行目录失败
 		return nil, errors.Join(err, rmErr)
 	}
-	return launchGoServerProcess(bin, ports, root, binDir, confDir)
+	srv, err := launchGoServerProcess(ports, goLaunch{bin: bin, root: root, binDir: binDir, confDir: confDir, coverDir: coverDir})
+	if err != nil {
+		return nil, err
+	}
+	return srv, nil
 }
 
 // createGoRunRoot 在 moduleRoot/tmp 下创建单次测试隔离目录与 bin、conf 子目录。
@@ -122,34 +189,49 @@ func populateGoRunTree(moduleRoot, binDir, confDir, cfgPath string) error {
 	return copyFile(cfgPath, filepath.Join(confDir, "config.ini"))
 }
 
-// launchGoServerProcess 启动 MediaServer 子进程并登记退出监视。
-func launchGoServerProcess(bin string, ports Ports, root, binDir, confDir string) (Server, error) {
-	logPath := filepath.Join(binDir, "log", "server.log")
+// goLaunch 是启动 Go 版子进程需要的路径：可执行文件、隔离运行目录、bin 与 conf 子目录，
+// 以及覆盖数据目录（空表示不收集覆盖率）。
+type goLaunch struct {
+	bin, root, binDir, confDir, coverDir string
+}
+
+// launchGoServerProcess 启动 MediaServer 子进程并登记退出监视；开了覆盖率收集时先创建目录并设置 GOCOVERDIR。
+func launchGoServerProcess(ports Ports, l goLaunch) (*goServer, error) {
+	logPath := filepath.Join(l.binDir, "log", "server.log")
 	logf, err := os.Create(logPath)
 	if err != nil {
-		rmErr := os.RemoveAll(root) // 尽力清理：日志文件创建失败
+		rmErr := os.RemoveAll(l.root) // 尽力清理：日志文件创建失败
 		return nil, errors.Join(err, rmErr)
 	}
-	cmd := exec.Command(bin,
+	cmd := exec.Command(l.bin,
 		"-t", fmt.Sprintf("%d", ConformanceThreadCount),
 		"-s", "default.pem",
 		"-c", "../conf/config.ini",
 		"-l", "0",
 	)
-	cmd.Dir = binDir
+	cmd.Dir = l.binDir
 	cmd.Stdout = logf
 	cmd.Stderr = logf
+	if l.coverDir != "" {
+		if err := os.MkdirAll(l.coverDir, 0o755); err != nil {
+			closeErr := logf.Close()
+			rmErr := os.RemoveAll(l.root) // 尽力清理：覆盖数据目录创建失败
+			return nil, errors.Join(err, closeErr, rmErr)
+		}
+		cmd.Env = append(os.Environ(), "GOCOVERDIR="+l.coverDir)
+	}
 	done := make(chan error, 1)
 	if err := cmd.Start(); err != nil {
 		closeErr := logf.Close()
-		rmErr := os.RemoveAll(root) // 尽力清理：进程启动失败
+		rmErr := os.RemoveAll(l.root) // 尽力清理：进程启动失败
 		return nil, errors.Join(err, closeErr, rmErr)
 	}
 	srv := &goServer{
 		ports: ports, secret: ConformanceSecret,
 		httpBase: fmt.Sprintf("http://127.0.0.1:%d", ports.HTTP),
-		workDir:  binDir, cfgPath: filepath.Join(confDir, "config.ini"),
-		cmd: cmd, root: root, logPath: logPath, done: done,
+		workDir:  l.binDir, cfgPath: filepath.Join(l.confDir, "config.ini"),
+		cmd: cmd, root: l.root, logPath: logPath, done: done, exited: make(chan struct{}),
+		coverDir: l.coverDir, coverWait: coverExitWait,
 	}
 	go srv.watchProcess()
 	return srv, nil
@@ -162,6 +244,7 @@ func (g *goServer) watchProcess() {
 	g.waitErr = err
 	g.waitDone = true
 	g.exitMu.Unlock()
+	close(g.exited)
 	g.done <- err
 }
 
@@ -225,9 +308,7 @@ func (g *goServer) Close(ctx context.Context) error {
 func (g *goServer) closeOnceBody(ctx context.Context) error {
 	var joined error
 	if g.cmd != nil && g.cmd.Process != nil {
-		if err := g.cmd.Process.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
-			joined = errors.Join(joined, err)
-		}
+		joined = errors.Join(joined, g.terminate())
 	}
 	select {
 	case waitErr := <-g.done:
@@ -241,6 +322,25 @@ func (g *goServer) closeOnceBody(ctx context.Context) error {
 		joined = errors.Join(joined, rmErr)
 	}
 	return joined
+}
+
+// terminate 停止子进程。开了覆盖率收集时（Windows 除外，它没有可用的中断信号）先发中断信号，
+// 等进程正常退出，覆盖数据才会写出；超过 coverWait 还没退出才强杀。没开收集时直接强杀。
+func (g *goServer) terminate() error {
+	p := g.cmd.Process
+	if g.coverDir != "" && runtime.GOOS != "windows" {
+		if err := p.Signal(os.Interrupt); err == nil {
+			select {
+			case <-g.exited:
+				return nil
+			case <-time.After(g.coverWait):
+			}
+		}
+	}
+	if err := p.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+		return err
+	}
+	return nil
 }
 
 // normalizeProcessWaitErr 子进程被 Kill 或带退出码结束时不算作 Close 失败。

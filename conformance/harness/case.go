@@ -37,6 +37,10 @@ type CaseOptions struct {
 	// 外部地址模式（attach、dual）下，没有 ZLM_ALLOW_MUTATE=1 就跳过会改状态的用例，允许时先在日志里列出改动。
 	Mutates string
 
+	// StrictHeaders 为真时，这个用例比对头名大小写和头的先后顺序；默认只比头的有无和值（ADR-017 第三条）。
+	// 只给确实要锁死头顺序的用例使用。
+	StrictHeaders bool
+
 	// NeedsLocal 声明用例需要测试台自己启动服务（比如用 File 取容器内文件）；外部地址模式下自动跳过。
 	NeedsLocal bool
 }
@@ -51,6 +55,9 @@ type caseEnv struct {
 	hook      *HookServer
 	vars      *varTable
 	runCLI    cliRunner
+
+	// strictHeaders 来自 CaseOptions.StrictHeaders：比对时是否连头名大小写和先后顺序一起比。
+	strictHeaders bool
 
 	// peer 与 peerVars 只在双地址模式（TargetDual）下有值：srv 是官方版，peer 是 Go 版，各用各的变量表。
 	peer     Server
@@ -120,7 +127,7 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 	if pkg == "" {
 		pkg = defaultGoldenPackage
 	}
-	env := caseEnv{target: target, recording: rec, golden: GoldenPath(t, pkg, name), vars: newVarTable()}
+	env := caseEnv{target: target, recording: rec, golden: GoldenPath(t, pkg, name), vars: newVarTable(), strictHeaders: opt.StrictHeaders}
 	env.runCLI = newCLIRunner(t, target)
 	attachServer(t, &env, opt)
 	c := newCase(t, env)
@@ -140,7 +147,11 @@ func newCLIRunner(t *testing.T, target Target) cliRunner {
 		return runOracleCLI
 	}
 	root := ModuleRoot(t)
-	return newGoCLIRunner(func() string { return buildMediaServerOnce(t, root) }, root)
+	coverDir, err := coverDirFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return newGoCLIRunner(func() string { return buildMediaServerOnce(t, root, coverDir != "") }, root)
 }
 
 // attachServer 按选项启动 Hook 接收器与 MediaServer，并把内置变量填进变量表。
@@ -203,6 +214,11 @@ func (c *Case) recordGolden() {
 	}
 }
 
+// diffOptions 按用例选项给出比对口径。
+func (c *Case) diffOptions() diffOptions {
+	return diffOptions{StrictHeaders: c.env.strictHeaders}
+}
+
 // compareGolden 读取金样并和本次观测逐项比对，所有差异一次性报出。
 func (c *Case) compareGolden() {
 	c.t.Helper()
@@ -211,7 +227,7 @@ func (c *Case) compareGolden() {
 		c.t.Errorf("读取金样 %s: %v\n提示: 录制请运行 ZLM_TARGET=oracle ZLM_RECORD=1 go test ./... -run '^%s$'", c.env.golden, err, c.t.Name())
 		return
 	}
-	groups := diffObservations(want, c.obs)
+	groups := diffObservations(want, c.obs, c.diffOptions())
 	if len(groups) == 0 {
 		return
 	}

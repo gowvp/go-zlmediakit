@@ -8,13 +8,15 @@ import (
 
 // headerDiffCase 是一条头比对用例：期望的头、实际的头、预期的全部差异行。
 type headerDiffCase struct {
-	name string
-	want []Header
-	got  []Header
-	out  []string
+	name   string
+	strict bool
+	want   []Header
+	got    []Header
+	out    []string
 }
 
-// headerDiffCases 覆盖头比对的每一类差异：缺少、多出、值不同、重复头、大小写、顺序，以及它们的组合。
+// headerDiffCases 覆盖默认（宽松）口径下头比对的每一类差异：缺少、多出、值不同、重复头，
+// 以及头名大小写、头的先后顺序不算差异（ADR-017 第三条：C 级）。
 var headerDiffCases = []headerDiffCase{
 	{name: "完全相同", want: []Header{{"A", "1"}, {"B", "2"}}, got: []Header{{"A", "1"}, {"B", "2"}}},
 	{name: "缺少一个", want: []Header{{"A", "1"}, {"B", "2"}}, got: []Header{{"B", "2"}}, out: []string{"响应头 缺少: A: 1"}},
@@ -24,21 +26,42 @@ var headerDiffCases = []headerDiffCase{
 	{name: "重复头里第二个不同", want: []Header{{"Set-Cookie", "a=1"}, {"Set-Cookie", "a=1"}}, got: []Header{{"Set-Cookie", "a=1"}, {"Set-Cookie", "a=2"}}, out: []string{`响应头 Set-Cookie（第 2 个）: 期望 "a=1", 实际 "a=2"`}},
 	{name: "重复头实际多一个", want: []Header{{"Set-Cookie", "a=1"}}, got: []Header{{"Set-Cookie", "a=1"}, {"Set-Cookie", "b=2"}}, out: []string{"响应头 多出: Set-Cookie: b=2"}},
 	{name: "重复头实际少一个", want: []Header{{"Set-Cookie", "a=1"}, {"Set-Cookie", "b=2"}}, got: []Header{{"Set-Cookie", "a=1"}}, out: []string{"响应头 缺少: Set-Cookie: b=2"}},
-	{name: "名称大小写不同", want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "a"}}, out: []string{`响应头 名称大小写不同: 期望 "Content-Type", 实际 "content-type"`}},
-	{name: "大小写和值都不同", want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "b"}}, out: []string{`响应头 Content-Type: 期望 "a", 实际 "b"`, `响应头 名称大小写不同: 期望 "Content-Type", 实际 "content-type"`}},
-	{name: "顺序不同", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"B", "2"}, {"A", "1"}, {"C", "3"}}, out: []string{"响应头 顺序不同: 期望 [A B C], 实际 [B A C]"}},
-	{name: "缺少加顺序只比配上的", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"C", "3"}, {"B", "2"}}, out: []string{"响应头 缺少: A: 1", "响应头 顺序不同: 期望 [B C], 实际 [C B]"}},
-	{name: "缺少多出值不同大小写顺序同时出现", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}, {"D", "4"}}, got: []Header{{"d", "4"}, {"C", "x"}, {"B", "2"}, {"E", "5"}}, out: []string{
-		"响应头 缺少: A: 1", "响应头 多出: E: 5", `响应头 C: 期望 "3", 实际 "x"`, `响应头 名称大小写不同: 期望 "D", 实际 "d"`, "响应头 顺序不同: 期望 [B C D], 实际 [d C B]",
+	{name: "只改头名大小写通过", want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "a"}}},
+	{name: "大小写和值都不同只报值", want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "b"}}, out: []string{`响应头 Content-Type: 期望 "a", 实际 "b"`}},
+	{name: "只改头顺序通过", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"B", "2"}, {"A", "1"}, {"C", "3"}}},
+	{name: "缺少加顺序只报缺少", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"C", "3"}, {"B", "2"}}, out: []string{"响应头 缺少: A: 1"}},
+	{name: "缺少多出值不同大小写顺序同时出现只报前三类", want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}, {"D", "4"}}, got: []Header{{"d", "4"}, {"C", "x"}, {"B", "2"}, {"E", "5"}}, out: []string{
+		"响应头 缺少: A: 1", "响应头 多出: E: 5", `响应头 C: 期望 "3", 实际 "x"`,
+	}},
+	{name: "同名头大小写不同仍按出现次序配对", want: []Header{{"Set-Cookie", "a=1"}, {"set-cookie", "b=2"}}, got: []Header{{"SET-COOKIE", "a=1"}, {"Set-Cookie", "b=2"}}},
+	{name: "同名头次序互换失败", want: []Header{{"Set-Cookie", "a=1"}, {"Set-Cookie", "b=2"}}, got: []Header{{"Set-Cookie", "b=2"}, {"Set-Cookie", "a=1"}}, out: []string{
+		`响应头 Set-Cookie（第 1 个）: 期望 "a=1", 实际 "b=2"`, `响应头 Set-Cookie（第 2 个）: 期望 "b=2", 实际 "a=1"`,
+	}},
+	{name: "同名头次序互换且夹着别的头", want: []Header{{"Set-Cookie", "a=1"}, {"X", "1"}, {"Set-Cookie", "b=2"}}, got: []Header{{"X", "1"}, {"Set-Cookie", "b=2"}, {"Set-Cookie", "a=1"}}, out: []string{
+		`响应头 Set-Cookie（第 1 个）: 期望 "a=1", 实际 "b=2"`, `响应头 Set-Cookie（第 2 个）: 期望 "b=2", 实际 "a=1"`,
 	}},
 	{name: "两边都为空", want: nil, got: []Header{}},
+	{name: "期望为空实际有头", want: nil, got: []Header{{"A", "1"}}, out: []string{"响应头 多出: A: 1"}},
+	{name: "期望有头实际为空", want: []Header{{"A", "1"}}, got: nil, out: []string{"响应头 缺少: A: 1"}},
+
+	// 严格开关打开：头名大小写和先后顺序也比较，报告文字沿用旧格式。
+	{name: "严格-完全相同通过", strict: true, want: []Header{{"A", "1"}, {"B", "2"}}, got: []Header{{"A", "1"}, {"B", "2"}}},
+	{name: "严格-名称大小写不同", strict: true, want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "a"}}, out: []string{`响应头 名称大小写不同: 期望 "Content-Type", 实际 "content-type"`}},
+	{name: "严格-大小写和值都不同", strict: true, want: []Header{{"Content-Type", "a"}}, got: []Header{{"content-type", "b"}}, out: []string{`响应头 Content-Type: 期望 "a", 实际 "b"`, `响应头 名称大小写不同: 期望 "Content-Type", 实际 "content-type"`}},
+	{name: "严格-顺序不同", strict: true, want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"B", "2"}, {"A", "1"}, {"C", "3"}}, out: []string{"响应头 顺序不同: 期望 [A B C], 实际 [B A C]"}},
+	{name: "严格-缺少加顺序只比配上的", strict: true, want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}}, got: []Header{{"C", "3"}, {"B", "2"}}, out: []string{"响应头 缺少: A: 1", "响应头 顺序不同: 期望 [B C], 实际 [C B]"}},
+	{name: "严格-缺少多出值不同大小写顺序同时出现", strict: true, want: []Header{{"A", "1"}, {"B", "2"}, {"C", "3"}, {"D", "4"}}, got: []Header{{"d", "4"}, {"C", "x"}, {"B", "2"}, {"E", "5"}}, out: []string{
+		"响应头 缺少: A: 1", "响应头 多出: E: 5", `响应头 C: 期望 "3", 实际 "x"`, `响应头 名称大小写不同: 期望 "D", 实际 "d"`, "响应头 顺序不同: 期望 [B C D], 实际 [d C B]",
+	}},
+	{name: "严格-两边都为空", strict: true, want: nil, got: nil},
+	{name: "严格-期望为空实际有头", strict: true, want: nil, got: []Header{{"A", "1"}}, out: []string{"响应头 多出: A: 1"}},
 }
 
 // TestDiffHeaders 头比对的每一行差异逐字核对。
 func TestDiffHeaders(t *testing.T) {
 	for _, tc := range headerDiffCases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := diffHeaders("响应头", tc.want, tc.got)
+			got := diffHeaders("响应头", tc.want, tc.got, tc.strict)
 			if strings.Join(got, "\n") != strings.Join(tc.out, "\n") {
 				t.Fatalf("差异不符\n期望:\n%s\n实际:\n%s", strings.Join(tc.out, "\n"), strings.Join(got, "\n"))
 			}
@@ -48,7 +71,7 @@ func TestDiffHeaders(t *testing.T) {
 
 // TestDiffHeaders_requestLabel 标签用调用方给的“请求头”。
 func TestDiffHeaders_requestLabel(t *testing.T) {
-	got := diffHeaders("请求头", []Header{{"A", "1"}}, nil)
+	got := diffHeaders("请求头", []Header{{"A", "1"}}, nil, false)
 	if len(got) != 1 || got[0] != "请求头 缺少: A: 1" {
 		t.Fatalf("%q", got)
 	}
@@ -202,7 +225,7 @@ const fullReportExpect = "观测条数: 期望 5, 实际 4\n" +
 
 // TestDiffObservations_fullReport 把全部种类的差异放进一份报告，整段输出逐字核对，覆盖 B7 要求的每一类信息。
 func TestDiffObservations_fullReport(t *testing.T) {
-	groups := diffObservations(fullReportWant(), fullReportGot())
+	groups := diffObservations(fullReportWant(), fullReportGot(), diffOptions{})
 	if text := formatDiff(groups); text != fullReportExpect {
 		t.Fatalf("报告不符\n期望:\n%s\n实际:\n%s", fullReportExpect, text)
 	}
@@ -215,7 +238,7 @@ func TestDiffObservations_fullReport(t *testing.T) {
 func TestDiffObservations_kindMismatch(t *testing.T) {
 	want := []observation{hookObs{path: "/p", index: 1}}
 	got := []observation{httpPair("GET", "/", 200, "OK", "")}
-	groups := diffObservations(want, got)
+	groups := diffObservations(want, got, diffOptions{})
 	text, total := formatDiff(groups), diffCount(groups)
 	if text != `观测 #1 种类: 期望 "hook", 实际 "http"` || total != 1 {
 		t.Fatalf("%q %d", text, total)
@@ -225,7 +248,7 @@ func TestDiffObservations_kindMismatch(t *testing.T) {
 // TestDiffObservations_extraObservations 实际比金样多时列出多出来的那几条。
 func TestDiffObservations_extraObservations(t *testing.T) {
 	a := httpPair("GET", "/a", 200, "OK", "x")
-	groups := diffObservations([]observation{a}, []observation{a, cliObs{args: []string{"-v"}}, fileObs{path: "/f"}})
+	groups := diffObservations([]observation{a}, []observation{a, cliObs{args: []string{"-v"}}, fileObs{path: "/f"}}, diffOptions{})
 	text, total := formatDiff(groups), diffCount(groups)
 	const expect = "观测条数: 期望 1, 实际 3\n  多出 #2 cli [-v]\n  多出 #3 file /f"
 	if text != expect || total != 2 {
@@ -241,7 +264,7 @@ func TestDiffObservations_httpFields(t *testing.T) {
 	got.note = "说明乙"
 	got.resp.chunked = true
 	got.conn, got.connSeq = 1, 2
-	text := formatDiff(diffObservations([]observation{want}, []observation{got}))
+	text := formatDiff(diffObservations([]observation{want}, []observation{got}, diffOptions{}))
 	const expect = "观测 #1 http GET /a\n" +
 		"  分块传输: 期望 false, 实际 true\n" +
 		"  请求行: 期望 \"GET /a HTTP/1.1\", 实际 \"POST /b HTTP/1.1\"\n" +
@@ -257,6 +280,7 @@ func TestDiffObservations_hookAndFileKeys(t *testing.T) {
 	text := formatDiff(diffObservations(
 		[]observation{hookObs{path: "/a", index: 1}, fileObs{path: "/x"}, cliObs{args: []string{"-v"}}},
 		[]observation{hookObs{path: "/b", index: 2}, fileObs{path: "/y"}, cliObs{args: []string{"-t", "4"}}},
+		diffOptions{},
 	))
 	const expect = "观测 #1 hook /a\n" +
 		"  路径: 期望 \"/a\", 实际 \"/b\"\n" +
@@ -275,10 +299,10 @@ func TestDiffObservations_identical(t *testing.T) {
 	a := httpPair("GET", "/a", 200, "OK", "x")
 	b := a
 	b.note = "不同的说明"
-	if groups := diffObservations([]observation{a}, []observation{b}); len(groups) != 0 {
+	if groups := diffObservations([]observation{a}, []observation{b}, diffOptions{}); len(groups) != 0 {
 		t.Fatalf("%+v", groups)
 	}
-	if groups := diffObservations(nil, nil); len(groups) != 0 {
+	if groups := diffObservations(nil, nil, diffOptions{}); len(groups) != 0 {
 		t.Fatalf("%+v", groups)
 	}
 }
@@ -301,7 +325,7 @@ func manyKeyDiff(n int, tag string) []byte {
 func TestFormatDiff_capsAtThirtyEntries(t *testing.T) {
 	want := []observation{httpObs{resp: encodedHTTPResp{status: 200, body: manyKeyDiff(45, "a")}}}
 	got := []observation{httpObs{resp: encodedHTTPResp{status: 200, body: manyKeyDiff(45, "b")}}}
-	groups := diffObservations(want, got)
+	groups := diffObservations(want, got, diffOptions{})
 	text, total := formatDiff(groups), diffCount(groups)
 	lines := strings.Split(text, "\n")
 	if total != 45 || len(lines) != 1+30+1 {
@@ -323,7 +347,7 @@ func TestFormatDiff_boundary(t *testing.T) {
 	}{{30, ""}, {31, "（其余 1 条已省略）"}} {
 		want := []observation{httpObs{resp: encodedHTTPResp{status: 200, body: manyKeyDiff(tc.n, "a")}}}
 		got := []observation{httpObs{resp: encodedHTTPResp{status: 200, body: manyKeyDiff(tc.n, "b")}}}
-		groups := diffObservations(want, got)
+		groups := diffObservations(want, got, diffOptions{})
 		text, total := formatDiff(groups), diffCount(groups)
 		last := text[strings.LastIndex(text, "\n")+1:]
 		if total != tc.n {
@@ -347,7 +371,7 @@ func TestFormatDiff_capAcrossGroups(t *testing.T) {
 	want := mk("a")
 	got := mk("b")
 	got[2] = cliObs{args: []string{"-v"}, exit: 1}
-	groups := diffObservations(want, got)
+	groups := diffObservations(want, got, diffOptions{})
 	text, total := formatDiff(groups), diffCount(groups)
 	lines := strings.Split(text, "\n")
 	if total != 34 {
@@ -370,5 +394,34 @@ func TestFormatDiff_headerOnlyGroupCountsAsOne(t *testing.T) {
 	text, total := formatDiff(groups), diffCount(groups)
 	if text != "标题一\n标题二\n  a\n  b" || total != 3 {
 		t.Fatalf("%q %d", text, total)
+	}
+}
+
+// headerObs 构造一条只带响应头的 http 观测，用来测头口径在观测层的传递。
+func headerObs(headers ...Header) observation {
+	return httpObs{req: encodedHTTPReq{method: "GET", target: "/", version: "HTTP/1.1"}, resp: encodedHTTPResp{version: "HTTP/1.1", status: 200, reason: "OK", headers: headers}}
+}
+
+// TestDiffObservations_strictHeaders 同一对观测：默认口径下头名大小写、顺序不同没有差异，
+// 严格口径下两类差异都报出来；两种口径对头的值、缺少、多出的判断一致。
+func TestDiffObservations_strictHeaders(t *testing.T) {
+	want := headerObs(Header{"Content-Type", "a"}, Header{"Server", "s"})
+	got := headerObs(Header{"server", "s"}, Header{"Content-Type", "a"})
+	if groups := diffObservations([]observation{want}, []observation{got}, diffOptions{}); len(groups) != 0 {
+		t.Fatalf("默认口径不应有差异: %s", formatDiff(groups))
+	}
+	groups := diffObservations([]observation{want}, []observation{got}, diffOptions{StrictHeaders: true})
+	const expect = "观测 #1 http GET /\n" +
+		"  响应头 名称大小写不同: 期望 \"Server\", 实际 \"server\"\n" +
+		"  响应头 顺序不同: 期望 [Content-Type Server], 实际 [server Content-Type]"
+	if text := formatDiff(groups); text != expect {
+		t.Fatalf("严格口径报告不符\n期望:\n%s\n实际:\n%s", expect, text)
+	}
+	missing := headerObs(Header{"Content-Type", "a"})
+	for _, strict := range []bool{false, true} {
+		text := formatDiff(diffObservations([]observation{want}, []observation{missing}, diffOptions{StrictHeaders: strict}))
+		if !strings.Contains(text, "响应头 缺少: Server: s") {
+			t.Fatalf("strict=%v 应报缺少:\n%s", strict, text)
+		}
 	}
 }

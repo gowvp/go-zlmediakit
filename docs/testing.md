@@ -22,6 +22,7 @@
 | `ZLM_ORACLE_ADDR`、`ZLM_ORACLE_SECRET` | `dual` 模式：官方版的地址和 secret |
 | `ZLM_GO_ADDR`、`ZLM_GO_SECRET` | `dual` 模式：Go 版的地址和 secret |
 | `ZLM_ALLOW_MUTATE` | `1` 时允许 `Mutates` 用例在外部服务上运行（见下） |
+| `ZLM_COVER_DIR` | 目录路径：用 `-cover` 构建 Go 版进程并收集黑盒覆盖数据（见「覆盖率」）；不设置时与平时完全一样 |
 
 ## 录制与比对
 
@@ -69,6 +70,7 @@ ZLM_TARGET=dual \
 c := harness.NewCase(t, harness.CaseOptions{
     Start: harness.StartOptions{HookNames: []string{"on_server_started"}}, // 可选
     NoServer: false, // CLI 用例设为 true
+    StrictHeaders: false, // 只给要锁死头名大小写和头顺序的用例设为 true
 })
 c.SetVar("name", "value")
 c.Note("给审查者的说明")                       // 写进下一条 http 或 file 观测的 note
@@ -149,7 +151,9 @@ harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/
 - 每种观测的必写字段：`http` 有 `request`、`response`；`hook` 有 `path`、`index`、`request`；`cli` 有 `args`、`exit_code`（退出码 0 也要写）；`file` 有 `remote_path`、`exists`（不存在写 `false`）。读金样时缺必写字段、有不认识的字段、种类不认识都会报错。
 - `conn`（连接编号，从 1 起）和 `conn_seq`（该连接上的第几个请求）只出现在 `DialHTTP` + `HTTPOn` 的长连接用例里；`c.HTTP` 的观测不写这两个字段。比对时它们和别的字段一起比。
 - 文本字段 `*_text` 与 `*_b64` 互斥：内容是合法 UTF-8 用文本，否则用 base64。
-- 请求只记录不比对；响应比对状态行、全部头（含顺序和大小写）、体字节；`note` 只给审查者看，不比对。响应头改成「按名比对、不比顺序和大小写」的口径见 `docs/architecture.md` 的 ADR-017，由专门的卡改测试台，改完之前以这里写的为准。
+- 请求只记录不比对；响应比对状态行、头、体字节；`note` 只给审查者看，不比对。
+- **头的口径**（`docs/architecture.md` 的 ADR-017 第三条：头名写法和先后顺序属于 C 级，允许不同）：头名不区分大小写，不比较头与头之间的先后顺序；同名头按出现次序一一配对，值逐字比较；缺少或多出的头报错。头名大小写不同、顺序不同不出现在报告里，也没有“忽略了……”之类的提示。
+- 个别用例确实要锁死头名写法和顺序，在 `CaseOptions` 里写 `StrictHeaders: true`：此时头名大小写不同报“名称大小写不同”，相对顺序不同报“顺序不同”。该开关对金样比对和 dual 并排比对都生效，已录的金样不用重录。
 - 金样用临时文件加改名的方式原子写入，写失败不会留下半截金样。
 
 ## 差异输出样例
@@ -175,7 +179,7 @@ harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/
 
 位置：`conformance/harness/case_mutation_*_test.go`，基线用例是 `case_fake_test.go` 里的 `scenario`（11 条观测，涵盖 http、hook、cli、file、长连接、原始请求），它在一个假 MediaServer 上运行，人工审过的金样文本在 `conformance/harness/testdata/scenario_golden.json`。
 
-`TestCase_mutations` 的做法：先在基线世界里录制金样，再让每一种“被测服务只变了一点点”的变异跑一遍比对，报出的文字必须和预期 **逐字相同**，并且只有这一处。至少要有 40 项（`TestCase_mutationsAreEnoughAndUnique` 把关，名字不能重复），覆盖状态行、每一类响应头差异、体字节和排版、JSON 规则、Hook、CLI、File、长连接、观测条数。
+`TestCase_mutations` 的做法：先在基线世界里录制金样，再让每一种“被测服务只变了一点点”的变异跑一遍比对，报出的文字必须和预期 **逐字相同**，并且只有这一处。至少要有 40 项（`TestCase_mutationsAreEnoughAndUnique` 把关，名字不能重复），覆盖状态行、每一类响应头差异（头名大小写、头顺序只在严格口径下算差异，对应 `strictHeaderMutations` 与 `TestCase_headerPolicyOnGolden`）、体字节和排版、JSON 规则、Hook、CLI、File、长连接、观测条数。
 
 新增一项：在对应的表（`httpMutations`、`jsonMutations`、`hookMutations`、`cliMutations`、`fileMutations`、`connMutations`、`countMutations`）里加一行 `mutation{name, mutate, diff 或 fatal}`：
 
@@ -226,26 +230,33 @@ func TestEnv_example(t *testing.T) {
 
 ## 覆盖率
 
-交付评论里贴语句覆盖率（规则见 `AGENTS.md` 第 5 节第 12 条）。单元测试和黑盒测试各出一份，合并后看总数。下面的命令在仓库根目录执行，只用 Go 自带的工具（Go 1.20 以上），已在本机实际跑通：
+交付评论里贴语句覆盖率（规则见 `AGENTS.md` 第 5 节第 12 条）。单元测试和黑盒测试各出一份，合并后看总数。在仓库根目录一步完成：
+
+```bash
+go run ./tools/covmerge/cmd/covmerge
+```
+
+它依次做四件事：清空 `tmp/cov/{unit,bb,all}`；跑单元测试（`go test -cover -covermode=atomic -coverpkg=./cmd/...,./internal/...`，覆盖数据写进 `tmp/cov/unit`）；跑黑盒用例（`ZLM_TARGET=go ZLM_COVER_DIR=tmp/cov/bb go test ./conformance/...`）；合并并打印每个包的覆盖率和总覆盖率。只合并已有目录用 `-skip-run`，目录用 `-unit`、`-bb`、`-out` 改（会被清空的目录必须在 `tmp/` 下）。某个目录没有覆盖数据时打印“提醒”并只汇总其余部分，所有目录都没有就报错，不输出假数字。
+
+### 黑盒覆盖率开关 `ZLM_COVER_DIR`
+
+- 设置 `ZLM_COVER_DIR=目录`（建议绝对路径；相对路径以测试进程的工作目录为准）后，测试台用 `go build -cover -covermode=atomic` 构建 Go 版进程（文件名 `MediaServer-cover`），启动时设置 `GOCOVERDIR` 指向该目录，命令行用例（`c.CLI`）也一样。不设置时行为与平时完全一样：普通构建，直接强杀。
+- 用例结束时先给进程发中断信号（SIGINT），等它**正常退出**，覆盖数据才会写出；超过 10 秒（`coverExitWait`）还没退出才强杀，所以 MediaServer 必须在收到 SIGINT 后从 `main` 返回或调用 `os.Exit`（入口卡负责实现）。被强杀的进程没有覆盖数据。
+- **只在 Linux、macOS 收集**：Go 在 Windows 上不能给子进程发中断信号（`Process.Signal(os.Interrupt)` 不支持），改用 Ctrl+Break 要改进程创建方式、收益很小。Windows 上设了开关也不报错，仍然直接强杀，没有黑盒覆盖数据。
+- 只有会启动 Go 版进程的用例才产生黑盒数据；`PendingGo` 跳过的用例不会启动进程，实现功能前黑盒这一份是空的。
+
+### 手工分步（排查用）
 
 ```bash
 mkdir -p tmp/cov/unit tmp/cov/bb tmp/cov/all
-
-# 1. 单元测试：覆盖数据写进 tmp/cov/unit
-go test -race -cover -covermode=atomic -coverpkg=./internal/... ./internal/... -args -test.gocoverdir=$PWD/tmp/cov/unit
-
-# 2. 黑盒：用 -cover 构建 Go 版进程，运行时设置 GOCOVERDIR，让对照用例打到这个进程
-go build -cover -covermode=atomic -o tmp/MediaServer.cover ./cmd/MediaServer
-GOCOVERDIR=$PWD/tmp/cov/bb tmp/MediaServer.cover <命令行参数>
-
-# 3. 合并并汇总
+go test -cover -covermode=atomic -coverpkg=./cmd/...,./internal/... ./cmd/... ./internal/... -args -test.gocoverdir=$PWD/tmp/cov/unit
+ZLM_TARGET=go ZLM_COVER_DIR=$PWD/tmp/cov/bb go test -count=1 ./conformance/...
 go tool covdata merge -i=tmp/cov/unit,tmp/cov/bb -o=tmp/cov/all
 go tool covdata percent -i=tmp/cov/all
 go tool covdata textfmt -i=tmp/cov/all -o=tmp/cov/all.txt
 go tool cover -func=tmp/cov/all.txt
 ```
 
-- 第 2 步的进程必须正常退出（收到 SIGINT 或 SIGTERM 后从 `main` 返回，或调用 `os.Exit`）才会写出覆盖数据；被 `kill -9` 杀掉的进程没有数据。
 - `go tool cover -func` 输出里覆盖率为 `0.0%` 的函数，逐个在评论里说明：补用例，或写明为什么测不到（比如只有 Windows 才会走到的分支）。
 - 新增的包合并后语句覆盖率低于 80% 的，同样逐个说明。80% 是底线，不是目标，也不能代替覆盖矩阵。
 - `tmp/` 已被 `.gitignore` 忽略，做完清理。
