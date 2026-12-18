@@ -383,7 +383,7 @@ for cat in sorted(by):
 
 ### SYS 系统能力
 
-- [ ] SYS-001 日志切片与 log-dir/log-size/log-slice
+- [x] SYS-001 日志切片与 log-dir/log-size/log-slice（测试：`internal/logx/logx_test.go`、`internal/logx/rolling_test.go`）
 - [ ] SYS-002 Daemon 守护进程模式
 - [ ] SYS-003 CPU 亲和性 --affinity
 - [ ] SYS-004 getThreadsLoad 线程负载
