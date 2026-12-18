@@ -247,3 +247,15 @@ go tool cover -func=tmp/cov/all.txt
 docker ps -a --filter label=go-zlm-conformance=1
 # 本进程异常退出时 TestMain 会清理；也可手工 docker rm
 ```
+
+## 仓库规则自动检查（repoguard）
+
+`go test ./...` 会自动跑 `tools/repoguard`，把 `AGENTS.md` 里能用机器判断的规则变成测试，违规直接变红：
+
+- 全仓 `.go` 文件（含 `_test.go`，不含 `testdata/`、`tmp/`、`.git`）逐个过 `tools/lintfuncs`：函数要有含中文的注释；函数体不超过 40 行（注释里写 `允许超长：<原因>` 放行）；不能把调用结果的最后一个返回值赋给 `_`（行尾写 `// 尽力清理：<原因>` 放行）。
+- README 功能清单：每行格式固定，编号唯一，总数 334 项（清单增减时同步改 `tools/repoguard/repoguard_test.go` 里的 `wantReadmeItems`），每个 `[x]` 的测试路径必须存在。
+- `docs/roadmap.md`：每个清单编号恰好落在 M0–M6、M8 其中一个里程碑；M7 是验收行，不拥有编号。
+- README、`docs/` 文档和 Go 注释里不得出现 `AGENTS.md` 第 8 节禁用的口径。
+- 仓库里不能有 `NOTICE` 文件，`LICENSE` 的 sha256 不能变。
+
+手工单独跑 lint：`go run ./tools/lintfuncs/cmd/lintfuncs <目录或文件>`，输出 `文件:行 规则 说明`，有违规时退出码为 1。这些检查只报告，不自动修复。
