@@ -338,7 +338,7 @@ for cat in sorted(by):
 - [ ] RTP-001 GB28181 UDP RTP 收流 ★
 - [ ] RTP-002 GB28181 TCP 被动 RTP 收流 ★
 - [ ] RTP-003 GB28181 TCP 主动 RTP 收流
-- [ ] RTP-004 RTP PS 流解复用 ★
+- [x] RTP-004 RTP PS 流解复用 ★（测试：`internal/mpegps/oracle_test.go`、`internal/mpegps/unit_test.go`；TS 封装 `internal/mpegts/mpegts_test.go`）
 - [ ] RTP-005 RTP TS/ES 推流接入
 - [ ] RTP-006 RTP ehome 推流
 - [ ] RTP-007 RTP 收流 SSRC 过滤 ★
