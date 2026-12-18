@@ -3,6 +3,7 @@ package httpx
 import (
 	"bufio"
 	"bytes"
+	"crypto/tls"
 	"io"
 	"net"
 	"net/http"
@@ -211,9 +212,13 @@ func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply
 }
 
 // lingerClose 先告诉对端不会再写，再把对端剩余的数据读掉一小段，最后关闭连接。
+// 明文 TCP 连接先做半关闭，包了一层（比如登记进负载统计的）也一样，所以按有没有 CloseWrite 方法判断而不是按具体类型；
+// TLS 连接不做 TCP 半关闭，它关闭时自己会发 close_notify。
 func lingerClose(conn net.Conn, br *bufio.Reader) {
-	if tc, ok := conn.(*net.TCPConn); ok {
-		_ = tc.CloseWrite() // 尽力清理：对端没收到半关闭只会多等一会儿
+	if _, isTLS := conn.(*tls.Conn); !isTLS {
+		if cw, ok := conn.(interface{ CloseWrite() error }); ok {
+			_ = cw.CloseWrite() // 尽力清理：对端没收到半关闭只会多等一会儿
+		}
 	}
 	if err := conn.SetReadDeadline(time.Now().Add(lingerTimeout)); err == nil {
 		buf := make([]byte, 4096)

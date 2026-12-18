@@ -182,6 +182,8 @@ func startListeners(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, 
 }
 
 // listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。
+// 监听器和接受到的每条连接都登记进负载统计分组，getThreadsLoad 的 fd_count 才能反映 HTTP 连接；
+// HTTPS 的登记放在 TLS 层下面，统计的是底层 TCP 连接。
 func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool) error {
 	snap := cfg.Snapshot()
 	ip := snap.Get("general.listen_ip")
@@ -191,7 +193,7 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 		if err != nil {
 			return err
 		}
-		lns = append(lns, ln)
+		lns = append(lns, netx.TrackListener(ln, pool))
 	}
 	if port := snap.Int("http.sslport"); port != 0 {
 		ln, err := listen(ip, port)
@@ -199,10 +201,9 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 			closeAll(lns)
 			return err
 		}
-		lns = append(lns, tls.NewListener(ln, store.ServerConfig()))
+		lns = append(lns, tls.NewListener(netx.TrackListener(ln, pool), store.ServerConfig()))
 	}
 	for _, ln := range lns {
-		pool.TrackListener()
 		go serve(hs, ln)
 	}
 	return nil

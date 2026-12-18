@@ -312,7 +312,7 @@ ZLM_TARGET=go go test ./conformance -run '^TestAPIDiff$' -count=1 -v
 - 金样连录 3 次，第 2、3 次之后 `git status --porcelain testdata/golden/apidiff` 没有变化才算稳定。
 - `ZLM_TARGET=go` 时按负责表分流：`pending` 的接口 `Skip`，原因写成 `Go 版待实现 (ZLM-N): …`；`never` 的接口 `Skip`，原因写成 `Go 版永不实现: …`；`done` 的接口对着金样比对。
 - 外部 Go 版（`attach`、`dual`）先探测：对 Go 版地址发一个不带 secret 的 `GET <接口路径>`，响应是占位文字 `go-zlm: not implemented yet` 且负责表标了待实现，就按待实现跳过；响应是占位文字而负责表标了已实现，用例失败并写明“登记过期”；连不上 Go 版也失败。
-- 实现一个接口的卡，要把 `owners.json` 里这个接口的 `pending` 字段删掉（接口就变成已实现），并让这个接口的全部用例对官方版一致。`TestAPIDiffOwners` 在 Go 版有了路由和占位响应之后核对负责表与实际是否一致，它的 `PendingGo` 标记由 ZLM-57 去掉。
+- 实现一个接口的卡，要把 `owners.json` 里这个接口的 `pending` 字段删掉（接口就变成已实现），并让这个接口的全部用例对官方版一致。`TestAPIDiffOwners` 核对负责表与 Go 版的实际响应是否一致。
 
 ### 响应里的随机值
 

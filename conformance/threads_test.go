@@ -15,7 +15,6 @@ var threadCounts = []int{1, 2, 3, 6}
 func TestThreads_threadsLoadByCount(t *testing.T) {
 	for _, n := range threadCounts {
 		t.Run(fmt.Sprintf("t%d", n), func(t *testing.T) {
-			harness.PendingGo(t, "ZLM-57", "实现 getThreadsLoad 接口后删除本行")
 			c := harness.NewCase(t, harness.CaseOptions{Start: harness.StartOptions{Threads: n}})
 			rules := append(apiCommonRules(), threadsLoadRules()...)
 			c.HTTP(apiReq("getThreadsLoad"), rules...)
@@ -27,7 +26,6 @@ func TestThreads_threadsLoadByCount(t *testing.T) {
 func TestThreads_workThreadsLoadByCount(t *testing.T) {
 	for _, n := range append([]int{0}, threadCounts...) {
 		t.Run(fmt.Sprintf("t%d", n), func(t *testing.T) {
-			harness.PendingGo(t, "ZLM-57", "实现 getWorkThreadsLoad 接口后删除本行")
 			c := harness.NewCase(t, harness.CaseOptions{Start: harness.StartOptions{Threads: n}})
 			rules := append(apiCommonRules(), threadsLoadRules()...)
 			c.HTTP(apiReq("getWorkThreadsLoad"), rules...)
@@ -41,7 +39,6 @@ func TestThreads_wrongSecret(t *testing.T) {
 	for _, api := range []string{"getThreadsLoad", "getWorkThreadsLoad"} {
 		for name, query := range queries {
 			t.Run(api+"_"+name, func(t *testing.T) {
-				harness.PendingGo(t, "ZLM-57", "实现 api.secret 鉴权后删除本行")
 				c := harness.NewCase(t, harness.CaseOptions{})
 				c.HTTP(harness.Request{Method: "GET", Target: "/index/api/" + api + query,
 					Headers: []harness.Header{{Name: "Host", Value: "{{host}}"}}}, append(apiCommonRules(), wrongSecretRules()...)...)
@@ -77,7 +74,6 @@ func fdTotal(t *testing.T, c *harness.Case) int {
 
 // TestThreads_fdCountGrowsWithConnections 比对「建立 8 条空闲长连接后，fd_count 总和增加」这一趋势：只比趋势不比数值，两个目标都要满足。
 func TestThreads_fdCountGrowsWithConnections(t *testing.T) {
-	harness.PendingGo(t, "ZLM-57", "实现 getThreadsLoad 接口后删除本行")
 	c := harness.NewCase(t, harness.CaseOptions{})
 	before := fdTotal(t, c)
 	for range 8 {

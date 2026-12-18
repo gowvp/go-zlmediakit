@@ -51,7 +51,6 @@ func startRedirectCase(t *testing.T, hs *harness.HookServer) *harness.Case {
 func TestHTTPClient_followRedirect(t *testing.T) {
 	for _, status := range []int{301, 302, 303, 307} {
 		t.Run(fmt.Sprintf("s%d", status), func(t *testing.T) {
-			harness.PendingGo(t, "ZLM-56", "实现 Hook 客户端后删除本行")
 			c := startRedirectCase(t, redirectHook(t, status))
 			c.HookWait(hookStartedPath, 1, hookWaitTimeout, hookServerStartedRules()...)
 			c.HookWait(hookRedirectedPath, 1, hookWaitTimeout, redirectRules()...)
@@ -63,7 +62,6 @@ func TestHTTPClient_followRedirect(t *testing.T) {
 func TestHTTPClient_noFollowOtherStatus(t *testing.T) {
 	for _, status := range []int{300, 304, 308} {
 		t.Run(fmt.Sprintf("s%d", status), func(t *testing.T) {
-			harness.PendingGo(t, "ZLM-56", "实现 Hook 客户端后删除本行")
 			hs := redirectHook(t, status)
 			c := startRedirectCase(t, hs)
 			c.HookWait(hookStartedPath, 1, hookWaitTimeout, hookServerStartedRules()...)
