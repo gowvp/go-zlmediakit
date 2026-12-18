@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "RECORD",
+      "status": 200,
+      "reason": "OK"
+    }
+  ],
+  "found": true,
+  "tracks": [
+    {
+      "channels": 2,
+      "codec_id": 5,
+      "codec_id_name": "opus",
+      "codec_type": 1,
+      "ready": true,
+      "sample_bit": 16,
+      "sample_rate": 48000
+    }
+  ]
+}

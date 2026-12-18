@@ -1,0 +1,19 @@
+{
+  "responses": [
+    {
+      "after_chunk": 0,
+      "status": 200,
+      "reason": "OK",
+      "cseq": "1",
+      "body_len": 0
+    },
+    {
+      "after_chunk": 1,
+      "status": 200,
+      "reason": "OK",
+      "cseq": "2",
+      "body_len": 0
+    }
+  ],
+  "closed": false
+}

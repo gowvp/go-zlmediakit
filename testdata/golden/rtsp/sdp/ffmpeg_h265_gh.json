@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "RECORD",
+      "status": 200,
+      "reason": "OK"
+    }
+  ],
+  "found": true,
+  "tracks": [
+    {
+      "codec_id": 1,
+      "codec_id_name": "H265",
+      "codec_type": 0,
+      "fps": 15,
+      "height": 240,
+      "ready": true,
+      "width": 320
+    }
+  ]
+}

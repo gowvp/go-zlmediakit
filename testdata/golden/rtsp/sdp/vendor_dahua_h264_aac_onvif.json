@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 0,
+      "reason": "closed"
+    },
+    {
+      "method": "RECORD",
+      "status": 0,
+      "reason": "closed"
+    }
+  ],
+  "found": false,
+  "tracks": null
+}

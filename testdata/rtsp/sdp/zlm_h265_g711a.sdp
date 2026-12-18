@@ -1,0 +1,14 @@
+v=0
+o=- 0 0 IN IP4 0.0.0.0
+s=Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+c=IN IP4 0.0.0.0
+t=0 0
+a=range:npt=now-
+a=control:*
+m=video 0 RTP/AVP 96
+a=fmtp:96 level-id=63; profile-id=1; tier-flag=0; sprop-vps=QAEMAf//AWAAAAMAkAAAAwAAAwA/ugJA; sprop-sps=QgEBAWAAAAMAkAAAAwAAAwA/oAUCAXHy5bpKTC8BaAgAAAMACAAAAwDIQA==; sprop-pps=RAHAc8GJ
+a=rtpmap:96 H265/90000
+a=control:trackID=0
+m=audio 0 RTP/AVP 8
+b=AS:62
+a=control:trackID=1

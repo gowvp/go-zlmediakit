@@ -1,0 +1,11 @@
+{
+ "note": "",
+ "setup": false,
+ "chunks": [
+  [
+   {
+    "s": "OPTIONS rtsp://127.0.0.1:554/live/framing\r\nCSeq: 1\r\n\r\n"
+   }
+  ]
+ ]
+}

@@ -23,6 +23,7 @@
 | ADR-019 | 并发、生命周期与错误 | goroutine、`context` 与幂等 `Close`；对外可见的时机（注册、注销、鉴权、无人观看）必须一致；错误用 `error`，API 边界转成官方版的 `code` 与 `msg` |
 | ADR-020 | 配置、时间、平台与统计 | 配置进程内缓存且改后效果一致；超时用单调时间；平台差异按官方版；`getStatistic`、`getThreadsLoad` 的取值规则 |
 | ADR-021 | RTMP 协议层 | 握手、分块、AMF、会话状态机自己用 Go 写在 `internal/rtmp`，不用 gortmplib 的服务端；协议层只管协议，鉴权、媒体源通过 `Handler` 接口交给上层；行为以 362 个对官方版录制的金样用例（8 组）为准 |
+| ADR-022 | RTSP 协议层 | SDP 解析、SDP 到轨道的映射、请求分帧自己用 Go 写在 `internal/rtsp`，不用 gortsplib 的 `pkg/sdp`、`pkg/description`、`pkg/conn`；官方行为以 97 个 SDP 样本和 63 个分帧用例的官方版金样为准；RTP 与帧的互转、UDP 端口与组播另评估 |
 
 ---
 
@@ -264,3 +265,48 @@ A 级和 B 级的差异都算「调用结果不一致」，不能因为「只是
 - 鉴权失败时返回给推流端的文字（`[auth failed]: code:%d msg:%s`、`[bad http status code]:%d`、`[network err]:…`、`[parse json failed]:…`、`[json code]:…`）以及应答 JSON 是数组或数字时既不回复也不断开的行为，由 `internal/hook` 提供；金样里已有这些观测（`TestRTMP_auth.json`），回放时用的是测试里的 `hookModel`，ZLM-45 接入真实的 Hook 之后，同一批金样必须仍然通过。
 - 之后新增或改动 RTMP 行为，先在 `conformance/scenarios/rtmp_*.go` 加用例并对官方版录制，再改实现；不要只改 Go 版。
 - RTMPS 复用同一个协议层，只在 `Config.Secure` 上区别；TLS 由上层接入。
+
+---
+
+## ADR-022 RTSP 协议层
+
+### 决定
+
+**评估结论（第一期）：SDP 解析、SDP 到轨道的映射、请求分帧三块自己用 Go 实现，不用 gortsplib 的对应部分。**
+
+评估对象是 `github.com/bluenviron/gortsplib/v5` v5.7.1。评估方法是把同一批输入分别交给官方版和 gortsplib，比较结果；输入和官方版结果就是金样，所以结论有数据，不靠读代码猜：
+
+- SDP：`testdata/rtsp/sdp` 下 97 个样本（ffmpeg 生成、官方版自己输出、厂商形态、畸形输入），官方版结果在 `testdata/golden/rtsp/sdp`。gortsplib 用 `sdpunmarshaler.Unmarshal` 加 `description.Session.Unmarshal2`（服务端 ANNOUNCE 的同一条路径）。
+- 分帧：`testdata/rtsp/framing` 下 63 个用例（粘包、半包、LF 结尾、`Content-Length` 异常、超长头、`$` 交织帧混入、缓存溢出），官方版结果在 `testdata/golden/rtsp/framing`。gortsplib 用 `pkg/conn` 的 `Read`、`ReadRequest`。
+
+差距表（A 级：客户端能不能推流、拉流；B 级：客户端能看到的状态码、文字、断开时机不同）：
+
+| 项 | 官方版 | gortsplib | 数据 | 级别 |
+|---|---|---|---|---|
+| SDP 的接受与拒绝 | 几乎什么都接受：只要有一个音频或视频段就回 200；端口、负载类型可以是负数或越界；`PCMA/0` 取固定 8000；`config=` 非法也不拒绝 | 严格校验：端口、负载类型越界、采样率为 0、声道超限、`sprop-parameter-sets` 不是 base64、缺 `sizelength`、缺 `clock rate` 都拒绝（返回 400） | 97 个样本里 14 个接受或拒绝的判断不同（`bad_port_*`、`bad_pt_*`、`bad_samplerate_zero`、`bad_channels_huge`、`bad_sprop_not_base64`、`bad_aac_config_*`、`bad_no_rtpmap_dynamic_pt`、`struct_case_insensitive_attr`）；官方 403 的 `struct_application_only` 它却接受 | A |
+| SDP 到轨道 | 只取第一个音频段和第一个视频段；认不得的编码、类型对不上的段、没有 `config` 的 AAC 不建轨道；L16 静态类型 10、11 不建轨道；MPEG4-LATM 不建轨道 | 每个段都保留，不认识的编码变成 Generic 格式；LATM、静态 L16 会建格式；同一个 `rtpmap` 出现两次时取第一个（官方取最后一个） | 97 个样本里 30 个轨道结果不同（含上一行 14 个）：`ffmpeg_l16`、`codec_aac_latm`、`codec_audio_codec_in_video`、`bad_rtpmap_two_entries`、`ffmpeg_vp8`（格式名和官方不同）等 | A |
+| 请求分帧 | 头结束只认 `\r\n\r\n`；`\r\n\r\n` 单独出现忽略；`Content-Length` 按 `atoi`（非数字当 0，超 32 位截断，负数表示之后所有数据都是正文）；NUL 之后的数据不参与找结尾；缓存超过 256KB 找不到结尾就静默丢弃；超过 4MB 断开；握手之后的垃圾头只丢包不断开 | 按行读头，`Content-Length` 严格校验，LF 结尾、前导空行、超长头、协议版本、地址里的空格等的处理和官方不同 | 63 个用例里 24 个结果不同，其中 4 个只是 `CSeq` 文字没有按 `atoi` 取整（会话层可补），其余 20 个是真实分歧（`header_value_64k`、`header_value_200k`、`many_headers_300`、`http_version`、`url_with_space`、`lf_headers_crlf_end`、`content_length_*`、`leading_*_crlf`、`unterminated_*` 等） | A |
+| 未知方法 | 回 403 Forbidden 并断开（`unknown_method`、`lowercase_method`） | 回 501 Not Implemented，不断开（`server_conn.go` 的 `StatusNotImplemented`） | 读源码核对，没有做会话级差分 | B |
+| `pkg/headers`（Transport）、`pkg/auth`、`Server` 状态机 | 解析用字符串查找，宽容；认证有 Basic 与 Digest 两种，由 `rtsp.authBasic` 选择；会话行为见 `RtspSession.cpp` | 解析严格；Server 自己管理会话状态机和 RTP 读写 | 没有做差分，需要先有会话层用例 | 留给 ZLM-31 用同一方法评估 |
+
+**实现方式**
+
+- 包 `internal/rtsp`，纯 Go，`CGO_ENABLED=0` 三平台构建；不依赖 gortsplib。
+- `scan.go`：复刻 C 的 `sscanf` 里用到的 `%d`、`%N[^x]` 和字面字符（包括 glibc 对溢出的截断规则和 NUL 截断），因为官方的 SDP 解析、`Content-Length`、`CSeq` 都靠它，畸形输入下的取舍必须一样。
+- `sdp.go`：`ParseSDP` 永不失败，认不出的行忽略；`Available` 对应 ANNOUNCE 的 403 判断；`AvailableTracks` 只取第一个音频段和第一个视频段。
+- `track.go` 和 `payload.go`：`SDPTrack.TrackInfo` 按官方 `Factory::getTrackBySdp` 的规则分派；H264、H265、AAC、G711、Opus 复用 `internal/media` 的轨道（宽高、帧率、就绪状态由它们给出），其余编码按官方的通用轨道处理；静态负载类型表来自官方 `RTP_PT_MAP`。
+- `request.go` 和 `splitter.go`：`Splitter` 是纯状态机，不碰网络，`Feed` 进字节、出 `Packet`（请求或交织帧）；会话层决定怎么应答。
+- 对官方版的几个实测怪癖照旧：AAC 的 `config=` 先取到分号、取出空串再取到结尾；`config=12ZZ` 这类非法十六进制，官方的 `sscanf` 不写目标变量，沿用上一字节（得到 `0x12 0x12`），`config=zzzz` 这种第一字节就非法的输入官方结果每次不同，没有放进金样；同名 `CSeq` 取第一个；两个轨道时官方 `getMediaInfo` 的顺序恰好和 SDP 里相反（属于媒体信息模块，测试里倒序比较）。
+
+### 理由
+
+- 对外效果以官方版为准（ADR-016）。上面表里 A 级差异意味着换成 gortsplib 后，原来能推的流会被拒绝、原来被忽略的段会多出轨道、原来能解析的请求会断开，薄封装解决不了：差异在解析器内部的校验，库没有开关。
+- SDP 解析、分帧各 200 到 300 行，成本小；并且这两块是金样最密集的地方，自己写才能把官方的宽容和怪癖原样保留。
+
+### 对各卡的约束
+
+- 第一期只覆盖三块：SDP 解析、SDP 到轨道、请求分帧。`internal/rtsp` 目前没有会话、没有网络。RTSP 服务端（ZLM-31）、客户端拉流与推流用同一套 `ParseSDP`、`Splitter`；会话层的 401、404、454 等状态码按官方版金样另行录制。
+- 还没有评估的两块：RTP 包与帧的互转（H264 的 FU-A、STAP-A，H265，AAC 的 AU header，G711，Opus），以及 UDP 端口对与组播地址分配。评估对象是 `gortsplib/pkg/format/rtph264`、`rtph265`、`rtpmpeg4audio` 和 `pkg/multicast`，评估方法同上：先用官方版录制，再比较。这两块由后续卡负责，不在本期结论内。
+- 之后新增或改动 RTSP 行为，先在 `testdata/rtsp` 加样本，对官方版录制，再改实现；不要只改 Go 版。
+- Go 版的服务端黑盒用例（`conformance/rtsp_sdp_test.go`、`conformance/rtsp_framing_test.go`）现在标记为「Go 版待实现」（负责卡 ZLM-31），实现 RTSP 服务端后去掉标记。
+

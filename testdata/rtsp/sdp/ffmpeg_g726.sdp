@@ -1,0 +1,9 @@
+v=0
+o=- 0 0 IN IP4 127.0.0.1
+s=No Name
+c=IN IP4 127.0.0.1
+t=0 0
+a=tool:libavformat 63.1.102
+m=audio 59999 RTP/AVP 97
+b=AS:32
+a=rtpmap:97 AAL2-G726-32/8000

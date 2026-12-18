@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "RECORD",
+      "status": 200,
+      "reason": "OK"
+    }
+  ],
+  "found": true,
+  "tracks": [
+    {
+      "channels": 1,
+      "codec_id": 21,
+      "codec_id_name": "G729",
+      "codec_type": 1,
+      "ready": true,
+      "sample_bit": 16,
+      "sample_rate": 8000
+    }
+  ]
+}

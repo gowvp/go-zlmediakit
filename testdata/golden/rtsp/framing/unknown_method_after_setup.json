@@ -1,0 +1,12 @@
+{
+  "responses": [
+    {
+      "after_chunk": 0,
+      "status": 403,
+      "reason": "Forbidden",
+      "cseq": "1",
+      "body_len": 0
+    }
+  ],
+  "closed": true
+}

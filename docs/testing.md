@@ -552,3 +552,19 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 - 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestRTMP_(handshake|chunk|control|amf|session|auth|timeout|concurrent)$' -timeout 60m`，每一组都要连录 3 次一致才能提交；鉴权组需要官方版容器能连回测试机上的 Hook 接收器（对官方版测试台会让接收器监听全部网卡）。
 - 会话行为的补充单元测试在 `internal/rtmp/session_test.go`：同一连接重复 `publish`、推流权的保留与归还（异常断开保留、主动结束不保留）、默认元数据、推流前配置帧的补写顺序、播放连接发音视频包、流量统计的上报阈值、RTMPS 的会话类型。
 - 覆盖率：`go test -race -count=1 -coverpkg=./internal/rtmp,./conformance/scenarios/rtmpwire -coverprofile=tmp/rtmp.cover ./internal/rtmp` 之后用 `go tool cover -func=tmp/rtmp.cover` 看逐函数覆盖率。回放 8 组加单元测试大约需要 90 秒（-race）。
+
+## RTSP 协议层（`internal/rtsp`）的对照
+
+第一期覆盖 SDP 解析、SDP 到轨道的映射、请求分帧三块，证据都是“同一批输入，官方版录一份金样，Go 版读同一份输入和金样比对”：
+
+| 证据 | 输入 | 官方版金样 | 录制测试 | Go 测试 |
+|------|------|------------|----------|---------|
+| SDP 解析与轨道映射（97 个样本） | `testdata/rtsp/sdp/*.sdp`，来源见 `testdata/rtsp/README.md` | `testdata/golden/rtsp/sdp/*.json`（ANNOUNCE、SETUP、RECORD 各步状态，以及 `getMediaInfo` 里的轨道） | `conformance/rtsp_sdp_test.go` 的 `TestRTSP_sdpTracks` | `internal/rtsp/sdp_golden_test.go` 的 `TestParseSDP_oracleGolden` |
+| 请求分帧（63 个用例） | `testdata/rtsp/framing/*.json`（原始字节分块，`setup` 为真时先握手到能收交织帧） | `testdata/golden/rtsp/framing/*.json`（响应序列和连接是否被关闭） | `conformance/rtsp_framing_test.go` 的 `TestRTSP_framing` | `internal/rtsp/splitter_golden_test.go` 的 `TestSplitter_oracleGolden` |
+
+- 客户端库 `conformance/scenarios/rtspwire`：原始 RTSP 客户端，不补任何字节（`Client`），按 ANNOUNCE、SETUP、RECORD 推流的 `Publisher`，以及分帧用例文件的加载（`LoadFramingCases`）。用例文件里每个字符按 Latin-1 转成一个字节，`n` 是重复次数，大块数据不用写进文件。它自己有单元测试（`rtspwire_test.go`，用进程内的假服务）。
+- 分帧用例的观测写法：每写完一块数据（后面还有）等 150ms 看有没有响应，用来确认“数据不全时不回应”；写完最后一块等 500ms，再确认连接有没有被关。只用 OPTIONS 做探针，其他方法的语义归会话层。
+- Go 侧的“会话模型”（`modelServer`）只实现和分帧相关的规则：OPTIONS 回 200 并回显 `CSeq`（`atoi` 取整），其余方法回 403 并断开，交织帧不回应，所以它证明的是分帧器切对了，不是 RTSP 服务端已经完成。服务端黑盒用例对 Go 版现在是 `PendingGo`（ZLM-31），实现服务端后去掉。
+- 官方版自身不稳定的用例不收：`header_value_300k`（头恰好在 256KB 附近，结果取决于 TCP 读分段，同样的输入有时回 200、有时断开）、`unterminated_300k_then_request`（超限丢弃之后剩下多少没丢的数据取决于读分段，后面的请求有时 200、有时因前面残留的垃圾被回 403 并断开）、`bad_aac_config_not_hex`（用了没初始化的值）。256KB 以内的头（`header_value_200k`）和确定超限的输入（`unterminated_*`）是稳定的。
+- 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run 'TestRTSP_(sdpTracks|framing)' -count=1`，分帧大约 50 秒；要连录 3 次金样一致才能提交。
+- 评估 gortsplib 用的是一次性的差分程序（不进仓库），输入就是上面两批样本和金样，结论和数字写在 `docs/architecture.md` 的 ADR-022。

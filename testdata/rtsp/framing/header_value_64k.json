@@ -1,0 +1,18 @@
+{
+ "note": "",
+ "setup": false,
+ "chunks": [
+  [
+   {
+    "s": "OPTIONS rtsp://127.0.0.1:554/live/framing RTSP/1.0\r\nCSeq: 1\r\nX-Pad: "
+   },
+   {
+    "s": "a",
+    "n": 65536
+   },
+   {
+    "s": "\r\n\r\n"
+   }
+  ]
+ ]
+}

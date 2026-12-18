@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "RECORD",
+      "status": 200,
+      "reason": "OK"
+    }
+  ],
+  "found": true,
+  "tracks": [
+    {
+      "channels": 1,
+      "codec_id": 18,
+      "codec_id_name": "G722",
+      "codec_type": 1,
+      "ready": true,
+      "sample_bit": 16,
+      "sample_rate": 16000
+    }
+  ]
+}

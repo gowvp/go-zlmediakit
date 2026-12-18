@@ -1,0 +1,21 @@
+{
+ "note": "",
+ "setup": false,
+ "chunks": [
+  [
+   {
+    "s": "OPTIO"
+   }
+  ],
+  [
+   {
+    "s": "NS rtsp://127.0.0.1:554/l"
+   }
+  ],
+  [
+   {
+    "s": "ive/framing RTSP/1.0\r\nCSeq: 1\r\n\r\n"
+   }
+  ]
+ ]
+}

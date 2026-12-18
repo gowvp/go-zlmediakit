@@ -1,0 +1,11 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 403,
+      "reason": "Forbidden"
+    }
+  ],
+  "found": false,
+  "tracks": null
+}

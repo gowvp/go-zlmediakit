@@ -1,0 +1,31 @@
+{
+  "steps": [
+    {
+      "method": "ANNOUNCE",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "SETUP",
+      "status": 200,
+      "reason": "OK"
+    },
+    {
+      "method": "RECORD",
+      "status": 200,
+      "reason": "OK"
+    }
+  ],
+  "found": true,
+  "tracks": [
+    {
+      "codec_id": 11,
+      "codec_id_name": "H266",
+      "codec_type": 0,
+      "fps": 0,
+      "height": 0,
+      "ready": false,
+      "width": 0
+    }
+  ]
+}
