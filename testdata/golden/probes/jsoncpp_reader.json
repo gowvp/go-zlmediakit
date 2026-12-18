@@ -1,0 +1,3394 @@
+{
+	"cases" : 
+	[
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 8\n  Missing ':' after object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 8\n  Missing ':' after object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b227472617a227d"
+			},
+			"name" : "err_syntax_value_expected"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b226122317d"
+			},
+			"name" : "err_missing_colon"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 8\n  Missing ',' or '}' in object declaration\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 8\n  Missing ',' or '}' in object declaration\n",
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a31202262223a327d"
+			},
+			"name" : "err_missing_comma_or_brace_object"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 7\n  Missing ',' or '}' in object declaration\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 7\n  Missing ',' or '}' in object declaration\n",
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a31"
+			},
+			"name" : "err_missing_brace_or_member"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 4\n  Missing ',' or ']' in array declaration\n",
+					"ok" : false,
+					"styled" : "[\n\t1\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 4\n  Missing ',' or ']' in array declaration\n",
+					"styled" : "[\n\t1\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b3120325d"
+			},
+			"name" : "err_missing_comma_or_bracket_array"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 5\n  Missing ',' or ']' in array declaration\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\t2\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 5\n  Missing ',' or ']' in array declaration\n",
+					"styled" : "[\n\t1,\n\t2\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c32"
+			},
+			"name" : "err_missing_bracket_array"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 6\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : null\n}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 6\n  Syntax error: value, object or array expected.\n",
+					"styled" : "{\n\t\"a\" : null\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a4e614e7d"
+			},
+			"name" : "err_not_a_number"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c22"
+			},
+			"name" : "err_empty_escape"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad escape sequence in string\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad escape sequence in string\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7822"
+			},
+			"name" : "err_bad_escape"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: hexadecimal digit expected.\nSee Line 1, Column 5 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: hexadecimal digit expected.\nSee Line 1, Column 5 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c754730303022"
+			},
+			"name" : "err_unicode_hex_digit"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c75313222"
+			},
+			"name" : "err_unicode_four_digits"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c754438303022"
+			},
+			"name" : "err_surrogate_expect_u"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c75443830305c7522"
+			},
+			"name" : "err_surrogate_six_more"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a317d666f6f"
+			},
+			"name" : "err_extra_non_ws"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 8\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c7d"
+			},
+			"name" : "err_object_comma_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c5d"
+			},
+			"name" : "err_array_comma_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a317d"
+			},
+			"name" : "err_missing_brace_close"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b5d5d"
+			},
+			"name" : "err_array_extra_bracket"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "22"
+			},
+			"name" : "err_eof_in_string"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b5d"
+			},
+			"name" : "err_bad_token_brace"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\ufffd\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\ufffd\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c754443303022"
+			},
+			"name" : "err_lone_low_surrogate"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "true\n"
+				},
+				"stream" : 
+				{
+					"styled" : "true\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "74727565"
+			},
+			"name" : "lit_true"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "false\n"
+				},
+				"stream" : 
+				{
+					"styled" : "false\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "66616c7365"
+			},
+			"name" : "lit_false"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "6e756c6c"
+			},
+			"name" : "lit_null"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "54727565"
+			},
+			"name" : "lit_True"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "4e554c4c"
+			},
+			"name" : "lit_NULL"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "747275"
+			},
+			"name" : "lit_tru"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "6e756c"
+			},
+			"name" : "lit_nul"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "4e614e"
+			},
+			"name" : "lit_NaN"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "496e66696e697479"
+			},
+			"name" : "lit_Infinity"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d496e66696e697479"
+			},
+			"name" : "lit_neg_Infinity"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2b496e66696e697479"
+			},
+			"name" : "lit_plus_Infinity"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "4e554c4c20"
+			},
+			"name" : "lit_null_upper"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "30"
+			},
+			"name" : "num_zero"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d30"
+			},
+			"name" : "num_neg_zero"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31"
+			},
+			"name" : "num_one"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d31"
+			},
+			"name" : "num_neg_one"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3031"
+			},
+			"name" : "num_leading_zero"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2b31"
+			},
+			"name" : "num_plus_one"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1.0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "312e"
+			},
+			"name" : "num_one_dot"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2e35"
+			},
+			"name" : "num_dot_five"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1000.0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1000.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "316533"
+			},
+			"name" : "num_1e3"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0.001\n"
+				},
+				"stream" : 
+				{
+					"styled" : "0.001\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31452d33"
+			},
+			"name" : "num_1Em3"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  '1e' is not a number.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  '1e' is not a number.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3165"
+			},
+			"name" : "num_1e_incomplete"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  '1e+' is not a number.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  '1e+' is not a number.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31652b"
+			},
+			"name" : "num_1e_plus"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "30783130"
+			},
+			"name" : "num_hex_like"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d2d31"
+			},
+			"name" : "num_double_minus"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "9223372036854775807\n"
+				},
+				"stream" : 
+				{
+					"styled" : "9223372036854775807\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "39323233333732303336383534373735383037"
+			},
+			"name" : "num_i64_max"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "9223372036854775808\n"
+				},
+				"stream" : 
+				{
+					"styled" : "9223372036854775808\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "39323233333732303336383534373735383038"
+			},
+			"name" : "num_i64_maxp1"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "18446744073709551615\n"
+				},
+				"stream" : 
+				{
+					"styled" : "18446744073709551615\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3138343436373434303733373039353531363135"
+			},
+			"name" : "num_u64_max"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1.8446744073709552e+19\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1.8446744073709552e+19\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3138343436373434303733373039353531363136"
+			},
+			"name" : "num_u64_maxp1"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-9223372036854775808\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-9223372036854775808\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d39323233333732303336383534373735383038"
+			},
+			"name" : "num_neg_i64_min"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-9.2233720368547758e+18\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-9.2233720368547758e+18\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d39323233333732303336383534373735383039"
+			},
+			"name" : "num_neg_i64_min_m1"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1.0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "312e30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031"
+			},
+			"name" : "num_long_frac"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1e+9999\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1e+9999\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3165343030"
+			},
+			"name" : "num_1e400"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-1e+9999\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-1e+9999\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d3165343030"
+			},
+			"name" : "num_neg_1e400"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-1.5\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-1.5\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d312e35"
+			},
+			"name" : "num_real_neg15"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "123.456\n"
+				},
+				"stream" : 
+				{
+					"styled" : "123.456\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "3132332e343536"
+			},
+			"name" : "num_real_123"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\b\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\b\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c6222"
+			},
+			"name" : "str_escape_b"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\f\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\f\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c6622"
+			},
+			"name" : "str_escape_f"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\n\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\n\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c6e22"
+			},
+			"name" : "str_escape_n"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\r\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\r\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7222"
+			},
+			"name" : "str_escape_r"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\t\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\t\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7422"
+			},
+			"name" : "str_escape_t"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"/\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"/\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c2f22"
+			},
+			"name" : "str_escape_slash"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\\\\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\\\\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c5c22"
+			},
+			"name" : "str_escape_backslash"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\\"\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\\"\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c2222"
+			},
+			"name" : "str_escape_quote"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u0000\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u0000\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c753030303022"
+			},
+			"name" : "str_u0000"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u00e9\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u00e9\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c753030653922"
+			},
+			"name" : "str_u00e9"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\ud83d\\ude00\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\ud83d\\ude00\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c75443833445c754445303022"
+			},
+			"name" : "str_emoji_surrogate"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  additional six characters expected to parse unicode surrogate pair.\nSee Line 1, Column 8 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c754438334422"
+			},
+			"name" : "str_lone_high_surrogate"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\ufffd\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\ufffd\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c754445303022"
+			},
+			"name" : "str_lone_low_surrogate"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c75313222"
+			},
+			"name" : "str_u12_short"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad escape sequence in string\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad escape sequence in string\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7822"
+			},
+			"name" : "str_x_illegal"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u0000\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u0000\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "220022"
+			},
+			"name" : "str_raw_nul"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\t\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\t\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "220922"
+			},
+			"name" : "str_raw_tab"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\n\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\n\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "220a22"
+			},
+			"name" : "str_raw_lf"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u001f\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u001f\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "221f22"
+			},
+			"name" : "str_raw_unit_sep"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "227f22"
+			},
+			"name" : "str_raw_del"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u00ff\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u00ff\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "22c3bf22"
+			},
+			"name" : "str_utf8_cp1252"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2222"
+			},
+			"name" : "str_empty"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : 
+					{
+						"length" : 65540,
+						"sha256_hex" : "30e2ce0cc0291513dcfec3dd42ef4949976f878175e7b9a1cace0891fa62b447"
+					}
+				},
+				"stream" : 
+				{
+					"styled" : 
+					{
+						"length" : 65540,
+						"sha256_hex" : "30e2ce0cc0291513dcfec3dd42ef4949976f878175e7b9a1cace0891fa62b447"
+					}
+				}
+			},
+			"input" : 
+			{
+				"doc_repeat" : 
+				{
+					"count" : 65537,
+					"prefix_hex" : "22",
+					"repeat_hex" : "61",
+					"suffix_hex" : "22"
+				}
+			},
+			"name" : "str_64k_plus"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\n//c\n1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\n//c\n1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2f2f630a31"
+			},
+			"name" : "cmt_line_before_root"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1 //c\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1 //c\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "312f2f63"
+			},
+			"name" : "cmt_line_after_root"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\n/*c*/\n1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\n/*c*/\n1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2f2a632a2f31"
+			},
+			"name" : "cmt_block_wrap_root"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t1, /*c*/\n\t2\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1, /*c*/\n\t2\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c2f2a632a2f325d"
+			},
+			"name" : "cmt_between_array_elems"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1, /*c*/\n\t\"b\" : 2\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1, /*c*/\n\t\"b\" : 2\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c2f2a632a2f2262223a327d"
+			},
+			"name" : "cmt_between_object_kv"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"ok" : false,
+					"styled" : "{}\n/*c*/\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"styled" : "{}\n/*c*/\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261222f2a632a2f3a317d"
+			},
+			"name" : "cmt_before_colon"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t/*c*/\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t/*c*/\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a2f2a632a2f317d"
+			},
+			"name" : "cmt_after_colon"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1, /*c*/\n\t\"b\" : 2\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1, /*c*/\n\t\"b\" : 2\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312f2a632a2f2c2262223a327d"
+			},
+			"name" : "cmt_before_comma_obj"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t1, /*c*/\n\t2\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1, /*c*/\n\t2\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312f2a632a2f2c325d"
+			},
+			"name" : "cmt_before_comma_arr"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2f2a6e6f"
+			},
+			"name" : "cmt_unclosed_block"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 10\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "\n/* /* */\nnull\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 10\n  Syntax error: value, object or array expected.\n",
+					"styled" : "\n/* /* */\nnull\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2f2a202f2a202a2f202a2f31"
+			},
+			"name" : "cmt_nested_block"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\n/*\u0000*/\n1\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\n/*\u0000*/\n1\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2f2a002a2f31"
+			},
+			"name" : "cmt_nul_inside"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t// c\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t// c\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b0a2f2f20630a2261223a317d"
+			},
+			"name" : "cmt_collect_root"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1,\n\t//x\n\t\"b\" : 2\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1,\n\t//x\n\t\"b\" : 2\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c0a2f2f780a2262223a327d"
+			},
+			"name" : "cmt_line_between_pairs"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 8\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 8\n  Missing '}' or object member name\n",
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c"
+			},
+			"name" : "partial_object_comma"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c"
+			},
+			"name" : "partial_array_elem"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 7\n  Missing ',' or ']' in array declaration\n",
+					"ok" : false,
+					"styled" : "[\n\t[\n\t\t[\n\t\t\t[\n\t\t\t\t[\n\t\t\t\t\t1\n\t\t\t\t]\n\t\t\t]\n\t\t]\n\t]\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 7\n  Missing ',' or ']' in array declaration\n",
+					"styled" : "[\n\t[\n\t\t[\n\t\t\t[\n\t\t\t\t[\n\t\t\t\t\t1\n\t\t\t\t]\n\t\t\t]\n\t\t]\n\t]\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b5b5b5b5b31"
+			},
+			"name" : "partial_deep_nest"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 5\n  Missing ':' after object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b226122"
+			},
+			"name" : "partial_object_key"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "22556e66"
+			},
+			"name" : "partial_string"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "12.0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "12.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31322e"
+			},
+			"name" : "partial_number"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c"
+			},
+			"name" : "partial_trail_backslash"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 7\n  Missing ',' or '}' in object declaration\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 7\n  Missing ',' or '}' in object declaration\n",
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a31"
+			},
+			"name" : "partial_object_after_val"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 8\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c7d"
+			},
+			"name" : "trail_comma_object"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c5d"
+			},
+			"name" : "trail_comma_array"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 6\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\t2,\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1,\n\t2\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c322c5d"
+			},
+			"name" : "trail_comma_array_strict"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 2\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 2\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c2261223a327d"
+			},
+			"name" : "dup_key"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "efbbbf7b7d"
+			},
+			"name" : "utf8_bom"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : ""
+			},
+			"name" : "empty_doc"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 2, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 2, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "20090a"
+			},
+			"name" : "whitespace_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b7d2020666f6f"
+			},
+			"name" : "extra_after_root"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "11\n"
+				},
+				"stream" : 
+				{
+					"styled" : "11\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "313120666f6f"
+			},
+			"name" : "extra_after_scalar"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b7d"
+			},
+			"name" : "object_empty"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b5d"
+			},
+			"name" : "array_empty"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7530303022"
+			},
+			"name" : "str_embed_nul_escape"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "c328"
+			},
+			"name" : "str_illegal_utf8_lone_cont"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "eda080"
+			},
+			"name" : "str_utf8_surrogate_ed_a080"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\u0012\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\u0012\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c753030313222"
+			},
+			"name" : "str_long_escape_u"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\n\\t\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\n\\t\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c6e5c7422"
+			},
+			"name" : "str_mixed_valid"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"ab\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"ab\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "226162226322"
+			},
+			"name" : "str_quote_inside"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\\\\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\\\\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c5c225c22"
+			},
+			"name" : "str_backslash_pair"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\ufffd\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\ufffd\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "22ff22"
+			},
+			"name" : "str_raw_ff"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"123\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"123\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2231323322"
+			},
+			"name" : "str_parse_ascii"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "e4b8ade69687"
+			},
+			"name" : "str_parse_utf8_cjk"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "f09f9880"
+			},
+			"name" : "str_parse_emoji_bytes"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : 1,\n\t\"b\" : 2\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : 1,\n\t\"b\" : 2\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a312c2262223a327d"
+			},
+			"name" : "valid_object_two"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t1,\n\t2,\n\t3\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1,\n\t2,\n\t3\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c322c335d"
+			},
+			"name" : "valid_array_three"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"Whi\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"Whi\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2257686922"
+			},
+			"name" : "valid_string_hi"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "123\n"
+				},
+				"stream" : 
+				{
+					"styled" : "123\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "313233"
+			},
+			"name" : "valid_int_123"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "true\n"
+				},
+				"stream" : 
+				{
+					"styled" : "true\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "74727565"
+			},
+			"name" : "valid_bool_true"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "false\n"
+				},
+				"stream" : 
+				{
+					"styled" : "false\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "66616c7365"
+			},
+			"name" : "valid_bool_false"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "6e756c6c"
+			},
+			"name" : "valid_null"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : \n\t{\n\t\t\"b\" : 3\n\t}\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : \n\t{\n\t\t\"b\" : 3\n\t}\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a7b2262223a337d7d"
+			},
+			"name" : "nested_object_one"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t[\n\t\t1,\n\t\t2\n\t],\n\t[\n\t\t3\n\t]\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t[\n\t\t1,\n\t\t2\n\t],\n\t[\n\t\t3\n\t]\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b5b312c325d2c5b335d5d"
+			},
+			"name" : "nested_array_two"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-1.5\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-1.5\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d312e35"
+			},
+			"name" : "valid_real_neg"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t[\n\t\t[\n\t\t\t1\n\t\t]\n\t]\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t[\n\t\t[\n\t\t\t1\n\t\t]\n\t]\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b5b5b315d5d5d"
+			},
+			"name" : "valid_deep_ok"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "{\n\t\"a\" : \n\t{\n\t\t\"b\" : \n\t\t{\n\t\t\t\"c\" : 1\n\t\t}\n\t}\n}\n"
+				},
+				"stream" : 
+				{
+					"styled" : "{\n\t\"a\" : \n\t{\n\t\t\"b\" : \n\t\t{\n\t\t\t\"c\" : 1\n\t\t}\n\t}\n}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2261223a7b2262223a7b2263223a317d7d7d"
+			},
+			"name" : "valid_object_deep"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2761273a317d"
+			},
+			"name" : "err_single_quoted"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Syntax error: value, object or array expected.\n",
+					"styled" : "[\n\tnull\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b2c315d"
+			},
+			"name" : "err_array_leading_comma"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b2c2261223a317d"
+			},
+			"name" : "err_object_leading_comma"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2e"
+			},
+			"name" : "err_number_dot_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "-0.5\n"
+				},
+				"stream" : 
+				{
+					"styled" : "-0.5\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2d2e35"
+			},
+			"name" : "err_number_minus_dot"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"ok" : false,
+					"styled" : "{}\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Missing '}' or object member name\n",
+					"styled" : "{}\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7b5d"
+			},
+			"name" : "err_unclosed_object_bracket"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 2\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 2\n  Syntax error: value, object or array expected.\n",
+					"styled" : "[\n\tnull\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b7d"
+			},
+			"name" : "err_unclosed_array_brace"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 4\n  Syntax error: value, object or array expected.\n",
+					"styled" : "[\n\t1,\n\tnull\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c2c325d"
+			},
+			"name" : "err_duplicate_comma"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "13\n"
+				},
+				"stream" : 
+				{
+					"styled" : "13\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31330932"
+			},
+			"name" : "err_tab_in_number"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "\"\\n\"\n"
+				},
+				"stream" : 
+				{
+					"styled" : "\"\\n\"\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "220a22"
+			},
+			"name" : "err_newline_in_string_raw"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Bad unicode escape sequence in string: four digits expected.\nSee Line 1, Column 4 for detail.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c7545433022"
+			},
+			"name" : "err_unicode_low_surrogate_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "225c"
+			},
+			"name" : "err_backslash_eof"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1 /*c*/\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1 /*c*/\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "312f2a632a2f"
+			},
+			"name" : "cmt_block_after_value"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "[\n\t1,\n\t//\n\t2\n]\n"
+				},
+				"stream" : 
+				{
+					"styled" : "[\n\t1,\n\t//\n\t2\n]\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5b312c0a2f2f0a325d"
+			},
+			"name" : "cmt_line_inside_array"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "5d"
+			},
+			"name" : "partial_array_close_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "7d"
+			},
+			"name" : "partial_object_close_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "6e75"
+			},
+			"name" : "partial_null_prefix"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "1.0000000000000001e+300\n"
+				},
+				"stream" : 
+				{
+					"styled" : "1.0000000000000001e+300\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31652b333030"
+			},
+			"name" : "num_exp_plus_big"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"ok" : false,
+					"styled" : "null\n"
+				},
+				"stream" : 
+				{
+					"exception" : "* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+					"styled" : "null\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "2e313233"
+			},
+			"name" : "num_fraction_only"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : "12.0\n"
+				},
+				"stream" : 
+				{
+					"styled" : "12.0\n"
+				}
+			},
+			"input" : 
+			{
+				"doc_hex" : "31322e"
+			},
+			"name" : "num_trailing_dot"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : 
+					{
+						"length" : 999998,
+						"sha256_hex" : "74c31a0d54e61ed05d68f1fcf68ee8aa983e96e0081658284e5e9a1509c54eb0"
+					}
+				},
+				"stream" : 
+				{
+					"styled" : 
+					{
+						"length" : 999998,
+						"sha256_hex" : "74c31a0d54e61ed05d68f1fcf68ee8aa983e96e0081658284e5e9a1509c54eb0"
+					}
+				}
+			},
+			"input" : 
+			{
+				"nest" : 
+				{
+					"close_hex" : "5d",
+					"core_hex" : "31",
+					"depth" : 998,
+					"open_hex" : "5b"
+				}
+			},
+			"name" : "depth_998"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "",
+					"ok" : true,
+					"styled" : 
+					{
+						"length" : 1001999,
+						"sha256_hex" : "32fd3b5b18b5f129bf11fe00dc1c237658b7b987395660160e471ee0ec277c29"
+					}
+				},
+				"stream" : 
+				{
+					"styled" : 
+					{
+						"length" : 1001999,
+						"sha256_hex" : "32fd3b5b18b5f129bf11fe00dc1c237658b7b987395660160e471ee0ec277c29"
+					}
+				}
+			},
+			"input" : 
+			{
+				"nest" : 
+				{
+					"close_hex" : "5d",
+					"core_hex" : "31",
+					"depth" : 999,
+					"open_hex" : "5b"
+				}
+			},
+			"name" : "depth_999"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "Exceeded stackLimit in readValue().",
+					"ok" : false,
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				},
+				"stream" : 
+				{
+					"exception" : "Exceeded stackLimit in readValue().",
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				}
+			},
+			"input" : 
+			{
+				"nest" : 
+				{
+					"close_hex" : "5d",
+					"core_hex" : "31",
+					"depth" : 1000,
+					"open_hex" : "5b"
+				}
+			},
+			"name" : "depth_1000"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "Exceeded stackLimit in readValue().",
+					"ok" : false,
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				},
+				"stream" : 
+				{
+					"exception" : "Exceeded stackLimit in readValue().",
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				}
+			},
+			"input" : 
+			{
+				"nest" : 
+				{
+					"close_hex" : "5d",
+					"core_hex" : "31",
+					"depth" : 1001,
+					"open_hex" : "5b"
+				}
+			},
+			"name" : "depth_1001"
+		},
+		{
+			"expect" : 
+			{
+				"legacy" : 
+				{
+					"errors" : "Exceeded stackLimit in readValue().",
+					"ok" : false,
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				},
+				"stream" : 
+				{
+					"exception" : "Exceeded stackLimit in readValue().",
+					"styled" : 
+					{
+						"length" : 1004005,
+						"sha256_hex" : "5dfcef4b3605192ecd461252c834d6eaa34a4a0f26aaefb8b31d0ceebe6b4359"
+					}
+				}
+			},
+			"input" : 
+			{
+				"nest" : 
+				{
+					"close_hex" : "5d",
+					"core_hex" : "31",
+					"depth" : 1002,
+					"open_hex" : "5b"
+				}
+			},
+			"name" : "depth_1002"
+		}
+	],
+	"probe" : "jsoncpp/reader",
+	"upstream" : "jsoncpp/src/lib_json/json_reader.cpp"
+}
