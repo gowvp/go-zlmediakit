@@ -1,6 +1,8 @@
-# 上游源码与 Go 目录对照
+# 功能与上游源码对照
 
-行数为只读参考副本中的 C/C++ 源文件与头文件合计（`.cpp`、`.h`，media-server 部分含 `.c`），用 `find` + `wc -l` 实测。Go 路径遵循项目根目录 [AGENTS.md](../AGENTS.md) 第 4 节（`cmd/MediaServer`、`server`、`src/*`、`ext-codec`、`webrtc`、`toolkit/*`、`jsoncpp`）。
+开工前用这张表查「这个功能要读上游的哪些文件」。读上游源码是为了弄清对外行为和边界条件，不是为了照抄它的结构；Go 的包和文件怎么划分，由功能卡按 Go 习惯决定（见 [docs/architecture.md](architecture.md) 的 ADR-016）。
+
+行数为只读参考副本中的 C/C++ 源文件与头文件合计（`.cpp`、`.h`，media-server 部分含 `.c`），用 `find` + `wc -l` 实测。
 
 **统计命令示例**（在 `ZLM_REF_DIR` 或 `/Users/pg506/Documents/go-zlmediakit-ref` 下执行）：
 
@@ -9,41 +11,35 @@ find ZLMediaKit/src/Rtsp -type f \( -name '*.cpp' -o -name '*.h' \) -print0 \
   | xargs -0 wc -l | tail -1
 ```
 
-## MediaServer 本体对照表
+## 功能与上游源码对照表
 
-| 上游路径 | Go 路径 | 上游行数（约） | owl 用到 | 里程碑 |
-|----------|---------|----------------|----------|--------|
-| `ZLMediaKit/server/main.cpp` | `cmd/MediaServer` | （见 `server/` 7960） | 是 | M0 |
-| `ZLMediaKit/server/`（WebApi、WebHook、FFmpegSource 等） | `server/` | 7960 | 是 | M0–M8 |
-| `ZLToolKit/src/Util/` | `toolkit/util` | 10293 | 是 | M0 |
-| `ZLToolKit/src/Poller/` | `toolkit/poller` | 1681 | 是 | M0 |
-| `ZLToolKit/src/Thread/` | `toolkit/thread` | 1144 | 是 | M0 |
-| `ZLToolKit/src/Network/` | `toolkit/network` | 8788 | 是 | M0 |
-| `jsoncpp/` | `jsoncpp/` | 12767 | 是 | M0 |
-| `ZLMediaKit/src/Common/` | `src/common` | 6947 | 是 | M1 |
-| `ZLMediaKit/src/Extension/` | `src/extension` | 2328 | 是 | M1 |
-| `ZLMediaKit/src/Codec/` | `src/codec` | 1829 | 是 | M1 |
-| `ZLMediaKit/src/Http/` | `src/http` | 8685 | 是 | M0/M2 |
-| `ZLMediaKit/src/Rtmp/` | `src/rtmp` | 6484 | 是 | M2 |
-| `ZLMediaKit/ext-codec/` | `ext-codec/` | 9803 | 是 | M2–M6 |
-| `ZLMediaKit/src/Rtp/` | `src/rtp` | 3456 | 是 | M3 |
-| `ZLMediaKit/src/Rtcp/` | `src/rtcp` | 3372 | 部分 | M3/M6 |
-| `media-server/libflv/`（FLV 封装，`ENABLE_MP4` 时编译） | `src/rtmp` | 10003 | 是（RTMP、HTTP-FLV） | M2 |
-| `media-server/libmov/`（MP4 封装，`ENABLE_MP4` 时编译） | `src/record` | 6950 | 是（录制） | M5 |
-| `media-server/libmpeg/`（PS、TS，`ENABLE_RTPPROXY` 或 `ENABLE_HLS` 时编译） | `src/rtp`（PS 解复用）、`src/ts`（TS 封装） | 6493 | 是（PS 收流） | M3、M5 |
-| `ZLMediaKit/src/Rtsp/` | `src/rtsp` | 7523 | 是（输出） | M4 |
-| `ZLMediaKit/src/Player/` | `src/player` | 1236 | 是（拉流代理） | M4 |
-| `ZLMediaKit/src/Pusher/` | `src/pusher` | 621 | 部分 | M8 |
-| `ZLMediaKit/src/Record/` | `src/record` | 4432 | 是 | M5 |
-| `ZLMediaKit/src/FMP4/` | `src/fmp4` | 274 | 是（HLS-fMP4） | M5 |
-| `ZLMediaKit/src/TS/` | `src/ts` | 243 | 部分 | M5/M8 |
-| `ZLMediaKit/webrtc/` | `webrtc/` | 17433 | 是 | M6 |
-| `ZLMediaKit/src/Shell/` | `src/shell` | 257 | 否 | M8 |
-| `ZLMediaKit/api/` | （不纳入骨架；见 README 范围说明） | 10964 | 否 | — |
-| `ZLMediaKit/src/Onvif/` | 不实现 | — | 否 | — |
-| `ZLMediaKit/srt/` | 不实现 | — | 否 | — |
-| — | `conformance/` | — | 是 | M0/M7 |
-| — | `tools/probes/`、`tools/builder/` | — | 是 | M0 |
+「Go 怎么做」一列只写思路，具体由功能卡定。
+
+| 功能 | 上游路径（只读参考） | 行数（约） | owl 用到 | 里程碑 | Go 怎么做 |
+|------|----------------------|------------|----------|--------|-----------|
+| 程序入口、命令行、守护进程 | `ZLMediaKit/server/main.cpp`、`ZLToolKit/src/Util/` 中的命令行与系统部分 | `server/` 7960 | 是 | M0 | 标准库加自己的命令行解析（`--help` 输出要和官方版一致） |
+| HTTP API、Hook、FFmpeg 进程管理 | `ZLMediaKit/server/`（`WebApi`、`WebHook`、`FFmpegSource` 等） | 7960 | 是 | M0–M8 | 用 `net/http`；接口规格由加速工具从上游提取 |
+| 配置读取与写回 | `ZLMediaKit/src/Common/config.cpp`、`ZLToolKit/src/Util/mini.h` | 见 `src/Common/` 与 `Util/` | 是 | M0 | 自己写 ini 读写，保证注释、键序和写回格式一致 |
+| JSON 输出风格 | `jsoncpp/`（只用来确认输出格式） | 12767 | 是 | M0 | `encoding/json` 加一个输出格式化器 |
+| 网络、线程、工具基础库 | `ZLToolKit/src/Util/`、`Poller/`、`Thread/`、`Network/` | 10293、1681、1144、8788 | 是 | M0 | 不复刻；用标准库的 `net`、goroutine、`context` |
+| 媒体核心（流注册、轨道、帧、时间戳、事件） | `ZLMediaKit/src/Common/`、`Extension/`、`Codec/` | 6947、2328、1829 | 是 | M1 | 按 Go 的类型和接口设计，对外靠 Hook 与 API 一致 |
+| HTTP 服务、静态文件、Cookie、WebSocket | `ZLMediaKit/src/Http/` | 8685 | 是 | M0、M2 | `net/http`；WebSocket 用成熟库评估后决定 |
+| RTMP、增强 RTMP、FLV | `ZLMediaKit/src/Rtmp/`、`media-server/libflv/`（`ENABLE_MP4` 时编译） | 6484、10003 | 是 | M2 | 评估现成库；自己实现时读上游弄清行为 |
+| 扩展编解码（H264、H265、AAC、G711、Opus、VP8、VP9、AV1 等） | `ZLMediaKit/ext-codec/` | 9803 | 是 | M2–M6 | 按各编码需要的最小功能实现 |
+| RTP、PS 收流、GB28181 | `ZLMediaKit/src/Rtp/`、`media-server/libmpeg/` 的 PS 部分 | 3456、6493 | 是 | M3 | 自己写；用测试对照官方版 |
+| RTCP | `ZLMediaKit/src/Rtcp/` | 3372 | 部分 | M3、M6 | 随 RTSP、RTP、WebRTC 需要实现 |
+| RTSP 服务端与客户端 | `ZLMediaKit/src/Rtsp/` | 7523 | 是（输出） | M4 | 评估现成库；SDP 与鉴权文本要和官方版一致 |
+| 拉流代理、播放器 | `ZLMediaKit/src/Player/` | 1236 | 是 | M4 | 按功能实现 |
+| 推流代理 | `ZLMediaKit/src/Pusher/` | 621 | 部分 | M8 | 按功能实现 |
+| 录制、MP4 | `ZLMediaKit/src/Record/`、`media-server/libmov/`（`ENABLE_MP4` 时编译） | 4432、6950 | 是 | M5 | 评估现成库；磁盘布局和 Hook 字段要一致 |
+| HLS-fMP4 | `ZLMediaKit/src/FMP4/` | 274 | 是 | M5 | 按功能实现 |
+| TS 与 HLS-TS | `ZLMediaKit/src/TS/`、`media-server/libmpeg/` 的 TS 部分（`ENABLE_RTPPROXY` 或 `ENABLE_HLS` 时编译） | 243、6493 | 部分 | M5、M8 | 评估现成库 |
+| WebRTC | `ZLMediaKit/webrtc/` | 17433 | 是 | M6 | 优先 pion，用测试证明一致 |
+| Shell | `ZLMediaKit/src/Shell/` | 257 | 否 | M8 | 按功能实现 |
+| C API | `ZLMediaKit/api/` | 10964 | 否 | — | 不实现（见 README 范围说明） |
+| ONVIF | `ZLMediaKit/src/Onvif/` | — | 否 | — | 不实现 |
+| SRT | `ZLMediaKit/srt/` | — | 否 | — | 不实现 |
+| 对照测试台、探针、构建环境 | —（本仓库自己的工具） | — | 是 | M0 | `conformance/`、`tools/` |
 
 ZLM 只编译上表三个 media-server 库（依据 `ZLMediaKit/3rdpart/CMakeLists.txt`）。libmpeg 带三个编译宏 `MPEG_H26X_VERIFY`、`MPEG_ZERO_PAYLOAD_LENGTH`、`MPEG_DAHUA_AAC_FROM_G711`，分别影响视频流类型识别、海康流兼容和大华 AAC 兼容，实现时必须保留这些行为。media-server 仓库里其余的库（libhls、librtp、librtsp、librtmp、libsip、libdash、libmkv）不参与编译，不对照。
 

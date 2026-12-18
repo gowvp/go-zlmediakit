@@ -1,10 +1,12 @@
 # go-zlm 里程碑路线图
 
+里程碑按功能纵切片推进：每个功能从黑盒测试做到 Go 实现，不预先搭 C++ 基础设施的 Go 副本（见 `docs/architecture.md` 的 ADR-016）。
+
 顺序依据：**owl 当前依赖（清单中带 ★ 的项）优先**，在 M7 完成可替换 owl 现用 C++ ZLM 的检查点；其余能力在 M8 补齐。永久不包含 SRT、ONVIF（见 README「不做的功能」），也不包含 README「范围说明」列出的非 MediaServer 本体内容。
 
 | 里程碑 | 目标摘要 | 清单编号（M0–M6、M8 每个编号只出现一次） |
 |--------|----------|------------------------------------------|
-| **M0** 基础设施 | toolkit（util、mINI、日志、NoticeCenter、线程与 EventPoller、Buffer、Socket、TcpServer、TcpClient、UdpServer、SSL）、jsoncpp 等价的 JSON 输出、配置加载与保存、命令行与 `cmd/MediaServer` 入口、HTTP 服务核心（Parser、HttpSession、静态文件、Cookie、WebSocket 服务端）、WebApi 框架与系统类接口、WebHook 框架（keepalive、on_server_started、on_server_exited 等）、对照测试台、探针工具、README 校验测试 | CLI-001–012；CFG-001、CFG-006、CFG-007、CFG-017–020、CFG-025、CFG-031–033；API-001、API-019、API-020、API-022、API-030、API-032、API-033、API-035、API-048、API-049、API-054、API-059、API-069；HOOK-002、HOOK-011–013、HOOK-018–020、HOOK-022、HOOK-023；PROTO-040–046、PROTO-059；SYS-001–012、SYS-017–020；TEST-004 |
+| **M0** 基础设施 | 命令行与 `cmd/MediaServer` 入口、配置加载与保存、日志（slog）、HTTP 服务（静态文件、Cookie、WebSocket 服务端）、API 框架与系统类接口、JSON 输出格式（jsoncpp 风格）、Hook 框架（keepalive、on_server_started、on_server_exited 等）、对照测试台、探针工具、README 校验测试 | CLI-001–012；CFG-001、CFG-006、CFG-007、CFG-017–020、CFG-025、CFG-031–033；API-001、API-019、API-020、API-022、API-030、API-032、API-033、API-035、API-048、API-049、API-054、API-059、API-069；HOOK-002、HOOK-011–013、HOOK-018–020、HOOK-022、HOOK-023；PROTO-040–046、PROTO-059；SYS-001–012、SYS-017–020；TEST-004 |
 | **M1** 媒体核心 | MediaSource、MultiMediaSourceMuxer、Track、Frame、时间戳、事件、Factory；播放与推流鉴权、流注册与注销、无人观看、流不存在等 Hook；媒体查询与关流类 API | CFG-004、CFG-009、CFG-021–024、CFG-026–028；API-003、API-008、API-009、API-021、API-023–025、API-036、API-038、API-039；HOOK-001、HOOK-003、HOOK-004、HOOK-015–017、HOOK-021；PROTO-051、PROTO-052、PROTO-055–058、PROTO-060；CODEC-003、CODEC-006、CODEC-009、CODEC-025、CODEC-026；SYS-016；TEST-005 |
 | **M2** RTMP 与 FLV | AMF、RTMP 服务端与客户端（含 enhanced RTMP）、FLV 封装、HTTP-FLV、WebSocket-FLV | CFG-012；PROTO-013–026、PROTO-054；CODEC-001、CODEC-004、CODEC-007、CODEC-012、CODEC-014、CODEC-016、CODEC-018、CODEC-020；TEST-001、TEST-002、TEST-007、TEST-012–014 |
 | **M3** RTP 与 GB28181 | RtpServer、RtpProcess、PS 解复用（含 MPEG_H26X_VERIFY、MPEG_ZERO_PAYLOAD_LENGTH、MPEG_DAHUA_AAC_FROM_G711 三个兼容行为）、UDP 与 TCP 收流、RTP 发送、openRtpServer 系列接口 | CFG-013、CFG-014、CFG-034、CFG-035；API-010、API-011、API-029、API-041、API-042、API-050–052、API-055、API-063–065、API-067、API-068；HOOK-007、HOOK-010；RTP-001–021、RTP-023；TEST-008、TEST-009 |

@@ -38,13 +38,14 @@ for cat in sorted(by):
 
 ## 开发方式
 
-测试先行：先在官方 C++ 版上录制金样（`testdata/golden/`），再实现 Go 版，并用同一套测试验证。
+目标是对外效果一致，内部用 Go 的写法。测试先行：先在官方 C++ 版上录制金样（`testdata/golden/`），再读上游代码弄清行为，用 Go 的风格实现，并用同一套测试验证。
 
 - 项目规则：[AGENTS.md](AGENTS.md)
+- 架构决策：[docs/architecture.md](docs/architecture.md)
 - 测试说明：[docs/testing.md](docs/testing.md)
 - 探针工具：[docs/probes.md](docs/probes.md)
 - 里程碑：[docs/roadmap.md](docs/roadmap.md)
-- 上游对照：[docs/source-map.md](docs/source-map.md)
+- 功能与上游源码对照：[docs/source-map.md](docs/source-map.md)
 
 ## 功能清单
 
