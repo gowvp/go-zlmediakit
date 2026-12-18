@@ -390,7 +390,7 @@ for cat in sorted(by):
 - [ ] SYS-004 getThreadsLoad 线程负载
 - [ ] SYS-005 getWorkThreadsLoad 工作线程负载
 - [ ] SYS-006 getStatistic 统计接口
-- [ ] SYS-007 SSL 证书热加载(-s/default.pem)
+- [x] SYS-007 SSL 证书热加载(-s/default.pem)（测试：`internal/tlsconf/golden_test.go`、`internal/tlsconf/store_test.go`、`internal/tlsconf/parse_test.go`）
 - [ ] SYS-008 api.secret HTTP API 鉴权
 - [ ] SYS-009 restartServer 平滑重启 ★
 - [ ] SYS-010 version 命令行与 API

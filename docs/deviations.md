@@ -8,3 +8,4 @@
 | 配置系统（内部结构） | 用 `mINI` 类、`variant` 类型转换和 `GET_CONFIG` 宏读写配置，值转换交给 C++ `stringstream` | 用 `internal/config`：不可变快照 + 订阅，值转换按官方版实测结果（`testdata/golden/probes/mini_variant.json`）自己实现；对外行为无差异（`config.ini` 读出与写回逐字节一致，键与默认值逐项一致） | 内部结构按 Go 的写法组织，对外看不出来；此行仅按功能卡要求登记，便于核对 |
 | SRT 端口 | 默认配置下官方版会在 UDP 9000（`srt.port`）上监听 SRT 服务 | 不监听 `srt.port`，该端口没有任何服务 | SRT 是永久不做的功能（见 README「范围说明」）；监听布局对照金样 `testdata/golden/net/listen_ports.json` 时显式排除 UDP 9000（`internal/netx/layout_test.go` 的 `srtUDPPort`） |
 | 会话 id 里的 fd | 会话 id 是 `<自增序号>-<套接字 fd>`，fd 是 C++ 进程里真实的文件描述符 | 格式相同，fd 是 Go 进程里真实的套接字 fd（Windows 上是句柄值） | fd 数值本来就随进程和环境变化，客户端不应依赖；序号部分和官方版一样从 1 递增 |
+| 证书文件夹的加载顺序 | 加载 `-s` 指向的文件夹时按 `readdir` 的顺序逐个加载，顺序随文件系统而异；最后加载成功的证书是默认证书 | 按文件名字典序加载，最后加载成功的证书是默认证书 | `readdir` 顺序在不同系统、不同文件系统上本来就不确定，没有可复现的目标；字典序可预测（`internal/tlsconf/store_test.go` 的 `TestLoadPath_Dir`） |

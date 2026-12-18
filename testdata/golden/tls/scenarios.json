@@ -1,0 +1,463 @@
+{
+  "dir-multi": [
+    {
+      "step": "exact.example.com",
+      "ok": true,
+      "cn": "exact.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "p12.example.com",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "a.wild.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "A.WILD.EXAMPLE.COM",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "a.b.wild.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "wild.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "x.wild.example.com.wild.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "EXACT.example.com",
+      "ok": true,
+      "cn": "exact.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "hidden.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "sub.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "unknown.example.com",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "*.wild.example.com",
+      "chain": 2,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ],
+  "file-garbage": [
+    {
+      "step": "exact.example.com",
+      "ok": false
+    },
+    {
+      "step": "(none)",
+      "ok": false
+    }
+  ],
+  "file-keyfirst": [
+    {
+      "step": "keyfirst.example.com",
+      "ok": true,
+      "cn": "keyfirst.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "keyfirst.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ],
+  "file-mismatch": [
+    {
+      "step": "exact.example.com",
+      "ok": false
+    },
+    {
+      "step": "(none)",
+      "ok": false
+    }
+  ],
+  "file-no-key": [
+    {
+      "step": "exact.example.com",
+      "ok": false
+    },
+    {
+      "step": "(none)",
+      "ok": false
+    }
+  ],
+  "file-nocn": [
+    {
+      "step": "anything.example.com",
+      "ok": true,
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ],
+  "file-p12": [
+    {
+      "step": "p12.example.com",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ],
+  "file-p12-password": [
+    {
+      "step": "exact.example.com",
+      "ok": false
+    },
+    {
+      "step": "(none)",
+      "ok": false
+    }
+  ],
+  "file-single": [
+    {
+      "step": "single.example.com",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "other.example.com",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "SINGLE.EXAMPLE.COM",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ],
+  "file-truncated": [
+    {
+      "step": "exact.example.com",
+      "ok": false
+    },
+    {
+      "step": "(none)",
+      "ok": false
+    }
+  ],
+  "protocol-ec": [
+    {
+      "step": "tls1.0",
+      "ok": false
+    },
+    {
+      "step": "tls1.1",
+      "ok": false
+    },
+    {
+      "step": "tls1.2-default",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "tls1.3",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "ecdsa-aes128-gcm",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "ecdsa-aes256-gcm",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+    },
+    {
+      "step": "ecdsa-chacha20",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+    },
+    {
+      "step": "ecdsa-aes128-cbc",
+      "ok": false
+    },
+    {
+      "step": "rsa-aes128-gcm",
+      "ok": false
+    },
+    {
+      "step": "rsa-aes256-gcm",
+      "ok": false
+    },
+    {
+      "step": "rsa-chacha20",
+      "ok": false
+    },
+    {
+      "step": "rsa-aes128-cbc",
+      "ok": false
+    },
+    {
+      "step": "rsa-kx-gcm",
+      "ok": false
+    }
+  ],
+  "protocol-rsa": [
+    {
+      "step": "tls1.0",
+      "ok": false
+    },
+    {
+      "step": "tls1.1",
+      "ok": false
+    },
+    {
+      "step": "tls1.2-default",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "tls1.3",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "ecdsa-aes128-gcm",
+      "ok": false
+    },
+    {
+      "step": "ecdsa-aes256-gcm",
+      "ok": false
+    },
+    {
+      "step": "ecdsa-chacha20",
+      "ok": false
+    },
+    {
+      "step": "ecdsa-aes128-cbc",
+      "ok": false
+    },
+    {
+      "step": "rsa-aes128-gcm",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "rsa-aes256-gcm",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+    },
+    {
+      "step": "rsa-chacha20",
+      "ok": true,
+      "cn": "p12.example.com",
+      "chain": 1,
+      "version": "TLS 1.2",
+      "cipher": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+    },
+    {
+      "step": "rsa-aes128-cbc",
+      "ok": false
+    },
+    {
+      "step": "rsa-kx-gcm",
+      "ok": false
+    }
+  ],
+  "reload": [
+    {
+      "step": "single.example.com",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "second.example.com",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "hold-before",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "single.example.com",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "second.example.com",
+      "ok": true,
+      "cn": "second.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "(none)",
+      "ok": true,
+      "cn": "second.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "hold-after-reload",
+      "ok": false,
+      "alive": true
+    },
+    {
+      "step": "after-remove-single",
+      "ok": true,
+      "cn": "single.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    },
+    {
+      "step": "after-remove-second",
+      "ok": true,
+      "cn": "second.example.com",
+      "chain": 1,
+      "version": "TLS 1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256"
+    }
+  ]
+}
