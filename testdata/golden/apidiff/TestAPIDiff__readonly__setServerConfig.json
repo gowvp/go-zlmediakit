@@ -1,0 +1,338 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "auth/no_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setServerConfig?general.flowThreshold=1025",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/empty_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setServerConfig?secret=&general.flowThreshold=1025",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/wrong_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setServerConfig?secret=invalid-secret&general.flowThreshold=1025",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/url_overrides_body",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig?secret=invalid-secret",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "44"
+					}
+				],
+				"body_text": "secret={{secret}}&general.flowThreshold=1025"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json_broken",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "10"
+					}
+				],
+				"body_text": "{\"secret\":"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/text_plain",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "44"
+					}
+				],
+				"body_text": "secret={{secret}}&general.flowThreshold=1025"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		}
+	]
+}

@@ -45,6 +45,7 @@ for cat in sorted(by):
 - 测试说明：[docs/testing.md](docs/testing.md)
 - 探针工具：[docs/probes.md](docs/probes.md)
 - 媒体流比较工具：[docs/testing.md](docs/testing.md#媒体流比较mediadiff)
+- 接口差分工具（逐个接口比较官方版与 Go 版的响应）：[docs/testing.md](docs/testing.md#api-diff接口差分)
 - 里程碑：[docs/roadmap.md](docs/roadmap.md)
 - 功能与上游源码对照：[docs/source-map.md](docs/source-map.md)
 

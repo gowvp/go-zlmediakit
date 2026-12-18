@@ -1,0 +1,511 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "style/get",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/delete_webrtc?secret={{secret}}&id=apidiff-id&token=apidiff-token",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "200"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: GET), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/form",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/delete_webrtc",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "51"
+					}
+				],
+				"body_text": "secret={{secret}}&id=apidiff-id&token=apidiff-token"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "201"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: POST), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/delete_webrtc",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "65"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\",\"id\":\"apidiff-id\",\"token\":\"apidiff-token\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "201"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: POST), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json_broken",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/delete_webrtc",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "10"
+					}
+				],
+				"body_text": "{\"secret\":"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "76"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"id\\\", \\\"token\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/text_plain",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/delete_webrtc",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "51"
+					}
+				],
+				"body_text": "secret={{secret}}&id=apidiff-id&token=apidiff-token"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "76"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"id\\\", \\\"token\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "path/upper",
+			"request": {
+				"method": "GET",
+				"target": "/INDEX/API/DELETE_WEBRTC?secret={{secret}}&id=apidiff-id&token=apidiff-token",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "200"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: GET), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "value/special",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/delete_webrtc?secret={{secret}}&id=%E4%B8%AD%E6%96%87+a%26b%3Dc%2Bd%2520%22e%27f%3Cg%3E&token=%E4%B8%AD%E6%96%87+a%26b%3Dc%2Bd%2520%22e%27f%3Cg%3E",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "200"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: GET), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "value/long",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/delete_webrtc?secret={{secret}}&id=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "200"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: GET), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "repeat/normal",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/delete_webrtc?secret={{secret}}&id=apidiff-id&token=apidiff-token",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "200"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (allArgs.parser.method() == \\\"DELETE\\\", http method is not DELETE: GET), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "extra/method_delete",
+			"request": {
+				"method": "DELETE",
+				"target": "/index/api/delete_webrtc?secret={{secret}}&id=apidiff-nonexistent&token=apidiff-token",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 404,
+				"reason": "Not Found",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "12"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "id not found"
+			}
+		}
+	]
+}

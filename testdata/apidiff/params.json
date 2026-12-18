@@ -1,0 +1,2089 @@
+{
+	"version": 1,
+	"source": "上游 ZLMediaKit server/WebApi.cpp 抽取的草稿，需人工校正",
+	"apis": [
+		{
+			"name": "addFFmpegSource",
+			"path": "/index/api/addFFmpegSource",
+			"style": "map",
+			"secret": true,
+			"mutates": "登记一个 FFmpeg 拉流转推任务并启动 ffmpeg 子进程",
+			"required_text": "\"src_url\",\"dst_url\",\"timeout_ms\"",
+			"params": [
+				{
+					"name": "src_url",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp://127.0.0.1:1/live/apidiff-src"
+				},
+				{
+					"name": "dst_url",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp://127.0.0.1:1/live/apidiff-dst"
+				},
+				{
+					"name": "timeout_ms",
+					"kind": "int",
+					"required": true,
+					"sample": "1000"
+				},
+				{
+					"name": "enable_hls",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "enable_mp4",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "ffmpeg_cmd_key",
+					"kind": "string",
+					"sample": "ffmpeg.cmd"
+				}
+			]
+		},
+		{
+			"name": "addProbe",
+			"path": "/index/api/addProbe",
+			"style": "map",
+			"secret": true,
+			"mutates": "登记流探测任务",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"probe_ms\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "probe_ms",
+					"kind": "uint",
+					"required": true,
+					"sample": "1000"
+				}
+			]
+		},
+		{
+			"name": "addStreamProxy",
+			"path": "/index/api/addStreamProxy",
+			"style": "map",
+			"secret": true,
+			"mutates": "登记拉流代理（拉流失败时不保留）",
+			"required_text": "\"vhost\",\"app\",\"stream\",\"url\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "url",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp://127.0.0.1:1/live/apidiff-src"
+				},
+				{
+					"name": "force",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "retry_count",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "timeout_sec",
+					"kind": "float",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "addStreamPusherProxy",
+			"path": "/index/api/addStreamPusherProxy",
+			"style": "map",
+			"secret": true,
+			"mutates": "登记推流代理（源流不存在时不保留）",
+			"required_text": "\"schema\", \"vhost\", \"app\", \"stream\", \"dst_url\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "dst_url",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp://127.0.0.1:1/live/apidiff-dst"
+				},
+				{
+					"name": "retry_count",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "rtp_type",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "timeout_sec",
+					"kind": "float",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "addWebrtcRoomKeeper",
+			"path": "/index/api/addWebrtcRoomKeeper",
+			"style": "map",
+			"secret": true,
+			"unsafe": "官方版首次登记一个新的 server_host 与 server_port 组合时，请求一直挂起不回包（实测 30 秒后连接被关，连到服务自己的端口也一样），同一组合第二次才立刻回成功；测试台遇到没回包的请求会中止整个用例，所以不发会执行到登记动作的请求",
+			"required_text": "\"server_host\", \"server_port\", \"room_id\", \"ssl\"",
+			"params": [
+				{
+					"name": "server_host",
+					"kind": "string",
+					"required": true,
+					"sample": "127.0.0.1"
+				},
+				{
+					"name": "server_port",
+					"kind": "uint",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "room_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-room"
+				},
+				{
+					"name": "ssl",
+					"kind": "bool",
+					"required": true,
+					"sample": "0"
+				}
+			]
+		},
+		{
+			"name": "broadcastMessage",
+			"path": "/index/api/broadcastMessage",
+			"style": "map",
+			"secret": true,
+			"mutates": "向 WebRTC 会话广播数据通道消息",
+			"required_text": "\"schema\", \"vhost\", \"app\", \"stream\", \"msg\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "msg",
+					"kind": "string",
+					"required": true,
+					"sample": "hello"
+				}
+			]
+		},
+		{
+			"name": "closeRtpServer",
+			"path": "/index/api/closeRtpServer",
+			"style": "map",
+			"secret": true,
+			"mutates": "关闭 RTP 服务器",
+			"required_text": "\"stream_id\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "close_stream",
+			"path": "/index/api/close_stream",
+			"style": "map",
+			"secret": true,
+			"mutates": "关闭一路流",
+			"required_text": "\"schema\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "force",
+					"kind": "bool",
+					"sample": "0"
+				}
+			]
+		},
+		{
+			"name": "close_streams",
+			"path": "/index/api/close_streams",
+			"style": "map",
+			"secret": true,
+			"mutates": "批量关闭流（条件匹配不到任何流）",
+			"params": [
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "force",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "schema",
+					"kind": "string",
+					"sample": "rtmp"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"sample": "apidiff"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "connectRtpServer",
+			"path": "/index/api/connectRtpServer",
+			"style": "map",
+			"secret": true,
+			"mutates": "让 RTP 服务器主动连接对端",
+			"required_text": "\"stream_id\", \"dst_url\", \"dst_port\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "dst_url",
+					"kind": "string",
+					"required": true,
+					"sample": "127.0.0.1"
+				},
+				{
+					"name": "dst_port",
+					"kind": "uint",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "delFFmpegSource",
+			"path": "/index/api/delFFmpegSource",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除 FFmpeg 拉流转推任务",
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "delStreamProxy",
+			"path": "/index/api/delStreamProxy",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除拉流代理",
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "delStreamPusherProxy",
+			"path": "/index/api/delStreamPusherProxy",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除推流代理",
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "delWebrtcRoomKeeper",
+			"path": "/index/api/delWebrtcRoomKeeper",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除 WebRTC 房间保活连接",
+			"required_text": "\"room_key\"",
+			"params": [
+				{
+					"name": "room_key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-room"
+				}
+			]
+		},
+		{
+			"name": "deleteRecordDirectory",
+			"path": "/index/api/deleteRecordDirectory",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除录像文件或目录",
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "customized_path",
+					"kind": "string",
+					"sample": "apidiff-custom"
+				},
+				{
+					"name": "name",
+					"kind": "string",
+					"sample": "apidiff.mp4"
+				},
+				{
+					"name": "period",
+					"kind": "string",
+					"sample": "2026-12-18"
+				}
+			],
+			"extra": [
+				{
+					"name": "traversal_app",
+					"set": {
+						"app": "../../apidiff-none"
+					},
+					"mutates": true
+				},
+				{
+					"name": "traversal_name",
+					"set": {
+						"name": "../../apidiff-none.mp4"
+					},
+					"mutates": true
+				}
+			]
+		},
+		{
+			"name": "deleteSnapDirectory",
+			"path": "/index/api/deleteSnapDirectory",
+			"style": "map",
+			"secret": true,
+			"mutates": "删除截图文件或目录",
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "file",
+					"kind": "string",
+					"sample": "apidiff.jpg"
+				}
+			],
+			"extra": [
+				{
+					"name": "traversal_file",
+					"set": {
+						"file": "../../apidiff-none.jpg"
+					},
+					"mutates": true
+				}
+			]
+		},
+		{
+			"name": "delete_webrtc",
+			"path": "/index/api/delete_webrtc",
+			"style": "map",
+			"secret": false,
+			"note": "官方版只认 DELETE 方法；其余方法返回「http method is not DELETE」。",
+			"mutates": "关闭一个 WebRTC 会话",
+			"required_text": "\"id\", \"token\"",
+			"params": [
+				{
+					"name": "id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-id"
+				},
+				{
+					"name": "token",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-token"
+				}
+			],
+			"extra": [
+				{
+					"name": "method_delete",
+					"set": {
+						"id": "apidiff-nonexistent"
+					},
+					"mutates": true,
+					"method": "DELETE"
+				}
+			]
+		},
+		{
+			"name": "downloadBin",
+			"path": "/index/api/downloadBin",
+			"style": "map",
+			"secret": true,
+			"unsafe": "响应是整个 MediaServer 可执行文件，体积大且没有对照价值"
+		},
+		{
+			"name": "downloadFile",
+			"path": "/index/api/downloadFile",
+			"style": "map",
+			"secret": true,
+			"secret_unreached": "先校验路径：路径含 .. 或不在下载根目录下就直接返回 401，通过之后才检查 secret",
+			"note": "下载根目录的绝对路径在官方版（容器里）和 Go 版里不同，没法写成统一的样例，所以样例取根目录之外的文件，覆盖两种 401 的错误信息。",
+			"required_text": "\"file_path\"",
+			"params": [
+				{
+					"name": "file_path",
+					"kind": "string",
+					"required": true,
+					"sample": "/etc/hosts"
+				},
+				{
+					"name": "save_name",
+					"kind": "string",
+					"sample": "apidiff.txt"
+				}
+			],
+			"extra": [
+				{
+					"name": "parent_dir",
+					"set": {
+						"file_path": "/etc/../etc/hosts"
+					}
+				}
+			]
+		},
+		{
+			"name": "getAllSession",
+			"path": "/index/api/getAllSession",
+			"style": "map",
+			"secret": true,
+			"params": [
+				{
+					"name": "local_port",
+					"kind": "uint",
+					"sample": "1"
+				},
+				{
+					"name": "peer_ip",
+					"kind": "string",
+					"sample": "203.0.113.1"
+				}
+			]
+		},
+		{
+			"name": "getApiList",
+			"path": "/index/api/getApiList",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "getMP4RecordFile",
+			"path": "/index/api/getMP4RecordFile",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "customized_path",
+					"kind": "string",
+					"sample": "apidiff-custom"
+				},
+				{
+					"name": "period",
+					"kind": "string",
+					"sample": "2026-12-18"
+				}
+			],
+			"extra": [
+				{
+					"name": "period_month",
+					"set": {
+						"period": "2026-12"
+					}
+				},
+				{
+					"name": "traversal_app",
+					"set": {
+						"app": "../../apidiff-none"
+					}
+				}
+			]
+		},
+		{
+			"name": "getMediaInfo",
+			"path": "/index/api/getMediaInfo",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"schema\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "getMediaList",
+			"path": "/index/api/getMediaList",
+			"style": "map",
+			"secret": true,
+			"params": [
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "schema",
+					"kind": "string",
+					"sample": "rtmp"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"sample": "apidiff"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "getMediaPlayerList",
+			"path": "/index/api/getMediaPlayerList",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"schema\", \"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "getProxyInfo",
+			"path": "/index/api/getProxyInfo",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "getProxyPusherInfo",
+			"path": "/index/api/getProxyPusherInfo",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "getRtpInfo",
+			"path": "/index/api/getRtpInfo",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"stream_id\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "getServerConfig",
+			"path": "/index/api/getServerConfig",
+			"style": "map",
+			"secret": true,
+			"rules": [
+				"server_config"
+			]
+		},
+		{
+			"name": "getSnap",
+			"path": "/index/api/getSnap",
+			"style": "map",
+			"secret": true,
+			"mutates": "调用 ffmpeg 截图并在截图目录里缓存",
+			"required_text": "\"url\", \"timeout_sec\", \"expire_sec\"",
+			"params": [
+				{
+					"name": "url",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp://127.0.0.1:1/live/apidiff-src"
+				},
+				{
+					"name": "timeout_sec",
+					"kind": "int",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "expire_sec",
+					"kind": "int",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "async",
+					"kind": "bool",
+					"sample": "0"
+				}
+			]
+		},
+		{
+			"name": "getStatistic",
+			"path": "/index/api/getStatistic",
+			"style": "map",
+			"secret": true,
+			"rules": [
+				"statistic"
+			]
+		},
+		{
+			"name": "getStreamUrl",
+			"path": "/index/api/getStreamUrl",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"onvif_url\"",
+			"params": [
+				{
+					"name": "onvif_url",
+					"kind": "string",
+					"required": true,
+					"sample": "http://127.0.0.1:1/onvif/device_service"
+				},
+				{
+					"name": "passwd",
+					"kind": "string",
+					"sample": "apidiff"
+				},
+				{
+					"name": "user_name",
+					"kind": "string",
+					"sample": "admin"
+				}
+			]
+		},
+		{
+			"name": "getThreadsLoad",
+			"path": "/index/api/getThreadsLoad",
+			"style": "map",
+			"secret": true,
+			"rules": [
+				"threads_load"
+			]
+		},
+		{
+			"name": "getWebrtcProxyPlayerInfo",
+			"path": "/index/api/getWebrtcProxyPlayerInfo",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"key\"",
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "getWorkThreadsLoad",
+			"path": "/index/api/getWorkThreadsLoad",
+			"style": "map",
+			"secret": true,
+			"rules": [
+				"threads_load"
+			]
+		},
+		{
+			"name": "index",
+			"path": "/index/",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "isMediaOnline",
+			"path": "/index/api/isMediaOnline",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"schema\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "isRecording",
+			"path": "/index/api/isRecording",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"type\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "type",
+					"kind": "int",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "kick_session",
+			"path": "/index/api/kick_session",
+			"style": "map",
+			"secret": true,
+			"mutates": "按会话 id 踢掉一个会话",
+			"required_text": "\"id\"",
+			"params": [
+				{
+					"name": "id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-session"
+				}
+			]
+		},
+		{
+			"name": "kick_sessions",
+			"path": "/index/api/kick_sessions",
+			"style": "map",
+			"secret": true,
+			"mutates": "按条件踢掉会话（条件匹配不到任何会话）",
+			"params": [
+				{
+					"name": "local_port",
+					"kind": "uint",
+					"sample": "1"
+				},
+				{
+					"name": "peer_ip",
+					"kind": "string",
+					"sample": "203.0.113.1"
+				}
+			]
+		},
+		{
+			"name": "listFFmpegSource",
+			"path": "/index/api/listFFmpegSource",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "listRtpSender",
+			"path": "/index/api/listRtpSender",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "listRtpServer",
+			"path": "/index/api/listRtpServer",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "listStreamProxy",
+			"path": "/index/api/listStreamProxy",
+			"style": "map",
+			"secret": true,
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "listStreamPusherProxy",
+			"path": "/index/api/listStreamPusherProxy",
+			"style": "map",
+			"secret": true,
+			"params": [
+				{
+					"name": "key",
+					"kind": "string",
+					"sample": "apidiff-key"
+				}
+			]
+		},
+		{
+			"name": "listWebrtcRoomKeepers",
+			"path": "/index/api/listWebrtcRoomKeepers",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "listWebrtcRooms",
+			"path": "/index/api/listWebrtcRooms",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "loadMP4File",
+			"path": "/index/api/loadMP4File",
+			"style": "map",
+			"secret": true,
+			"mutates": "加载 mp4 文件创建点播流（文件不存在时不创建）",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"file_path\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "file_path",
+					"kind": "string",
+					"required": true,
+					"sample": "/nonexistent/apidiff.mp4"
+				},
+				{
+					"name": "file_repeat",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "seek_ms",
+					"kind": "uint",
+					"sample": "0"
+				},
+				{
+					"name": "speed",
+					"kind": "float",
+					"sample": "1"
+				}
+			],
+			"extra": [
+				{
+					"name": "traversal",
+					"set": {
+						"file_path": "../../../apidiff-none.mp4"
+					}
+				}
+			]
+		},
+		{
+			"name": "login",
+			"path": "/index/api/login",
+			"style": "map",
+			"secret": false,
+			"required_text": "\"digest\"",
+			"params": [
+				{
+					"name": "digest",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-digest"
+				}
+			],
+			"rules": [
+				"login_cookie"
+			]
+		},
+		{
+			"name": "logout",
+			"path": "/index/api/logout",
+			"style": "map",
+			"secret": false,
+			"rules": [
+				"login_cookie"
+			]
+		},
+		{
+			"name": "openRtpServer",
+			"path": "/index/api/openRtpServer",
+			"style": "map",
+			"secret": true,
+			"mutates": "在 RTP 端口范围里打开一个收流端口并登记 stream_id",
+			"required_text": "\"port\", \"stream_id\"",
+			"params": [
+				{
+					"name": "port",
+					"kind": "uint",
+					"required": true,
+					"sample": "0"
+				},
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "enable_tcp",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "local_ip",
+					"kind": "string",
+					"sample": "0.0.0.0"
+				},
+				{
+					"name": "only_audio",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "only_track",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "re_use_port",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "ssrc",
+					"kind": "uint",
+					"sample": "0"
+				},
+				{
+					"name": "tcp_mode",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			],
+			"rules": [
+				"rtp_port"
+			]
+		},
+		{
+			"name": "openRtpServerMultiplex",
+			"path": "/index/api/openRtpServerMultiplex",
+			"style": "map",
+			"secret": true,
+			"mutates": "复用已有 RTP 端口登记 stream_id",
+			"required_text": "\"port\", \"stream_id\"",
+			"params": [
+				{
+					"name": "port",
+					"kind": "uint",
+					"required": true,
+					"sample": "0"
+				},
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "enable_tcp",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "local_ip",
+					"kind": "string",
+					"sample": "0.0.0.0"
+				},
+				{
+					"name": "only_audio",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "only_track",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "tcp_mode",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			],
+			"rules": [
+				"rtp_port"
+			]
+		},
+		{
+			"name": "pauseRtpCheck",
+			"path": "/index/api/pauseRtpCheck",
+			"style": "map",
+			"secret": true,
+			"mutates": "暂停 RTP 收流超时检查",
+			"required_text": "\"stream_id\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "pause_seconds",
+					"kind": "uint",
+					"sample": "10"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "pauseStream",
+			"path": "/index/api/pauseStream",
+			"style": "json",
+			"secret": true,
+			"mutates": "暂停或恢复拉流代理的播放",
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "pause",
+					"kind": "bool",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "restartServer",
+			"path": "/index/api/restartServer",
+			"style": "map",
+			"secret": true,
+			"unsafe": "官方版收到后会向自己发 SIGINT 退出或重启，会中断整个测试"
+		},
+		{
+			"name": "resumeRtpCheck",
+			"path": "/index/api/resumeRtpCheck",
+			"style": "map",
+			"secret": true,
+			"mutates": "恢复 RTP 收流超时检查",
+			"required_text": "\"stream_id\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "searchOnvifDevice",
+			"path": "/index/api/searchOnvifDevice",
+			"style": "map",
+			"secret": true,
+			"required_text": "\"timeout_ms\"",
+			"params": [
+				{
+					"name": "timeout_ms",
+					"kind": "uint",
+					"required": true,
+					"sample": "1000"
+				},
+				{
+					"name": "subnet_prefix",
+					"kind": "string",
+					"sample": "192.168.0"
+				}
+			],
+			"skip": {
+				"value/negative": "timeout_ms 传 -1 会被当成约 49 天的超时，官方版要等到超时才回包，实测 30 秒内没有回包，没法比对"
+			}
+		},
+		{
+			"name": "seekRecordStamp",
+			"path": "/index/api/seekRecordStamp",
+			"style": "map",
+			"secret": true,
+			"mutates": "设置点播流的播放位置",
+			"required_text": "\"schema\", \"vhost\", \"app\", \"stream\", \"stamp\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "stamp",
+					"kind": "uint",
+					"required": true,
+					"sample": "1000"
+				}
+			]
+		},
+		{
+			"name": "seekStream",
+			"path": "/index/api/seekStream",
+			"style": "json",
+			"secret": true,
+			"mutates": "设置点播流的播放位置",
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "position",
+					"kind": "uint",
+					"sample": "1000"
+				}
+			]
+		},
+		{
+			"name": "setRecordSpeed",
+			"path": "/index/api/setRecordSpeed",
+			"style": "map",
+			"secret": true,
+			"mutates": "设置点播流的播放速度",
+			"required_text": "\"schema\", \"vhost\", \"app\", \"stream\", \"speed\"",
+			"params": [
+				{
+					"name": "schema",
+					"kind": "string",
+					"required": true,
+					"sample": "rtmp"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "speed",
+					"kind": "float",
+					"required": true,
+					"sample": "1.5"
+				}
+			]
+		},
+		{
+			"name": "setServerConfig",
+			"path": "/index/api/setServerConfig",
+			"style": "map",
+			"secret": true,
+			"mutates": "改写 config.ini 里的配置并重新加载",
+			"params": [
+				{
+					"name": "general.flowThreshold",
+					"kind": "int",
+					"sample": "1025"
+				}
+			]
+		},
+		{
+			"name": "setStreamSpeed",
+			"path": "/index/api/setStreamSpeed",
+			"style": "json",
+			"secret": true,
+			"mutates": "设置点播流的播放速度",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"speed\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "speed",
+					"kind": "float",
+					"required": true,
+					"sample": "1.5"
+				}
+			]
+		},
+		{
+			"name": "startRecord",
+			"path": "/index/api/startRecord",
+			"style": "map",
+			"secret": true,
+			"mutates": "开始录制",
+			"required_text": "\"type\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "type",
+					"kind": "int",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "customized_path",
+					"kind": "string",
+					"sample": "apidiff-custom"
+				},
+				{
+					"name": "max_second",
+					"kind": "uint",
+					"sample": "10"
+				}
+			]
+		},
+		{
+			"name": "startRecordTask",
+			"path": "/index/api/startRecordTask",
+			"style": "map",
+			"secret": true,
+			"mutates": "登记录制任务",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"path\", \"back_ms\", \"forward_ms\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "path",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-task"
+				},
+				{
+					"name": "back_ms",
+					"kind": "uint",
+					"required": true,
+					"sample": "1000"
+				},
+				{
+					"name": "forward_ms",
+					"kind": "uint",
+					"required": true,
+					"sample": "1000"
+				}
+			]
+		},
+		{
+			"name": "startSendRtp",
+			"path": "/index/api/startSendRtp",
+			"style": "map",
+			"secret": true,
+			"mutates": "开始向对端发送 RTP",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"ssrc\", \"dst_url\", \"dst_port\", \"is_udp\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "ssrc",
+					"kind": "string",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "dst_url",
+					"kind": "string",
+					"required": true,
+					"sample": "127.0.0.1"
+				},
+				{
+					"name": "dst_port",
+					"kind": "uint",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "is_udp",
+					"kind": "bool",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "pt",
+					"kind": "int",
+					"sample": "96"
+				},
+				{
+					"name": "only_audio",
+					"kind": "bool",
+					"sample": "0"
+				}
+			]
+		},
+		{
+			"name": "startSendRtpPassive",
+			"path": "/index/api/startSendRtpPassive",
+			"style": "map",
+			"secret": true,
+			"mutates": "打开被动 RTP 发送端口",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"ssrc\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "ssrc",
+					"kind": "string",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "pt",
+					"kind": "int",
+					"sample": "96"
+				},
+				{
+					"name": "only_audio",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "is_udp",
+					"kind": "bool",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "startSendRtpTalk",
+			"path": "/index/api/startSendRtpTalk",
+			"style": "map",
+			"secret": true,
+			"mutates": "开始语音对讲的 RTP 发送",
+			"required_text": "\"vhost\", \"app\", \"stream\", \"ssrc\", \"recv_stream_id\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "ssrc",
+					"kind": "string",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "recv_stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff-recv"
+				},
+				{
+					"name": "enable_origin_recv_limit",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "from_mp4",
+					"kind": "int",
+					"sample": "0"
+				},
+				{
+					"name": "only_audio",
+					"kind": "bool",
+					"sample": "0"
+				},
+				{
+					"name": "pt",
+					"kind": "int",
+					"sample": "96"
+				},
+				{
+					"name": "type",
+					"kind": "int",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "stopRecord",
+			"path": "/index/api/stopRecord",
+			"style": "map",
+			"secret": true,
+			"mutates": "停止录制",
+			"required_text": "\"type\",\"vhost\",\"app\",\"stream\"",
+			"params": [
+				{
+					"name": "type",
+					"kind": "int",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				}
+			]
+		},
+		{
+			"name": "stopSendRtp",
+			"path": "/index/api/stopSendRtp",
+			"style": "map",
+			"secret": true,
+			"mutates": "停止 RTP 发送",
+			"required_text": "\"vhost\", \"app\", \"stream\"",
+			"params": [
+				{
+					"name": "vhost",
+					"kind": "string",
+					"required": true,
+					"sample": "__defaultVhost__"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"required": true,
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "ssrc",
+					"kind": "string",
+					"sample": "1"
+				}
+			]
+		},
+		{
+			"name": "updateRtpServerSSRC",
+			"path": "/index/api/updateRtpServerSSRC",
+			"style": "map",
+			"secret": true,
+			"mutates": "更新 RTP 服务器的 ssrc",
+			"required_text": "\"stream_id\", \"ssrc\"",
+			"params": [
+				{
+					"name": "stream_id",
+					"kind": "string",
+					"required": true,
+					"sample": "apidiff"
+				},
+				{
+					"name": "ssrc",
+					"kind": "uint",
+					"required": true,
+					"sample": "1"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "vhost",
+					"kind": "string",
+					"sample": "__defaultVhost__"
+				}
+			]
+		},
+		{
+			"name": "version",
+			"path": "/index/api/version",
+			"style": "map",
+			"secret": true
+		},
+		{
+			"name": "webrtc",
+			"path": "/index/api/webrtc",
+			"style": "string",
+			"secret": false,
+			"mutates": "协商 WebRTC 会话（流不存在时会失败）",
+			"required_text": "\"type\"",
+			"params": [
+				{
+					"name": "type",
+					"kind": "string",
+					"required": true,
+					"sample": "play"
+				},
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"sample": "apidiff"
+				}
+			],
+			"body": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+		},
+		{
+			"name": "whep",
+			"path": "/index/api/whep",
+			"style": "string",
+			"secret": false,
+			"mutates": "协商 WebRTC 播放会话（流不存在时会失败）",
+			"params": [
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"sample": "apidiff"
+				}
+			],
+			"body": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n",
+			"rules": [
+				"webrtc_location"
+			]
+		},
+		{
+			"name": "whip",
+			"path": "/index/api/whip",
+			"style": "string",
+			"secret": false,
+			"mutates": "协商 WebRTC 推流会话",
+			"params": [
+				{
+					"name": "app",
+					"kind": "string",
+					"sample": "live"
+				},
+				{
+					"name": "stream",
+					"kind": "string",
+					"sample": "apidiff"
+				}
+			],
+			"body": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n",
+			"rules": [
+				"webrtc_location"
+			]
+		}
+	]
+}

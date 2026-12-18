@@ -1,0 +1,560 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "auth/no_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/empty_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/?secret=",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/wrong_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/?secret=invalid-secret",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/url_overrides_body",
+			"request": {
+				"method": "POST",
+				"target": "/index/?secret=invalid-secret",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/get",
+			"request": {
+				"method": "GET",
+				"target": "/index/?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2291"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t\"/index/\",\n\t\t\"/index/api/addFFmpegSource\",\n\t\t\"/index/api/addProbe\",\n\t\t\"/index/api/addStreamProxy\",\n\t\t\"/index/api/addStreamPusherProxy\",\n\t\t\"/index/api/addWebrtcRoomKeeper\",\n\t\t\"/index/api/broadcastMessage\",\n\t\t\"/index/api/close_stream\",\n\t\t\"/index/api/close_streams\",\n\t\t\"/index/api/closeRtpServer\",\n\t\t\"/index/api/connectRtpServer\",\n\t\t\"/index/api/delete_webrtc\",\n\t\t\"/index/api/deleteRecordDirectory\",\n\t\t\"/index/api/deleteSnapDirectory\",\n\t\t\"/index/api/delFFmpegSource\",\n\t\t\"/index/api/delStreamProxy\",\n\t\t\"/index/api/delStreamPusherProxy\",\n\t\t\"/index/api/delWebrtcRoomKeeper\",\n\t\t\"/index/api/downloadBin\",\n\t\t\"/index/api/downloadFile\",\n\t\t\"/index/api/getAllSession\",\n\t\t\"/index/api/getApiList\",\n\t\t\"/index/api/getMediaInfo\",\n\t\t\"/index/api/getMediaList\",\n\t\t\"/index/api/getMediaPlayerList\",\n\t\t\"/index/api/getMP4RecordFile\",\n\t\t\"/index/api/getProxyInfo\",\n\t\t\"/index/api/getProxyPusherInfo\",\n\t\t\"/index/api/getRtpInfo\",\n\t\t\"/index/api/getServerConfig\",\n\t\t\"/index/api/getSnap\",\n\t\t\"/index/api/getStatistic\",\n\t\t\"/index/api/getStreamUrl\",\n\t\t\"/index/api/getThreadsLoad\",\n\t\t\"/index/api/getWebrtcProxyPlayerInfo\",\n\t\t\"/index/api/getWorkThreadsLoad\",\n\t\t\"/index/api/isMediaOnline\",\n\t\t\"/index/api/isRecording\",\n\t\t\"/index/api/kick_session\",\n\t\t\"/index/api/kick_sessions\",\n\t\t\"/index/api/listFFmpegSource\",\n\t\t\"/index/api/listRtpSender\",\n\t\t\"/index/api/listRtpServer\",\n\t\t\"/index/api/listStreamProxy\",\n\t\t\"/index/api/listStreamPusherProxy\",\n\t\t\"/index/api/listWebrtcRoomKeepers\",\n\t\t\"/index/api/listWebrtcRooms\",\n\t\t\"/index/api/loadMP4File\",\n\t\t\"/index/api/login\",\n\t\t\"/index/api/logout\",\n\t\t\"/index/api/openRtpServer\",\n\t\t\"/index/api/openRtpServerMultiplex\",\n\t\t\"/index/api/pauseRtpCheck\",\n\t\t\"/index/api/pauseStream\",\n\t\t\"/index/api/restartServer\",\n\t\t\"/index/api/resumeRtpCheck\",\n\t\t\"/index/api/searchOnvifDevice\",\n\t\t\"/index/api/seekRecordStamp\",\n\t\t\"/index/api/seekStream\",\n\t\t\"/index/api/setRecordSpeed\",\n\t\t\"/index/api/setServerConfig\",\n\t\t\"/index/api/setStreamSpeed\",\n\t\t\"/index/api/startRecord\",\n\t\t\"/index/api/startRecordTask\",\n\t\t\"/index/api/startSendRtp\",\n\t\t\"/index/api/startSendRtpPassive\",\n\t\t\"/index/api/startSendRtpTalk\",\n\t\t\"/index/api/stopRecord\",\n\t\t\"/index/api/stopSendRtp\",\n\t\t\"/index/api/updateRtpServerSSRC\",\n\t\t\"/index/api/version\",\n\t\t\"/index/api/webrtc\",\n\t\t\"/index/api/whep\",\n\t\t\"/index/api/whip\"\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/form",
+			"request": {
+				"method": "POST",
+				"target": "/index/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2291"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t\"/index/\",\n\t\t\"/index/api/addFFmpegSource\",\n\t\t\"/index/api/addProbe\",\n\t\t\"/index/api/addStreamProxy\",\n\t\t\"/index/api/addStreamPusherProxy\",\n\t\t\"/index/api/addWebrtcRoomKeeper\",\n\t\t\"/index/api/broadcastMessage\",\n\t\t\"/index/api/close_stream\",\n\t\t\"/index/api/close_streams\",\n\t\t\"/index/api/closeRtpServer\",\n\t\t\"/index/api/connectRtpServer\",\n\t\t\"/index/api/delete_webrtc\",\n\t\t\"/index/api/deleteRecordDirectory\",\n\t\t\"/index/api/deleteSnapDirectory\",\n\t\t\"/index/api/delFFmpegSource\",\n\t\t\"/index/api/delStreamProxy\",\n\t\t\"/index/api/delStreamPusherProxy\",\n\t\t\"/index/api/delWebrtcRoomKeeper\",\n\t\t\"/index/api/downloadBin\",\n\t\t\"/index/api/downloadFile\",\n\t\t\"/index/api/getAllSession\",\n\t\t\"/index/api/getApiList\",\n\t\t\"/index/api/getMediaInfo\",\n\t\t\"/index/api/getMediaList\",\n\t\t\"/index/api/getMediaPlayerList\",\n\t\t\"/index/api/getMP4RecordFile\",\n\t\t\"/index/api/getProxyInfo\",\n\t\t\"/index/api/getProxyPusherInfo\",\n\t\t\"/index/api/getRtpInfo\",\n\t\t\"/index/api/getServerConfig\",\n\t\t\"/index/api/getSnap\",\n\t\t\"/index/api/getStatistic\",\n\t\t\"/index/api/getStreamUrl\",\n\t\t\"/index/api/getThreadsLoad\",\n\t\t\"/index/api/getWebrtcProxyPlayerInfo\",\n\t\t\"/index/api/getWorkThreadsLoad\",\n\t\t\"/index/api/isMediaOnline\",\n\t\t\"/index/api/isRecording\",\n\t\t\"/index/api/kick_session\",\n\t\t\"/index/api/kick_sessions\",\n\t\t\"/index/api/listFFmpegSource\",\n\t\t\"/index/api/listRtpSender\",\n\t\t\"/index/api/listRtpServer\",\n\t\t\"/index/api/listStreamProxy\",\n\t\t\"/index/api/listStreamPusherProxy\",\n\t\t\"/index/api/listWebrtcRoomKeepers\",\n\t\t\"/index/api/listWebrtcRooms\",\n\t\t\"/index/api/loadMP4File\",\n\t\t\"/index/api/login\",\n\t\t\"/index/api/logout\",\n\t\t\"/index/api/openRtpServer\",\n\t\t\"/index/api/openRtpServerMultiplex\",\n\t\t\"/index/api/pauseRtpCheck\",\n\t\t\"/index/api/pauseStream\",\n\t\t\"/index/api/restartServer\",\n\t\t\"/index/api/resumeRtpCheck\",\n\t\t\"/index/api/searchOnvifDevice\",\n\t\t\"/index/api/seekRecordStamp\",\n\t\t\"/index/api/seekStream\",\n\t\t\"/index/api/setRecordSpeed\",\n\t\t\"/index/api/setServerConfig\",\n\t\t\"/index/api/setStreamSpeed\",\n\t\t\"/index/api/startRecord\",\n\t\t\"/index/api/startRecordTask\",\n\t\t\"/index/api/startSendRtp\",\n\t\t\"/index/api/startSendRtpPassive\",\n\t\t\"/index/api/startSendRtpTalk\",\n\t\t\"/index/api/stopRecord\",\n\t\t\"/index/api/stopSendRtp\",\n\t\t\"/index/api/updateRtpServerSSRC\",\n\t\t\"/index/api/version\",\n\t\t\"/index/api/webrtc\",\n\t\t\"/index/api/whep\",\n\t\t\"/index/api/whip\"\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json",
+			"request": {
+				"method": "POST",
+				"target": "/index/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2291"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t\"/index/\",\n\t\t\"/index/api/addFFmpegSource\",\n\t\t\"/index/api/addProbe\",\n\t\t\"/index/api/addStreamProxy\",\n\t\t\"/index/api/addStreamPusherProxy\",\n\t\t\"/index/api/addWebrtcRoomKeeper\",\n\t\t\"/index/api/broadcastMessage\",\n\t\t\"/index/api/close_stream\",\n\t\t\"/index/api/close_streams\",\n\t\t\"/index/api/closeRtpServer\",\n\t\t\"/index/api/connectRtpServer\",\n\t\t\"/index/api/delete_webrtc\",\n\t\t\"/index/api/deleteRecordDirectory\",\n\t\t\"/index/api/deleteSnapDirectory\",\n\t\t\"/index/api/delFFmpegSource\",\n\t\t\"/index/api/delStreamProxy\",\n\t\t\"/index/api/delStreamPusherProxy\",\n\t\t\"/index/api/delWebrtcRoomKeeper\",\n\t\t\"/index/api/downloadBin\",\n\t\t\"/index/api/downloadFile\",\n\t\t\"/index/api/getAllSession\",\n\t\t\"/index/api/getApiList\",\n\t\t\"/index/api/getMediaInfo\",\n\t\t\"/index/api/getMediaList\",\n\t\t\"/index/api/getMediaPlayerList\",\n\t\t\"/index/api/getMP4RecordFile\",\n\t\t\"/index/api/getProxyInfo\",\n\t\t\"/index/api/getProxyPusherInfo\",\n\t\t\"/index/api/getRtpInfo\",\n\t\t\"/index/api/getServerConfig\",\n\t\t\"/index/api/getSnap\",\n\t\t\"/index/api/getStatistic\",\n\t\t\"/index/api/getStreamUrl\",\n\t\t\"/index/api/getThreadsLoad\",\n\t\t\"/index/api/getWebrtcProxyPlayerInfo\",\n\t\t\"/index/api/getWorkThreadsLoad\",\n\t\t\"/index/api/isMediaOnline\",\n\t\t\"/index/api/isRecording\",\n\t\t\"/index/api/kick_session\",\n\t\t\"/index/api/kick_sessions\",\n\t\t\"/index/api/listFFmpegSource\",\n\t\t\"/index/api/listRtpSender\",\n\t\t\"/index/api/listRtpServer\",\n\t\t\"/index/api/listStreamProxy\",\n\t\t\"/index/api/listStreamPusherProxy\",\n\t\t\"/index/api/listWebrtcRoomKeepers\",\n\t\t\"/index/api/listWebrtcRooms\",\n\t\t\"/index/api/loadMP4File\",\n\t\t\"/index/api/login\",\n\t\t\"/index/api/logout\",\n\t\t\"/index/api/openRtpServer\",\n\t\t\"/index/api/openRtpServerMultiplex\",\n\t\t\"/index/api/pauseRtpCheck\",\n\t\t\"/index/api/pauseStream\",\n\t\t\"/index/api/restartServer\",\n\t\t\"/index/api/resumeRtpCheck\",\n\t\t\"/index/api/searchOnvifDevice\",\n\t\t\"/index/api/seekRecordStamp\",\n\t\t\"/index/api/seekStream\",\n\t\t\"/index/api/setRecordSpeed\",\n\t\t\"/index/api/setServerConfig\",\n\t\t\"/index/api/setStreamSpeed\",\n\t\t\"/index/api/startRecord\",\n\t\t\"/index/api/startRecordTask\",\n\t\t\"/index/api/startSendRtp\",\n\t\t\"/index/api/startSendRtpPassive\",\n\t\t\"/index/api/startSendRtpTalk\",\n\t\t\"/index/api/stopRecord\",\n\t\t\"/index/api/stopSendRtp\",\n\t\t\"/index/api/updateRtpServerSSRC\",\n\t\t\"/index/api/version\",\n\t\t\"/index/api/webrtc\",\n\t\t\"/index/api/whep\",\n\t\t\"/index/api/whip\"\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json_broken",
+			"request": {
+				"method": "POST",
+				"target": "/index/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "10"
+					}
+				],
+				"body_text": "{\"secret\":"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/text_plain",
+			"request": {
+				"method": "POST",
+				"target": "/index/",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "path/upper",
+			"request": {
+				"method": "GET",
+				"target": "/INDEX/?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2291"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t\"/index/\",\n\t\t\"/index/api/addFFmpegSource\",\n\t\t\"/index/api/addProbe\",\n\t\t\"/index/api/addStreamProxy\",\n\t\t\"/index/api/addStreamPusherProxy\",\n\t\t\"/index/api/addWebrtcRoomKeeper\",\n\t\t\"/index/api/broadcastMessage\",\n\t\t\"/index/api/close_stream\",\n\t\t\"/index/api/close_streams\",\n\t\t\"/index/api/closeRtpServer\",\n\t\t\"/index/api/connectRtpServer\",\n\t\t\"/index/api/delete_webrtc\",\n\t\t\"/index/api/deleteRecordDirectory\",\n\t\t\"/index/api/deleteSnapDirectory\",\n\t\t\"/index/api/delFFmpegSource\",\n\t\t\"/index/api/delStreamProxy\",\n\t\t\"/index/api/delStreamPusherProxy\",\n\t\t\"/index/api/delWebrtcRoomKeeper\",\n\t\t\"/index/api/downloadBin\",\n\t\t\"/index/api/downloadFile\",\n\t\t\"/index/api/getAllSession\",\n\t\t\"/index/api/getApiList\",\n\t\t\"/index/api/getMediaInfo\",\n\t\t\"/index/api/getMediaList\",\n\t\t\"/index/api/getMediaPlayerList\",\n\t\t\"/index/api/getMP4RecordFile\",\n\t\t\"/index/api/getProxyInfo\",\n\t\t\"/index/api/getProxyPusherInfo\",\n\t\t\"/index/api/getRtpInfo\",\n\t\t\"/index/api/getServerConfig\",\n\t\t\"/index/api/getSnap\",\n\t\t\"/index/api/getStatistic\",\n\t\t\"/index/api/getStreamUrl\",\n\t\t\"/index/api/getThreadsLoad\",\n\t\t\"/index/api/getWebrtcProxyPlayerInfo\",\n\t\t\"/index/api/getWorkThreadsLoad\",\n\t\t\"/index/api/isMediaOnline\",\n\t\t\"/index/api/isRecording\",\n\t\t\"/index/api/kick_session\",\n\t\t\"/index/api/kick_sessions\",\n\t\t\"/index/api/listFFmpegSource\",\n\t\t\"/index/api/listRtpSender\",\n\t\t\"/index/api/listRtpServer\",\n\t\t\"/index/api/listStreamProxy\",\n\t\t\"/index/api/listStreamPusherProxy\",\n\t\t\"/index/api/listWebrtcRoomKeepers\",\n\t\t\"/index/api/listWebrtcRooms\",\n\t\t\"/index/api/loadMP4File\",\n\t\t\"/index/api/login\",\n\t\t\"/index/api/logout\",\n\t\t\"/index/api/openRtpServer\",\n\t\t\"/index/api/openRtpServerMultiplex\",\n\t\t\"/index/api/pauseRtpCheck\",\n\t\t\"/index/api/pauseStream\",\n\t\t\"/index/api/restartServer\",\n\t\t\"/index/api/resumeRtpCheck\",\n\t\t\"/index/api/searchOnvifDevice\",\n\t\t\"/index/api/seekRecordStamp\",\n\t\t\"/index/api/seekStream\",\n\t\t\"/index/api/setRecordSpeed\",\n\t\t\"/index/api/setServerConfig\",\n\t\t\"/index/api/setStreamSpeed\",\n\t\t\"/index/api/startRecord\",\n\t\t\"/index/api/startRecordTask\",\n\t\t\"/index/api/startSendRtp\",\n\t\t\"/index/api/startSendRtpPassive\",\n\t\t\"/index/api/startSendRtpTalk\",\n\t\t\"/index/api/stopRecord\",\n\t\t\"/index/api/stopSendRtp\",\n\t\t\"/index/api/updateRtpServerSSRC\",\n\t\t\"/index/api/version\",\n\t\t\"/index/api/webrtc\",\n\t\t\"/index/api/whep\",\n\t\t\"/index/api/whip\"\n\t]\n}\n"
+			}
+		}
+	]
+}

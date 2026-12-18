@@ -1,0 +1,117 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "missing/type",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/webrtc?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "67"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"type\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "empty/type",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/webrtc?secret={{secret}}&type=&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "67"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"type\\\"\"\n}\n"
+			}
+		}
+	]
+}

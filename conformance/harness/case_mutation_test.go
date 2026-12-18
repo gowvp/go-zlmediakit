@@ -23,7 +23,7 @@ type mutation struct {
 
 // 各条观测的标题，和 compare_obs.go 里 describeObservation 的写法一致。
 const (
-	title1  = "观测 #1 http GET /not_exist_path"
+	title1  = "观测 #1 http GET /not_exist_path（404 页面是固定文案）"
 	title2  = "观测 #2 http GET /index/api/getServerConfig?secret={{secret}}"
 	title4  = "观测 #4 hook /index/hook/on_publish"
 	title5  = "观测 #5 cli [--help]"

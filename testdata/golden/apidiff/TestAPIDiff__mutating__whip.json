@@ -1,0 +1,527 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "style/get",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "183"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (!offer.empty(), http body(webrtc offer sdp) is empty), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2236.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/post",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/post_sdp",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/sdp"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/post_empty",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "0"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "183"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (!offer.empty(), http body(webrtc offer sdp) is empty), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2236.\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/post_json",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "2"
+					}
+				],
+				"body_text": "{}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "111"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!origin.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1373."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "path/upper",
+			"request": {
+				"method": "POST",
+				"target": "/INDEX/API/WHIP?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "value/special",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=%E4%B8%AD%E6%96%87+a%26b%3Dc%2Bd%2520%22e%27f%3Cg%3E&stream=%E4%B8%AD%E6%96%87+a%26b%3Dc%2Bd%2520%22e%27f%3Cg%3E",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "value/long",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&stream=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		},
+		{
+			"kind": "http",
+			"note": "repeat/normal",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/whip?secret={{secret}}&app=live&stream=apidiff",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "43"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 406,
+				"reason": "Not Acceptable",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "110"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Location",
+						"value": "http://{{host}}/index/api/delete_webrtc?id=<ignored:webrtc_id>&token=<ignored:webrtc_token>"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
+			}
+		}
+	]
+}

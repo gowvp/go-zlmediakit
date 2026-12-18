@@ -105,6 +105,7 @@ c.File("/opt/media/conf/config.ini", harness.FileOptions{Content: true}, rules..
 - `Path`（只用于 `InBody`）：`.key`、`["带点.键"]`、`[N]`、`[*]`；根上不写 `$`。作用于 JSON 里的字符串、数字、布尔、null，指向对象或数组会报错。
 - `Regex`：捕获组圈出要被替换的那一段，其余文字原样保留；一次都没匹配算“规则没有命中”。头规则和体、输出规则的 `Regex` 语义相同。
 - 规则未命中、`Equals` 不等、`Shape` 不匹配都会让用例失败，错误里带规则序号、位置、路径和 `Reason`。
+- `Optional: true` 的规则允许一个值都没命中，用在“只有部分响应才有这个字段”的场合（比如只在成功时才有 `port`、只在正常结束时才带 `Set-Cookie`）。命中的值仍然照常校验和替换；没命中就保留原文，原文和金样里的占位符对不上时照样报差异，所以不会把差异悄悄放过去。
 - 内置：响应头 `Date` 必须是 HTTP-date 形状，金样存 `<ignored:date>`（头不存在不报错）。
 - 同一个头可以连续写多条规则，后一条作用在前一条改写之后的值上。
 
@@ -172,6 +173,7 @@ harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/
   退出码: 期望 1, 实际 0
 ```
 
+- 观测标题在 `http`、`file` 观测写了 `c.Note(...)` 时，会在后面用全角括号带上这段说明，比如 `观测 #1 http GET /index/api/x（style/get）`；同一个接口有几十条请求时，靠它看出是哪一条用例。没写说明的观测，标题和上面的样例一样。
 - JSON 响应体会指出具体的路径；排版差异（缩进、键序、换行）会指出第几行第几列起不同。
 - 观测条数不同会列出缺少或多出的观测；同一位置种类不同只报一行。
 
@@ -212,6 +214,118 @@ func TestEnv_example(t *testing.T) {
 ```
 
 录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test -run TestEnv_example ./conformance/...`
+
+## api-diff（接口差分）
+
+给一个官方版地址和一个 Go 版地址，把官方 `getApiList` 列出的 74 个 HTTP 接口各发一组固定的请求，比较两边的响应：状态行和响应体逐字节比，响应头按上面“头的口径”比（头名不分大小写、不比先后顺序，值逐字比）。用例不手写，由规格表生成，所以接口增减、参数变化时只改规格表。
+
+| 位置 | 作用 |
+|------|------|
+| `tools/apidiff` | 库：从上游 `WebApi.cpp` 提取参数草稿、校验规格表、生成用例矩阵、把 `go test -json` 的输出整理成报告；自带单元测试 |
+| `tools/apidiff/cmd/apidiff` | 命令行，子命令 `extract`、`check`、`gen`、`fmt`、`report` |
+| `testdata/apidiff/params.json` | 规格表：每个接口的参数、类型、样例值、要不要 secret、会改什么状态、不能发的请求、响应里随机值用哪个规则集 |
+| `testdata/apidiff/owners.json` | 负责表：每个接口在 Go 版里的进度（已实现、待实现、永不实现）和负责的卡 |
+| `conformance/apidiff_test.go`、`conformance/apidiff_rules.go` | 对照测试 `TestAPIDiff` 和随机值的规则集 |
+| `testdata/golden/apidiff/` | 官方版金样，一个叶子一个文件；叶子是“一个接口在一个范围里的全部用例”，名字形如 `TestAPIDiff/readonly/getMediaList` |
+
+### 用例矩阵
+
+每个接口按下面的类别生成用例（没有对应参数的类别不生成，比如没有数字参数就没有“类型错”）。用例名写成“类别/细节”，同时写进差异标题和金样的 `note`：
+
+| 类别 | 用例名 | 内容 |
+|------|--------|------|
+| 鉴权 | `auth/no_secret`、`auth/empty_secret`、`auth/wrong_secret`、`auth/url_overrides_body` | 不带、空、错的 secret；查询串里的 secret 盖过请求体里的 secret |
+| 传参方式 | `style/get`、`style/form`、`style/json`、`style/json_broken`、`style/text_plain` | GET 查询串、POST 表单、POST JSON、残缺 JSON、`text/plain`；体是原始 SDP 的接口（`webrtc`、`whip`、`whep`）改为 `get`、`post`、`post_sdp`、`post_empty`、`post_json` |
+| 路径 | `path/upper` | 路径写成大写 |
+| 缺参 | `missing/<参数>`、`empty/<参数>` | 每个必填参数各两例：不带、给空串 |
+| 类型错 | `type/<参数>` | 数字、布尔参数给乱码 |
+| 取值边界 | `value/special`、`value/long`、`value/negative`、`value/zero`、`value/overflow` | 中文与特殊字符、超长、负数、零、超出 64 位整数 |
+| 重复 | `repeat/normal` | 同一个正常请求再发一次 |
+| 补充 | `extra/<名字>` | 规格表里手写的接口特有用例 |
+
+- 每个接口至少 6 条用例（`tools/apidiff` 的 `TestCommitted_everyAPIHasEnoughCases` 把关）。
+- 用例分两个范围：`readonly`（不会改服务状态）和 `mutating`（会执行处理体并改状态，规格表的 `mutates` 写明改什么）。外部服务上 `mutating` 要 `ZLM_ALLOW_MUTATE=1` 才发，自己启动的服务不受限制。
+- 规格表里的 `unsafe` 表示这个接口不能发会执行处理体的请求，只保留鉴权、缺参、残缺 JSON 这类被拒绝的请求。现在有三个：`restartServer`（官方版会让进程退出）、`downloadBin`（响应是整个可执行文件）、`addWebrtcRoomKeeper`（官方版第一次登记一个新的 `server_host` 加 `server_port` 组合时一直不回包，同一组合第二次才立刻回成功；测试台遇到不回包的请求会中止用例）。
+- 规格表里的 `skip` 去掉个别实测会挂起的用例，原因写在 `skip` 里；名字必须真实存在，防止规格过期。
+
+### 日常用法
+
+```bash
+# 接口列表或参数变了：从上游源码提取草稿，再把差别手工并进规格表
+go run ./tools/apidiff/cmd/apidiff extract -baseline testdata/golden/conformance/TestEnv_getApiList.json -out tmp/apidiff-draft.json
+
+# 规格表对不对：和上游源码、官方 getApiList 核对，接口数必须是 74
+go run ./tools/apidiff/cmd/apidiff check
+
+# 看某个接口会发哪些请求
+go run ./tools/apidiff/cmd/apidiff gen -api getMediaList
+
+# 规格表和负责表改完后统一格式；提交前用 -check
+go run ./tools/apidiff/cmd/apidiff fmt -check
+
+# 官方版和 Go 版各自已经在运行：直接比较，结果整理成报告
+ZLM_TARGET=dual ZLM_ALLOW_MUTATE=1 \
+  ZLM_ORACLE_ADDR=127.0.0.1:8080 ZLM_ORACLE_SECRET=xxx \
+  ZLM_GO_ADDR=127.0.0.1:9080 ZLM_GO_SECRET=yyy \
+  go test ./conformance -run '^TestAPIDiff$' -count=1 -json -timeout 40m > tmp/apidiff.json
+go run ./tools/apidiff/cmd/apidiff report -in tmp/apidiff.json -out tmp/apidiff.md
+```
+
+- `report` 把结果写成 Markdown：汇总、“已实现接口的差异”（接口、范围、摘要和完整差异文字）、“未实现接口的待办”（接口、负责卡、去掉标记的条件）、永不实现和其他跳过。有差异时加 `-fail-on-diff` 以退出码 1 结束。
+- dual 的差异里，“期望”是官方版，“实际”是 Go 版，标题带用例名，两边的响应并排列出。
+- 两台服务要用刚启动、状态一致的实例：同一个接口的用例按固定顺序在同一台服务上连续发，前面的用例改了状态（建了流、登记了代理）会影响后面的响应；多个叶子之间也共用同一台服务，状态会累积。所以日常比较用 `dual`（两边累积的状态一样），不要拿 `attach` 去对着在隔离环境里录的金样比。
+- `webrtc`、`whep` 等接口官方版要等 15 秒才回“流不存在”，这些叶子每条请求都慢，全部跑完需要十几分钟。
+
+### 没有覆盖的内容
+
+用例都是静态的一条请求，下面这些要靠各接口卡自己的黑盒用例：
+
+- 带着上一次响应里的 cookie 再请求（`ZLM_UNLOGIN` 复用、`ZLM_LOGINED` 登录放行）：需要把上一条响应的内容放进下一条请求。
+- 有真实媒体流时的响应：这里的“正常请求”都是对不存在的流发的，响应是“流不存在”“没有找到”这一类。
+- 官方版不回包或要等很久才回包的请求：`addWebrtcRoomKeeper` 的首次登记、`searchOnvifDevice` 的负数超时，已在规格表里去掉。
+
+### 金样与 Go 版的运行方式
+
+```bash
+# 录制（自己启动官方版容器，最多同时 4 个叶子并行，每个叶子一台全新的服务）
+ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestAPIDiff$' -count=1 -timeout 90m
+
+# 比对官方版 / 自己启动 Go 版
+ZLM_TARGET=oracle go test ./conformance -run '^TestAPIDiff$' -count=1 -timeout 90m
+ZLM_TARGET=go go test ./conformance -run '^TestAPIDiff$' -count=1 -v
+```
+
+- 金样连录 3 次，第 2、3 次之后 `git status --porcelain testdata/golden/apidiff` 没有变化才算稳定。
+- `ZLM_TARGET=go` 时按负责表分流：`pending` 的接口 `Skip`，原因写成 `Go 版待实现 (ZLM-N): …`；`never` 的接口 `Skip`，原因写成 `Go 版永不实现: …`；`done` 的接口对着金样比对。
+- 外部 Go 版（`attach`、`dual`）先探测：对 Go 版地址发一个不带 secret 的 `GET <接口路径>`，响应是占位文字 `go-zlm: not implemented yet` 且负责表标了待实现，就按待实现跳过；响应是占位文字而负责表标了已实现，用例失败并写明“登记过期”；连不上 Go 版也失败。
+- 实现一个接口的卡，要把 `owners.json` 里这个接口的 `pending` 字段删掉（接口就变成已实现），并让这个接口的全部用例对官方版一致。`TestAPIDiffOwners` 在 Go 版有了路由和占位响应之后核对负责表与实际是否一致，它的 `PendingGo` 标记由 ZLM-57 去掉。
+
+### 响应里的随机值
+
+按“接口的规格表 `rules` 字段”套用命名规则集，规则都是 `Optional`（有这个值才校验、替换）：
+
+| 规则集 | 抹掉的内容 |
+|--------|------------|
+| `login_cookie` | 响应体里的 `cookie` 字段和 `Set-Cookie` 头里的随机 cookie、过期时间 |
+| `rtp_port` | `openRtpServer` 返回的端口 |
+| `server_config` | `getServerConfig` 里的端口号、`mediaServerId`、回显的 `hook.on_server_started` 里的 host:port（路径部分仍逐字比对）和由此变化的 `Content-Length` |
+| `statistic` | `getStatistic` 的计数 |
+| `threads_load` | `getThreadsLoad`、`getWorkThreadsLoad` 的延迟、负载、句柄数 |
+| `webrtc_location` | `whip`、`whep` 响应 `Location` 头里的主机、id、token |
+
+- 鉴权失败（-100）的响应一定带随机 cookie 和 `Set-Cookie`，规则不可省；通过鉴权的请求，只有处理体正常结束或抛出鉴权类异常时才带 `Set-Cookie`，因缺参、取值非法被拒绝的（-300、-400）不带，所以这类用例的 `Set-Cookie` 规则是可选的。依据是上游 `WebApi.cpp` 的 `check_secret` 和实测。
+- 新增规则集：在 `conformance/apidiff_rules.go` 的 `apiDiffRuleSets` 里登记名字，再在规格表对应接口的 `rules` 里写上；用到的新规则同样要写 `Reason`。
+
+### 工具自检
+
+`conformance/apidiff_self_test.go` 在测试进程里起假服务，再用子进程跑 `TestAPIDiff` 的一个叶子，证明工具本身可信：
+
+- `TestAPIDiffSelf_zeroDiffOnIdenticalServers`：两台一样的服务，零差异。
+- `TestAPIDiffSelf_detectsTamperedField`：改动一个字段，叶子失败，差异里带用例名，官方版和 Go 版的值并排列出。
+- `TestAPIDiffSelf_pendingOnPlaceholder`：Go 版返回占位响应，叶子按待实现跳过。
+- `TestAPIDiffSelf_unreachableGoSide`：连不上 Go 版，叶子失败并写明地址。
+
+另有 `tools/apidiff` 的单元测试（提取、规格校验、用例生成、报告、与上游源码核对）和 `conformance/apidiff_unit_test.go`（驱动的判断逻辑）。
 
 ## 覆盖矩阵
 

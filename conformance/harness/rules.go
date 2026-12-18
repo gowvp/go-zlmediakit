@@ -72,6 +72,9 @@ type Rule struct {
 	Tag string
 	// Reason 写给金样审查者：为什么这里允许随运行变化。
 	Reason string
+	// Optional 为 true 表示这条规则允许一个值都没命中（比如接口只在成功时才返回这个字段）；
+	// 命中的值仍然照常校验和替换，没命中就保留原文，原文和金样里的占位符对不上时照样报出差异。
+	Optional bool
 }
 
 // HTTPDateShape 是 HTTP-date 的形状正则（不含外层锚点），内置 Date 规则和 Set-Cookie 的 expires 规则共用。
@@ -219,7 +222,7 @@ func applyTextRules(text []byte, rules []compiledRule, kind byte, vars *varTable
 		if err != nil {
 			return nil, fmt.Errorf("规则 #%d（%s）: %w", r.n, r.In, err)
 		}
-		if hits == 0 {
+		if hits == 0 && !r.Optional {
 			return nil, fmt.Errorf("规则 #%d（%s）没有命中任何值（规则原因: %s）", r.n, r.In, r.Reason)
 		}
 		out = next
@@ -348,7 +351,7 @@ func applyHeaderRules(headers []Header, rules []compiledRule, vars *varTable) ([
 			out[i].Value = string(value)
 			hits += n
 		}
-		if hits == 0 {
+		if hits == 0 && !r.Optional {
 			return nil, fmt.Errorf("规则 #%d（%s）没有命中任何头（规则原因: %s）", r.n, r.In, r.Reason)
 		}
 	}

@@ -256,7 +256,7 @@ func TestDiffObservations_extraObservations(t *testing.T) {
 	}
 }
 
-// TestDiffObservations_httpFields http 观测里除响应外的字段：请求、分块标志、连接编号都要比，note 不比。
+// TestDiffObservations_httpFields http 观测里除响应外的字段：请求、分块标志、连接编号都要比，note 不比（标题里只显示期望一侧的 note）。
 func TestDiffObservations_httpFields(t *testing.T) {
 	want := httpPair("GET", "/a", 200, "OK", "x")
 	want.note = "说明甲"
@@ -265,7 +265,7 @@ func TestDiffObservations_httpFields(t *testing.T) {
 	got.resp.chunked = true
 	got.conn, got.connSeq = 1, 2
 	text := formatDiff(diffObservations([]observation{want}, []observation{got}, diffOptions{}))
-	const expect = "观测 #1 http GET /a\n" +
+	const expect = "观测 #1 http GET /a（说明甲）\n" +
 		"  分块传输: 期望 false, 实际 true\n" +
 		"  请求行: 期望 \"GET /a HTTP/1.1\", 实际 \"POST /b HTTP/1.1\"\n" +
 		"  连接编号: 期望 0, 实际 1\n" +

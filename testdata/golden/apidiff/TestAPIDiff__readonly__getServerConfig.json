@@ -1,0 +1,560 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"note": "auth/no_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/empty_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getServerConfig?secret=",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/wrong_secret",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getServerConfig?secret=invalid-secret",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "auth/url_overrides_body",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig?secret=invalid-secret",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/get",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getServerConfig?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./ffmpeg/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"::\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"<ignored:media_server_id>\",\n\t\t\t\"general.mergeWriteMS\" : \"0\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"20000\",\n\t\t\t\"general.unready_frame_cache\" : \"100\",\n\t\t\t\"general.wait_add_track_ms\" : \"3000\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10.0\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"\",\n\t\t\t\"hook.on_publish\" : \"\",\n\t\t\t\"hook.on_record_mp4\" : \"\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"\",\n\t\t\t\"hook.on_server_started\" : \"http://{{hook.host}}/index/hook/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"\",\n\t\t\t\"hook.on_stream_none_reader\" : \"\",\n\t\t\t\"hook.on_stream_not_found\" : \"\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"1\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"15000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_hls\" : \"1\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"1\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"record\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"0\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"0\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"0\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/form",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/x-www-form-urlencoded"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./ffmpeg/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"::\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"<ignored:media_server_id>\",\n\t\t\t\"general.mergeWriteMS\" : \"0\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"20000\",\n\t\t\t\"general.unready_frame_cache\" : \"100\",\n\t\t\t\"general.wait_add_track_ms\" : \"3000\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10.0\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"\",\n\t\t\t\"hook.on_publish\" : \"\",\n\t\t\t\"hook.on_record_mp4\" : \"\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"\",\n\t\t\t\"hook.on_server_started\" : \"http://{{hook.host}}/index/hook/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"\",\n\t\t\t\"hook.on_stream_none_reader\" : \"\",\n\t\t\t\"hook.on_stream_not_found\" : \"\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"1\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"15000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_hls\" : \"1\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"1\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"record\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"0\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"0\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"0\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./ffmpeg/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"::\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"<ignored:media_server_id>\",\n\t\t\t\"general.mergeWriteMS\" : \"0\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"20000\",\n\t\t\t\"general.unready_frame_cache\" : \"100\",\n\t\t\t\"general.wait_add_track_ms\" : \"3000\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10.0\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"\",\n\t\t\t\"hook.on_publish\" : \"\",\n\t\t\t\"hook.on_record_mp4\" : \"\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"\",\n\t\t\t\"hook.on_server_started\" : \"http://{{hook.host}}/index/hook/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"\",\n\t\t\t\"hook.on_stream_none_reader\" : \"\",\n\t\t\t\"hook.on_stream_not_found\" : \"\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"1\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"15000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_hls\" : \"1\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"1\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"record\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"0\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"0\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"0\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/json_broken",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "10"
+					}
+				],
+				"body_text": "{\"secret\":"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "style/text_plain",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "text/plain"
+					},
+					{
+						"name": "Content-Length",
+						"value": "17"
+					}
+				],
+				"body_text": "secret={{secret}}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"note": "path/upper",
+			"request": {
+				"method": "GET",
+				"target": "/INDEX/API/GETSERVERCONFIG?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./ffmpeg/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"::\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"<ignored:media_server_id>\",\n\t\t\t\"general.mergeWriteMS\" : \"0\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"20000\",\n\t\t\t\"general.unready_frame_cache\" : \"100\",\n\t\t\t\"general.wait_add_track_ms\" : \"3000\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10.0\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"\",\n\t\t\t\"hook.on_publish\" : \"\",\n\t\t\t\"hook.on_record_mp4\" : \"\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"\",\n\t\t\t\"hook.on_server_started\" : \"http://{{hook.host}}/index/hook/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"\",\n\t\t\t\"hook.on_stream_none_reader\" : \"\",\n\t\t\t\"hook.on_stream_not_found\" : \"\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"1\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"15000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_hls\" : \"1\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"1\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"record\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"0\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"0\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"0\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		}
+	]
+}

@@ -69,19 +69,28 @@ func diffOneObservation(n int, want, got observation, opt diffOptions) (diffGrou
 	return diffGroup{header: fmt.Sprintf("观测 #%d %s", n, describeObservation(want)), lines: lines}, true
 }
 
-// describeObservation 用一行文字说明一条观测是什么：种类加上最能认出它的信息。
+// describeObservation 用一行文字说明一条观测是什么：种类加上最能认出它的信息；
+// 用例作者给观测写了备注（Case.Note）时附在后面，差异报告里就能直接看出是哪一条用例。
 func describeObservation(o observation) string {
 	switch v := o.(type) {
 	case httpObs:
-		return strings.TrimSpace(fmt.Sprintf("http %s %s", v.req.method, v.req.target))
+		return withNote(strings.TrimSpace(fmt.Sprintf("http %s %s", v.req.method, v.req.target)), v.note)
 	case hookObs:
 		return "hook " + v.path
 	case cliObs:
 		return fmt.Sprintf("cli %v", v.args)
 	case fileObs:
-		return "file " + v.path
+		return withNote("file "+v.path, v.note)
 	}
 	return o.kindName()
+}
+
+// withNote 在观测说明后面加上备注（全角括号包起来）；没有备注就原样返回。
+func withNote(desc, note string) string {
+	if note == "" {
+		return desc
+	}
+	return desc + "（" + note + "）"
 }
 
 // requestLine 把请求写成请求行的样子。
