@@ -40,6 +40,10 @@ type MediaInfo struct {
 	FullURL string
 	Schema  string
 	Host    string
+
+	// Protocol 是客户端实际使用的协议名（比如 rtsps、ws），由会话在解析后设置；
+	// ParseMediaInfo 不填，Hook 请求体里为空时用 Schema 代替。
+	Protocol string
 }
 
 // URL 返回 schema://vhost/app/stream 形式的完整地址。

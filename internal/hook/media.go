@@ -1,0 +1,278 @@
+package hook
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"strconv"
+	"strings"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+)
+
+const (
+	// 媒体类回调的地址配置键。
+	keyOnPublish        = "hook.on_publish"
+	keyOnPlay           = "hook.on_play"
+	keyOnFlowReport     = "hook.on_flow_report"
+	keyOnStreamChanged  = "hook.on_stream_changed"
+	keyOnStreamNoneRead = "hook.on_stream_none_reader"
+	keyOnStreamNotFound = "hook.on_stream_not_found"
+
+	// keyStreamChangedSchemas 是 on_stream_changed 只关心哪些协议的过滤配置，用 / 分隔。
+	keyStreamChangedSchemas = "hook.stream_changed_schemas"
+
+	// keyOriginURL 非空表示开启了集群：on_stream_not_found 和 on_stream_none_reader 不再发送。
+	keyOriginURL = "cluster.origin_url"
+
+	// keyFlowThreshold 是流量上报的阈值，单位 KB。
+	keyFlowThreshold = "general.flowThreshold"
+
+	// edgeServerParam 是边缘节点回源时附在地址里的标记：源站收到带它的请求，流不存在就立即让边缘节点失败。
+	edgeServerParam = "edge=1"
+
+	// closeKey 是 on_stream_not_found、on_stream_none_reader 响应里决定是否关闭的字段。
+	closeKey = "close"
+)
+
+// Session 是触发回调的客户端会话：对端地址和会话 id，对应请求体里的 ip、port、id。
+type Session struct {
+	IP   string
+	Port int
+	ID   string
+}
+
+// SessionFrom 把连接信息转成 Session；没有连接信息时返回零值。
+func SessionFrom(si *media.SockInfo) Session {
+	if si == nil {
+		return Session{}
+	}
+	return Session{IP: si.PeerIP, Port: int(si.PeerPort), ID: si.Identifier}
+}
+
+// mediaBody 生成回调请求体的公共部分：schema、protocol（没设置时取 schema）、vhost、app、stream、params。
+func mediaBody(info media.MediaInfo) map[string]any {
+	protocol := info.Protocol
+	if protocol == "" {
+		protocol = info.Schema
+	}
+	return map[string]any{
+		"schema": info.Schema, "protocol": protocol,
+		"vhost": info.Vhost, "app": info.App, "stream": info.Stream, "params": info.Params,
+	}
+}
+
+// sessionBody 在公共部分上加会话的 ip、port、id。
+func sessionBody(info media.MediaInfo, s Session) map[string]any {
+	body := mediaBody(info)
+	body["ip"], body["port"], body["id"] = s.IP, s.Port, s.ID
+	return body
+}
+
+// tupleBody 生成只有 schema 和 vhost、app、stream、params 的请求体（流注销、无人观看用）。
+func tupleBody(schema string, t media.MediaTuple) map[string]any {
+	return map[string]any{"schema": schema, "vhost": t.Vhost, "app": t.App, "stream": t.Stream, "params": t.Params}
+}
+
+// Publish 发送 on_publish 做推流鉴权。放行时返回转协议选项：默认来自配置，Hook 响应里的字段逐项覆盖；
+// 总开关关闭或地址为空时直接放行，选项为默认。拒绝时返回的错误文字原样交给推流端；失败时选项为默认。
+// 同步等待响应，调用方要在会话自己的 goroutine 里调用。
+func (c *Client) Publish(ctx context.Context, info media.MediaInfo, origin media.OriginType, s Session) (media.ProtocolOption, error) {
+	opt := media.NewProtocolOption(c.cfg.Snapshot())
+	if !c.Enabled(keyOnPublish) {
+		return opt, nil
+	}
+	body := sessionBody(info, s)
+	body["originType"] = int(origin)
+	body["originTypeStr"] = origin.String()
+	obj, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnPublish), body)
+	if err != nil {
+		return opt, err
+	}
+	opt.Load(responseStrings(obj))
+	return opt, nil
+}
+
+// Play 发送 on_play 做播放鉴权。返回 nil 表示放行；总开关关闭或地址为空时直接放行。
+func (c *Client) Play(ctx context.Context, info media.MediaInfo, s Session) error {
+	if !c.Enabled(keyOnPlay) {
+		return nil
+	}
+	_, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnPlay), sessionBody(info, s))
+	return err
+}
+
+// FlowThresholdReached 判断累计流量是否达到上报阈值（general.flowThreshold，单位 KB）。
+// 各协议会话在断开时先用它判断，达到了才调用 FlowReport。
+func (c *Client) FlowThresholdReached(totalBytes uint64) bool {
+	return totalBytes >= uint64(c.cfg.Snapshot().Uint32(keyFlowThreshold))*1024
+}
+
+// FlowReport 发送 on_flow_report：一个会话结束时的流量统计。duration 单位秒，isPlayer 区分播放端和推流端。
+// 不看响应，失败只记日志。
+func (c *Client) FlowReport(ctx context.Context, info media.MediaInfo, s Session, totalBytes, duration uint64, isPlayer bool) {
+	if !c.Enabled(keyOnFlowReport) {
+		return
+	}
+	body := sessionBody(info, s)
+	body["totalBytes"], body["duration"], body["player"] = totalBytes, duration, isPlayer
+	c.report(ctx, c.cfg.Snapshot().Get(keyOnFlowReport), body)
+}
+
+// StreamChanged 发送 on_stream_changed：流注册时带整份流对象，注销时只带名字；
+// 只发送 hook.stream_changed_schemas 里列出的协议（列表为空表示全部）。不看响应，失败只记日志。
+func (c *Client) StreamChanged(ctx context.Context, regist bool, src *media.Source) {
+	snap := c.cfg.Snapshot()
+	if !schemaAllowed(snap.Get(keyStreamChangedSchemas), src.Schema()) || !c.Enabled(keyOnStreamChanged) {
+		return
+	}
+	var body map[string]any
+	if regist {
+		body = src.JSON(false)
+	} else {
+		body = tupleBody(src.Schema(), src.Tuple())
+	}
+	body["regist"] = regist
+	c.report(ctx, snap.Get(keyOnStreamChanged), body)
+}
+
+// schemaAllowed 判断协议是否在过滤列表里：列表按 / 分隔，每项去掉首尾空白，空项忽略，没有任何有效项表示全部放行。
+func schemaAllowed(list, schema string) bool {
+	listed := false
+	for item := range strings.SplitSeq(list, "/") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		listed = true
+		if item == schema {
+			return true
+		}
+	}
+	return !listed
+}
+
+// clustered 返回是否开启了集群（cluster.origin_url 里有至少一个有效地址）。
+func (c *Client) clustered() bool {
+	for u := range strings.SplitSeq(c.cfg.Snapshot().Get(keyOriginURL), ";") {
+		if strings.TrimSpace(u) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// StreamNoneReader 发送 on_stream_none_reader，返回调用方是否应该立即关闭这路流。
+// autoClose 是这路流的 protocol.auto_close：为真时关流由上层负责，这里永远返回 false（官方版此时也不处理响应）。
+// 开启集群时不发 Hook：来源是拉流且 autoClose 为假就关闭（边缘节点没人看就不再回源）。
+func (c *Client) StreamNoneReader(ctx context.Context, src *media.Source, autoClose bool) (closeNow bool) {
+	if c.clustered() {
+		return !autoClose && src.OriginType() == media.OriginPull
+	}
+	if !c.Enabled(keyOnStreamNoneRead) {
+		return false
+	}
+	obj, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnStreamNoneRead), tupleBody(src.Schema(), src.Tuple()))
+	if err != nil {
+		slog.Warn("on_stream_none_reader 回调失败", "stream", src.URL(), "err", err.Error())
+		return false
+	}
+	return !autoClose && asBool(obj[closeKey])
+}
+
+// StreamNotFound 发送 on_stream_not_found，返回是否应该立即关闭播放：
+// 请求地址带 edge=1（边缘节点回源）时不发 Hook，直接关；开启集群时不发 Hook；
+// 否则按响应里的 close 决定。Hook 失败时不关，让播放继续等流出现。
+func (c *Client) StreamNotFound(ctx context.Context, info media.MediaInfo, s Session) (closePlayer bool) {
+	if c.clustered() {
+		return false
+	}
+	if strings.HasPrefix(info.Params, edgeServerParam) {
+		return true
+	}
+	if !c.Enabled(keyOnStreamNotFound) {
+		return false
+	}
+	obj, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnStreamNotFound), sessionBody(info, s))
+	if err != nil {
+		slog.Warn("on_stream_not_found 回调失败", "stream", info.URL(), "err", err.Error())
+		return false
+	}
+	return asBool(obj[closeKey])
+}
+
+// BindMedia 把流注册、注销（on_stream_changed）和先播后推找不到流（on_stream_not_found）接到 Hook 上，
+// 返回取消订阅的函数。事件由注册表同步发布，所以这里只起 goroutine 去发请求，不阻塞注册表。
+func (c *Client) BindMedia(ctx context.Context, reg *media.Registry) (stop func()) {
+	stopChanged := reg.Changed.Subscribe(func(e media.ChangedEvent) {
+		go c.StreamChanged(ctx, e.Regist, e.Source)
+	})
+	stopNotFound := reg.NotFound.Subscribe(func(e media.NotFoundEvent) {
+		go func() {
+			if c.StreamNotFound(ctx, e.Info, SessionFrom(e.Sock)) && e.Reject != nil {
+				e.Reject()
+			}
+		}()
+	})
+	return func() { stopChanged(); stopNotFound() }
+}
+
+// responseStrings 把 Hook 响应对象转成「键到字符串」的表，用来覆盖转协议选项：
+// null 的字段忽略（有的平台会传 null 想表示不修改）；对象和数组转不成字符串，也忽略。
+func responseStrings(obj map[string]any) map[string]string {
+	out := make(map[string]string, len(obj))
+	for k, v := range obj {
+		if s, ok := jsonString(v); ok {
+			out[k] = s
+		} else if v != nil {
+			slog.Warn("Hook 响应字段不能转成字符串，已忽略", "key", k)
+		}
+	}
+	return out
+}
+
+// jsonString 按 jsoncpp 的 asString 规则把 JSON 值转成字符串：字符串原样，布尔是 true/false，
+// 整数是十进制，带小数或指数的数按 17 位有效数字输出（并保证带小数点）；null、对象、数组返回 false。
+func jsonString(v any) (string, bool) {
+	switch x := v.(type) {
+	case string:
+		return x, true
+	case bool:
+		return strconv.FormatBool(x), true
+	case json.Number:
+		return numberString(x), true
+	}
+	return "", false
+}
+
+// numberString 把 JSON 数字转成字符串：能放进 64 位整数的按整数输出，其余按浮点输出。
+func numberString(n json.Number) string {
+	if i, err := strconv.ParseInt(string(n), 10, 64); err == nil {
+		return strconv.FormatInt(i, 10)
+	}
+	if u, err := strconv.ParseUint(string(n), 10, 64); err == nil {
+		return strconv.FormatUint(u, 10)
+	}
+	f, err := n.Float64()
+	if err != nil {
+		return string(n)
+	}
+	s := strconv.FormatFloat(f, 'g', 17, 64)
+	if !strings.ContainsAny(s, ".eEnN") {
+		s += ".0"
+	}
+	return s
+}
+
+// asBool 按 jsoncpp 的 asBool 规则取布尔：布尔原样，数字非零为真，null 和缺失为假；
+// 字符串、对象、数组在官方版里会抛异常，效果等同于假。
+func asBool(v any) bool {
+	switch x := v.(type) {
+	case bool:
+		return x
+	case json.Number:
+		f, err := x.Float64()
+		return err == nil && f != 0
+	}
+	return false
+}
