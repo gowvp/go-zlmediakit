@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -26,6 +28,19 @@ type Server interface {
 	CopyFrom(ctx context.Context, remotePath, localPath string) error
 }
 
+// hostPorter 是可选能力：服务不在本机 127.0.0.1 上（外部地址模式）时，用它给出真实的 HTTP host:port。
+type hostPorter interface {
+	HostPort() string
+}
+
+// serverHostPort 返回访问服务 HTTP 端口用的 host:port；自启的服务都在本机回环地址上。
+func serverHostPort(srv Server) string {
+	if h, ok := srv.(hostPorter); ok {
+		return h.HostPort()
+	}
+	return net.JoinHostPort("127.0.0.1", strconv.Itoa(srv.Ports().HTTP))
+}
+
 // StartOptions 控制启动时的配置覆盖与 Hook 注入。
 type StartOptions struct {
 	ExtraOverlays []ConfigOverlay
@@ -43,6 +58,9 @@ func StartServer(t *testing.T, opt StartOptions) Server {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if target.External() {
+		t.Fatalf("ZLM_TARGET=%v 使用已在运行的外部服务，不能自启 MediaServer", target)
+	}
 	if _, err := RecordingEnabled(target); err != nil {
 		t.Fatal(err)
 	}
@@ -52,12 +70,7 @@ func StartServer(t *testing.T, opt StartOptions) Server {
 		t.Fatal(err)
 	}
 	if target == TargetOracle {
-		skipIfDockerMissing(t)
-		ctx, cancel := contextWithTimeout(10 * time.Minute)
-		defer cancel()
-		if imgErr := ensureOracleImage(ctx); imgErr != nil {
-			t.Fatal(imgErr)
-		}
+		prepareOracle(t)
 	}
 	var srv Server
 	ports, err := ReservePorts(func(p Ports) error {
@@ -72,6 +85,17 @@ func StartServer(t *testing.T, opt StartOptions) Server {
 	}
 	t.Logf("MediaServer 已就绪 target=%v http=%s ports_offset=%d", target, srv.HTTPBaseURL(), ports.BlockOffset)
 	return srv
+}
+
+// prepareOracle 确认 Docker 可用并拉好官方版镜像；没有 Docker 时跳过用例。
+func prepareOracle(t *testing.T) {
+	t.Helper()
+	skipIfDockerMissing(t)
+	ctx, cancel := contextWithTimeout(10 * time.Minute)
+	defer cancel()
+	if err := ensureOracleImage(ctx); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // resolveTarget 从环境变量解析对照目标并在非法值时终止测试。

@@ -19,6 +19,8 @@ type HTTPConn struct {
 	id              int
 	seq             int
 	closedAfterBody bool
+	// peer 只在双地址模式下有值：同一个用例在对端服务上的对应连接。
+	peer *HTTPConn
 }
 
 // dialHTTPConn 建立到 hostPort 的 TCP 连接；timeout 同时是拨号超时和之后每次往返的读写超时。
@@ -119,7 +121,7 @@ func prepareWireRequest(req Request, vars *varTable, host string) (Request, erro
 
 // doRawHTTP 对 Server 新开一条连接，发一次请求并读完响应后关闭连接。
 func doRawHTTP(srv Server, req Request, vars *varTable) (Response, error) {
-	hostPort := net.JoinHostPort("127.0.0.1", strconv.Itoa(srv.Ports().HTTP))
+	hostPort := serverHostPort(srv)
 	wire, err := prepareWireRequest(req, vars, hostPort)
 	if err != nil {
 		return Response{}, err

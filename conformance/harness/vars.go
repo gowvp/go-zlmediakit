@@ -2,6 +2,7 @@ package harness
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 )
 
@@ -66,7 +67,7 @@ func (v *varTable) fillFromServer(srv Server, target Target, hookPort int) {
 	}
 	p := srv.Ports()
 	v.set("secret", srv.Secret())
-	v.set("host", fmt.Sprintf("127.0.0.1:%d", p.HTTP))
+	v.set("host", serverHostPort(srv))
 	v.set("mediaServerId", ConformanceMediaServerID)
 	v.set("http.port", fmt.Sprintf("%d", p.HTTP))
 	v.set("http.sslport", fmt.Sprintf("%d", p.HTTPS))
@@ -82,6 +83,25 @@ func (v *varTable) fillFromServer(srv Server, target Target, hookPort int) {
 	if target == TargetOracle {
 		hookHost = fmt.Sprintf("host.docker.internal:%d", hookPort)
 	}
+	hookBase := "http://" + hookHost + "/index/hook"
+	if hb, ok := srv.(hookBaser); ok && hb.HookBase() != "" {
+		hookBase = hb.HookBase()
+		hookHost = hostOfURL(hookBase)
+	}
 	v.set("hook.host", hookHost)
-	v.set("hook.base", "http://"+hookHost+"/index/hook")
+	v.set("hook.base", hookBase)
+}
+
+// hookBaser 由外部服务实现：它的 Hook 根 URL 是它自己配置的，不是测试台分配的。
+type hookBaser interface {
+	HookBase() string
+}
+
+// hostOfURL 取 URL 的 host:port 部分；解析失败时返回空串。
+func hostOfURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return u.Host
 }

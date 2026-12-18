@@ -14,10 +14,14 @@
 
 | 变量 | 含义 |
 |------|------|
-| `ZLM_TARGET` | `go`（默认）或 `oracle`；其他值直接报错 |
+| `ZLM_TARGET` | `go`（默认）、`oracle`、`attach` 或 `dual`；其他值直接报错 |
 | `ZLM_RECORD` | `1` 时录制金样；**仅**与 `ZLM_TARGET=oracle` 联用 |
 | `ZLM_REQUIRE_DOCKER` | `1` 时 Docker 不可用则失败，而非 `Skip` |
 | `ZLM_ORACLE_PLATFORM` | Docker `--platform`，**默认 `linux/amd64`** |
+| `ZLM_ADDR`、`ZLM_SECRET` | `attach` 模式：已在运行的服务的 `host:port`（HTTP 端口）和 secret |
+| `ZLM_ORACLE_ADDR`、`ZLM_ORACLE_SECRET` | `dual` 模式：官方版的地址和 secret |
+| `ZLM_GO_ADDR`、`ZLM_GO_SECRET` | `dual` 模式：Go 版的地址和 secret |
+| `ZLM_ALLOW_MUTATE` | `1` 时允许 `Mutates` 用例在外部服务上运行（见下） |
 
 ## 录制与比对
 
@@ -35,6 +39,29 @@ ZLM_TARGET=go go test ./conformance/... -v
 - 金样连录 3 次，`git status --porcelain testdata/golden` 应当在第 2、3 次之后没有变化；再用比对模式跑 3 次应当全部通过。
 - 录制模式只写金样，不比对；比对模式下金样缺失会失败，并提示录制命令。
 - **失败的用例不写金样**：录制时只要用例已经失败（规则不满足、用例被 `Fatalf` 终止、用例自己的断言失败），就不写金样，已有的金样保持原样，日志里会写明原因。一条观测都没有的用例也算失败。
+
+## 外部地址模式（attach / dual）
+
+测试台默认自己启动服务（`go` 起 Go 版，`oracle` 起 Docker 官方版）。另两种模式连的是**已经在运行**的服务，测试台不启停它：
+
+```bash
+# attach：对一台已在运行的服务跑用例，结果仍与金样比对
+ZLM_TARGET=attach ZLM_ADDR=127.0.0.1:8080 ZLM_SECRET=xxx go test ./conformance/... -count=1
+
+# dual：同一批请求同时发给官方版和 Go 版，两边的观测直接互相比对，不读也不写金样
+ZLM_TARGET=dual \
+  ZLM_ORACLE_ADDR=127.0.0.1:8080 ZLM_ORACLE_SECRET=xxx \
+  ZLM_GO_ADDR=127.0.0.1:9080 ZLM_GO_SECRET=yyy \
+  go test ./conformance/... -count=1
+```
+
+- 其余端口（HTTPS、RTMP、RTSP、RTP 代理、WebRTC 等）从服务自己的 `getServerConfig` 读出来；连不上、secret 不对、响应格式不对，用例在开跑前就失败并写明原因。
+- `dual` 的差异报告里，“期望”是官方版，“实际”是 Go 版；两边各用自己的 secret 和端口展开变量，所以 secret、端口不同不算差异。两边观测的条数不同也算差异。
+- `attach` 仍然和金样比对，所以被连的服务配置要与测试台自启时一致（固定 `mediaServerId`、`-t 4` 等；`getServerConfig` 回显的 Hook URL 取自服务自己的配置）。
+- 需要测试台本机能力的用例会自动 `Skip` 并写明原因：Hook 接收器（`Start.Hook`、`Start.HookNames`）、配置覆盖（`Start.ExtraOverlays`）、命令行用例（`NoServer`）。用到 `File` 取容器内文件的用例要在 `CaseOptions` 里写 `NeedsLocal: true`，否则外部模式下取文件会报“不支持”。
+- 会改动服务状态的用例（建流、改配置、踢人等）必须在 `CaseOptions.Mutates` 里写明会改什么；外部模式下没有 `ZLM_ALLOW_MUTATE=1` 就跳过，避免误伤共用的服务。
+- `ZLM_RECORD=1` 只能与 `oracle` 联用；外部模式不录制。
+- `PendingGo` 只在 `ZLM_TARGET=go` 时跳过；`attach`、`dual` 会照常运行，用来对着真实的 Go 版做差异比对。
 
 ## Case API 速查
 

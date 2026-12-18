@@ -78,8 +78,19 @@ func TestPendingGo_oracleTargetDoesNothing(t *testing.T) {
 func TestPendingGo_unknownTargetFails(t *testing.T) {
 	t.Setenv("ZLM_TARGET", "bogus")
 	got := runPending("ZLM-57", "测试")
-	if !got.fataled || got.skipped || got.fatalText != `未知的 ZLM_TARGET="bogus"（允许 go 或 oracle）` {
+	if !got.fataled || got.skipped || got.fatalText != `未知的 ZLM_TARGET="bogus"（允许 go、oracle、attach 或 dual）` {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// TestPendingGo_attachAndDualRun 指向外部地址（attach、dual）时不跳过：地址是使用者明确指定的，
+// 里面跑的可能是官方版，也可能是已经实现的 Go 版。
+func TestPendingGo_attachAndDualRun(t *testing.T) {
+	for _, target := range []string{"attach", "dual"} {
+		t.Setenv("ZLM_TARGET", target)
+		if got := runPending("ZLM-57", "测试"); got.skipped || got.fataled {
+			t.Fatalf("%s: %+v", target, got)
+		}
 	}
 }
 

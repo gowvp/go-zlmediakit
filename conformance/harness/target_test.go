@@ -21,6 +21,9 @@ func TestTargetFromEnv(t *testing.T) {
 		{"go", "go", true, TargetGo, ""},
 		{"oracle", "oracle", true, TargetOracle, ""},
 		{"oracle 前后有空白", " oracle\n", true, TargetOracle, ""},
+		{"attach", "attach", true, TargetAttach, ""},
+		{"dual", "dual", true, TargetDual, ""},
+		{"dual 大小写不同", "Dual", true, TargetGo, `未知的 ZLM_TARGET="Dual"`},
 		{"大小写不同", "Oracle", true, TargetGo, `未知的 ZLM_TARGET="Oracle"`},
 		{"别的值", "docker", true, TargetGo, `未知的 ZLM_TARGET="docker"`},
 	}
@@ -116,5 +119,35 @@ func unsetEnvForTest(t *testing.T, name string) {
 	t.Setenv(name, "")
 	if err := os.Unsetenv(name); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestTarget_stringAndExternal 目标的名字与 ZLM_TARGET 取值一致；只有 attach、dual 算外部服务。
+func TestTarget_stringAndExternal(t *testing.T) {
+	cases := []struct {
+		target   Target
+		name     string
+		external bool
+	}{
+		{TargetGo, "go", false}, {TargetOracle, "oracle", false},
+		{TargetAttach, "attach", true}, {TargetDual, "dual", true},
+	}
+	for _, c := range cases {
+		if c.target.String() != c.name || c.target.External() != c.external {
+			t.Errorf("%v: String=%q External=%v，期望 %q %v", int(c.target), c.target.String(), c.target.External(), c.name, c.external)
+		}
+	}
+	if got := Target(99).String(); got != "Target(99)" {
+		t.Errorf("未知目标的名字 = %q", got)
+	}
+}
+
+// TestRecordingEnabled_externalTargets 外部地址模式不允许录制金样：录制只能对官方版自启容器做。
+func TestRecordingEnabled_externalTargets(t *testing.T) {
+	t.Setenv("ZLM_RECORD", "1")
+	for _, target := range []Target{TargetAttach, TargetDual} {
+		if _, err := RecordingEnabled(target); err == nil {
+			t.Errorf("%v 下 ZLM_RECORD=1 应报错", target)
+		}
 	}
 }

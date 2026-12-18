@@ -6,12 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"net"
 	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -34,6 +32,13 @@ type CaseOptions struct {
 	NoServer bool
 	Package  string
 	Name     string
+
+	// Mutates 写明用例会改动被测服务的什么（比如“建流 live/a”）；留空表示只读。
+	// 外部地址模式（attach、dual）下，没有 ZLM_ALLOW_MUTATE=1 就跳过会改状态的用例，允许时先在日志里列出改动。
+	Mutates string
+
+	// NeedsLocal 声明用例需要测试台自己启动服务（比如用 File 取容器内文件）；外部地址模式下自动跳过。
+	NeedsLocal bool
 }
 
 // caseEnv 是 Case 运行所需的外部环境：目标、录制开关、金样路径、被测服务、Hook 接收器和命令行运行函数。
@@ -46,6 +51,10 @@ type caseEnv struct {
 	hook      *HookServer
 	vars      *varTable
 	runCLI    cliRunner
+
+	// peer 与 peerVars 只在双地址模式（TargetDual）下有值：srv 是官方版，peer 是 Go 版，各用各的变量表。
+	peer     Server
+	peerVars *varTable
 }
 
 // Case 是用例的统一入口，负责登记观测并在结束时比对或录制金样。
@@ -53,6 +62,7 @@ type Case struct {
 	t        caseT
 	env      caseEnv
 	obs      []observation
+	peerObs  []observation // 双地址模式下对端（Go 版）的观测，和 obs 一一对应
 	note     string
 	conns    []*HTTPConn
 	hookSeen map[string]int
@@ -94,6 +104,7 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 	if err != nil {
 		t.Fatal(err)
 	}
+	gateExternal(t, target, opt)
 	rec, err := RecordingEnabled(target)
 	if err != nil {
 		t.Fatal(err)
@@ -121,6 +132,9 @@ func NewCase(t *testing.T, opt CaseOptions) *Case {
 // 官方版需要 Docker，没有就按 ZLM_REQUIRE_DOCKER 的约定跳过或失败。
 func newCLIRunner(t *testing.T, target Target) cliRunner {
 	t.Helper()
+	if target.External() {
+		return unsupportedCLI
+	}
 	if target == TargetOracle {
 		skipIfDockerMissing(t)
 		return runOracleCLI
@@ -133,6 +147,10 @@ func newCLIRunner(t *testing.T, target Target) cliRunner {
 func attachServer(t *testing.T, env *caseEnv, opt CaseOptions) {
 	t.Helper()
 	if opt.NoServer {
+		return
+	}
+	if env.target.External() {
+		setupExternal(t, env)
 		return
 	}
 	if opt.Start.Hook == nil {
@@ -153,6 +171,9 @@ func (c *Case) Finish() {
 	c.finished = true
 	for _, conn := range c.conns {
 		_ = conn.Close() // 尽力清理：用例结束，关闭 DialHTTP 打开的长连接
+		if conn.peer != nil {
+			_ = conn.peer.Close() // 尽力清理：双地址模式下对端的长连接
+		}
 	}
 	switch {
 	case c.aborted:
@@ -161,6 +182,8 @@ func (c *Case) Finish() {
 		if !c.t.Failed() {
 			c.t.Errorf("用例没有任何观测")
 		}
+	case c.env.peer != nil:
+		c.compareSides()
 	case c.env.recording:
 		c.recordGolden()
 	default:
@@ -249,20 +272,23 @@ func (c *Case) HTTP(req Request, rules ...Rule) Response {
 	compiled := c.compile(rules)
 	resp, err := doRawHTTP(c.needServer(), req, c.env.vars)
 	if err != nil {
-		c.fatalf("HTTP %s %s: %v", req.Method, req.Target, err)
+		c.fatalf("HTTP%s %s %s: %v", c.sideLabel(false), req.Method, req.Target, err)
 	}
 	c.addHTTP(req, resp, compiled, 0, 0)
+	c.peerHTTP(req, compiled)
+	c.note = ""
 	return resp
 }
 
 // DialHTTP 打开一条长连接，编号从 1 起；用 HTTPOn 在它上面连发请求，用例结束时自动关闭。
 func (c *Case) DialHTTP() *HTTPConn {
 	c.t.Helper()
-	hostPort := net.JoinHostPort("127.0.0.1", strconv.Itoa(c.needServer().Ports().HTTP))
+	hostPort := serverHostPort(c.needServer())
 	conn, err := dialHTTPConn(hostPort, 0)
 	if err != nil {
-		c.fatalf("连接 MediaServer %s: %v", hostPort, err)
+		c.fatalf("连接 MediaServer%s %s: %v", c.sideLabel(false), hostPort, err)
 	}
+	c.dialPeer(conn)
 	conn.id = len(c.conns) + 1
 	c.conns = append(c.conns, conn)
 	return conn
@@ -281,9 +307,11 @@ func (c *Case) HTTPOn(conn *HTTPConn, req Request, rules ...Rule) Response {
 	}
 	resp, err := conn.RoundTrip(wire)
 	if err != nil {
-		c.fatalf("HTTP（连接 %d 第 %d 个请求）%s %s: %v", conn.id, conn.Seq(), req.Method, req.Target, err)
+		c.fatalf("HTTP%s（连接 %d 第 %d 个请求）%s %s: %v", c.sideLabel(false), conn.id, conn.Seq(), req.Method, req.Target, err)
 	}
 	c.addHTTP(req, resp, compiled, conn.id, conn.Seq())
+	c.peerHTTPOn(conn, req, compiled)
+	c.note = ""
 	return resp
 }
 
@@ -295,7 +323,6 @@ func (c *Case) addHTTP(req Request, resp Response, rules []compiledRule, conn, s
 		c.fatalf("规范化 HTTP 观测 %s %s: %v", req.Method, req.Target, err)
 	}
 	o.conn, o.connSeq = conn, seq
-	c.note = ""
 	c.obs = append(c.obs, o)
 }
 
