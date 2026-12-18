@@ -1,0 +1,4109 @@
+{
+	"cases" : 
+	[
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : ""
+			},
+			"name" : "mediainfo_vhost_0"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f"
+			},
+			"name" : "mediainfo_vhost_1"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f2f"
+			},
+			"name" : "mediainfo_vhost_2"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f7374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f7374"
+			},
+			"name" : "mediainfo_vhost_3"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f73742f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f"
+			},
+			"name" : "mediainfo_vhost_4"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f73742f2f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f2f"
+			},
+			"name" : "mediainfo_vhost_5"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f617070",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f617070"
+			},
+			"name" : "mediainfo_vhost_6"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f"
+			},
+			"name" : "mediainfo_vhost_7"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d"
+			},
+			"name" : "mediainfo_vhost_8"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d2f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d2f"
+			},
+			"name" : "mediainfo_vhost_9"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f612f622f63",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "612f622f63",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f612f622f63"
+			},
+			"name" : "mediainfo_vhost_10"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f2f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f2f73747265616d"
+			},
+			"name" : "mediainfo_vhost_11"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f612f2f62",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "612f62",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f612f2f62"
+			},
+			"name" : "mediainfo_vhost_12"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f2f6170702f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f2f6170702f73747265616d"
+			},
+			"name" : "mediainfo_vhost_13"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3132372e302e302e312f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f3132372e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_14"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3132372e302e302e313a313933352f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f3132372e302e302e313a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_15"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6c6f63616c686f73742f6c6976652f74657374",
+				"host_hex" : "6c6f63616c686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f6c6f63616c686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_16"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6c6f63616c686f73743a313933352f6c6976652f74657374",
+				"host_hex" : "6c6f63616c686f7374",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f6c6f63616c686f73743a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_17"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f4c4f43414c484f53542f6c6976652f74657374",
+				"host_hex" : "4c4f43414c484f5354",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "4c4f43414c484f5354"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f4c4f43414c484f53542f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_18"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d2f6c6976652f74657374",
+				"host_hex" : "7777772e6578616d706c652e636f6d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7777772e6578616d706c652e636f6d"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_19"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d3a383038302f6c6976652f74657374",
+				"host_hex" : "7777772e6578616d706c652e636f6d",
+				"params_hex" : "",
+				"port" : 8080,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7777772e6578616d706c652e636f6d"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d3a383038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_20"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5757572e4578616d706c652e434f4d2f6c6976652f74657374",
+				"host_hex" : "5757572e4578616d706c652e434f4d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5757572e4578616d706c652e434f4d"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5757572e4578616d706c652e434f4d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_21"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a315d2f6c6976652f74657374",
+				"host_hex" : "3a3a31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b3a3a315d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_22"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a315d3a313933352f6c6976652f74657374",
+				"host_hex" : "3a3a31",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b3a3a315d3a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_23"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b666538303a3a315d3a3535342f6c6976652f74657374",
+				"host_hex" : "666538303a3a31",
+				"params_hex" : "",
+				"port" : 554,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b666538303a3a315d3a3535342f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_24"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a5d2f6c6976652f74657374",
+				"host_hex" : "3a3a",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b3a3a5d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_25"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a312f6c6976652f74657374",
+				"host_hex" : "5b3a",
+				"params_hex" : "",
+				"port" : 1,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5b3a"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b3a3a312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_26"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3a3a312f6c6976652f74657374",
+				"host_hex" : "3a",
+				"params_hex" : "",
+				"port" : 1,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "3a"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f3a3a312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_27"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b6162635d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_28"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b6162635d3a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_29"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f615d2f6c6976652f74657374",
+				"host_hex" : "615d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "615d"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f615d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_30"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_31"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f3a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_32"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_33"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_34"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a36353533352f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 65535,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a36353533352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_35"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a36353533362f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a36353533362f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_36"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a37303030302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 4464,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a37303030302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_37"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2d312f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 65535,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a2d312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_38"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2b38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a2b38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_39"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a3038302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a3038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_40"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a38306162632f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a38306162632f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_41"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a6162632f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_42"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a313a322f6c6976652f74657374",
+				"host_hex" : "686f73743a31",
+				"params_hex" : "",
+				"port" : 2,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f73743a31"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a313a322f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_43"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2038302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a2038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_44"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a39393939393939393939392f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 59391,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73743a39393939393939393939392f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_45"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f757365723a7061737340686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_46"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f757365723a7061737340686f73743a313933352f6c6976652f74657374",
+				"host_hex" : "757365723a7061737340686f7374",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "757365723a7061737340686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f757365723a7061737340686f73743a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_47"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7573657240686f73742f6c6976652f74657374",
+				"host_hex" : "7573657240686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7573657240686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f7573657240686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_48"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73743a3535342f6c6976652f746573743f76686f73743d7631",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d7631",
+				"port" : 554,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7631"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f686f73743a3535342f6c6976652f746573743f76686f73743d7631"
+			},
+			"name" : "mediainfo_vhost_49"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d7631",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d7631",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7631"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d7631"
+			},
+			"name" : "mediainfo_vhost_50"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f56484f53543d7632",
+				"host_hex" : "686f7374",
+				"params_hex" : "56484f53543d7632",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7632"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f56484f53543d7632"
+			},
+			"name" : "mediainfo_vhost_51"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f73743d",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f73743d"
+			},
+			"name" : "mediainfo_vhost_52"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f7374",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f7374",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f7374"
+			},
+			"name" : "mediainfo_vhost_53"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d"
+			},
+			"name" : "mediainfo_vhost_54"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d312676686f73743d763126623d32",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "613d312676686f73743d763126623d32",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7631"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d312676686f73743d763126623d32"
+			},
+			"name" : "mediainfo_vhost_55"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d76312676686f73743d7632",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d76312676686f73743d7632",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "7631"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d76312676686f73743d7632"
+			},
+			"name" : "mediainfo_vhost_56"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d25323076",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d25323076",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "25323076"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d25323076"
+			},
+			"name" : "mediainfo_vhost_57"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d207620",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d207620",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "76"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d207620"
+			},
+			"name" : "mediainfo_vhost_58"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d623f63",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "613d623f63",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d623f63"
+			},
+			"name" : "mediainfo_vhost_59"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f"
+			},
+			"name" : "mediainfo_vhost_60"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f3f",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "3f",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f3f"
+			},
+			"name" : "mediainfo_vhost_61"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976653f783d31",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "783d31",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976653f783d31"
+			},
+			"name" : "mediainfo_vhost_62"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e313f783d31",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "783d31",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e313f783d31"
+			},
+			"name" : "mediainfo_vhost_63"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f7465207374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "7465207374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f7465207374"
+			},
+			"name" : "mediainfo_vhost_64"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f254534254238254144",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "254534254238254144",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f254534254238254144"
+			},
+			"name" : "mediainfo_vhost_65"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "e79bb4e692ad",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312fe79bb4e692ad2fe6b58be8af95",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "e6b58be8af95",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312fe79bb4e692ad2fe6b58be8af95"
+			},
+			"name" : "mediainfo_vhost_66"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f6125324662",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "6125324662",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f6125324662"
+			},
+			"name" : "mediainfo_vhost_67"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612b62",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "612b62",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612b62"
+			},
+			"name" : "mediainfo_vhost_68"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612362",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "612362",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612362"
+			},
+			"name" : "mediainfo_vhost_69"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f613b623d63",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "613b623d63",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f613b623d63"
+			},
+			"name" : "mediainfo_vhost_70"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742e736470",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "746573742e736470",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742e736470"
+			},
+			"name" : "mediainfo_vhost_71"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742f747261636b49443d30",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "746573742f747261636b49443d30",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742f747261636b49443d30"
+			},
+			"name" : "mediainfo_vhost_72"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "2e",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e"
+			},
+			"name" : "mediainfo_vhost_73"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e2e",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "2e2e",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e2e"
+			},
+			"name" : "mediainfo_vhost_74"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c76",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c76"
+			},
+			"name" : "mediainfo_vhost_75"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c763f76686f73743d76",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d76",
+				"port" : 0,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "76"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c763f76686f73743d76"
+			},
+			"name" : "mediainfo_vhost_76"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73743a383038302f6c6976652f746573742f686c732e6d337538",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 8080,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742f686c732e6d337538",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "687474703a2f2f686f73743a383038302f6c6976652f746573742f686c732e6d337538"
+			},
+			"name" : "mediainfo_vhost_77"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "68747470733a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "6874747073",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "68747470733a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_78"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "77733a2f2f686f73742f6c6976652f746573742e6c6976652e666c76",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "7773",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "77733a2f2f686f73742f6c6976652f746573742e6c6976652e666c76"
+			},
+			"name" : "mediainfo_vhost_79"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "7765627274633a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "776562727463",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "7765627274633a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_80"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "7372743a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "737274",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "7372743a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_81"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_82"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "686f73743a38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "686f73743a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_83"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "3132372e302e302e312f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "3132372e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_84"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "74657374",
+				"full_url_hex" : "2f6c6976652f74657374",
+				"host_hex" : "6c697665",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "6c697665"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_85"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "74657374",
+				"full_url_hex" : "6c6976652f74657374",
+				"host_hex" : "6c697665",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "6c697665"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_86"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "74657374",
+				"host_hex" : "74657374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "74657374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "74657374"
+			},
+			"name" : "mediainfo_vhost_87"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "2f"
+			},
+			"name" : "mediainfo_vhost_88"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "2f2f"
+			},
+			"name" : "mediainfo_vhost_89"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "2f2f2f"
+			},
+			"name" : "mediainfo_vhost_90"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "62",
+				"full_url_hex" : "612f62",
+				"host_hex" : "61",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "61"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "612f62"
+			},
+			"name" : "mediainfo_vhost_91"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "3a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "3a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_92"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_93"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_94"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f72746d703a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_95"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f72746d703a2f2f782f79",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "72746d703a2f782f79",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f72746d703a2f2f782f79"
+			},
+			"name" : "mediainfo_vhost_96"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "52544d503a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "52544d50",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "52544d503a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_97"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "4c697665",
+				"full_url_hex" : "527473703a2f2f486f73742f4c6976652f54657374",
+				"host_hex" : "486f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "52747370",
+				"stream_hex" : "54657374",
+				"vhost_hex" : "486f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "527473703a2f2f486f73742f4c6976652f54657374"
+			},
+			"name" : "mediainfo_vhost_98"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5f5f64656661756c7456686f73745f5f2f6c6976652f74657374",
+				"host_hex" : "5f5f64656661756c7456686f73745f5f",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5f5f64656661756c7456686f73745f5f2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_99"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6d792e76686f73742e636f6d2f6c6976652f746573743f76686f73743d5f5f64656661756c7456686f73745f5f",
+				"host_hex" : "6d792e76686f73742e636f6d",
+				"params_hex" : "76686f73743d5f5f64656661756c7456686f73745f5f",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f6d792e76686f73742e636f6d2f6c6976652f746573743f76686f73743d5f5f64656661756c7456686f73745f5f"
+			},
+			"name" : "mediainfo_vhost_100"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f31302e302e302e312f6c6976652f74657374",
+				"host_hex" : "31302e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f31302e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_101"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3235362e312e312e312f6c6976652f74657374",
+				"host_hex" : "3235362e312e312e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "3235362e312e312e31"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f3235362e312e312e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_102"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f312e322e332f6c6976652f74657374",
+				"host_hex" : "312e322e33",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "312e322e33"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f312e322e332f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_103"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f312e322e332e342e352f6c6976652f74657374",
+				"host_hex" : "312e322e332e342e35",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "312e322e332e342e35"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f312e322e332e342e352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_104"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f302e302e302e302f6c6976652f74657374",
+				"host_hex" : "302e302e302e30",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f302e302e302e302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_105"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a666666663a312e322e332e345d2f6c6976652f74657374",
+				"host_hex" : "3a3a666666663a312e322e332e34",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f5b3a3a666666663a312e322e332e345d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_106"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f746573743f613d312366726167",
+				"host_hex" : "686f7374",
+				"params_hex" : "613d312366726167",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f746573743f613d312366726167"
+			},
+			"name" : "mediainfo_vhost_107"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f7465007374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "7465007374",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f7465007374"
+			},
+			"name" : "mediainfo_vhost_108"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"host_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+			},
+			"name" : "mediainfo_vhost_109"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868682f6c6976652f74657374",
+				"host_hex" : "686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f6868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868682f6c6976652f74657374"
+			},
+			"name" : "mediainfo_vhost_110"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"full_url_hex" : "72746d703a2f2f686f73742f6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612f626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+				"vhost_hex" : "686f7374"
+			},
+			"input" : 
+			{
+				"enable_vhost" : true,
+				"url_hex" : "72746d703a2f2f686f73742f6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612f626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262"
+			},
+			"name" : "mediainfo_vhost_111"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : ""
+			},
+			"name" : "mediainfo_novhost_0"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f"
+			},
+			"name" : "mediainfo_novhost_1"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f2f"
+			},
+			"name" : "mediainfo_novhost_2"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f7374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f7374"
+			},
+			"name" : "mediainfo_novhost_3"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f73742f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f"
+			},
+			"name" : "mediainfo_novhost_4"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "72746d703a2f2f686f73742f2f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f2f"
+			},
+			"name" : "mediainfo_novhost_5"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f617070",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f617070"
+			},
+			"name" : "mediainfo_novhost_6"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f"
+			},
+			"name" : "mediainfo_novhost_7"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d"
+			},
+			"name" : "mediainfo_novhost_8"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d2f",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f73747265616d2f"
+			},
+			"name" : "mediainfo_novhost_9"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f612f622f63",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "612f622f63",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f612f622f63"
+			},
+			"name" : "mediainfo_novhost_10"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f2f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f2f73747265616d"
+			},
+			"name" : "mediainfo_novhost_11"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f6170702f612f2f62",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "612f62",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6170702f612f2f62"
+			},
+			"name" : "mediainfo_novhost_12"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "617070",
+				"full_url_hex" : "72746d703a2f2f686f73742f2f6170702f73747265616d",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "73747265616d",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f2f6170702f73747265616d"
+			},
+			"name" : "mediainfo_novhost_13"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3132372e302e302e312f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f3132372e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_14"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3132372e302e302e313a313933352f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f3132372e302e302e313a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_15"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6c6f63616c686f73742f6c6976652f74657374",
+				"host_hex" : "6c6f63616c686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f6c6f63616c686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_16"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6c6f63616c686f73743a313933352f6c6976652f74657374",
+				"host_hex" : "6c6f63616c686f7374",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f6c6f63616c686f73743a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_17"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f4c4f43414c484f53542f6c6976652f74657374",
+				"host_hex" : "4c4f43414c484f5354",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f4c4f43414c484f53542f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_18"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d2f6c6976652f74657374",
+				"host_hex" : "7777772e6578616d706c652e636f6d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_19"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d3a383038302f6c6976652f74657374",
+				"host_hex" : "7777772e6578616d706c652e636f6d",
+				"params_hex" : "",
+				"port" : 8080,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f7777772e6578616d706c652e636f6d3a383038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_20"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5757572e4578616d706c652e434f4d2f6c6976652f74657374",
+				"host_hex" : "5757572e4578616d706c652e434f4d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5757572e4578616d706c652e434f4d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_21"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a315d2f6c6976652f74657374",
+				"host_hex" : "3a3a31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b3a3a315d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_22"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a315d3a313933352f6c6976652f74657374",
+				"host_hex" : "3a3a31",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b3a3a315d3a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_23"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b666538303a3a315d3a3535342f6c6976652f74657374",
+				"host_hex" : "666538303a3a31",
+				"params_hex" : "",
+				"port" : 554,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b666538303a3a315d3a3535342f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_24"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a5d2f6c6976652f74657374",
+				"host_hex" : "3a3a",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b3a3a5d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_25"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a312f6c6976652f74657374",
+				"host_hex" : "5b3a",
+				"params_hex" : "",
+				"port" : 1,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b3a3a312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_26"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3a3a312f6c6976652f74657374",
+				"host_hex" : "3a",
+				"params_hex" : "",
+				"port" : 1,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f3a3a312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_27"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b6162635d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_28"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b6162635d3a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_29"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f615d2f6c6976652f74657374",
+				"host_hex" : "615d",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f615d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_30"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_31"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f3a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_32"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_33"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_34"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a36353533352f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 65535,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a36353533352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_35"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a36353533362f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a36353533362f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_36"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a37303030302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 4464,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a37303030302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_37"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2d312f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 65535,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a2d312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_38"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2b38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a2b38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_39"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a3038302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a3038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_40"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a38306162632f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a38306162632f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_41"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a6162632f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_42"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a313a322f6c6976652f74657374",
+				"host_hex" : "686f73743a31",
+				"params_hex" : "",
+				"port" : 2,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a313a322f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_43"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a2038302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a2038302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_44"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73743a39393939393939393939392f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 59391,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73743a39393939393939393939392f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_45"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f757365723a7061737340686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_46"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f757365723a7061737340686f73743a313933352f6c6976652f74657374",
+				"host_hex" : "757365723a7061737340686f7374",
+				"params_hex" : "",
+				"port" : 1935,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f757365723a7061737340686f73743a313933352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_47"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f7573657240686f73742f6c6976652f74657374",
+				"host_hex" : "7573657240686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f7573657240686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_48"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73743a3535342f6c6976652f746573743f76686f73743d7631",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d7631",
+				"port" : 554,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f686f73743a3535342f6c6976652f746573743f76686f73743d7631"
+			},
+			"name" : "mediainfo_novhost_49"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d7631",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d7631",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d7631"
+			},
+			"name" : "mediainfo_novhost_50"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f56484f53543d7632",
+				"host_hex" : "686f7374",
+				"params_hex" : "56484f53543d7632",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f56484f53543d7632"
+			},
+			"name" : "mediainfo_novhost_51"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f73743d",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f73743d"
+			},
+			"name" : "mediainfo_novhost_52"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f7374",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f7374",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f686f73742f6c6976652f746573743f76686f7374"
+			},
+			"name" : "mediainfo_novhost_53"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d"
+			},
+			"name" : "mediainfo_novhost_54"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d312676686f73743d763126623d32",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "613d312676686f73743d763126623d32",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d312676686f73743d763126623d32"
+			},
+			"name" : "mediainfo_novhost_55"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d76312676686f73743d7632",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d76312676686f73743d7632",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d76312676686f73743d7632"
+			},
+			"name" : "mediainfo_novhost_56"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d25323076",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d25323076",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d25323076"
+			},
+			"name" : "mediainfo_novhost_57"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d207620",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "76686f73743d207620",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f76686f73743d207620"
+			},
+			"name" : "mediainfo_novhost_58"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d623f63",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "613d623f63",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f613d623f63"
+			},
+			"name" : "mediainfo_novhost_59"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f"
+			},
+			"name" : "mediainfo_novhost_60"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f3f",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "3f",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573743f3f"
+			},
+			"name" : "mediainfo_novhost_61"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976653f783d31",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "783d31",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976653f783d31"
+			},
+			"name" : "mediainfo_novhost_62"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e313f783d31",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "783d31",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e313f783d31"
+			},
+			"name" : "mediainfo_novhost_63"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f7465207374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "7465207374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f7465207374"
+			},
+			"name" : "mediainfo_novhost_64"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f254534254238254144",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "254534254238254144",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f254534254238254144"
+			},
+			"name" : "mediainfo_novhost_65"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "e79bb4e692ad",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312fe79bb4e692ad2fe6b58be8af95",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "e6b58be8af95",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312fe79bb4e692ad2fe6b58be8af95"
+			},
+			"name" : "mediainfo_novhost_66"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f6125324662",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "6125324662",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f6125324662"
+			},
+			"name" : "mediainfo_novhost_67"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612b62",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "612b62",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612b62"
+			},
+			"name" : "mediainfo_novhost_68"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612362",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "612362",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f612362"
+			},
+			"name" : "mediainfo_novhost_69"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f613b623d63",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "613b623d63",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f613b623d63"
+			},
+			"name" : "mediainfo_novhost_70"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742e736470",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "746573742e736470",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742e736470"
+			},
+			"name" : "mediainfo_novhost_71"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742f747261636b49443d30",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "746573742f747261636b49443d30",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f746573742f747261636b49443d30"
+			},
+			"name" : "mediainfo_novhost_72"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "2e",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e"
+			},
+			"name" : "mediainfo_novhost_73"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e2e",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72747370",
+				"stream_hex" : "2e2e",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "727473703a2f2f3132372e302e302e312f6c6976652f2e2e"
+			},
+			"name" : "mediainfo_novhost_74"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c76",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c76"
+			},
+			"name" : "mediainfo_novhost_75"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c763f76686f73743d76",
+				"host_hex" : "686f7374",
+				"params_hex" : "76686f73743d76",
+				"port" : 0,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "687474703a2f2f686f73742f6c6976652f746573742e6c6976652e666c763f76686f73743d76"
+			},
+			"name" : "mediainfo_novhost_76"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "687474703a2f2f686f73743a383038302f6c6976652f746573742f686c732e6d337538",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 8080,
+				"schema_hex" : "68747470",
+				"stream_hex" : "746573742f686c732e6d337538",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "687474703a2f2f686f73743a383038302f6c6976652f746573742f686c732e6d337538"
+			},
+			"name" : "mediainfo_novhost_77"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "68747470733a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "6874747073",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "68747470733a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_78"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "77733a2f2f686f73742f6c6976652f746573742e6c6976652e666c76",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "7773",
+				"stream_hex" : "746573742e6c6976652e666c76",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "77733a2f2f686f73742f6c6976652f746573742e6c6976652e666c76"
+			},
+			"name" : "mediainfo_novhost_79"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "7765627274633a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "776562727463",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "7765627274633a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_80"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "7372743a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "737274",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "7372743a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_81"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_82"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "686f73743a38302f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 80,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "686f73743a38302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_83"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "3132372e302e302e312f6c6976652f74657374",
+				"host_hex" : "3132372e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "3132372e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_84"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "74657374",
+				"full_url_hex" : "2f6c6976652f74657374",
+				"host_hex" : "6c697665",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_85"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "74657374",
+				"full_url_hex" : "6c6976652f74657374",
+				"host_hex" : "6c697665",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_86"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "74657374",
+				"host_hex" : "74657374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "74657374"
+			},
+			"name" : "mediainfo_novhost_87"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "2f"
+			},
+			"name" : "mediainfo_novhost_88"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "2f2f"
+			},
+			"name" : "mediainfo_novhost_89"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "2f2f2f",
+				"host_hex" : "",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "2f2f2f"
+			},
+			"name" : "mediainfo_novhost_90"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "62",
+				"full_url_hex" : "612f62",
+				"host_hex" : "61",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "612f62"
+			},
+			"name" : "mediainfo_novhost_91"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "3a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "3a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_92"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_93"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_94"
+		},
+		{
+			"expect" : 
+			{
+				"threw" : true
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f72746d703a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_95"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f72746d703a2f2f782f79",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "72746d703a2f782f79",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f72746d703a2f2f782f79"
+			},
+			"name" : "mediainfo_novhost_96"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "52544d503a2f2f686f73742f6c6976652f74657374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "52544d50",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "52544d503a2f2f686f73742f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_97"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "4c697665",
+				"full_url_hex" : "527473703a2f2f486f73742f4c6976652f54657374",
+				"host_hex" : "486f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "52747370",
+				"stream_hex" : "54657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "527473703a2f2f486f73742f4c6976652f54657374"
+			},
+			"name" : "mediainfo_novhost_98"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5f5f64656661756c7456686f73745f5f2f6c6976652f74657374",
+				"host_hex" : "5f5f64656661756c7456686f73745f5f",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5f5f64656661756c7456686f73745f5f2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_99"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6d792e76686f73742e636f6d2f6c6976652f746573743f76686f73743d5f5f64656661756c7456686f73745f5f",
+				"host_hex" : "6d792e76686f73742e636f6d",
+				"params_hex" : "76686f73743d5f5f64656661756c7456686f73745f5f",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f6d792e76686f73742e636f6d2f6c6976652f746573743f76686f73743d5f5f64656661756c7456686f73745f5f"
+			},
+			"name" : "mediainfo_novhost_100"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f31302e302e302e312f6c6976652f74657374",
+				"host_hex" : "31302e302e302e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f31302e302e302e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_101"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f3235362e312e312e312f6c6976652f74657374",
+				"host_hex" : "3235362e312e312e31",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f3235362e312e312e312f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_102"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f312e322e332f6c6976652f74657374",
+				"host_hex" : "312e322e33",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f312e322e332f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_103"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f312e322e332e342e352f6c6976652f74657374",
+				"host_hex" : "312e322e332e342e35",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f312e322e332e342e352f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_104"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f302e302e302e302f6c6976652f74657374",
+				"host_hex" : "302e302e302e30",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f302e302e302e302f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_105"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f5b3a3a666666663a312e322e332e345d2f6c6976652f74657374",
+				"host_hex" : "3a3a666666663a312e322e332e34",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f5b3a3a666666663a312e322e332e345d2f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_106"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f746573743f613d312366726167",
+				"host_hex" : "686f7374",
+				"params_hex" : "613d312366726167",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f746573743f613d312366726167"
+			},
+			"name" : "mediainfo_novhost_107"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f686f73742f6c6976652f7465007374",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "7465007374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6c6976652f7465007374"
+			},
+			"name" : "mediainfo_novhost_108"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "",
+				"full_url_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"host_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "",
+				"stream_hex" : "",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161"
+			},
+			"name" : "mediainfo_novhost_109"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "6c697665",
+				"full_url_hex" : "72746d703a2f2f6868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868682f6c6976652f74657374",
+				"host_hex" : "686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "74657374",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f6868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868686868682f6c6976652f74657374"
+			},
+			"name" : "mediainfo_novhost_110"
+		},
+		{
+			"expect" : 
+			{
+				"app_hex" : "616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+				"full_url_hex" : "72746d703a2f2f686f73742f6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612f626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+				"host_hex" : "686f7374",
+				"params_hex" : "",
+				"port" : 0,
+				"schema_hex" : "72746d70",
+				"stream_hex" : "626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262",
+				"vhost_hex" : "5f5f64656661756c7456686f73745f5f"
+			},
+			"input" : 
+			{
+				"enable_vhost" : false,
+				"url_hex" : "72746d703a2f2f686f73742f6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161612f626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262626262"
+			},
+			"name" : "mediainfo_novhost_111"
+		}
+	],
+	"probe" : "media/mediainfo",
+	"upstream" : "ZLMediaKit/src/Common/MediaSource.cpp (MediaInfo::parse), Parser.cpp (splitUrl)"
+}
