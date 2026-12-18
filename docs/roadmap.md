@@ -6,7 +6,7 @@
 
 | 里程碑 | 目标摘要 | 清单编号（M0–M6、M8 每个编号只出现一次） |
 |--------|----------|------------------------------------------|
-| **M0** 基础设施 | 命令行与 `cmd/MediaServer` 入口、配置加载与保存、日志（slog）、HTTP 服务（静态文件、Cookie、WebSocket 服务端）、API 框架与系统类接口、JSON 输出格式（jsoncpp 风格）、Hook 框架（keepalive、on_server_started、on_server_exited 等）、对照测试台、探针工具、README 校验测试 | CLI-001–012；CFG-001、CFG-006、CFG-007、CFG-017–020、CFG-025、CFG-031–033；API-001、API-019、API-020、API-022、API-030、API-032、API-033、API-035、API-048、API-049、API-054、API-059、API-069；HOOK-002、HOOK-011–013、HOOK-018–020、HOOK-022、HOOK-023；PROTO-040–046、PROTO-059；SYS-001–012、SYS-017–020；TEST-004 |
+| **M0** 基础设施 | 命令行与 `cmd/MediaServer` 入口、配置加载与保存、日志（slog）、HTTP 服务（静态文件、Cookie、WebSocket 服务端）、API 框架与系统类接口、JSON 输出格式（jsoncpp 风格）、Hook 框架（keepalive、on_server_started、on_server_exited 等）、对照测试台、探针工具、README 校验测试 | CLI-001–012；CFG-001、CFG-006、CFG-007、CFG-017–020、CFG-025、CFG-031、CFG-033；API-001、API-019、API-020、API-022、API-030、API-032、API-033、API-035、API-048、API-049、API-054、API-059、API-069；HOOK-002、HOOK-011–013、HOOK-018–020、HOOK-022、HOOK-023；PROTO-040–046、PROTO-059；SYS-001–012、SYS-017–020；TEST-004 |
 | **M1** 媒体核心 | MediaSource、MultiMediaSourceMuxer、Track、Frame、时间戳、事件、Factory；播放与推流鉴权、流注册与注销、无人观看、流不存在等 Hook；媒体查询与关流类 API | CFG-004、CFG-009、CFG-021–024、CFG-026–028；API-003、API-008、API-009、API-021、API-023–025、API-036、API-038、API-039；HOOK-001、HOOK-003、HOOK-004、HOOK-015–017、HOOK-021；PROTO-051、PROTO-052、PROTO-055–058、PROTO-060；CODEC-003、CODEC-006、CODEC-009、CODEC-025、CODEC-026；SYS-016；TEST-005 |
 | **M2** RTMP 与 FLV | AMF、RTMP 服务端与客户端（含 enhanced RTMP）、FLV 封装、HTTP-FLV、WebSocket-FLV | CFG-012；PROTO-013–026、PROTO-054；CODEC-001、CODEC-004、CODEC-007、CODEC-012、CODEC-014、CODEC-016、CODEC-018、CODEC-020；TEST-001、TEST-002、TEST-007、TEST-012–014 |
 | **M3** RTP 与 GB28181 | RtpServer、RtpProcess、PS 解复用（含 MPEG_H26X_VERIFY、MPEG_ZERO_PAYLOAD_LENGTH、MPEG_DAHUA_AAC_FROM_G711 三个兼容行为）、UDP 与 TCP 收流、RTP 发送、openRtpServer 系列接口 | CFG-013、CFG-014、CFG-034、CFG-035；API-010、API-011、API-029、API-041、API-042、API-050–052、API-055、API-063–065、API-067、API-068；HOOK-007、HOOK-010；RTP-001–021、RTP-023；TEST-008、TEST-009 |
@@ -18,23 +18,23 @@
 
 ## 当前进度
 
-按 README 功能清单实时统计（统计日期 2026-12-18：已勾 101 / 334）。M7 是验收行，不独占编号，不重复计入总数；README 中带 ★ 的项为 17 / 59，供 M7 联调参考。
+按 README 功能清单实时统计（统计日期 2026-12-18：已勾 112 / 333）。M7 是验收行，不独占编号，不重复计入总数；README 中带 ★ 的项为 18 / 59，供 M7 联调参考。
 
 | 里程碑 | 已勾 / 总数 |
 |--------|-------------|
-| M0 | 58 / 70 |
+| M0 | 67 / 69 |
 | M1 | 13 / 40 |
-| M2 | 0 / 30 |
+| M2 | 1 / 30 |
 | M3 | 29 / 44 |
 | M4 | 1 / 42 |
-| M5 | 0 / 45 |
+| M5 | 1 / 45 |
 | M6 | 0 / 35 |
 | M8 | 0 / 28 |
-| 合计 | 101 / 334 |
+| 合计 | 112 / 333 |
 
 ## 归属规则
 
-- README 功能清单共 334 项；每个编号恰好归属 M0–M6、M8 中的一个里程碑。M7 不独占编号，它是对全部 ★ 项的联调验收。
+- README 功能清单共 333 项；每个编号恰好归属 M0–M6、M8 中的一个里程碑。M7 不独占编号，它是对全部 ★ 项的联调验收。
 - 同一功能在不同分类里各有一项时（例如 API-050 与 RTP-009 都是 openRtpServer），随实现它的模块一起完成，分别勾选。
 - TEST 项随被测模块所在里程碑一起完成：先在 Go 里写出等价测试，通过后再勾选。
 - 编号归属只表示计划顺序；实施中如发现依赖关系需要调整，先改本文件再改计划，保持「每个编号只出现一次」。

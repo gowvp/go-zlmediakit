@@ -13,7 +13,7 @@ import (
 
 const (
 	// wantReadmeItems 是 README 功能清单的总项数；清单增减时必须同步改这里。
-	wantReadmeItems = 334
+	wantReadmeItems = 333
 	// wantLicenseSHA256 是 LICENSE 的 sha256；许可证不允许改动。
 	wantLicenseSHA256 = "bd9ede5e8ccf443026935ef8a2042c06cb7aa8d4e03722be53eb8dffd730bbd5"
 )
@@ -87,7 +87,7 @@ func TestRepo_lintfuncs(t *testing.T) {
 	}
 }
 
-// TestRepo_readme README 功能清单：格式固定、编号唯一、总数 334、已勾选项的测试路径存在。
+// TestRepo_readme README 功能清单：格式固定、编号唯一、总数 333、已勾选项的测试路径存在。
 func TestRepo_readme(t *testing.T) {
 	root := repoRoot(t)
 	items, problems := ParseReadme(readRepoFile(t, root, "README.md"))
@@ -105,6 +105,15 @@ func TestRepo_roadmap(t *testing.T) {
 	items, problems := ParseReadme(readRepoFile(t, root, "README.md"))
 	report(t, problems)
 	report(t, CheckRoadmap(items, readRepoFile(t, root, "docs/roadmap.md")))
+}
+
+// TestRepo_roadmapProgress docs/roadmap.md 的「当前进度」表和两句统计话必须与 README 实际勾选数一致，
+// 勾选一项后忘记改路线图数字会直接变红。
+func TestRepo_roadmapProgress(t *testing.T) {
+	root := repoRoot(t)
+	items, problems := ParseReadme(readRepoFile(t, root, "README.md"))
+	report(t, problems)
+	report(t, CheckRoadmapProgress(items, readRepoFile(t, root, "docs/roadmap.md")))
 }
 
 // TestRepo_forbiddenWords README、docs/ 下的文档和全仓 Go 注释里不得出现禁用口径。

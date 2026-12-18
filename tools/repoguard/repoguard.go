@@ -28,6 +28,8 @@ var (
 	testPathRe = regexp.MustCompile("`([^`]+)`")
 	// idRangeRe 匹配路线图里的 `CLI-001` 或 `CLI-001–012`（后一种用 en dash，终点只写数字）。
 	idRangeRe = regexp.MustCompile(`([A-Z]+)-(\d{3})(?:–(\d{3}))?`)
+	// noteRe 匹配编号列里用全角或半角括号包住的说明文字；扫描编号前先去掉它，说明里提到的编号不算归属。
+	noteRe = regexp.MustCompile(`（[^）]*）|\([^)]*\)`)
 	// milestoneRowRe 匹配路线图表格里里程碑行的开头，如 `| **M0** 基础设施 |`。
 	milestoneRowRe = regexp.MustCompile(`^\|\s*\*\*(M\d)\*\*`)
 	// forbiddenRe 是文档和 Go 注释里不许出现的口径（AGENTS.md 第 8 节）。
@@ -43,10 +45,14 @@ var roadmapMilestones = []string{"M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7",
 // acceptanceMilestone 是只做联调验收、不独占清单编号的里程碑。
 const acceptanceMilestone = "M7"
 
+// starMark 是 README 清单里标记「owl 当前在用」的符号，写在项名称里。
+const starMark = "★"
+
 // ReadmeItem 是 README 功能清单里的一项。
 type ReadmeItem struct {
 	ID    string
 	Done  bool
+	Star  bool
 	Line  int
 	Tests []string
 }
@@ -81,7 +87,7 @@ func parseReadmeLine(line string, no int) (ReadmeItem, string) {
 		if strings.Contains(m[2], "（测试：") {
 			return ReadmeItem{}, fmt.Sprintf("README:%d %s 没勾选却写了测试路径", no, m[1])
 		}
-		return ReadmeItem{ID: m[1], Line: no}, ""
+		return ReadmeItem{ID: m[1], Star: strings.Contains(m[2], starMark), Line: no}, ""
 	}
 	if m := checkedRe.FindStringSubmatch(line); m != nil {
 		var tests []string
@@ -91,7 +97,7 @@ func parseReadmeLine(line string, no int) (ReadmeItem, string) {
 		if len(tests) == 0 {
 			return ReadmeItem{}, fmt.Sprintf("README:%d %s 的「测试：」里没有用反引号包住的路径", no, m[1])
 		}
-		return ReadmeItem{ID: m[1], Done: true, Line: no, Tests: tests}, ""
+		return ReadmeItem{ID: m[1], Done: true, Star: strings.Contains(m[2], starMark), Line: no, Tests: tests}, ""
 	}
 	return ReadmeItem{}, fmt.Sprintf("README:%d 清单格式不对，应为「- [ ] ID 名称」或「- [x] ID 名称（测试：`路径`）」: %s", no, line)
 }
@@ -119,7 +125,7 @@ func CheckReadmeItems(items []ReadmeItem, wantTotal int, exists func(path string
 }
 
 // ParseRoadmap 解析路线图表格，返回「清单编号 → 里程碑」。每个里程碑行的第 3 列是编号列，
-// 支持 `CLI-001–012` 这样的区间写法。M7 是验收行，它的编号列只做说明，不计入归属。
+// 支持 `CLI-001–012` 这样的区间写法；括号里的说明文字不算编号。M7 是验收行，它的编号列只做说明，不计入归属。
 // 重复归属、区间写反、里程碑缺失或重复都会作为问题返回。
 func ParseRoadmap(text string) (map[string]string, []string) {
 	owner := map[string]string{}
@@ -150,9 +156,10 @@ func ParseRoadmap(text string) (map[string]string, []string) {
 	return owner, problems
 }
 
-// assignOwners 把一个里程碑编号列里的全部编号登记到 owner；遇到重复归属或区间写反时返回问题。
+// assignOwners 把一个里程碑编号列里的全部编号登记到 owner（括号里的说明文字先去掉，不算编号）；遇到重复归属或区间写反时返回问题。
 func assignOwners(owner map[string]string, ms, cell string) []string {
 	var problems []string
+	cell = noteRe.ReplaceAllString(cell, " ")
 	for _, m := range idRangeRe.FindAllStringSubmatch(cell, -1) {
 		from, to, err := rangeBounds(m)
 		if err != nil {

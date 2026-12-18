@@ -96,6 +96,39 @@ func TestCheckRoadmap(t *testing.T) {
 	mustContain(t, CheckRoadmap(ids("CLI-001", "CLI-002", "CFG-001", "CFG-002"), noM6), "M6 出现 0 次")
 }
 
+// TestParseRoadmap_notes 编号列里括号（全角或半角）包住的说明文字不算编号：
+// 说明里提到的编号不会被登记成当前里程碑的归属，括号里的区间样式文字也不会被展开；
+// 括号没有闭合时不吞掉后面的编号。
+func TestParseRoadmap_notes(t *testing.T) {
+	cases := map[string]string{
+		"全角括号":   "CFG-002（沿用 CFG-001 的做法）",
+		"半角括号":   "CFG-002 (see CFG-001)",
+		"括号里是区间": "CFG-002（覆盖 CLI-001–002）",
+		"括号在中间":  "CFG-002（说明 CFG-001）；CFG-003",
+	}
+	for name, cell := range cases {
+		t.Run(name, func(t *testing.T) {
+			text := strings.Replace(roadmapSample, "| CFG-002 |", "| "+cell+" |", 1)
+			owner, problems := ParseRoadmap(text)
+			if len(problems) != 0 {
+				t.Fatalf("括号里的编号不应造成问题: %v", problems)
+			}
+			if owner["CFG-001"] != "M0" || owner["CLI-001"] != "M0" || owner["CLI-002"] != "M0" || owner["CFG-002"] != "M1" {
+				t.Fatalf("归属不对: %v", owner)
+			}
+		})
+	}
+	unclosed := strings.Replace(roadmapSample, "| CFG-002 |", "| CFG-002（说明；CFG-003 |", 1)
+	owner, problems := ParseRoadmap(unclosed)
+	if len(problems) != 0 || owner["CFG-003"] != "M1" {
+		t.Errorf("括号没闭合时不应吞掉后面的编号: owner=%v problems=%v", owner, problems)
+	}
+	dup := strings.Replace(roadmapSample, "| CFG-002 |", "| CFG-002、CFG-001 |", 1)
+	if _, problems := ParseRoadmap(dup); len(problems) == 0 {
+		t.Error("对照组：不带括号的同样写法应报重复归属，否则上面的用例没有说服力")
+	}
+}
+
 // TestCheckForbiddenWords 核对禁用口径被报出，写规则本身的句子放行。
 func TestCheckForbiddenWords(t *testing.T) {
 	for _, bad := range []string{"这是移植来的", "做一次转写", "转移 ZLM 的逻辑", "翻译ZLM 代码"} {

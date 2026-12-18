@@ -100,8 +100,7 @@ for cat in sorted(by):
 - [ ] CFG-028 protocol.auto_close：无人观看是否直接关流（绕过 hook）
 - [ ] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
-- [x] CFG-031 http.allow_ip_range：HTTP/RTSP/RTMP 允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`）
-- [ ] CFG-032 http.forbid_ip_range：HTTP/RTSP/RTMP 禁止 IP 段
+- [x] CFG-031 http.allow_ip_range：HTTP 接口与文件访问允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
 - [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
@@ -396,7 +395,7 @@ for cat in sorted(by):
 - [x] SYS-009 restartServer 平滑重启 ★（测试：`internal/app/process_test.go`）
 - [x] SYS-010 version 命令行与 API（测试：`conformance/cli_test.go`）
 - [x] SYS-011 config.ini 热加载与保存（测试：`internal/app/process_test.go`）
-- [ ] SYS-012 http.allow_ip_range/forbid_ip_range 访问控制
+- [ ] SYS-012 http.allow_ip_range 访问控制（HTTP 接口与文件访问）
 - [ ] SYS-013 cluster 溯源回源
 - [ ] SYS-014 multicast 组播 RTP
 - [ ] SYS-015 Shell Telnet 调试服务
@@ -454,6 +453,8 @@ for cat in sorted(by):
 | `player/` | 独立播放器程序 | 不做（用户已确认） |
 | `package/`、`docker/`、`k8s/` | 打包与部署脚本 | 不做（用户已确认） |
 | `tools/`、`postman/` | 辅助工具与接口集合 | 不做（用户已确认） |
+
+另外，官方版没有 `http.forbid_ip_range` 这个配置项（上游源码和官方版实测数据包里都没有），`http.allow_ip_range` 作用于 HTTP 接口和 HTTP 文件访问，RTSP、RTMP 不读它，所以功能清单里不列禁止 IP 段。
 
 ## 许可证
 
