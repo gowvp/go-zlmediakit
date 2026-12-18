@@ -44,6 +44,8 @@ func All() []Scenario {
 		{"TestHTTP_chunkedWithLength", chunkedWithLength},
 		{"TestHTTP_connectionClose", connectionClose},
 		{"TestHTTP_http10", http10},
+		{"TestHTTP_http10TwoRequests", http10TwoRequests},
+		{"TestHTTP_headTwoRequests", headTwoRequests},
 		{"TestHTTP_expectContinue", expectContinue},
 		{"TestHTTP_keepAliveManyRequests", keepAliveManyRequests},
 		{"TestWS_plainPathWithKey", wsPlainPathWithKey},
@@ -146,6 +148,22 @@ func connectionClose(c *harness.Case) {
 // http10 HTTP/1.0 请求：官方版仍回 HTTP/1.1 并保持长连接。
 func http10(c *harness.Case) {
 	c.HTTP(harness.Request{Method: "GET", Target: unknownPath, Version: "HTTP/1.0", Headers: host()})
+}
+
+// http10TwoRequests 同一条连接上连发两个 HTTP/1.0 请求：官方版两个响应都是 keep-alive，连接保持不关。
+func http10TwoRequests(c *harness.Case) {
+	conn := c.DialHTTP()
+	req := harness.Request{Method: "GET", Target: unknownPath, Version: "HTTP/1.0", Headers: host()}
+	c.HTTPOn(conn, req)
+	c.HTTPOn(conn, req)
+}
+
+// headTwoRequests 同一条连接上连发两个 HEAD：官方版都回 200 且 keep-alive，连接保持不关。
+func headTwoRequests(c *harness.Case) {
+	conn := c.DialHTTP()
+	req := harness.Request{Method: "HEAD", Target: unknownPath, Headers: host()}
+	c.HTTPOn(conn, req)
+	c.HTTPOn(conn, req)
 }
 
 // expectContinue 带 Expect: 100-continue：官方版不回 100，读完体直接给终态响应。

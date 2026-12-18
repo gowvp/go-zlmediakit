@@ -117,6 +117,27 @@ func TestHTTP_http10(t *testing.T) {
 	scenarios.Run(t, "TestHTTP_http10")
 }
 
+// TestHTTP_http10TwoRequests 的用例说明见 scenarios 包里同名用例；只对官方版录制金样。
+// Go 版（标准库）对 HTTP/1.0 请求回完就断开连接，同连接发不出第二个请求，这是
+// docs/deviations.md「HTTP/1.0 与要求关闭的请求」已登记的永久差异，不是待实现的功能，
+// 所以不用 PendingGo（它表示某张卡做完后要去掉），而是对 Go 目标直接跳过；
+// Go 版的真实行为由 internal/httpx/server_test.go 的 TestHTTP10SecondRequestFindsEOF 断言。
+func TestHTTP_http10TwoRequests(t *testing.T) {
+	target, err := harness.TargetFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target == harness.TargetGo {
+		t.Skip("已登记的永久差异：Go 版 HTTP/1.0 回完即断开连接（docs/deviations.md「HTTP/1.0 与要求关闭的请求」）")
+	}
+	scenarios.Run(t, "TestHTTP_http10TwoRequests")
+}
+
+// TestHTTP_headTwoRequests 的用例说明见 scenarios 包里同名用例；官方版录制，Go 版比对同一份金样。
+func TestHTTP_headTwoRequests(t *testing.T) {
+	scenarios.Run(t, "TestHTTP_headTwoRequests")
+}
+
 // TestWS_keyIsNotBase64 的用例说明见 scenarios 包里同名用例；官方版录制，Go 版比对同一份金样。
 func TestWS_keyIsNotBase64(t *testing.T) {
 	scenarios.Run(t, "TestWS_keyIsNotBase64")

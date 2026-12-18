@@ -94,7 +94,7 @@ func startServer(t *testing.T, cfg *config.Config) (*Server, int) {
 // knownDifferences 列出和官方版金样确实不同、已登记在 docs/deviations.md 的用例及原因；回放时跳过，
 // 由下面专门的用例断言 Go 版的实际行为。
 var knownDifferences = map[string]string{
-	"TestHTTP_chunkedWithLength": "标准库解析请求时丢掉了同时出现的 Content-Length，核心看不到“两者并存”，回 501 而不是官方版的 400",
+	"TestHTTP_http10TwoRequests": "标准库对 HTTP/1.0 请求回完就断开，无法像官方版那样同连接连发两个请求",
 }
 
 // TestScenariosReplayOfficialGoldens 用官方版录下的金样回放全部 HTTP 核心用例：
@@ -184,6 +184,98 @@ func TestHTTP10ClosesAfterReply(t *testing.T) {
 	out := exchange(t, port, "GET /x HTTP/1.0\r\n\r\n")
 	if !strings.HasPrefix(out, "HTTP/1.1 404 Not Found\r\n") || !strings.Contains(out, "Connection: keep-alive\r\n") {
 		t.Errorf("HTTP/1.0: %q", out)
+	}
+}
+
+// readConn 在已有连接上再读一段数据，用于确认官方版保持长连接而 Go 版已断开。
+func readConn(t *testing.T, conn net.Conn) (string, error) {
+	t.Helper()
+	if err := conn.SetReadDeadline(time.Now().Add(200 * time.Millisecond)); err != nil {
+		return "", err
+	}
+	b, err := io.ReadAll(conn)
+	if err != nil {
+		return string(b), err
+	}
+	return string(b), nil
+}
+
+// drainResponse 把响应体读完后关掉，避免 keep-alive 连接上残留字节影响下一个请求。
+func drainResponse(t *testing.T, resp *http.Response) {
+	t.Helper()
+	_, _ = io.Copy(io.Discard, resp.Body) // 尽力清理：测试里把响应体读空
+	_ = resp.Body.Close()                 // 尽力清理：释放连接供复用或确认已断开
+}
+
+// TestHTTP10SecondRequestFindsEOF 官方版 HTTP/1.0 同连接可连发两个请求；Go 版回完第一个响应就断开。
+func TestHTTP10SecondRequestFindsEOF(t *testing.T) {
+	_, port := startServer(t, loadConfig(t))
+	conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }() // 尽力清理：测试连接
+	if _, err := io.WriteString(conn, "GET /x HTTP/1.0\r\nHost: x\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.ReadResponse(bufio.NewReader(conn), &http.Request{Method: http.MethodGet})
+	if err != nil {
+		t.Fatal(err)
+	}
+	drainResponse(t, resp)
+	if out, err := readConn(t, conn); out != "" || err != nil {
+		t.Errorf("读完 HTTP/1.0 响应后连接应已关闭，实际 err=%v out=%q", err, out)
+	}
+}
+
+// TestHeadSecondRequestFindsEOF 官方版在客户端要求关闭时仍保持 HEAD 连接；Go 版在 Connection: close 下回完就断开。
+func TestHeadSecondRequestFindsEOF(t *testing.T) {
+	_, port := startServer(t, loadConfig(t))
+	conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }() // 尽力清理：测试连接
+	if _, err := io.WriteString(conn, "HEAD /x HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.ReadResponse(bufio.NewReader(conn), &http.Request{Method: http.MethodHead})
+	if err != nil {
+		t.Fatal(err)
+	}
+	drainResponse(t, resp)
+	if out, err := readConn(t, conn); out != "" || err != nil {
+		t.Errorf("HEAD 且 Connection: close 时读完响应后连接应已关闭，实际 err=%v out=%q", err, out)
+	}
+}
+
+// TestMalformedRequestLineReturns400 请求行格式不对时标准库自己回 400（与官方版静默断开不同，见 deviations.md）。
+func TestMalformedRequestLineReturns400(t *testing.T) {
+	_, port := startServer(t, loadConfig(t))
+	out := exchange(t, port, "/x HTTP/1.1\r\nHost: x\r\n\r\n")
+	if !strings.HasPrefix(out, "HTTP/1.1 400 ") {
+		t.Errorf("响应: %q", out)
+	}
+}
+
+// TestMissingHostReturns400 HTTP/1.1 缺 Host 时标准库回 400（与官方版静默断开不同，见 deviations.md）。
+func TestMissingHostReturns400(t *testing.T) {
+	_, port := startServer(t, loadConfig(t))
+	out := exchange(t, port, "GET /x HTTP/1.1\r\n\r\n")
+	if !strings.HasPrefix(out, "HTTP/1.1 400 ") {
+		t.Errorf("响应: %q", out)
+	}
+}
+
+// TestIllegalPercentInPathHandledByStdlib 请求目标里含不完整百分号转义时，由标准库解析（与官方版可能直接断开不同，见 deviations.md）。
+func TestIllegalPercentInPathHandledByStdlib(t *testing.T) {
+	_, port := startServer(t, loadConfig(t))
+	out := exchange(t, port, "GET /% HTTP/1.1\r\nHost: x\r\n\r\n")
+	if out == "" {
+		t.Fatal("标准库会回响应，不应像绝对 URL 目标那样静默断开")
+	}
+	if !strings.HasPrefix(out, "HTTP/1.1 ") {
+		t.Fatalf("应有 HTTP 响应，收到 %q", out)
 	}
 }
 

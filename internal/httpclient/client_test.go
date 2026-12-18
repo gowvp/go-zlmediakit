@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -681,6 +682,73 @@ func TestDo_bodyTooLarge(t *testing.T) {
 	_, err := New().Do(context.Background(), "http://"+srv.addr()+"/", Options{MaxBodyBytes: 1024})
 	if err == nil || !errors.Is(err, errBodyTooLarge) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// TestDo_defaultMaxBody64MiB 覆盖：未设 MaxBodyBytes 时默认最多读 64 MiB，再多返回 errBodyTooLarge。
+func TestDo_defaultMaxBody64MiB(t *testing.T) {
+	const over = (64 << 20) + 1
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", strconv.Itoa(over))
+		_, _ = io.CopyN(w, zeroReader{}, over) // 尽力清理：客户端读到上限就会断开，写失败属预期
+	}))
+	t.Cleanup(ts.Close)
+	_, err := New().Do(context.Background(), ts.URL, Options{})
+	if err == nil || !errors.Is(err, errBodyTooLarge) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+// zeroReader 是无限个零字节的阅读器，用来构造超大响应体而不占大量内存。
+type zeroReader struct{}
+
+// Read 实现 io.Reader，每次填满 p 并返回无错误，供测试模拟对端持续发送。
+func (zeroReader) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 0
+	}
+	return len(p), nil
+}
+
+// TestDo_bodyLongerThanContentLength 覆盖：响应体比 Content-Length 声明的长时，标准库读满即成功、不报官方版的超长错误（已登记偏差）。
+func TestDo_bodyLongerThanContentLength(t *testing.T) {
+	srv := startRaw(t, func(int, string) []byte {
+		return []byte("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nhelLO")
+	})
+	resp, err := New().Do(context.Background(), "http://"+srv.addr()+"/", Options{})
+	if err != nil || string(resp.Body) != "hel" {
+		t.Fatalf("resp=%v err=%v", resp, err)
+	}
+}
+
+// TestDo_doesNotStoreOrSendCookie 覆盖：不记录 Set-Cookie，后续请求也不会带 Cookie 头（已登记偏差）。
+func TestDo_doesNotStoreOrSendCookie(t *testing.T) {
+	srv := startRaw(t, func(n int, _ string) []byte {
+		if n == 1 {
+			return []byte("HTTP/1.1 200 OK\r\nSet-Cookie: sid=abc\r\nContent-Length: 0\r\n\r\n")
+		}
+		return ok200("")
+	})
+	c := New()
+	if _, err := c.Do(context.Background(), "http://"+srv.addr()+"/", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Do(context.Background(), "http://"+srv.addr()+"/", Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if h := srv.request(2); strings.Contains(strings.ToLower(h), "cookie:") {
+		t.Fatalf("第二个请求不应带 Cookie：%q", h)
+	}
+}
+
+// TestDo_redirect300AcceptsOracleReason 覆盖：收到 300 时不跟随；线路上 reason 是官方版的 Multiple Choice 也能正常读完。
+func TestDo_redirect300AcceptsOracleReason(t *testing.T) {
+	srv := startRaw(t, func(int, string) []byte {
+		return []byte("HTTP/1.1 300 Multiple Choice\r\nLocation: /next\r\nContent-Length: 0\r\n\r\n")
+	})
+	resp, err := New().Do(context.Background(), "http://"+srv.addr()+"/", Options{})
+	if err != nil || resp.Status != 300 || srv.count() != 1 {
+		t.Fatalf("status=%d count=%d err=%v", resp.Status, srv.count(), err)
 	}
 }
 

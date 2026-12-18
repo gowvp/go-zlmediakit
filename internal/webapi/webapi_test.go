@@ -1,7 +1,9 @@
 package webapi
 
 import (
+	"bufio"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -9,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -239,6 +242,48 @@ func writeFile(t *testing.T, dir, name, content string) string {
 		t.Fatal(err)
 	}
 	return filepath.ToSlash(p)
+}
+
+// firstStatusLine 发原始请求并只读响应状态行，用来核对 keep-alive 响应上的 reason 文案。
+func firstStatusLine(t *testing.T, base, raw string) string {
+	t.Helper()
+	u, err := url.Parse(base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := net.Dial("tcp", fmt.Sprintf("127.0.0.1:%d", port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }() // 尽力清理：测试连接
+	if err := conn.SetDeadline(time.Now().Add(waitLimit)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(conn, raw); err != nil {
+		t.Fatal(err)
+	}
+	line, err := bufio.NewReader(conn).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.TrimRight(line, "\r\n")
+}
+
+// TestDownloadFile416KeepAliveStatusReason 保持连接的 416 由标准库写状态行，reason 是 Requested 而不是官方版的 Range Not Satisfiable（已登记偏差）。
+func TestDownloadFile416KeepAliveStatusReason(t *testing.T) {
+	root := t.TempDir()
+	e := startAPI(t, "[api]\ndownloadRoot="+filepath.ToSlash(root)+"\n", nil)
+	file := writeFile(t, root, "a.txt", "0123456789")
+	q := "/index/api/downloadFile?secret=" + testSecret + "&file_path=" + url.QueryEscape(file)
+	raw := "GET " + q + " HTTP/1.1\r\nHost: x\r\nRange: bytes=20-30\r\n\r\n"
+	line := firstStatusLine(t, e.base, raw)
+	if line != "HTTP/1.1 416 Requested Range Not Satisfiable" {
+		t.Errorf("状态行 = %q", line)
+	}
 }
 
 // TestDownloadFile 下载根目录里的文件：完整、Range、416、404、save_name 消毒。
