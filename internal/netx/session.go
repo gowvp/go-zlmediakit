@@ -1,0 +1,127 @@
+package netx
+
+import (
+	"cmp"
+	"slices"
+	"strconv"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+// SessionInfo 是一个会话对外可见的信息，字段对应官方版 getAllSession 接口里每个会话的内容。
+type SessionInfo struct {
+	ID        string // 会话 id，格式 "<自增序号>-<套接字 fd>"，和官方版 Session::getIdentifier 一致
+	Kind      string // 会话类型，由创建服务的代码给定（官方版是 C++ 类名）
+	Proto     Proto
+	LocalIP   string
+	LocalPort int
+	PeerIP    string
+	PeerPort  int
+	CreatedAt time.Time
+}
+
+// regEntry 是登记表里的一条记录：会话信息、创建序号（用来按创建顺序列出）、踢人时要执行的动作。
+type regEntry struct {
+	info SessionInfo
+	seq  uint64
+	kick func()
+}
+
+// Registry 是会话登记表，所有 TCP/UDP 服务共用一张，用来列出当前会话和按 id 踢人。
+// 登记表本身不持有连接，只保存「怎么踢」的函数，所以不影响连接的生命周期。
+type Registry struct {
+	seq atomic.Uint64
+	mu  sync.Mutex
+	m   map[string]*regEntry
+}
+
+// NewRegistry 创建一张空的会话登记表。
+func NewRegistry() *Registry {
+	return &Registry{m: map[string]*regEntry{}}
+}
+
+// Add 登记一个新会话并返回它的 id 和注销函数。id 由全局自增序号和套接字 fd 拼成，
+// 序号保证唯一，所以 fd 被系统复用也不会重复。kick 是踢人时的动作（一般是关闭连接）。
+// 注销函数可以重复调用，只有第一次有效。
+func (r *Registry) Add(info SessionInfo, fd int, kick func()) (id string, remove func()) {
+	seq := r.seq.Add(1)
+	id = strconv.FormatUint(seq, 10) + "-" + strconv.Itoa(fd)
+	info.ID = id
+	r.mu.Lock()
+	r.m[id] = &regEntry{info: info, seq: seq, kick: kick}
+	r.mu.Unlock()
+	return id, func() { r.take(id) }
+}
+
+// take 把会话从登记表里取出；会话已经不在表里时返回 nil。
+func (r *Registry) take(id string) *regEntry {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.m[id]
+	delete(r.m, id)
+	return e
+}
+
+// Get 按 id 查询会话信息。
+func (r *Registry) Get(id string) (SessionInfo, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e, ok := r.m[id]
+	if !ok {
+		return SessionInfo{}, false
+	}
+	return e.info, true
+}
+
+// List 按创建顺序列出当前所有会话。
+func (r *Registry) List() []SessionInfo {
+	r.mu.Lock()
+	entries := make([]*regEntry, 0, len(r.m))
+	for _, e := range r.m {
+		entries = append(entries, e)
+	}
+	r.mu.Unlock()
+	slices.SortFunc(entries, func(a, b *regEntry) int { return cmp.Compare(a.seq, b.seq) })
+	out := make([]SessionInfo, len(entries))
+	for i, e := range entries {
+		out[i] = e.info
+	}
+	return out
+}
+
+// Len 返回当前会话数。
+func (r *Registry) Len() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.m)
+}
+
+// Kick 踢掉指定会话，返回会话是否存在。同一个 id 踢第二次返回 false，不会重复执行踢人动作。
+// 踢人动作在锁外执行，避免动作里又去操作登记表造成死锁。
+func (r *Registry) Kick(id string) bool {
+	e := r.take(id)
+	if e == nil {
+		return false
+	}
+	e.kick()
+	return true
+}
+
+// rawFD 取连接底层套接字的 fd（Windows 上是句柄值）；取不到（已关闭或不是系统套接字）返回 -1，和官方版 rawFD 一致。
+func rawFD(c any) int {
+	sc, ok := c.(syscall.Conn)
+	if !ok {
+		return -1
+	}
+	rc, err := sc.SyscallConn()
+	if err != nil {
+		return -1
+	}
+	fd := -1
+	if err := rc.Control(func(f uintptr) { fd = int(f) }); err != nil {
+		return -1
+	}
+	return fd
+}

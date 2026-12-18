@@ -268,7 +268,7 @@ for cat in sorted(by):
 - [ ] PROTO-056 先播后推
 - [ ] PROTO-057 推流异常断开超时重连
 - [ ] PROTO-058 秒开与低延时 GOP 缓存
-- [ ] PROTO-059 IPv6 监听与双栈
+- [x] PROTO-059 IPv6 监听与双栈（测试：`internal/netx/layout_test.go`、`internal/netx/listen_test.go`）
 - [ ] PROTO-060 播放器/推流器流量统计
 
 ### CODEC 编解码与封装

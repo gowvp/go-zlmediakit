@@ -1,0 +1,73 @@
+{
+  "config": {
+    "general.listen_ip": "::",
+    "http.port": "80",
+    "http.sslport": "443",
+    "rtc.icePort": "0",
+    "rtc.iceTcpPort": "0",
+    "rtc.port": "8000",
+    "rtc.signalingPort": "0",
+    "rtc.signalingSslPort": "0",
+    "rtc.tcpPort": "8000",
+    "rtmp.port": "1935",
+    "rtmp.sslport": "0",
+    "rtp_proxy.port": "10000",
+    "rtsp.port": "554",
+    "rtsp.sslport": "0",
+    "shell.port": "0",
+    "srt.port": "9000"
+  },
+  "dual_stack": [
+    {
+      "port": 80,
+      "proto": "tcp"
+    },
+    {
+      "port": 443,
+      "proto": "tcp"
+    },
+    {
+      "port": 554,
+      "proto": "tcp"
+    },
+    {
+      "port": 1935,
+      "proto": "tcp"
+    },
+    {
+      "port": 8000,
+      "proto": "tcp"
+    },
+    {
+      "port": 10000,
+      "proto": "tcp"
+    },
+    {
+      "port": 8000,
+      "proto": "udp"
+    },
+    {
+      "port": 9000,
+      "proto": "udp"
+    },
+    {
+      "port": 10000,
+      "proto": "udp"
+    }
+  ],
+  "note": "官方默认配置下空闲时的监听端口集合；udp 的每个端口在官方版里有多个 SO_REUSEPORT 套接字（每个事件线程一个），这里去重。",
+  "probe": "tools/netx/record-listen-ports.sh",
+  "tcp": [
+    80,
+    443,
+    554,
+    1935,
+    8000,
+    10000
+  ],
+  "udp": [
+    8000,
+    9000,
+    10000
+  ]
+}
