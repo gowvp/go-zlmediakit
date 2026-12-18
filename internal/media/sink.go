@@ -1,0 +1,388 @@
+package media
+
+import (
+	"errors"
+	"slices"
+	"sync"
+	"time"
+)
+
+// defaultMaxTracks 是默认等待的轨道数：一路视频加一路音频，和官方 MediaSink 的初值一致。
+const defaultMaxTracks = 2
+
+// ErrNoValidTrack 表示等待结束时没有任何一路轨道收到过数据且已经就绪（官方抛 "no vaild track data" 并断开推流）。
+var ErrNoValidTrack = errors.New("media: no vaild track data")
+
+// SinkConfig 是轨道就绪等待用到的配置，来自 config.ini 的 general 章节。
+type SinkConfig struct {
+	// WaitTrackReady 对应 general.wait_track_ready_ms：自第一条轨道加入起最多等这么久，超时后只带已就绪的轨道。
+	WaitTrackReady time.Duration
+	// WaitAddTrack 对应 general.wait_add_track_ms：只有一条轨道时，再等这么久看有没有补轨。
+	WaitAddTrack time.Duration
+	// WaitAudioData 对应 general.wait_audio_track_data_ms：音频轨道超过这么久没有数据就丢掉它。
+	WaitAudioData time.Duration
+	// UnreadyFrameCache 对应 general.unready_frame_cache：未就绪期间每条轨道最多缓存的帧数。
+	UnreadyFrameCache int
+	// EnableAudio 为假时，音频轨道一律拒绝；同时只有一条轨道时不再等补轨。
+	EnableAudio bool
+}
+
+// SinkHandler 是 Sink 的出口，所有回调都在调用 Sink 方法的 goroutine 里同步执行，回调里不能再调用同一个 Sink 的方法。
+type SinkHandler struct {
+	// OnTrackReady 在某条轨道第一次收到数据并且就绪时调用，可以为 nil。
+	OnTrackReady func(Track)
+	// OnAllTrackReady 在所有轨道就绪（或等待超时）时调用一次，参数是最终保留的轨道，可以为 nil。
+	OnAllTrackReady func([]Track)
+	// OnFrame 在所有轨道就绪之后，每一帧轨道转发出来的数据都交给它，可以为 nil。
+	OnFrame func(Frame)
+}
+
+// sinkTrack 是 Sink 里的一条轨道，got 表示是否收到过这条轨道的数据。
+type sinkTrack struct {
+	track Track
+	typ   TrackType
+	got   bool
+	// readyCalled 表示 OnTrackReady 已经调用过。
+	readyCalled bool
+}
+
+// Sink 等所有轨道就绪后再把帧往下游发：就绪之前的帧按轨道缓存，就绪后按到达顺序补发。
+// 同一个 Sink 的所有方法互相串行（内部有锁），可以被多个 goroutine 调用。
+type Sink struct {
+	mu      sync.Mutex
+	cfg     SinkConfig
+	h       SinkHandler
+	clock   func() time.Time
+	started time.Time
+	tracks  []*sinkTrack
+	unread  map[TrackType][]Frame
+	// unreadOrder 记录各类型第一次被缓存的先后顺序：官方的缓存表是 unordered_map，
+	// 就绪时遍历顺序恰好和插入顺序相反，补发要照这个顺序（官方录制文件里能看到：先到视频、后到音频时，补发先音频后视频）。
+	// 适用范围：这里只有视频、音频两类键，「相反顺序」是对这两个键的哈希表遍历顺序的实测结论；
+	// 不是对任意多个键的 unordered_map 遍历顺序的通用模拟，以后出现第三类键时要重新对照官方版。
+	unreadOrder           []TrackType
+	maxTrack              int
+	allReady              bool
+	onlyAudio, audioAdded bool
+	haveVideo             bool
+	// muteAudio 为真（默认）时，全部就绪后如果有视频、没有音频，补一路静音 AAC。
+	muteAudio bool
+	// mute 是补出来的静音音轨，没有补时为 nil；muteIdx 是上一次补帧的序号。
+	mute    Track
+	muteIdx uint64
+}
+
+// NewSink 创建等待器。clock 为 nil 时用系统时钟；测试传入可控的时钟，避免固定 sleep。
+func NewSink(cfg SinkConfig, h SinkHandler, clock func() time.Time) *Sink {
+	if clock == nil {
+		clock = time.Now
+	}
+	return &Sink{cfg: cfg, h: h, clock: clock, started: clock(), unread: map[TrackType][]Frame{}, maxTrack: defaultMaxTracks, muteAudio: true}
+}
+
+// elapsed 返回自上一次重置计时（加入轨道或 ResetTracks）以来的时间。
+func (s *Sink) elapsed() time.Duration { return s.clock().Sub(s.started) }
+
+// SetOnlyAudio 设置只要音频：非音频轨道一律拒绝，音频轨道一到就绪就算全部就绪；
+// 同时打开音频并关闭静音补音轨，和官方 setOnlyAudio 一致。
+func (s *Sink) SetOnlyAudio() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.onlyAudio = true
+	s.cfg.EnableAudio = true
+	s.muteAudio = false
+}
+
+// SetEnableAudio 设置是否接受音频轨道。
+func (s *Sink) SetEnableAudio(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cfg.EnableAudio = on
+}
+
+// SetMuteAudio 设置有视频、没有音频时是否补一路静音 AAC（对应 protocol.add_mute_audio）。
+func (s *Sink) SetMuteAudio(on bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.muteAudio = on
+}
+
+// AddTrack 加入一条轨道，返回是否被接受。被拒绝的情况和官方一致：只要音频时拒绝非音频、
+// 禁用音频时拒绝音频、所有轨道已就绪（来得太晚）、轨道数已满、同类型轨道已存在。
+func (s *Sink) AddTrack(t Track) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	typ := t.Codec().TrackType()
+	switch {
+	case s.onlyAudio && typ != TrackAudio,
+		!s.cfg.EnableAudio && typ == TrackAudio,
+		s.allReady,
+		len(s.tracks) >= s.maxTrack,
+		s.find(typ) != nil:
+		return false
+	}
+	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: typ})
+	s.started = s.clock()
+	if typ == TrackAudio {
+		s.audioAdded = true
+	}
+	return true
+}
+
+// find 按类型找轨道，没有返回 nil。
+func (s *Sink) find(typ TrackType) *sinkTrack {
+	for _, st := range s.tracks {
+		if st.typ == typ {
+			return st
+		}
+	}
+	return nil
+}
+
+// AddTrackCompleted 声明轨道已经加完：以当前轨道数作为需要等待的轨道数，到齐就立即就绪。
+func (s *Sink) AddTrackCompleted() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(s.tracks) == 0 {
+		return nil
+	}
+	return s.setMax(len(s.tracks))
+}
+
+// SetMaxTrackCount 设置需要等待的轨道数（至少 1）；已经全部就绪后设置无效。
+func (s *Sink) SetMaxTrackCount(n int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.setMax(n)
+}
+
+// setMax 是 SetMaxTrackCount 的内部版本，调用者已持锁。
+func (s *Sink) setMax(n int) error {
+	if s.allReady {
+		return nil
+	}
+	s.maxTrack = max(n, 1)
+	return s.check()
+}
+
+// ResetTracks 清空所有轨道和缓存，回到刚创建的状态（用于推流重连换轨道）。
+func (s *Sink) ResetTracks() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.audioAdded, s.haveVideo, s.allReady = false, false, false
+	s.mute, s.muteIdx = nil, 0
+	s.started = s.clock()
+	s.tracks = nil
+	s.unread = map[TrackType][]Frame{}
+	s.unreadOrder = nil
+}
+
+// AllTrackReady 返回是否已经全部就绪。
+func (s *Sink) AllTrackReady() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.allReady
+}
+
+// HaveVideo 返回就绪后的轨道里有没有视频。
+func (s *Sink) HaveVideo() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.haveVideo
+}
+
+// Tracks 返回当前轨道（按类型编号排序）；readyOnly 为真时只返回已就绪的。
+func (s *Sink) Tracks(readyOnly bool) []Track {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.trackList(readyOnly)
+}
+
+// trackList 是 Tracks 的内部版本，调用者已持锁。
+func (s *Sink) trackList(readyOnly bool) []Track {
+	var out []Track
+	for _, st := range s.sorted() {
+		if readyOnly && !st.track.Ready() {
+			continue
+		}
+		out = append(out, st.track)
+	}
+	return out
+}
+
+// sorted 返回按类型编号排序的轨道副本，让回调顺序稳定。
+func (s *Sink) sorted() []*sinkTrack {
+	out := slices.Clone(s.tracks)
+	slices.SortFunc(out, func(a, b *sinkTrack) int { return int(a.typ) - int(b.typ) })
+	return out
+}
+
+// InputFrame 输入一帧。没有对应轨道的帧返回 (false, nil)；返回 error 表示等待结束时没有任何有效轨道。
+func (s *Sink) InputFrame(f Frame) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.input(f)
+}
+
+// input 是 InputFrame 的内部版本：标记轨道收到过数据，交给轨道处理，转发或缓存产出的帧，再检查是否就绪。
+func (s *Sink) input(f Frame) (bool, error) {
+	st := s.find(f.Codec.TrackType())
+	if st == nil {
+		return false, nil
+	}
+	st.got = true
+	out, err := st.track.Input(f)
+	for _, o := range out {
+		s.forward(st.typ, o)
+	}
+	if s.mute != nil && st.typ == TrackVideo {
+		s.feedMute(f)
+	}
+	if cerr := s.check(); cerr != nil {
+		return err == nil, cerr
+	}
+	return err == nil, nil
+}
+
+// forward 把轨道产出的一帧往下游发；还没全部就绪时先缓存，缓存超过上限就整条轨道清空重来。
+func (s *Sink) forward(typ TrackType, f Frame) {
+	if s.allReady {
+		if s.h.OnFrame != nil {
+			s.h.OnFrame(f)
+		}
+		return
+	}
+	q, seen := s.unread[typ]
+	if !seen {
+		s.unreadOrder = append(s.unreadOrder, typ)
+	}
+	if len(q) > s.cfg.UnreadyFrameCache {
+		q = nil
+	}
+	s.unread[typ] = append(q, f)
+}
+
+// check 是就绪判断：先通知刚就绪的轨道，再丢弃长时间没数据的音频，最后判断是否可以宣布全部就绪。
+func (s *Sink) check() error {
+	if !s.allReady {
+		s.notifyReady()
+	}
+	s.dropIdleAudio()
+	if s.allReady {
+		return nil
+	}
+	if s.shouldEmit() {
+		return s.emit()
+	}
+	return nil
+}
+
+// notifyReady 对每条收到过数据并且就绪的轨道各通知一次。
+func (s *Sink) notifyReady() {
+	for _, st := range s.sorted() {
+		if st.got && !st.readyCalled && st.track.Ready() {
+			st.readyCalled = true
+			if s.h.OnTrackReady != nil {
+				s.h.OnTrackReady(st.track)
+			}
+		}
+	}
+}
+
+// dropIdleAudio 在需要等多条轨道时，丢弃超过 WaitAudioData 仍没有数据的音频轨道，并把等待数减一。
+func (s *Sink) dropIdleAudio() {
+	if s.maxTrack <= 1 {
+		return
+	}
+	s.tracks = slices.DeleteFunc(s.tracks, func(st *sinkTrack) bool {
+		drop := st.typ == TrackAudio && s.elapsed() > s.cfg.WaitAudioData && !st.got
+		if drop {
+			s.maxTrack--
+		}
+		return drop
+	})
+}
+
+// shouldEmit 判断是否该宣布全部就绪：等待超时；所有已加入的轨道都就绪过并且数量够；
+// 只要音频且音频已加入；只有一条轨道且等补轨超时（或禁用了音频）。
+func (s *Sink) shouldEmit() bool {
+	if s.elapsed() > s.cfg.WaitTrackReady {
+		return true
+	}
+	for _, st := range s.tracks {
+		if !st.readyCalled {
+			return false
+		}
+	}
+	switch {
+	case s.onlyAudio && s.audioAdded:
+		return true
+	case len(s.tracks) == s.maxTrack:
+		return true
+	}
+	return len(s.tracks) == 1 && (s.elapsed() > s.cfg.WaitAddTrack || !s.cfg.EnableAudio)
+}
+
+// emit 宣布全部就绪：丢掉没数据或没就绪的轨道，通知上游，再把缓存的帧按轨道顺序重新输入。
+// 一条有效轨道都没有时返回 ErrNoValidTrack。
+func (s *Sink) emit() error {
+	s.tracks = slices.DeleteFunc(s.tracks, func(st *sinkTrack) bool { return !st.got || !st.track.Ready() })
+	if len(s.tracks) == 0 {
+		return ErrNoValidTrack
+	}
+	if s.muteAudio {
+		s.addMuteTrack()
+	}
+	s.allReady = true
+	s.haveVideo = s.find(TrackVideo) != nil
+	if s.h.OnAllTrackReady != nil {
+		s.h.OnAllTrackReady(s.trackList(false))
+	}
+	pending := s.unread
+	order := s.unreadOrder
+	s.unread = map[TrackType][]Frame{}
+	s.unreadOrder = nil
+	for _, typ := range slices.Backward(order) {
+		if s.find(typ) == nil {
+			continue
+		}
+		for _, f := range pending[typ] {
+			if _, err := s.input(f); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// addMuteTrack 在没有音频轨道（且允许音频）时补一路静音 AAC，并像普通轨道一样通知「轨道就绪」。
+func (s *Sink) addMuteTrack() {
+	if !s.cfg.EnableAudio || s.find(TrackAudio) != nil {
+		return
+	}
+	t, err := NewAACTrack(muteAudioConfig, nil)
+	if err != nil {
+		return // 固定配置不会失败，防御性处理
+	}
+	s.mute = t
+	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true})
+	if s.h.OnTrackReady != nil {
+		s.h.OnTrackReady(t)
+	}
+}
+
+// feedMute 每收到一帧视频，就按它的 dts 补静音：每 128 毫秒一帧，序号变了才补，时间戳是序号乘 128。
+func (s *Sink) feedMute(v Frame) {
+	idx := v.DTS / muteFrameMS
+	if idx == s.muteIdx {
+		return
+	}
+	s.muteIdx = idx
+	out, err := s.mute.Input(Frame{Codec: CodecAAC, DTS: idx * muteFrameMS, Data: muteADTS, Prefix: 7})
+	if err != nil {
+		return // 静音帧是固定内容，输入失败说明轨道被改坏，丢弃即可
+	}
+	for _, o := range out {
+		s.forward(TrackAudio, o)
+	}
+}

@@ -64,9 +64,9 @@ func (f Frame) nalType() int {
 	}
 }
 
-// decodable 判断这一帧能不能独立解码：H.264 是 1 到 5 类并且 first_mb_in_slice 起始位为 1，
+// Decodable 判断这一帧能不能独立解码：H.264 是 1 到 5 类并且 first_mb_in_slice 起始位为 1，
 // H.265 是 0 到 23 类并且 first_slice_segment_in_pic_flag 为 1，规则和官方 decodeAble 一致。
-func (f Frame) decodable() bool {
+func (f Frame) Decodable() bool {
 	t := f.nalType()
 	switch f.Codec {
 	case CodecH264:
@@ -83,9 +83,9 @@ func (f Frame) IsKey() bool {
 	t := f.nalType()
 	switch f.Codec {
 	case CodecH264:
-		return t == h264NALIDR && f.decodable()
+		return t == h264NALIDR && f.Decodable()
 	case CodecH265:
-		return t >= h265NALIRAPFirst && t <= h265NALIRAPLast && f.decodable()
+		return t >= h265NALIRAPFirst && t <= h265NALIRAPLast && f.Decodable()
 	default:
 		return false
 	}

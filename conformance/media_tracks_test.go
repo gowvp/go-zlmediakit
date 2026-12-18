@@ -140,3 +140,34 @@ func mediaTrackRules(hasVideo bool) []harness.Rule {
 	}
 	return rules
 }
+
+// TestMedia_videoOnlyTracks 只推视频（没有音频轨道）：官方版在等补轨超时后宣布就绪，
+// 并按 protocol.add_mute_audio（默认 1）补一路静音 AAC。比对 getMediaInfo 里的轨道个数与每条轨道的参数，
+// 验证「视频单轨道 + 静音补音轨」这条可见行为。
+func TestMedia_videoOnlyTracks(t *testing.T) {
+	harness.PendingGo(t, "ZLM-45", "实现 getMediaInfo 且 RTMP 推流能生成轨道、静音补音轨后删除本行")
+	harness.RequireFFmpeg(t)
+	c := harness.NewCase(t, harness.CaseOptions{Mutates: "推流 live/video_only"})
+	srv := c.Server()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	p, err := harness.PushRTMP(ctx, fmt.Sprintf("rtmp://127.0.0.1:%d/live/video_only", srv.Ports().RTMP),
+		harness.StreamSpec{Video: "h264", Width: 320, Height: 240, FPS: 15})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := p.Stop(); err != nil {
+			t.Logf("停止推流进程: %v", err)
+		}
+	})
+	waitTracksReady(t, srv, "video_only")
+	rules := mediaTrackRules(false)
+	const num = `[0-9]+`
+	rules = append(rules,
+		volatileRule("tracks[*].key_frames", num, "frames", "已收关键帧数取决于取样时刻"),
+		volatileRule("tracks[*].gop_size", num, "gop", "GOP 大小取决于取样时刻"),
+		volatileRule("tracks[*].gop_interval_ms", num, "gop", "GOP 间隔取决于真实时钟"),
+	)
+	c.HTTP(harness.API("getMediaInfo", "schema", "rtmp", "vhost", "__defaultVhost__", "app", "live", "stream", "video_only"), rules...)
+}
