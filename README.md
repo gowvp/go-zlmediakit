@@ -255,7 +255,7 @@ for cat in sorted(by):
 - [ ] PROTO-043 HTTP Cookie 服务端
 - [ ] PROTO-044 HTTP 跨域访问
 - [ ] PROTO-045 HTTP 文件访问鉴权
-- [ ] PROTO-046 WebSocket 服务器
+- [x] PROTO-046 WebSocket 服务器（测试：`internal/wsx/handshake_test.go`、`internal/wsx/frame_test.go`、`internal/wsx/conn_test.go`、`conformance/ws_test.go`）
 - [ ] PROTO-047 WebSocket 客户端
 - [ ] PROTO-048 HTTP 客户端下载(断点续传)
 - [ ] PROTO-049 HTTP 客户端 API 请求器

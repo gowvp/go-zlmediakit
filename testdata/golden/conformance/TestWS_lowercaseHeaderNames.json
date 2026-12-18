@@ -1,0 +1,62 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/ws_not_supported",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "upgrade",
+						"value": "websocket"
+					},
+					{
+						"name": "connection",
+						"value": "Upgrade"
+					},
+					{
+						"name": "sec-websocket-key",
+						"value": "dGhlIHNhbXBsZSBub25jZQ=="
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 501,
+				"reason": "Not Implemented",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "Upgrade"
+					},
+					{
+						"name": "Content-Length",
+						"value": "0"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Sec-WebSocket-Accept",
+						"value": "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Upgrade",
+						"value": "websocket"
+					}
+				]
+			}
+		}
+	]
+}
