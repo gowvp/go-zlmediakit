@@ -412,7 +412,7 @@ for cat in sorted(by):
 - [ ] TEST-002 门禁用例 test_amf
 - [ ] TEST-003 门禁用例 test_hls_cookie_data
 - [ ] TEST-004 门禁用例 test_http_cookie_path_bounds
-- [ ] TEST-005 门禁用例 test_media_source_tracks
+- [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
 - [ ] TEST-006 门禁用例 test_rtcp_xr_bounds
 - [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
 - [ ] TEST-008 门禁用例 test_rtp_session_bounds

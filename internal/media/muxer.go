@@ -1,0 +1,387 @@
+package media
+
+import (
+	"log/slog"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/ring"
+)
+
+const (
+	// ringMaxSize 是帧分发环的缓存条数上限，和官方 MultiMediaSourceMuxer 的 1024 一致。
+	ringMaxSize = 1024
+	// pointOnDemandSec 是区分点播和直播的阈值：时长大于它就当点播（时间戳原样输出）。
+	pointOnDemandSec = 0.01
+)
+
+// MuxerConfig 是 Muxer 用到的 config.ini 配置和运行环境。
+type MuxerConfig struct {
+	// Sink 是轨道等待配置（general.wait_*、unready_frame_cache），EnableAudio 由 Muxer 按转协议选项覆盖。
+	Sink SinkConfig
+	// NoneReaderDelay 对应 general.streamNoneReaderDelayMS。
+	NoneReaderDelay time.Duration
+	// GopCache 对应 rtp_proxy.gop_cache：帧分发环缓存的 GOP 个数，小于 1 按 1 算。
+	GopCache int
+	// DurationSec 是点播时长（秒），直播为 0。
+	DurationSec float64
+	// RecordApp 对应 record.appName：这个 app 下的流是 MP4 点播，无人观看时直接关闭，不发无人观看事件。
+	RecordApp string
+	// BroadcastPlayerCount 对应 general.broadcast_player_count_changed。
+	BroadcastPlayerCount bool
+	// Clock、AfterFunc、Ticker 是时间相关的环境，为空时用真实时间；测试里替换成假的，免得靠 sleep 等结果。
+	Clock     func() time.Time
+	AfterFunc func(d time.Duration, f func()) (stop func() bool)
+	Ticker    func(d time.Duration, f func()) (stop func())
+}
+
+// MuxerEvents 是 Muxer 对外发出的事件，都可以为空。
+type MuxerEvents struct {
+	// NoneReader 在直播流无人观看超过延迟后触发（官方的 on_stream_none_reader 广播），由 Hook 卡片接上。
+	NoneReader func()
+	// PlayerCountChanged 在观看人数变化时触发，仅当 BroadcastPlayerCount 为真。
+	PlayerCountChanged func(tuple MediaTuple, total int)
+	// CloseSource 关闭整条流（对应 MediaSource::close(false)），返回是否关闭了。
+	CloseSource func() bool
+	// AllTrackReady 在全部轨道就绪时触发。
+	AllTrackReady func(tracks []Track)
+}
+
+// MuxerDelegate 是流的来源侧监听者（推流会话、拉流代理等），按顺序收到轨道、全部就绪和每一帧。
+// 它还可以实现 TotalReaderCounter，用来接管总观看人数的统计。
+type MuxerDelegate interface {
+	AddTrack(t Track)
+	AddTrackCompleted()
+	InputFrame(f Frame)
+}
+
+// Muxer 是一路流的多协议输出调度：推流端把轨道和帧喂进 Sink()，Muxer 按 protocol.* 开关创建的各个
+// Output 依次接收，并负责时间戳修正、GOP 缓存、平滑发送、观看人数汇总和无人观看的处理。
+// 各协议输出本身由各自的功能实现，通过 OutputFactory 接入。
+type Muxer struct {
+	tuple     MediaTuple
+	cfg       MuxerConfig
+	ev        MuxerEvents
+	factories map[OutputKind]OutputFactory
+	sink      *Sink
+
+	mu       sync.RWMutex
+	opt      ProtocolOption
+	outputs  map[OutputKind]Output
+	delegate MuxerDelegate
+	closed   bool
+
+	stampMu sync.Mutex
+	stamps  map[TrackType]*Stamp
+	order   []TrackType // 轨道就绪的先后顺序
+
+	frameMu     sync.Mutex // 保护 videoKey，并保证写环的顺序
+	ringMu      sync.Mutex // 保护环的创建
+	ring        atomic.Pointer[ring.Ring[Frame]]
+	videoKey    bool
+	haveVideo   atomic.Bool // 是否有视频轨道；不能在 Sink 回调里问 Sink，所以自己记
+	paced       *pacedSender
+	stopTicker  func()
+	timerMu     sync.Mutex
+	stopTimer   func() bool
+	enabledMu   sync.Mutex
+	enabled     bool
+	lastEnabled time.Time
+}
+
+// NewMuxer 按转协议选项创建一路流的调度器：stream_replace 非空时替换流名，
+// 按 enable_* 开关用工厂创建各路输出，并设置音频相关选项和最大轨道数。
+func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]OutputFactory, cfg MuxerConfig, ev MuxerEvents) *Muxer {
+	if opt.StreamReplace != "" {
+		tuple.Stream = opt.StreamReplace
+	}
+	cfg = fillMuxerEnv(cfg)
+	cfg.Sink.EnableAudio = opt.EnableAudio
+	m := &Muxer{
+		tuple: tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
+		outputs: map[OutputKind]Output{},
+		stamps:  map[TrackType]*Stamp{},
+	}
+	m.sink = NewSink(cfg.Sink, SinkHandler{
+		OnTrackReady: m.onTrackReady, OnAllTrackReady: m.onAllTrackReady, OnFrame: m.onFrame,
+	}, cfg.Clock)
+	m.sink.SetMuteAudio(opt.AddMuteAudio)
+	if err := m.sink.SetMaxTrackCount(int(opt.MaxTrack)); err != nil {
+		slog.Warn("设置最大轨道数失败", "stream", tuple.Stream, "err", err)
+	}
+	for _, k := range enableKinds(opt) {
+		m.outputs[k] = m.create(k, opt)
+	}
+	return m
+}
+
+// fillMuxerEnv 给没有指定的时间环境补上真实时间的实现。
+func fillMuxerEnv(cfg MuxerConfig) MuxerConfig {
+	if cfg.Clock == nil {
+		cfg.Clock = time.Now
+	}
+	if cfg.AfterFunc == nil {
+		cfg.AfterFunc = func(d time.Duration, f func()) func() bool {
+			return time.AfterFunc(d, f).Stop
+		}
+	}
+	if cfg.Ticker == nil {
+		cfg.Ticker = realTicker
+	}
+	cfg.GopCache = max(cfg.GopCache, 1)
+	return cfg
+}
+
+// realTicker 用真实的 time.Ticker 周期调用 f，返回停止函数。
+func realTicker(d time.Duration, f func()) func() {
+	t := time.NewTicker(d)
+	done := make(chan struct{})
+	go func() {
+		for {
+			select {
+			case <-t.C:
+				f()
+			case <-done:
+				return
+			}
+		}
+	}()
+	var once sync.Once
+	return func() { once.Do(func() { t.Stop(); close(done) }) }
+}
+
+// enableKinds 返回选项里打开的输出类型。
+func enableKinds(o ProtocolOption) []OutputKind {
+	var out []OutputKind
+	for _, p := range []struct {
+		on   bool
+		kind OutputKind
+	}{
+		{o.EnableRTMP, OutputRTMP},
+		{o.EnableRTSP, OutputRTSP},
+		{o.EnableHLS, OutputHLS},
+		{o.EnableHLSFMP4, OutputHLSFMP4},
+		{o.EnableMP4, OutputMP4},
+		{o.EnableTS, OutputTS},
+		{o.EnableFMP4, OutputFMP4},
+	} {
+		if p.on {
+			out = append(out, p.kind)
+		}
+	}
+	return out
+}
+
+// create 用工厂创建一路输出；没有登记工厂或工厂返回 nil 时返回 nil（nil 接口，不留「有类型的空指针」）。
+func (m *Muxer) create(k OutputKind, opt ProtocolOption) Output {
+	f := m.factories[k]
+	if f == nil {
+		return nil
+	}
+	if o := f(m.tuple, opt); o != nil {
+		return o
+	}
+	return nil
+}
+
+// Sink 返回接收推流轨道和帧的入口，推流端（Publisher 或各协议的推流会话）往里喂数据。
+func (m *Muxer) Sink() *Sink { return m.sink }
+
+// Tuple 返回流标识（已套用 stream_replace）。
+func (m *Muxer) Tuple() MediaTuple { return m.tuple }
+
+// Option 返回当前转协议选项的副本。
+func (m *Muxer) Option() ProtocolOption {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.opt
+}
+
+// SetDelegate 设置来源侧监听者。
+func (m *Muxer) SetDelegate(d MuxerDelegate) {
+	m.mu.Lock()
+	m.delegate = d
+	m.mu.Unlock()
+}
+
+// Tracks 返回流的轨道，ready 为真时只要已就绪的。
+func (m *Muxer) Tracks(ready bool) []Track { return m.sink.Tracks(ready) }
+
+// snapshot 按给定顺序取出当前存在的输出，之后不再持锁，避免输出回调到 Muxer 时死锁。
+func (m *Muxer) snapshot(order []OutputKind) []Output {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var out []Output
+	for _, k := range order {
+		if o := m.outputs[k]; o != nil {
+			out = append(out, o)
+		}
+	}
+	return out
+}
+
+// getDelegate 返回来源侧监听者。
+func (m *Muxer) getDelegate() MuxerDelegate {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.delegate
+}
+
+// onTrackReady 在一条轨道就绪时按固定顺序交给各输出，并登记这条轨道的时间戳修正器。
+func (m *Muxer) onTrackReady(t Track) {
+	typ := t.Info().CodecType
+	m.stampMu.Lock()
+	st := NewStamp()
+	if m.cfg.DurationSec > pointOnDemandSec {
+		st.SetPlayback(true)
+	}
+	m.stamps[typ] = st
+	if typ == TrackVideo {
+		m.haveVideo.Store(true)
+	}
+	m.order = append(m.order, typ)
+	m.stampMu.Unlock()
+	for _, o := range m.snapshot(trackReadyOrder) {
+		o.AddTrack(t)
+	}
+	if d := m.getDelegate(); d != nil {
+		d.AddTrack(t)
+	}
+}
+
+// onAllTrackReady 在全部轨道就绪时通知各输出、建立 GOP 缓存、让其余轨道的时间戳向「第一个」对齐。
+// 官方用无序表遍历，表里「第一个」恰好是最后就绪的那条轨道，这里照此取最后就绪的轨道做基准。
+func (m *Muxer) onAllTrackReady(tracks []Track) {
+	if m.opt.PacedSenderMS > 0 {
+		m.paced = newPacedSender(m.cfg.Clock, m.dispatch)
+	}
+	for _, o := range m.snapshot(completedOrder) {
+		o.AddTrackCompleted()
+	}
+	if m.ev.AllTrackReady != nil {
+		m.ev.AllTrackReady(tracks)
+	}
+	m.ensureRing()
+	m.syncStamps()
+	if d := m.getDelegate(); d != nil {
+		d.AddTrackCompleted()
+	}
+}
+
+// syncStamps 让其余轨道的时间戳修正器向最后就绪的那条同步一次。
+func (m *Muxer) syncStamps() {
+	m.stampMu.Lock()
+	defer m.stampMu.Unlock()
+	if len(m.order) < 2 {
+		return
+	}
+	first := m.stamps[m.order[len(m.order)-1]]
+	for _, typ := range m.order[:len(m.order)-1] {
+		m.stamps[typ].SyncTo(first, 1)
+	}
+}
+
+// onFrame 接收 Sink 转发出来的帧：按 modify_stamp 修正时间戳，再直接分发或交给平滑发送器。
+func (m *Muxer) onFrame(f Frame) {
+	if m.opt.ModifyStamp != ModifyStampOff {
+		f = m.reviseStamp(f)
+	}
+	if p := m.paced; p != nil {
+		if p.input(f) {
+			m.startPacedTicker()
+		}
+		return
+	}
+	m.dispatch(f)
+}
+
+// reviseStamp 用这个轨道自己的修正器改写帧的 dts、pts。
+func (m *Muxer) reviseStamp(f Frame) Frame {
+	m.stampMu.Lock()
+	st := m.stamps[f.Codec.TrackType()]
+	m.stampMu.Unlock()
+	if st == nil {
+		return f
+	}
+	pts := int64(f.PTS)
+	if pts == 0 {
+		pts = int64(f.DTS)
+	}
+	dts, pts := st.Revise(int64(f.DTS), pts, m.opt.ModifyStamp == ModifyStampSystem)
+	f.DTS, f.PTS = uint64(dts), uint64(pts)
+	return f
+}
+
+// startPacedTicker 在收到第一帧时启动平滑发送的定时器。
+func (m *Muxer) startPacedTicker() {
+	d := time.Duration(m.opt.PacedSenderMS) * time.Millisecond
+	stop := m.cfg.Ticker(d, m.paced.tick)
+	m.mu.Lock()
+	m.stopTicker = stop
+	m.mu.Unlock()
+}
+
+// dispatch 把一帧按固定顺序交给各输出和来源侧监听者，再写进 GOP 缓存环。
+func (m *Muxer) dispatch(f Frame) {
+	for _, o := range m.snapshot(frameOrder) {
+		o.InputFrame(f)
+	}
+	if d := m.getDelegate(); d != nil {
+		d.InputFrame(f)
+	}
+	m.writeRing(f)
+}
+
+// writeRing 把帧写进 GOP 缓存环：视频在遇到配置帧或关键帧时标记 GOP 开始（连续的只标第一个，
+// 可丢弃的帧不更新状态）；没有视频时每帧都标成关键帧，等于关掉 GOP 缓存。
+func (m *Muxer) writeRing(f Frame) {
+	r := m.ring.Load()
+	if r == nil {
+		return
+	}
+	m.frameMu.Lock()
+	defer m.frameMu.Unlock()
+	if f.Codec.TrackType() != TrackVideo {
+		r.Write(f, !m.haveVideo.Load())
+		return
+	}
+	key := f.IsKey() || f.IsConfig()
+	r.Write(f, key && !m.videoKey)
+	if !f.IsDroppable() {
+		m.videoKey = key
+	}
+}
+
+// ensureRing 在需要时创建 GOP 缓存环。环里订阅者数量变化会触发观看人数检查；
+// 环创建时的那次「0 个订阅者」回调不算变化，忽略掉。
+func (m *Muxer) ensureRing() *ring.Ring[Frame] {
+	m.ringMu.Lock()
+	defer m.ringMu.Unlock()
+	if r := m.ring.Load(); r != nil {
+		return r
+	}
+	var created atomic.Bool
+	r := ring.New[Frame](ringMaxSize, m.cfg.GopCache, func(int) {
+		if created.Load() {
+			m.OnReaderChanged(nil, m.TotalReaders())
+		}
+	})
+	created.Store(true)
+	m.ring.Store(r)
+	return r
+}
+
+// Subscribe 订阅帧（含最近的 GOP 缓存），用于 RTP 推送、GB28181 转发等；订阅者数量会计入总观看人数。
+func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {
+	return m.ensureRing().Subscribe(opts)
+}
+
+// ResetTracks 清掉轨道状态（重新推流时用），并通知各输出。
+func (m *Muxer) ResetTracks() {
+	m.sink.ResetTracks()
+	m.haveVideo.Store(false)
+	for _, o := range m.snapshot(trackReadyOrder) {
+		o.ResetTracks()
+	}
+}

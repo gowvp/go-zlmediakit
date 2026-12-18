@@ -338,12 +338,19 @@ func (s *Source) LossRate(t TrackType) float32 {
 	return unknownLossRate
 }
 
-// Tracks 返回流的轨道，ready 为真时只要已就绪的；没有来源或来源不提供轨道时返回空。
-func (s *Source) Tracks(ready bool) []Track {
-	if o, ok := s.getOrigin().(TrackProvider); ok {
-		return o.Tracks(ready)
+// Tracks 返回流的轨道，ready 为真时只要已就绪的；没有来源、来源不提供轨道或来源出错 panic 时返回空。
+func (s *Source) Tracks(ready bool) (tracks []Track) {
+	o, ok := s.getOrigin().(TrackProvider)
+	if !ok {
+		return nil
 	}
-	return nil
+	// 来源的实现出错 panic 时按没有轨道处理，和官方「监听者抛异常返回空」一致。
+	defer func() {
+		if recover() != nil {
+			tracks = nil
+		}
+	}()
+	return o.Tracks(ready)
 }
 
 // IsRecording 返回某种录制是否在进行。
