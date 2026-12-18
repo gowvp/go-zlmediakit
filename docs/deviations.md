@@ -22,3 +22,28 @@
 | 命令行：`--affinity` | 把事件线程、工作线程绑定到 CPU 核上 | 选项照常接受，`--help` 输出一致，但不绑核 | Go 用协程由运行时调度，把协程组绑到核上没有意义也做不到；只影响调度，外部看不出区别（`internal/cli/cli_test.go` 的 `TestParseForms`） |
 | RTP 收流：直接封装的负载类型 | `RtpProcess` 收到的负载不是 PS、TS 时，按 `CommonRtpDecoder` 等逐编码的解码器（H264、H265、AAC、G711、Opus 等）直接拆 RTP 负载 | 这类负载的包被识别后丢弃，不生成轨道 | 逐编码的 RTP 解封装由 RTP 打包／解包的功能卡实现，本卡只做 PS、TS、ehome 三种 GB28181 常见封装；接入后改为真正解码（`internal/rtpserver/process_test.go` 的 `TestProcessDirectPayloadIgnored`） |
 | RTP 收流：没有任何输出时的解码 | 流建好后没有人观看、没开 dump 时，`RtpProcess` 直接丢弃数据，不再解码 | 同样规则，但当前没有任何协议输出工厂时照常解码，保证轨道和流登记完整 | 各协议输出由 RTMP、RTSP、HLS 等卡实现；在此之前丢弃数据会让流永远建不起来；输出实现后规则与官方版完全一致（`internal/rtpserver/process.go` 的 `dispatch`） |
+
+## 测试里如何放宽
+
+按上表顺序逐条列出每条差异在现有测试里的处理方式。没有对应用例或无法证实的标为「缺口」，不把未覆盖的行为写成已覆盖。
+
+| 模块 | 测试里如何放宽 |
+|------|----------------|
+| 日志 | 不把日志格式和文字纳入金样或逐字对照。`internal/logx/logx_test.go` 验证 0～4 到 slog 级别的映射和级别过滤，`internal/logx/rolling_test.go` 验证按天、按大小滚动，`internal/cli/cli_test.go` 的 `TestParseHelpAndVersionText` 验证 `--help` 与日志选项解析。没有官方日志文字对照，也不需要。 |
+| 请求体 / Hook 响应体的 JSON 解析 | `internal/jsonx/parse_test.go` 的 `parseDeviations` 列出 9 个接受/拒绝结论与官方版不同的畸形用例；`TestParseGoldenReader` 用 Go 版结论替换这些用例的期望，其余金样用例仍按官方版接受/拒绝并比对写出；`TestParseDeviationsStillDeviate` 防止差异表过时。 |
+| 解析后再写回的 JSON | `TestParseGoldenReader` 对名称以 `cmt_` 开头及 `num_leading_zero` 的用例不比对写回文本，只检查是否接受；`internal/jsonx/marshal_test.go` 的 `TestMarshalGoldenWrite` 跳过带注释输入，对其余输入逐字节比对写回文本（至少 170 条）。响应和 Hook 请求体不产生注释。 |
+| 配置系统（内部结构） | 对外无差异，不需要放宽。`internal/config/config_test.go` 的 `TestDefaults_Golden` 只把启动时随机的 16 位 `mediaServerId` 替换为空再逐字节比对；`internal/config/ini_test.go` 的 `TestParse_Golden`、`TestMerge_Golden`、`TestLoad_Golden` 和 `internal/config/value_test.go` 的 `TestValue_Golden` 都逐项对照官方金样。`conformance/env_test.go` 的 `TestEnv_getServerConfig` 只用规则替换测试台分配的端口、`mediaServerId`、Hook 地址和相应 `Content-Length`。 |
+| SRT 端口 | `internal/netx/layout_test.go` 的 `TestLayout_DefaultsMatchOracle` 把官方金样 UDP 端口列表中的 9000（`srtUDPPort`）去掉后再与 Go 版布局比较，其余 TCP、UDP 端口逐项相等。 |
+| 会话 id 里的 fd | 测试只约束 id 格式 `<自增序号>-<fd>` 和序号递增；`internal/netx/session_test.go` 的 `TestRegistry_ListAndGet` 用固定 fd 7、8 断言拼接结果，`TestIDFormat` 校验正则，`TestRawFD` 校验真实 fd 和取不到时的 `-1`。不对官方 fd 数值做对照，因为 fd 随进程环境变化。 |
+| 证书文件夹的加载顺序 | `internal/tlsconf/store_test.go` 的 `TestLoadPath_Dir` 构造 `1.pem`、`2.pem`、`3-bad.pem`、隐藏文件和子目录，按字典序期望最后加载的 `two.test` 为默认证书；不要求复现官方 `readdir` 顺序。 |
+| AAC 多帧 ADTS 包的时间戳推算 | 官方版在此路径崩溃，无法录制正常金样；`internal/media/track_test.go` 的 `TestAACTrackErrors` 只断言 Go 版返回 `ErrAACZeroSampleRate` 且不比对崩溃行为。这是无法对照，不是放宽断言。 |
+| HTTP 请求的合法性与连接收尾 | `internal/httpx/server_test.go` 的 `TestOversizedBodyIs413` 断言超过 `http.maxReqSize` 回 413 并断开、恰好等于上限不超限；`TestInvalidTargetDropsConnection` 断言请求目标不以 `/` 开头时不回包直接断开。缺口：非法请求行、请求目标含非法转义、HTTP/1.1 缺 Host 时由标准库回 400 的行为，没有专门单测或金样对照。另外 `TestScenariosReplayOfficialGoldens` 的 `knownDifferences` 仍跳过 `TestHTTP_chunkedWithLength` 并写「回 501」，但代码和 `TestChunkedWithLengthIs400` 已按官方版回 400；这条过时说明与本行登记内容不一致，需另卡核对处理。 |
+| HTTP/1.0 与要求关闭的请求 | `TestScenariosReplayOfficialGoldens` 回放 `TestHTTP_http10` 时只比较首个响应，没有验证官方版保持长连接；`TestHTTP10ClosesAfterReply` 用交换函数读到 EOF 来断言 Go 版回完关闭；`TestHeadIgnoresConnectionClose` 只断言 HEAD 回 200、`Connection: keep-alive`、`Content-Length: 0`，没有断言连接是否保持（缺口：未直接断言官方保持、Go 关闭的差异）。 |
+| 保持连接时的状态文字 | `internal/httpx/status_test.go` 的 `TestStatusMessageMatchesOfficial` 用官方金样逐码核对 `StatusMessage`（-3 到 600 及极端值）；`internal/httpx/server_test.go` 的 `TestStatusMessageForWire` 校验 413、101、999。会断开连接的响应自己写状态行，保持连接的响应由标准库写。缺口：`300`、`414`、`416` 等只出现在保持连接响应里的状态行，没有逐字对照用例。 |
+| HTTP 客户端：跳转次数与响应体大小 | `TestDo_redirectLoopBounded` 断言到 `maxRedirects` 后停止（请求数为 `maxRedirects+1`）并返回最后一个 302；`TestDo_bodyTooLarge` 用自定义 `MaxBodyBytes=1024` 断言返回 `errBodyTooLarge`。缺口：没有测试默认 64 MiB 上限，也没有覆盖响应体比 `Content-Length` 声明的长时走标准库下一响应路径的行为。 |
+| HTTP 客户端：Cookie | 缺口：`internal/httpclient` 没有 Cookie 相关测试，未验证不记录、不发送 `Cookie` 头；需要补测试或等真实需求。 |
+| API：downloadFile、downloadBin 的文件响应 | `internal/webapi/webapi_test.go` 的 `TestDownloadFile` 断言 200、206、416、404 的状态码、正文和 `Content-Type`、`Content-Disposition`、`Content-Range`，`TestDownloadBin` 断言可执行文件下载，`TestDownloadRoots` 断言下载根目录展开。缺口：没有文件下载全流程的完整响应头金样对照。 |
+| API：downloadFile 在开启 `hook.on_http_access` 时 | 原表这一行按调度要求本次不修改。现有 `TestDownloadFileAccess` 只断言 Go 版回 401 和固定错误文字，没有官方版真正回调的对照；ZLM-59 接入后应删除原表该行并补对照测试。 |
+| API：getThreadsLoad、getWorkThreadsLoad | `conformance/env_rules.go` 的 `threadsLoadRules` 把 `data[*].delay`、`load`、`fd_count` 只按数字形状比较，并把 `Content-Length` 只按数字比较；数组条数、`name`、字段名和其余响应字节仍逐字比对。`TestEnv_getThreadsLoad` 和 `TestAPIDiffInProcess` 使用该规则。缺口：`conformance/threads_test.go` 的 4 个用例仍带 ZLM-57 的 `PendingGo` 标记，Go 目标下跳过，待清理后启用。 |
+| API：getStatistic 里 Buffer、Frame 等计数 | `statisticRules` 把 `Buffer`、`BufferLikeString`、`BufferList`、`BufferRaw`、`Socket`、`TcpClient`、`TcpServer`、`TcpSession` 只按数字形状比较，并放宽 `Content-Length`；`Frame`、`MediaSource` 等其余字段仍逐值比较。`TestAPIDiffInProcess` 使用该规则回放官方金样，并在测试里按金样补 13 个 `UdpServer` 计数（`inprocUDPServers`）。缺口：`TestEnv_getStatistic` 和 `TestAPIDiff` 的 Go 目标分支仍带 ZLM-37 的 `PendingGo` 标记。 |
+| 命令行：`--affinity` | `internal/cli/cli_test.go` 的 `TestParseDefaults` 断言默认 `Affinity: true`，`TestParseForms` 断言 `--affinity=0` 解析为 false，`TestParseHelpAndVersionText` 对照 `--help` 文本；`internal/loadgroup/affinity_test.go` 的 `TestBindCPU_outOfRange` 和 `TestBindCPU_neverPanics` 覆盖越界及非 Linux 返回 false。没有验证官方绑核效果，也没有官方对照（无法从外部观察）。 |
