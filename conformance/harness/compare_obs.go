@@ -64,6 +64,8 @@ func diffOneObservation(n int, want, got observation, opt diffOptions) (diffGrou
 		lines = diffCLIObs(w, got.(cliObs))
 	case fileObs:
 		lines = diffFileObs(w, got.(fileObs))
+	case docObs:
+		lines = diffDocObs(w, got.(docObs))
 	}
 	if len(lines) == 0 {
 		return diffGroup{}, false
@@ -83,6 +85,8 @@ func describeObservation(o observation) string {
 		return fmt.Sprintf("cli %v", v.args)
 	case fileObs:
 		return withNote("file "+v.path, v.note)
+	case docObs:
+		return withNote("doc "+v.name, v.note)
 	}
 	return o.kindName()
 }

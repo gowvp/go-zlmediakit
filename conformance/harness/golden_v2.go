@@ -162,6 +162,8 @@ func observationToGolden(o observation) (any, error) {
 		return cliToGolden(v), nil
 	case fileObs:
 		return fileToGolden(v), nil
+	case docObs:
+		return docToGolden(v), nil
 	}
 	return nil, fmt.Errorf("未知的观测类型 %T", o)
 }

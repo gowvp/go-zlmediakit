@@ -55,6 +55,17 @@ func TestInProcessServer_accessors(t *testing.T) {
 	}
 }
 
+// TestInProcessServer_withPorts 可以同时给出 HTTP 以外的端口，没给出的端口保持为 0。
+func TestInProcessServer_withPorts(t *testing.T) {
+	s := NewInProcessServerWithPorts(Ports{HTTP: 18080, RTMP: 11935}, "sec")
+	if got := s.Ports(); got.HTTP != 18080 || got.RTMP != 11935 || got.RTSP != 0 {
+		t.Errorf("Ports = %+v", got)
+	}
+	if s.HTTPBaseURL() != "http://127.0.0.1:18080" {
+		t.Errorf("HTTPBaseURL = %q", s.HTTPBaseURL())
+	}
+}
+
 // TestNewCaseWithServer_replaysGolden 回放用例无视 ZLM_TARGET 与 ZLM_RECORD，环境里的变量和金样路径取自进程内服务。
 func TestNewCaseWithServer_replaysGolden(t *testing.T) {
 	t.Setenv("ZLM_TARGET", "oracle")

@@ -404,3 +404,38 @@ func TestHookCall_path(t *testing.T) {
 		}
 	}
 }
+
+// TestHookServer_replyDelay 脚本里设置了 Delay，应答要等到这么久之后才出现；没设置的路径仍然立即应答。
+func TestHookServer_replyDelay(t *testing.T) {
+	const delay = 300 * time.Millisecond
+	h := StartHookServer(t)
+	h.SetHandler("/index/hook/on_slow", HookHandler{Delay: delay, Body: []byte("ok")})
+	c := dialPlain(t, h)
+	start := time.Now()
+	if _, err := io.WriteString(c, "GET /index/hook/on_slow HTTP/1.1\r\nHost: h\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	want := "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: keep-alive\r\n\r\nok"
+	if got := readExactly(t, c, len(want)); got != want {
+		t.Fatalf("应答 = %q\n期望 %q", got, want)
+	}
+	if took := time.Since(start); took < delay {
+		t.Fatalf("应答在 %v 就到了，应该至少等 %v", took, delay)
+	}
+}
+
+// TestHookServer_closeDuringDelay 接收器在应答延迟期间被关闭时，延迟立刻结束，不会让处理协程一直睡到延迟届满。
+func TestHookServer_closeDuringDelay(t *testing.T) {
+	h := &HookServer{closed: make(chan struct{})}
+	done := make(chan bool)
+	go func() { done <- h.waitOrClosed(time.Minute) }()
+	close(h.closed)
+	select {
+	case ok := <-done:
+		if ok {
+			t.Fatal("接收器关闭后 waitOrClosed 应返回 false")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("接收器关闭后 waitOrClosed 没有及时返回")
+	}
+}

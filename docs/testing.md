@@ -73,13 +73,14 @@ c := harness.NewCase(t, harness.CaseOptions{
     StrictHeaders: false, // 只给要锁死头名大小写和头顺序的用例设为 true
 })
 c.SetVar("name", "value")
-c.Note("给审查者的说明")                       // 写进下一条 http 或 file 观测的 note
+c.Note("给审查者的说明")                       // 写进下一条 http、file 或 doc 观测的 note
 resp := c.HTTP(harness.API("getApiList"), rules...)   // 每次新开一条连接
 conn := c.DialHTTP()                           // 长连接，编号从 1 起，用例结束自动关闭
 c.HTTPOn(conn, req, rules...)                  // 在长连接上发请求，观测里记连接编号和连接内序号
 c.HookWait("/index/hook/on_server_started", 1, 30*time.Second, rules...)
 c.CLI([]string{"-v"}, rules...)
 c.File("/opt/media/conf/config.ini", harness.FileOptions{Content: true}, rules...)
+c.Doc("握手", func(srv harness.Server) (any, error) { return doc, nil }, rules...) // 非 HTTP 协议（如 RTMP）的会话结果
 ```
 
 `harness.API("name", "k", "v", …)` 构造 `GET /index/api/<name>?secret={{secret}}&…`。`Request.Raw` 不为空时原样发送，一个字节都不补。
@@ -96,6 +97,17 @@ c.File("/opt/media/conf/config.ini", harness.FileOptions{Content: true}, rules..
 - `remotePath` 必须是官方镜像里的绝对路径；文件不存在记成 `exists: false`，其他取文件失败会终止用例。
 - 带规则时必须设置 `FileOptions{Content: true}`，规则作用于文件内容（写 `InBody`）；规则让内容变了，观测里的大小和哈希按规范化之后的内容算。
 - `Content` 的内容最多记录 1 MiB，更大的文件去掉 `Content` 只比较大小和 sha256。
+
+### 文档（Doc）
+
+给非 HTTP 协议（RTMP 会话、原始报文往返等）用：用例自己拿到服务器（`srv`）去拨号、收发、解析，把“看到了什么”整理成一个能编成 JSON 的值交回来，测试台负责录制和比对。
+
+- 交互函数 `func(srv harness.Server) (any, error)` 里用 `harness.ServerAddr(srv, srv.Ports().RTMP)` 拿到要拨的地址；自启服务是 `127.0.0.1:端口`，外部服务用它自己的主机名。
+- 返回值会被编成 JSON，再规范化（键按字母序、制表符缩进、数字保持原文）后存进金样的 `value`；原始字节请先自己转成十六进制文本或 base64 文本再放进去，方便审查者直接读。
+- 规则只能用 `InBody`，`Path` 作用于文档里的字符串、数字、布尔、null（写法同 HTTP 响应体）；规则改写之后的文本必须仍是合法 JSON，否则终止用例。
+- `Doc` 名字不能为空、不能含控制字符、不超过 128 个字符，同一个用例里建议各不相同，方便从差异报告里定位。
+- `dual` 模式下交互函数在两个服务上各执行一次，两份文档逐值比对；`oracle` 录制时只跑官方版，`go` 比对时只跑 Go 版。
+- 交互函数出错（连不上、超时、读不到完整报文）会终止用例，错误里带名字；“对端按预期断开连接”这种情况要由交互函数自己判断并写进文档，不能当错误返回。
 
 ## 规则（Rule）与 JSON 路径
 
@@ -145,12 +157,13 @@ harness.Rule{In: harness.InHeader("Set-Cookie"), Regex: `;expires=([^;]*);path=/
 		{"kind": "http", "note": "…", "request": {...}, "response": {...}, "conn": 1, "conn_seq": 2},
 		{"kind": "hook", "path": "...", "index": 1, "request": {...}},
 		{"kind": "cli", "args": ["-v"], "exit_code": 0, "stdout_text": "...", "stderr_text": "..."},
-		{"kind": "file", "remote_path": "...", "exists": true, "size": 5, "sha256": "...", "content_text": "..."}
+		{"kind": "file", "remote_path": "...", "exists": true, "size": 5, "sha256": "...", "content_text": "..."},
+		{"kind": "doc", "name": "...", "note": "…", "value": {...}}
 	]
 }
 ```
 
-- 每种观测的必写字段：`http` 有 `request`、`response`；`hook` 有 `path`、`index`、`request`；`cli` 有 `args`、`exit_code`（退出码 0 也要写）；`file` 有 `remote_path`、`exists`（不存在写 `false`）。读金样时缺必写字段、有不认识的字段、种类不认识都会报错。
+- 每种观测的必写字段：`http` 有 `request`、`response`；`hook` 有 `path`、`index`、`request`；`cli` 有 `args`、`exit_code`（退出码 0 也要写）；`file` 有 `remote_path`、`exists`（不存在写 `false`）；`doc` 有 `name`、`value`（值是 `null` 也要写）。读金样时缺必写字段、有不认识的字段、种类不认识都会报错。
 - `conn`（连接编号，从 1 起）和 `conn_seq`（该连接上的第几个请求）只出现在 `DialHTTP` + `HTTPOn` 的长连接用例里；`c.HTTP` 的观测不写这两个字段。比对时它们和别的字段一起比。
 - 文本字段 `*_text` 与 `*_b64` 互斥：内容是合法 UTF-8 用文本，否则用 base64。
 - 请求只记录不比对；响应比对状态行、头、体字节；`note` 只给审查者看，不比对。

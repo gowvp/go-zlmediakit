@@ -36,6 +36,9 @@ type HookHandler struct {
 	StatusCode int
 	Headers    []Header
 	Body       []byte
+
+	// Delay 是收到请求后先等多久再写应答，用来模拟接收端响应太慢；零表示立即应答。
+	Delay time.Duration
 }
 
 // HookCall 是接收到的一条 Hook 请求。
@@ -182,6 +185,9 @@ func (h *HookServer) reply(conn net.Conn, target string) (bool, error) {
 			Body:    []byte(hookDefaultBody),
 		}
 	}
+	if handler.Delay > 0 && !h.waitOrClosed(handler.Delay) {
+		return false, errors.New("Hook 接收器已关闭")
+	}
 	status := handler.StatusCode
 	if status <= 0 {
 		status = 200
@@ -190,6 +196,18 @@ func (h *HookServer) reply(conn net.Conn, target string) (bool, error) {
 		return false, err
 	}
 	return !connectionClose(handler.Headers), nil
+}
+
+// waitOrClosed 等 d 这么久；接收器中途被关闭就提前返回 false，免得测试结束后还有协程在睡。
+func (h *HookServer) waitOrClosed(d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-timer.C:
+		return true
+	case <-h.closed:
+		return false
+	}
 }
 
 // connectionClose 判断头里的 Connection 是否要求关闭连接。

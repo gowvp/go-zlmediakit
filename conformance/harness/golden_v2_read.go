@@ -136,6 +136,8 @@ func decodeObservation(raw json.RawMessage) (observation, error) {
 		return decodeCLIObs(raw)
 	case kindFile:
 		return decodeFileObs(raw)
+	case kindDoc:
+		return decodeDocObs(raw)
 	case "":
 		return nil, fmt.Errorf("缺少必填字段 kind")
 	}
