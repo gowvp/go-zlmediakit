@@ -116,6 +116,20 @@ func MakeAACConfig(adts []byte) (cfg []byte, err error) {
 	return nil, ErrAACConfig
 }
 
+// RegenerateAACConfig 返回官方版各下游封装器（MP4 录制的 esds 等）实际拿到的 AudioSpecificConfig。
+// 对照台实测（conformance 的 TestMP4Write_aacConfig）：推流端无论送来 2、3、5、7 字节的配置，录出的总是 2 字节；
+// SBR 的显式写法 2b920800 变成 1390（档次 5 变成 2，采样率、声道按核心层）。
+// 这正是「配置解析后生成 ADTS 头，再从 ADTS 头生成配置」的往返结果（档次、采样率下标、声道配置三项）。
+// 官方源码里没有找到这一步的字面位置（RTMP 解码只是原样 setExtraData），规则以实测为准，放在轨道层是因为所有封装器共用同一份配置。
+// 配置解析失败（官方在这种配置下推流会被断开）时返回错误，不修改输入。
+func RegenerateAACConfig(cfg []byte) ([]byte, error) {
+	adts, err := DumpAACConfig(cfg, 0)
+	if err != nil {
+		return nil, err
+	}
+	return MakeAACConfig(adts)
+}
+
 // DumpAACConfig 按 AudioSpecificConfig 生成 payloadLen 字节负载对应的 ADTS 头（含 PCE 时头更长）。
 // 配置无效或帧太长返回 ErrAACConfig（官方返回负数），官方会触发 assert 的输入返回 ErrAACAssert。
 func DumpAACConfig(config []byte, payloadLen int) (adts []byte, err error) {

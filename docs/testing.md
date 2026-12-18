@@ -426,6 +426,25 @@ go run ./tools/mediadiff/cmd/mediadiff [开关] A.flv B.flv
 
 用 Go 版对比官方版时，建议先用上表的容差（时间戳 2 毫秒、时长 5 毫秒）跑同协议比较，再逐项收紧或按实测放宽。
 
+### MP4 文件摘要（probe 的盒子摘要）与 FLV 改写（flvpatch）
+
+录制和 fMP4 的对照不比较直播流，而是比较录出来的文件。`tools/mediadiff/probe` 里有三层读法：
+
+- `ReadBoxes(path)`：按文件顺序列出盒子路径和大小（容器盒子展开），看 `moov` 在 `mdat` 前还是后；`ReadFileType(path)` 读 `ftyp`。
+- `ReadConfigBoxes(path)`：读出所有 `avcC`、`hvcC`、`esds` 盒子的载荷（十六进制，带盒子路径）。ffprobe 看不出的字节（avcC 末尾的档次扩展、hvcC 的位深和色度格式、esds 里 AAC 配置的长度）靠它逐字节比较；纯 G711 这类没有配置盒子的文件返回空列表。
+- `Summarize(ctx, path)`：把以上结果加上 ffprobe 读出的轨道、逐包信息（时间戳、大小、关键帧）和总时长合成一份 `FileSummary`，官方版录出的文件存成金样（`testdata/golden/media/mp4write/*.json`），Go 版写出的文件用同样方式摘要后逐项比较。字段 `Configs` 就是 `ReadConfigBoxes` 的结果。
+
+`tools/mediadiff/flvpatch` 改写 FLV 文件里 AAC 序列头（AudioSpecificConfig）的字节，用来构造「推流端送来各种长度、各种内容的 AAC 配置」的对照实验输入：
+
+```go
+raw, _ := os.ReadFile("in.flv")
+old, err := flvpatch.ReadAACConfig(raw)            // 读出第一个 AAC 序列头里的配置（返回副本）
+out, err := flvpatch.ReplaceAACConfig(raw, cfg)    // 换成任意长度的配置，同步改标签长度和 PreviousTagSize
+for _, v := range flvpatch.AACConfigVariants() {}  // 对照实验用的全部变体（len2、len5、sbr4 等）
+```
+
+文件不是 FLV、没有 AAC 序列头、标签长度越界、序列头后面的 PreviousTagSize 被截断时返回错误，不 panic，也不修改输入。实际用法见 `conformance/mp4write_test.go` 的 `TestMP4Write_aacConfig`：把变体推给官方版录 MP4，用 `ReadConfigBoxes` 的结果当金样。
+
 ## 金样审查要点
 
 - 看 `note`、每条规则的 `Reason`。

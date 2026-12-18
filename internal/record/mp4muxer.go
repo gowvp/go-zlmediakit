@@ -1,0 +1,211 @@
+package record
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"slices"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+)
+
+// ErrNotFMP4 表示对非 fMP4 封装器调用了 fMP4 专用的方法。
+var ErrNotFMP4 = errors.New("不是 fMP4 封装器")
+
+// ErrTrackNotReady 表示轨道的编码参数还没有齐全，不能写进文件。
+var ErrTrackNotReady = errors.New("轨道参数未就绪")
+
+// muxTrack 是封装器里的一条轨道：对应的写入器轨道序号、时间戳修正器，视频还带 NAL 合并器。
+type muxTrack struct {
+	typ    media.TrackType
+	index  int
+	stamp  *media.Stamp
+	merger *nalMerger
+}
+
+// maxNonKeyVideoRun 是 fMP4 封装时连续非关键帧的上限：超过它就强制输出一个分片，防止没有关键帧时内存一直涨。
+const maxNonKeyVideoRun = 200
+
+// sampleWriter 是封装器需要的写入能力，MP4Writer 和 FMP4Writer 都满足。
+type sampleWriter interface {
+	AddTrack(cfg TrackConfig) (int, error)
+	WriteSample(track int, data []byte, pts, dts int64, key bool) error
+	Close() error
+}
+
+// MP4Muxer 把媒体帧写成 MP4 或 fMP4 文件。它负责官方录制流程里 MP4Writer 之外的部分：
+// 含视频时丢掉第一个关键帧之前的帧、把同一时刻的 SPS、PPS、IDR 合成一个样本、
+// 时间戳从 0 开始并让音频向视频对齐。
+type MP4Muxer struct {
+	w         sampleWriter
+	frag      *FMP4Writer // 仅 fMP4 封装时有值
+	nonKeyRun int         // fMP4 下连续的非关键视频帧个数
+	tracks    []*muxTrack // 按轨道类型从小到大（视频在前）排列
+	started   bool
+	haveVideo bool
+}
+
+// NewMP4Muxer 在 file 上创建 MP4 封装器，fastStart 对应配置 record.fastStart。
+func NewMP4Muxer(file io.ReadWriteSeeker, fastStart bool) (*MP4Muxer, error) {
+	w, err := NewMP4Writer(file, fastStart)
+	if err != nil {
+		return nil, err
+	}
+	return &MP4Muxer{w: w}, nil
+}
+
+// NewFMP4Muxer 创建 fMP4 封装器，输出到 out。segment 为真是分片模式（先用 InitSegment 取初始化段，
+// 再用 SaveSegment 取每个分片）；为假是文件模式（Close 时写 mfra）。
+func NewFMP4Muxer(out io.Writer, segment bool) *MP4Muxer {
+	fw := NewFMP4Writer(out, segment)
+	return &MP4Muxer{w: fw, frag: fw}
+}
+
+// InitSegment 输出 fMP4 的初始化段（ftyp 加 moov）。不是 fMP4 封装器时返回 ErrNotFMP4。
+func (m *MP4Muxer) InitSegment() error {
+	if m.frag == nil {
+		return ErrNotFMP4
+	}
+	return m.frag.InitSegment()
+}
+
+// SaveSegment 立即输出当前攒着的 fMP4 分片。不是 fMP4 封装器时返回 ErrNotFMP4。
+// 视频合并器里还没吐出的最后一个样本不会被冲出，它会进入下一个分片，和官方一致。
+func (m *MP4Muxer) SaveSegment() error {
+	if m.frag == nil {
+		return ErrNotFMP4
+	}
+	return m.frag.SaveSegment()
+}
+
+// AddTrack 加一条轨道。轨道没就绪返回 ErrTrackNotReady，编码不支持返回 ErrUnsupportedCodec；
+// 失败不影响已加的轨道。同一类型（视频或音频）只保留一条。加完后重新让各轨道的时间戳向第一条对齐。
+func (m *MP4Muxer) AddTrack(t media.Track) error {
+	cfg, err := trackConfig(t)
+	if err != nil {
+		return err
+	}
+	index, err := m.w.AddTrack(cfg)
+	if err != nil {
+		return err
+	}
+	mt := &muxTrack{typ: t.Codec().TrackType(), index: index, stamp: media.NewStamp()}
+	if mt.typ == media.TrackVideo {
+		mt.merger = &nalMerger{}
+		m.haveVideo = true
+	}
+	m.tracks = append(m.tracks, mt)
+	slices.SortStableFunc(m.tracks, func(a, b *muxTrack) int { return int(a.typ) - int(b.typ) })
+	for _, other := range m.tracks[1:] {
+		other.stamp.SyncTo(m.tracks[0].stamp, 1)
+	}
+	return nil
+}
+
+// HaveVideo 返回有没有视频轨。
+func (m *MP4Muxer) HaveVideo() bool { return m.haveVideo }
+
+// InputFrame 输入一帧。没有对应轨道，或含视频时还没遇到关键帧，返回 false 表示这帧被丢弃。
+func (m *MP4Muxer) InputFrame(f media.Frame) (bool, error) {
+	t := m.find(f.Codec.TrackType())
+	if t == nil {
+		return false, nil
+	}
+	if !m.started {
+		if m.haveVideo && !f.IsKey() {
+			return false, nil
+		}
+		m.started = true
+	}
+	if err := m.countNonKey(t, f); err != nil {
+		return true, err
+	}
+	if t.merger == nil {
+		return true, m.writeSample(t, f.Payload(), f.DTS, f.PTS, f.IsKey())
+	}
+	return true, m.writeMerged(t, t.merger.input(f))
+}
+
+// countNonKey 在 fMP4 封装下统计连续的非关键视频帧，超过上限就强制输出一个分片。
+func (m *MP4Muxer) countNonKey(t *muxTrack, f media.Frame) error {
+	if m.frag == nil || t.typ != media.TrackVideo {
+		return nil
+	}
+	if f.IsKey() {
+		m.nonKeyRun = 0
+		return nil
+	}
+	m.nonKeyRun++
+	if m.nonKeyRun > maxNonKeyVideoRun {
+		m.nonKeyRun = 0
+		return m.frag.SaveSegment()
+	}
+	return nil
+}
+
+// find 按轨道类型找轨道，没有返回 nil。
+func (m *MP4Muxer) find(typ media.TrackType) *muxTrack {
+	for _, t := range m.tracks {
+		if t.typ == typ {
+			return t
+		}
+	}
+	return nil
+}
+
+// writeMerged 把合并器输出的一个样本写入文件，nil 表示没有可写的。
+func (m *MP4Muxer) writeMerged(t *muxTrack, mf *mergedFrame) error {
+	if mf == nil {
+		return nil
+	}
+	return m.writeSample(t, mf.data, mf.dts, mf.pts, mf.key)
+}
+
+// writeSample 把时间戳折算成相对起点的毫秒后写进文件。
+func (m *MP4Muxer) writeSample(t *muxTrack, data []byte, dts, pts uint64, key bool) error {
+	dtsOut, ptsOut := t.stamp.Revise(int64(dts), int64(pts), false)
+	return m.w.WriteSample(t.index, data, ptsOut, dtsOut, key)
+}
+
+// Duration 返回目前写入的时长（毫秒）：各轨道相对时间戳里最大的一个。
+func (m *MP4Muxer) Duration() int64 {
+	var d int64
+	for _, t := range m.tracks {
+		d = max(d, t.stamp.RelativeStampValue())
+	}
+	return d
+}
+
+// Close 把视频合并器里还没输出的样本写完，再收尾文件。
+func (m *MP4Muxer) Close() error {
+	var errs []error
+	for _, t := range m.tracks {
+		if t.merger != nil {
+			errs = append(errs, m.writeMerged(t, t.merger.flush()))
+		}
+	}
+	errs = append(errs, m.w.Close())
+	return errors.Join(errs...)
+}
+
+// trackConfig 把媒体轨道变成写入器需要的参数：H264、H265 生成 avcC、hvcC，AAC 用 AudioSpecificConfig。
+func trackConfig(t media.Track) (TrackConfig, error) {
+	if !t.Ready() {
+		return TrackConfig{}, fmt.Errorf("%w: %s", ErrTrackNotReady, t.Codec().Name())
+	}
+	info := t.Info()
+	cfg := TrackConfig{
+		Codec: t.Codec(), Width: info.Width, Height: info.Height,
+		Channels: info.Channels, SampleRate: info.SampleRate, SampleBits: info.SampleBit * info.Channels,
+	}
+	var err error
+	switch tr := t.(type) {
+	case *media.H264Track:
+		cfg.Extra, err = AVCConfig(tr.SPS(), tr.PPS())
+	case *media.H265Track:
+		cfg.Extra, err = HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
+	case *media.AACTrack:
+		cfg.Extra, err = media.RegenerateAACConfig(tr.Config())
+	}
+	return cfg, err
+}

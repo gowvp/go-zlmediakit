@@ -31,6 +31,7 @@ type Stream struct {
 	Index      int
 	Type       string // video、audio 等
 	Codec      string // h264、hevc、aac 等
+	CodecTag   string // MP4 里的样本描述四字符码，如 avc1、hvc1、mp4a、alaw
 	Width      int
 	Height     int
 	FrameRate  float64 // 取 r_frame_rate，取不到为 0
@@ -68,6 +69,7 @@ type Options struct {
 type jsonStream struct {
 	Index      int    `json:"index"`
 	CodecName  string `json:"codec_name"`
+	CodecTag   string `json:"codec_tag_string"`
 	CodecType  string `json:"codec_type"`
 	Width      int    `json:"width"`
 	Height     int    `json:"height"`
@@ -159,7 +161,7 @@ func Parse(raw []byte) (*Media, error) {
 
 // convertStream 把一条 JSON 轨道转成 Stream。
 func convertStream(js jsonStream) (Stream, error) {
-	s := Stream{Index: js.Index, Type: js.CodecType, Codec: js.CodecName, Width: js.Width, Height: js.Height, Channels: js.Channels}
+	s := Stream{Index: js.Index, Type: js.CodecType, Codec: js.CodecName, CodecTag: js.CodecTag, Width: js.Width, Height: js.Height, Channels: js.Channels}
 	if js.SampleRate != "" {
 		n, err := strconv.Atoi(js.SampleRate)
 		if err != nil {

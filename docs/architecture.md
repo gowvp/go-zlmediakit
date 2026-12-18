@@ -53,6 +53,12 @@
 - 不得为了像上游而引入抽象层、基类或工具类型。
 - 提交加速工具时，同时提交测试和 `tools/<名字>/README.md`。
 
+### MP4 与 fMP4 写入的选库记录（ZLM-25）
+
+- 候选：`mp4ff`、`mediacommon/v2` 的 `fmp4`、`mp4`、`pmp4`、`abema/go-mp4`。这几个库写出的盒子排列、`free` 盒子、时长公式、`stts`/`ctts`/`stsc` 的合并规则都和官方录制的文件不同，而验收要求 `fastStart` 的 moov 位置和每个包的时间戳、大小、关键帧与官方版一致，用库需要在库外重排盒子，比直接写更复杂。
+- 决定：`internal/record` 自己写 `MP4Writer`、`FMP4Writer`（盒子总量小，`internal/record` 非测试代码约 1900 行，读 libmov 源码弄清字段取值）；`mediacommon/v2/pkg/bits` 用来读 SPS、VPS 的位域生成 avcC、hvcC；`abema/go-mp4`（v1.8.0，MIT，依赖少，近期有发布）只在 `tools/mediadiff/probe` 里读盒子做对照，不进服务进程。
+- 验证：`internal/record/mp4golden_test.go` 把 5 组样片经过同样的 MediaSink、时间戳修正和封装路径写成文件，和官方版录出的文件摘要（盒子顺序、轨道、逐包时间戳大小关键帧、时长）逐项比对；fMP4 用 ffprobe 读回并与同输入的 MP4 比对，再用 ffmpeg 解码验证。
+
 ---
 
 ## ADR-017 对外效果的范围与比对标准

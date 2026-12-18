@@ -304,7 +304,7 @@ for cat in sorted(by):
 ### REC 录制与点播
 
 - [ ] REC-001 MP4 录制 ★
-- [ ] REC-002 MP4 录制 fastStart(moov 前置) ★
+- [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [ ] REC-003 HLS TS 切片录制
 - [ ] REC-004 HLS fMP4 切片录制 ★
 - [ ] REC-005 FLV 录制
