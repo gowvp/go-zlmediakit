@@ -387,14 +387,19 @@ func normalizeProcessWaitErr(waitErr error) error {
 // 所以以它开头的远端路径可以直接映射到运行目录下。
 const remoteMediaRoot = "/opt/media/"
 
-// CopyFrom 从服务运行目录拷贝文件到宿主路径。远端路径按官方镜像里的布局写成 /opt/media/ 下的绝对路径，
+// CopyFrom 从服务运行目录拷贝文件或目录到宿主路径：目录整棵递归复制，和官方版一侧 docker cp 的行为一致，
+// 这样用例可以用同一段代码取一路流的切片目录。远端路径按官方镜像里的布局写成 /opt/media/ 下的绝对路径，
 // 文件不存在时返回包着 ErrRemoteNotExist 的错误。
 func (g *goServer) CopyFrom(ctx context.Context, remotePath, localPath string) error {
 	src, err := mapRemotePath(g.root, remotePath)
 	if err != nil {
 		return err
 	}
-	if err := copyFile(src, localPath); err != nil {
+	copyTree := copyFile
+	if info, statErr := os.Stat(src); statErr == nil && info.IsDir() {
+		copyTree = copyDir
+	}
+	if err := copyTree(src, localPath); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("%w: %s", ErrRemoteNotExist, remotePath)
 		}

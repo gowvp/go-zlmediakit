@@ -1,0 +1,330 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=hlsrt&only_track=2",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_record_ts",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_record_ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"file_name\" : \"<ignored:seg_time>_0.ts\",\n\t\"file_path\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt/<ignored:seg_time>_0.ts\",\n\t\"file_size\" : 32336,\n\t\"folder\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt\",\n\t\"hook_index\" : 0,\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"\",\n\t\"start_time\" : \"<ignored:start_time>\",\n\t\"stream\" : \"hlsrt\",\n\t\"time_len\" : 2.8670001029968262,\n\t\"url\" : \"rtp/hlsrt/<ignored:seg_time>_0.ts\",\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_record_ts",
+			"index": 2,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_record_ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"file_name\" : \"<ignored:seg_time>_1.ts\",\n\t\"file_path\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt/<ignored:seg_time>_1.ts\",\n\t\"file_size\" : 20680,\n\t\"folder\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt\",\n\t\"hook_index\" : 1,\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"\",\n\t\"start_time\" : \"<ignored:start_time>\",\n\t\"stream\" : \"hlsrt\",\n\t\"time_len\" : 2.0,\n\t\"url\" : \"rtp/hlsrt/<ignored:seg_time>_1.ts\",\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_record_ts",
+			"index": 3,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_record_ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"file_name\" : \"<ignored:seg_time>_2.ts\",\n\t\"file_path\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt/<ignored:seg_time>_2.ts\",\n\t\"file_size\" : 20680,\n\t\"folder\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt\",\n\t\"hook_index\" : 2,\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"\",\n\t\"start_time\" : \"<ignored:start_time>\",\n\t\"stream\" : \"hlsrt\",\n\t\"time_len\" : 2.0,\n\t\"url\" : \"rtp/hlsrt/<ignored:seg_time>_2.ts\",\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_record_ts",
+			"index": 4,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_record_ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"file_name\" : \"<ignored:seg_time>_3.ts\",\n\t\"file_path\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt/<ignored:seg_time>_3.ts\",\n\t\"file_size\" : 20680,\n\t\"folder\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt\",\n\t\"hook_index\" : 3,\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"\",\n\t\"start_time\" : \"<ignored:start_time>\",\n\t\"stream\" : \"hlsrt\",\n\t\"time_len\" : 2.0,\n\t\"url\" : \"rtp/hlsrt/<ignored:seg_time>_3.ts\",\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/closeRtpServer?secret={{secret}}&stream_id=hlsrt",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "28"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"hit\" : 1\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_record_ts",
+			"index": 5,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_record_ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"file_name\" : \"<ignored:seg_time>_4.ts\",\n\t\"file_path\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt/<ignored:seg_time>_4.ts\",\n\t\"file_size\" : 9024,\n\t\"folder\" : \"<ignored:bin_dir>/hls_root/rtp/hlsrt\",\n\t\"hook_index\" : 4,\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"\",\n\t\"start_time\" : \"<ignored:start_time>\",\n\t\"stream\" : \"hlsrt\",\n\t\"time_len\" : 0.80000001192092896,\n\t\"url\" : \"rtp/hlsrt/<ignored:seg_time>_4.ts\",\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		}
+	]
+}

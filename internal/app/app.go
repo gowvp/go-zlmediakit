@@ -20,6 +20,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/cli"
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hls"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpclient"
 	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
@@ -45,6 +46,9 @@ const (
 
 	// failedStartPause 是监听失败后、退出之前的停顿，让日志有时间写出来，也和官方版一致。
 	failedStartPause = time.Second
+
+	// cookieSweepInterval 是清理过期 Cookie 的间隔，和官方版一致：过期的 HLS 播放会话靠它结束统计。
+	cookieSweepInterval = 10 * time.Second
 
 	// eventPoolPrefix 和 workPoolPrefix 是两组协程分组的名字前缀，和官方版线程名一致。
 	eventPoolPrefix = "event poller "
@@ -132,9 +136,9 @@ func run(opts cli.Options, exe string) int {
 	hc := hook.New(cfg, httpclient.New())
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
 	sessions := netx.NewRegistry()
-	rtpMgr := rtpserver.NewManager(&rtpserver.Env{Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions})
-	cookies := httpcookie.New(nil)
-	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe)))
+	hlsSvc, rtpMgr := newMediaPlane(cfg, reg, hc, sessions, exe)
+	cookies := startCookies(ctx)
+	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	_, err := webapi.New(hs, webapi.Options{
 		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
@@ -158,6 +162,29 @@ func run(opts cli.Options, exe string) int {
 	stopBind()
 	shutdown(hs, hc, stopKeepalive)
 	return 0
+}
+
+// startCookies 创建 Cookie 管理器，并在后台定期清理过期的 Cookie：
+// 过期的 HLS 播放会话靠这个清理来结束统计、发 on_flow_report。ctx 结束后清理停止。
+func startCookies(ctx context.Context) *httpcookie.Manager {
+	cookies := httpcookie.New(nil)
+	go cookies.Run(ctx, cookieSweepInterval)
+	return cookies
+}
+
+// newMediaPlane 创建 HLS 服务和 RTP 收流管理器：RTP 推流登记的流按 protocol.enable_hls 生成 HLS 切片，
+// HTTP 文件服务用同一个 HLS 环境处理播放（Cookie 会话、统计、内存里的 m3u8）。
+func newMediaPlane(cfg *config.Config, reg *media.Registry, hc *hook.Client, sessions *netx.Registry, exe string) (*hls.Service, *rtpserver.Manager) {
+	exeDir := filepath.ToSlash(filepath.Dir(exe))
+	env := &hls.Env{
+		Config: cfg, Registry: reg, Hooks: hc,
+		AbsolutePath: func(rel, root string) string { return httpfile.AbsolutePath(rel, root, exeDir) },
+	}
+	rtpMgr := rtpserver.NewManager(&rtpserver.Env{
+		Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions,
+		Outputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: env.Factory()},
+	})
+	return hls.NewService(env), rtpMgr
 }
 
 // statsData 把对象计数整理成 keepalive 的 data 字段。

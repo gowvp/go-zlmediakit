@@ -74,7 +74,7 @@ for cat in sorted(by):
 - [ ] CFG-002 [cluster] 章节：集群溯源配置
 - [ ] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置
 - [ ] CFG-004 [general] 章节：全局通用配置
-- [ ] CFG-005 [hls] 章节：HLS 切片与缓存配置
+- [x] CFG-005 [hls] 章节：HLS 切片与缓存配置（测试：`internal/hls/env_test.go`、`conformance/hls_test.go`）
 - [x] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）（测试：`internal/config/config_test.go`）
 - [x] CFG-007 [http] 章节：HTTP 服务与访问控制（测试：`internal/config/config_test.go`）
 - [ ] CFG-008 [multicast] 章节：组播地址配置
@@ -189,7 +189,7 @@ for cat in sorted(by):
 - [ ] HOOK-003 on_play：播放鉴权与业务 ★
 - [ ] HOOK-004 on_publish：推流鉴权与业务 ★
 - [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
-- [ ] HOOK-006 on_record_ts：HLS 切片完成
+- [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
 - [ ] HOOK-008 on_rtsp_auth：RTSP 专属鉴权
 - [ ] HOOK-009 on_rtsp_realm：RTSP Realm
@@ -236,9 +236,9 @@ for cat in sorted(by):
 - [ ] PROTO-024 enhanced RTMP AV1
 - [ ] PROTO-025 enhanced RTMP VP8/VP9
 - [ ] PROTO-026 enhanced RTMP OPUS
-- [ ] PROTO-027 HLS MPEG-TS 切片生成
+- [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [ ] PROTO-028 HLS fMP4 切片生成 ★
-- [ ] PROTO-029 HLS Cookie 长连接与统计
+- [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
 - [ ] PROTO-030 HLS 播放器拉流转协议
 - [ ] PROTO-031 HLS programDateTime 标签
 - [ ] PROTO-032 HTTP-TS 直播
@@ -304,7 +304,7 @@ for cat in sorted(by):
 
 - [ ] REC-001 MP4 录制 ★
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
-- [ ] REC-003 HLS TS 切片录制
+- [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [ ] REC-004 HLS fMP4 切片录制 ★
 - [ ] REC-005 FLV 录制
 - [ ] REC-006 MP4 点播 seek
@@ -313,7 +313,7 @@ for cat in sorted(by):
 - [ ] REC-009 RTSP 点播 MP4
 - [ ] REC-010 RTMP 点播 MP4
 - [ ] REC-011 on_record_mp4 回调负载 ★
-- [ ] REC-012 on_record_ts 切片通知
+- [x] REC-012 on_record_ts 切片通知（测试：`internal/hls/recorder_test.go`、`conformance/hls_test.go`）
 
 ### PROXY 拉流、推流代理与转发
 
@@ -409,7 +409,7 @@ for cat in sorted(by):
 
 - [ ] TEST-001 门禁用例 test_av1_rtmp
 - [x] TEST-002 门禁用例 test_amf（测试：`internal/rtmp/amf_gate_test.go`、`conformance/scenarios/rtmp_amf.go`）
-- [ ] TEST-003 门禁用例 test_hls_cookie_data
+- [x] TEST-003 门禁用例 test_hls_cookie_data（测试：`internal/hls/player_test.go`）
 - [x] TEST-004 门禁用例 test_http_cookie_path_bounds（测试：`internal/httpfile/httpfile_test.go`）
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）
 - [x] TEST-006 门禁用例 test_rtcp_xr_bounds（测试：`internal/rtp/rtcp_oracle_test.go`）

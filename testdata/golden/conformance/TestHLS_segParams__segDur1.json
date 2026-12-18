@@ -1,0 +1,171 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=hlsp&only_track=2",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/bin/hls_root/rtp/hlsp/hls.m3u8",
+			"exists": true,
+			"size": 200,
+			"sha256": "fe06182aca6c61b8ee68a3f0225ca52e48feb3afd7b215e6add6a15b35b4a169",
+			"content_text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:5\n#EXTINF:1,\n<ignored:seg_time>_5.ts\n#EXTINF:1,\n<ignored:seg_time>_6.ts\n#EXTINF:1,\n<ignored:seg_time>_7.ts\n"
+		},
+		{
+			"kind": "doc",
+			"name": "磁盘切片目录",
+			"value": {
+				"exists": true,
+				"files": [
+					{
+						"path": "<date>/<hour>/<min-sec>_0.ts",
+						"sha256": "a7572fb87e7513f326edd86373fd95f98ec7115b86c1dec9120548caf8ea796d",
+						"size": 21996
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_1.ts",
+						"sha256": "8ac6745256787a79eb0db60bdd6e48697d164374bb7f6699c96caaf379cd7344",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_2.ts",
+						"sha256": "ce425c109a25548b3b9d5ad296a62118fa30b2125d7e95f761dc240093df6d3c",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_3.ts",
+						"sha256": "1c905346c1cfd4c6da4b69ac20d5c4efdbc2b2cd5f7c06aceae6757aa9d99d75",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_4.ts",
+						"sha256": "67123385a75c2cae8825c617db311980b67e01521d32f897ea188ed00747b8fb",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_5.ts",
+						"sha256": "e02ccbd86243acd77f4bd347065824300af9c43e7145e6fe142e9995e90eaea3",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_6.ts",
+						"sha256": "4bdd3d624f882ba9ff3278d0afbc5e94734bd30b092903fecf4bcbf255cc64cd",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_7.ts",
+						"sha256": "fec75dc5ab831a3943162cfec718c7d543745073dda53cb34dd2486d9c5ef19d",
+						"size": 10340
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_8.ts",
+						"sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+						"size": 0
+					},
+					{
+						"path": "hls.m3u8",
+						"text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:5\n#EXTINF:1,\n<date>/<hour>/<min-sec>_5.ts\n#EXTINF:1,\n<date>/<hour>/<min-sec>_6.ts\n#EXTINF:1,\n<date>/<hour>/<min-sec>_7.ts\n"
+					}
+				]
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/rtp/hlsp/hls.m3u8",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "203"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/vnd.apple.mpegurl; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_HTTP_COOKIE=<ignored:cookie>;expires=<ignored:date>;path=/rtp/hlsp/"
+					}
+				],
+				"body_text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:5\n#EXTINF:1,\n<ignored:seg_time>_5.ts\n#EXTINF:1,\n<ignored:seg_time>_6.ts\n#EXTINF:1,\n<ignored:seg_time>_7.ts\n"
+			}
+		}
+	]
+}

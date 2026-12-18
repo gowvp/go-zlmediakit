@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hls"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
@@ -20,6 +21,7 @@ type Handler struct {
 	cookies *httpcookie.Manager
 	hooks   *hook.Client // 为空表示没有 Hook 客户端，等同于 on_http_access 未开启
 	exeDir  string       // 可执行文件所在目录，以 / 结尾，相对路径的网站根目录以它为基准
+	hls     *hls.Service // 为空表示没有 HLS 输出，/hls.m3u8 结尾的请求按普通文件处理
 }
 
 // New 创建处理器并注册到服务核心。cookies 要和 HTTP API 共用同一个管理器，exeDir 是可执行文件所在目录。
@@ -28,6 +30,10 @@ func New(hs *httpx.Server, cfg *config.Config, cookies *httpcookie.Manager, hook
 	hs.Handle(httpx.StageFile, h.Serve)
 	return h
 }
+
+// SetHLS 接上 HLS 服务：之后以 /hls.m3u8 结尾的请求按「播放 HLS」处理（on_play 鉴权、Cookie 会话和统计、
+// m3u8 直接从内存回复）。要在开始接收请求之前调用。
+func (h *Handler) SetHLS(s *hls.Service) { h.hls = s }
 
 // virtualPaths 读当前配置里的虚拟目录表：名字不分大小写，值是磁盘路径。
 func (h *Handler) virtualPaths() httpx.Args {
@@ -55,7 +61,9 @@ func (h *Handler) locate(r *httpx.Request) (target, error) {
 	if err != nil {
 		return target{}, err
 	}
-	return h.resolve(r.Path, info.App, info.Vhost)
+	tg, err := h.resolve(r.Path, info.App, info.Vhost)
+	tg.info = info
+	return tg, err
 }
 
 // reply 生成文件或目录请求的响应：目录先找首页文件，没有就出目录页；其余按文件处理。
@@ -66,7 +74,7 @@ func (h *Handler) reply(r *httpx.Request, tg target) httpx.Reply {
 	if name := indexFile(tg.filePath); name != "" {
 		idx := strings.TrimSuffix(tg.filePath, "/") + "/" + name
 		if !isDir(idx) {
-			return h.replyFile(r, target{filePath: idx, urlPath: strings.TrimSuffix(tg.urlPath, "/") + "/" + name})
+			return h.replyFile(r, target{filePath: idx, urlPath: strings.TrimSuffix(tg.urlPath, "/") + "/" + name, info: tg.info})
 		}
 	}
 	menu, ok := h.folderMenu(tg.urlPath, tg.filePath)

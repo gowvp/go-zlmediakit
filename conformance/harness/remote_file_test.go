@@ -64,10 +64,40 @@ func TestGoServer_CopyFrom(t *testing.T) {
 	if !errors.Is(err, ErrRemoteNotExist) || err.Error() != "远端文件不存在: /opt/media/conf/none.ini" {
 		t.Fatalf("不存在的文件: %v", err)
 	}
-	for _, remote := range []string{"/etc/passwd", "/opt/media/../x", "/opt/media/conf/dir"} {
+	for _, remote := range []string{"/etc/passwd", "/opt/media/../x"} {
 		if err := g.CopyFrom(context.Background(), remote, local); err == nil || errors.Is(err, ErrRemoteNotExist) {
 			t.Fatalf("%s 应当是普通错误: %v", remote, err)
 		}
+	}
+}
+
+// TestGoServer_CopyFromDir 取目录时整棵递归复制，子目录里的文件内容一致；空目录也复制成空目录。
+func TestGoServer_CopyFromDir(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "bin", "tree", "a", "b"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "bin", "tree", "empty"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "bin", "tree", "a", "b", "x.txt"), []byte("deep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "bin", "tree", "top.txt"), []byte("top"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	g := &goServer{root: root}
+	local := filepath.Join(t.TempDir(), "copy")
+	if err := g.CopyFrom(context.Background(), "/opt/media/bin/tree", local); err != nil {
+		t.Fatal(err)
+	}
+	for rel, want := range map[string]string{"top.txt": "top", filepath.Join("a", "b", "x.txt"): "deep"} {
+		if data, err := os.ReadFile(filepath.Join(local, rel)); err != nil || string(data) != want {
+			t.Fatalf("%s: %q %v，期望 %q", rel, data, err, want)
+		}
+	}
+	if info, err := os.Stat(filepath.Join(local, "empty")); err != nil || !info.IsDir() {
+		t.Fatalf("空目录没有复制成目录: %v", err)
 	}
 }
 

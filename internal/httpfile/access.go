@@ -21,9 +21,18 @@ const (
 )
 
 // grant 是跟 Cookie 一起保存的鉴权结果：作用目录，以及上次鉴权失败的原因（空表示成功）。
+// 播放 HLS 的 Cookie 还带着播放会话的状态（hls 不为空）。
 type grant struct {
 	path   string
 	errMsg string
+	hls    *hlsState
+}
+
+// Release 在 Cookie 过期或被删除时由 Cookie 管理器调用，结束 HLS 播放会话的统计。
+func (g *grant) Release() {
+	if g.hls != nil {
+		g.hls.player.Release()
+	}
 }
 
 // normalizeCookiePath 让授权目录统一以 / 结尾，避免 /pub 误命中 /pub_secret。
@@ -57,6 +66,11 @@ func (h *Handler) canAccess(r *httpx.Request, tg target, dir bool) (string, *htt
 	if cookie != nil {
 		g := cookie.Attach().(*grant)
 		if cookiePathMatch(tg.urlPath, g.path) && (g.errMsg == "" || params == "" || params == cookie.UID()) {
+			if g.errMsg == "" && g.hls != nil {
+				// 播放 HLS 的 Cookie 每用一次（取索引、取切片都算）就续期，并且每次响应都重新下发。
+				cookie.Touch()
+				byUID = true
+			}
 			return g.errMsg, ifTrue(byUID, cookie)
 		}
 		h.cookies.Delete(cookie)
@@ -80,6 +94,9 @@ func rawQuery(requestURI string) string {
 
 // ask 向 Hook 询问访问权限并登记结果；Hook 没开启时只按 IP 白名单判断，结果不缓存。
 func (h *Handler) ask(r *httpx.Request, tg target, dir bool, params string) (string, *httpcookie.Cookie) {
+	if tg.hls {
+		return h.askPlay(r, tg, params)
+	}
 	if h.hooks == nil || !h.hooks.HTTPAccessEnabled() {
 		if !h.hs.ClientAllowed(r.Request) {
 			return msgIPNotAllowed, nil

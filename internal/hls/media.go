@@ -1,0 +1,248 @@
+package hls
+
+import (
+	"context"
+	"log/slog"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+)
+
+const (
+	// schemaHLS 是 HLS 流在注册表里的协议名。
+	schemaHLS = "hls"
+	// playerTypeID 是 getMediaPlayerList 里 HLS 观看者的 typeid，和官方 SockInfoImp 的类名一致。
+	playerTypeID = "mediakit::SockInfoImp"
+)
+
+// Media 是登记在注册表里的一路 hls 流：保存内存里的 m3u8 文本（HTTP 访问直接读它，不读磁盘），
+// 记录通过 Cookie 观看的播放会话，并把来源、轨道、录制状态、观看人数等查询转给同一路流的 Muxer。
+// 第一次写出 m3u8 索引（哪怕是空串）时才登记到注册表，所以 hls 流总是比其他协议晚出现。
+type Media struct {
+	rec *Recorder
+	src *media.Source
+	reg *media.Registry
+
+	mu         sync.Mutex
+	index      string
+	ready      chan struct{} // 索引有内容时关闭；索引被清空时换一个新的
+	players    []*Player
+	registered bool
+	closed     bool
+}
+
+// newMedia 创建 hls 流对象，此时还没有登记到注册表。
+func newMedia(rec *Recorder, reg *media.Registry, tuple media.MediaTuple, enableVhost bool, clock func() time.Time) *Media {
+	m := &Media{rec: rec, reg: reg, ready: make(chan struct{})}
+	m.src = media.NewSource(schemaHLS, tuple, enableVhost, clock)
+	m.src.SetOrigin(&mediaOrigin{m: m})
+	m.src.SetAttachment(m)
+	return m
+}
+
+// Source 返回这路流在注册表里的对象。
+func (m *Media) Source() *media.Source { return m.src }
+
+// SetIndex 设置或清空内存里的 m3u8 文本。第一次调用时登记到注册表；文本不为空时唤醒等待索引的请求。
+func (m *Media) SetIndex(text string) {
+	m.mu.Lock()
+	if m.closed {
+		m.mu.Unlock()
+		return
+	}
+	register := !m.registered
+	m.registered = true
+	switch {
+	case text != "":
+		if m.index == "" {
+			close(m.ready)
+		}
+	case m.index != "":
+		m.ready = make(chan struct{})
+	}
+	m.index = text
+	m.mu.Unlock()
+	if register {
+		m.register()
+	}
+}
+
+// register 把流登记到注册表。同名的 hls 流还在（上一路没注销完）时只记日志，之后的索引照常更新。
+func (m *Media) register() {
+	if err := m.reg.Register(m.src); err != nil {
+		slog.Warn("登记 hls 流失败", "stream", m.src.URL(), "err", err)
+	}
+}
+
+// Index 返回当前内存里的 m3u8 文本，还没有生成时为空串。
+func (m *Media) Index() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.index
+}
+
+// WaitIndex 等到有 m3u8 文本就返回它。ctx 取消或这路流关闭时返回 false。
+// 官方版在这里一直等下去，直到客户端断开；ctx 取消正对应客户端断开。
+func (m *Media) WaitIndex(ctx context.Context) (string, bool) {
+	for {
+		m.mu.Lock()
+		text, ready, closed := m.index, m.ready, m.closed
+		m.mu.Unlock()
+		if text != "" {
+			return text, true
+		}
+		if closed {
+			return "", false
+		}
+		select {
+		case <-ready:
+		case <-ctx.Done():
+			return "", false
+		}
+	}
+}
+
+// attach 把播放会话记进观看者列表；流已关闭时返回 false。
+func (m *Media) attach(p *Player) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return false
+	}
+	m.players = append(m.players, p)
+	return true
+}
+
+// detach 把播放会话从观看者列表里去掉。
+func (m *Media) detach(p *Player) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if i := slices.Index(m.players, p); i >= 0 {
+		m.players = slices.Delete(m.players, i, i+1)
+	}
+}
+
+// Players 返回当前观看者，信息取自创建会话时记下的连接两端，不依赖连接是否还在。
+func (m *Media) Players() []media.Player {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]media.Player, 0, len(m.players))
+	for _, p := range m.players {
+		out = append(out, media.Player{Sock: p.sock, TypeID: playerTypeID})
+	}
+	return out
+}
+
+// SavePath 返回这路流 m3u8 所在的保存根目录（转协议选项里的 hls_save_path 原值），HTTP 访问切片文件时用它定位磁盘。
+// 原值为空时 HTTP 按 http.rootPath 找文件，而切片本身写在配置的 protocol.hls_save_path 下，和官方版一样。
+func (m *Media) SavePath() string { return m.rec.savePath }
+
+// close 注销这路流，唤醒等待索引的请求，并让所有观看会话知道流已经没了：之后它们结束时不再发流量统计。
+func (m *Media) close() {
+	m.mu.Lock()
+	m.closed = true
+	players := m.players
+	m.players = nil
+	registered := m.registered
+	if m.index == "" {
+		close(m.ready)
+	}
+	m.index = ""
+	m.mu.Unlock()
+	for _, p := range players {
+		p.sourceGone()
+	}
+	if registered {
+		m.src.Unregister()
+	}
+}
+
+// mediaOrigin 是 hls 流在注册表里的来源对象：身份和轨道等取自同一路流的真实来源，
+// 观看人数的变化回报给输出（决定按需生成要不要开关）和 Muxer（汇总各协议人数）。
+type mediaOrigin struct{ m *Media }
+
+// upstream 返回这路流真实的来源，还没设置时为 nil。
+func (o *mediaOrigin) upstream() media.Origin {
+	if mx := o.m.rec.muxer.Load(); mx != nil {
+		return mx.Origin()
+	}
+	return nil
+}
+
+// Type 返回来源类型，来源未知时是 unknown。
+func (o *mediaOrigin) Type() media.OriginType {
+	if up := o.upstream(); up != nil {
+		return up.Type()
+	}
+	return media.OriginUnknown
+}
+
+// URL 返回来源地址，没有时返回空串（由流自己的地址补上）。
+func (o *mediaOrigin) URL() string {
+	if up := o.upstream(); up != nil {
+		return up.URL()
+	}
+	return ""
+}
+
+// Sock 返回来源的连接信息。
+func (o *mediaOrigin) Sock() *media.SockInfo {
+	if up := o.upstream(); up != nil {
+		return up.Sock()
+	}
+	return nil
+}
+
+// Close 关闭整路流（走真实来源）。
+func (o *mediaOrigin) Close() bool {
+	if up := o.upstream(); up != nil {
+		return up.Close()
+	}
+	return false
+}
+
+// LossRate 返回真实来源的丢包率，没有统计时是 -1。
+func (o *mediaOrigin) LossRate(t media.TrackType) float32 {
+	if up, ok := o.upstream().(media.LossRater); ok {
+		return up.LossRate(t)
+	}
+	return -1
+}
+
+// Tracks 返回这路流的轨道。
+func (o *mediaOrigin) Tracks(ready bool) []media.Track {
+	if mx := o.m.rec.muxer.Load(); mx != nil {
+		return mx.Tracks(ready)
+	}
+	return nil
+}
+
+// IsRecording 返回某种录制是否在进行：HLS 切片是否在生成、MP4 是否在录。
+func (o *mediaOrigin) IsRecording(kind media.RecordKind) bool {
+	mx := o.m.rec.muxer.Load()
+	if mx == nil {
+		return false
+	}
+	if kind == media.RecordMP4 {
+		return mx.IsRecording(media.OutputMP4)
+	}
+	return mx.IsRecording(media.OutputHLS)
+}
+
+// TotalReaders 返回各协议加起来的观看人数。
+func (o *mediaOrigin) TotalReaders() int {
+	if mx := o.m.rec.muxer.Load(); mx != nil {
+		return mx.TotalReaders()
+	}
+	return o.m.src.ReaderCount()
+}
+
+// Players 返回当前通过 Cookie 观看的会话。
+func (o *mediaOrigin) Players() []media.Player { return o.m.Players() }
+
+// OnReaderChanged 在 hls 观看人数变化时调用：先让输出决定要不要继续生成，再通知 Muxer 重新统计总人数。
+func (o *mediaOrigin) OnReaderChanged(_ *media.Source, size int) {
+	o.m.rec.onReaderChanged(size)
+}

@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
 // errOutsideRoot 表示请求路径解析后跑到了网站根目录之外；官方版在这种情况下直接断开连接。
@@ -20,6 +22,12 @@ func parentDir(p string) string {
 		return p[:i+1]
 	}
 	return p
+}
+
+// AbsolutePath 把 p 接在目录 root 后面得到绝对路径，不允许越出 root；root 以 . 开头时相对 exeDir（可执行文件所在目录）展开。
+// 规则和官方 File::absolutePath 一致，HLS 用它确定保存路径。
+func AbsolutePath(p, root, exeDir string) string {
+	return absolutePath(p, root, strings.TrimSuffix(exeDir, "/")+"/", false)
 }
 
 // absolutePath 把 p 接在目录 current 后面得到绝对路径，规则和官方版一致：
@@ -93,16 +101,27 @@ func scanDir(dir string) []string {
 
 // target 是一次请求解析出的磁盘位置。
 type target struct {
-	filePath string // 磁盘上的绝对路径
-	urlPath  string // 规范化后的请求路径，Hook、Cookie 作用域和目录页标题都用它
+	filePath string          // 磁盘上的绝对路径
+	urlPath  string          // 规范化后的请求路径，Hook、Cookie 作用域和目录页标题都用它
+	info     media.MediaInfo // 请求地址解析出的流标识；HLS 请求里协议已改成 hls、流名已去掉 /hls.m3u8
+	hls      bool            // 是不是播放 HLS 的请求（以 /hls.m3u8 结尾，且接了 HLS 服务）
 }
 
 // resolve 按虚拟目录、网站根目录和虚拟主机规则把请求路径映射到磁盘路径。
 // app 是请求地址第一段（未解码），vhost 在关闭虚拟主机时不参与。
 // 解析结果跑出网站根目录或虚拟目录后面没有路径时返回错误，调用方应当断开连接。
 func (h *Handler) resolve(urlPath, app, vhost string) (target, error) {
+	return h.resolveIn(urlPath, app, vhost, "")
+}
+
+// resolveIn 和 resolve 一样，但 rootOverride 不为空时用它代替 http.rootPath 做网站根目录（虚拟目录仍然优先）。
+// HLS 播放会话靠它把切片请求指到 HLS 的保存目录。
+func (h *Handler) resolveIn(urlPath, app, vhost, rootOverride string) (target, error) {
 	snap := h.cfg.Snapshot()
 	root, rel, virtualApp := snap.Get("http.rootPath"), urlPath, ""
+	if rootOverride != "" {
+		root = rootOverride
+	}
 	if p, ok := h.virtualPaths().Get(app); ok {
 		if len(urlPath) < 1+len(app) {
 			return target{}, errBadVirtualURL

@@ -1,6 +1,7 @@
 package httpcookie
 
 import (
+	"context"
 	"regexp"
 	"strings"
 	"sync"
@@ -209,5 +210,117 @@ func TestUIDIndexCleanup(t *testing.T) {
 	m.Add("Other", time.Minute) // 登记新 Cookie 时顺带清理过期项
 	if m.GetByUID("N", "u") != nil || m.Len() != 1 {
 		t.Errorf("过期项应被清理，Len=%d", m.Len())
+	}
+}
+
+// releaseCounter 是会计数 Release 调用的附加数据。
+type releaseCounter struct{ n int }
+
+// Release 记一次释放。
+func (r *releaseCounter) Release() { r.n++ }
+
+// addReleasing 登记一个有效期 10 秒、带释放计数的 Cookie。
+func addReleasing(m *Manager, uid string) (*Cookie, *releaseCounter) {
+	r := &releaseCounter{}
+	return m.AddFor("a", uid, 10*time.Second, r), r
+}
+
+// TestReleaser 附加数据实现了 Releaser 时，Cookie 以任何方式离开管理器都恰好释放一次：
+// 按值查询发现过期、显式删除、让它立刻过期。
+func TestReleaser(t *testing.T) {
+	m, clk := newTestManager()
+
+	c, r := addReleasing(m, "u1")
+	clk.advance(11 * time.Second)
+	m.Get("a", c.Value())
+	m.Get("a", c.Value())
+	if r.n != 1 {
+		t.Fatalf("查询时发现过期应释放一次，实际 %d", r.n)
+	}
+
+	c, r = addReleasing(m, "u2")
+	m.Delete(c)
+	m.Delete(c)
+	if r.n != 1 {
+		t.Fatalf("显式删除应释放一次（重复删除不再释放），实际 %d", r.n)
+	}
+
+	c, r = addReleasing(m, "u3")
+	m.Expire(c)
+	if r.n != 1 {
+		t.Fatalf("Expire 应释放一次，实际 %d", r.n)
+	}
+}
+
+// TestReleaserReplaceAndSweep 被同一用户的新 Cookie 顶替时释放旧的；定时清理对过期项各释放一次。
+func TestReleaserReplaceAndSweep(t *testing.T) {
+	m, clk := newTestManager()
+	_, old := addReleasing(m, "u4")
+	_, fresh := addReleasing(m, "u4")
+	if old.n != 1 || fresh.n != 0 {
+		t.Fatalf("同一用户的新 Cookie 顶替旧的：旧 %d 次，新 %d 次", old.n, fresh.n)
+	}
+
+	_, r := addReleasing(m, "u5")
+	clk.advance(11 * time.Second)
+	m.Sweep()
+	m.Sweep()
+	if r.n != 1 || fresh.n != 1 {
+		t.Fatalf("定时清理应释放过期项各一次：u5 %d 次，u4 新 %d 次", r.n, fresh.n)
+	}
+	if m.Len() != 0 {
+		t.Fatalf("清理后还剩 %d 个", m.Len())
+	}
+}
+
+// TestReleaserOutsideLock Release 在管理器的锁外调用，里面再用管理器不会死锁。
+func TestReleaserOutsideLock(t *testing.T) {
+	m := newFixedManager()
+	done := make(chan struct{})
+	c := m.AddFor("a", "", time.Minute, reentrant{m: m, done: done})
+	go m.Delete(c)
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Release 里再调用管理器卡住了（疑似在锁内调用）")
+	}
+}
+
+// reentrant 在 Release 里再登记一个 Cookie，用来证明 Release 不在锁内运行。
+type reentrant struct {
+	m    *Manager
+	done chan struct{}
+}
+
+// Release 再登记一个 Cookie 并通知测试。
+func (r reentrant) Release() {
+	r.m.Add("b", time.Minute)
+	close(r.done)
+}
+
+// TestRunSweeps Run 按间隔清理过期 Cookie，ctx 结束后返回。
+func TestRunSweeps(t *testing.T) {
+	m, clk := newTestManager()
+	r := &releaseCounter{}
+	m.AddFor("a", "", time.Second, r)
+	clk.advance(2 * time.Second)
+	ctx, cancel := context.WithCancel(context.Background())
+	finished := make(chan struct{})
+	go func() {
+		m.Run(ctx, time.Millisecond)
+		close(finished)
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for m.Len() != 0 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond) // 轮询加超时：等后台清理跑一轮
+	}
+	cancel()
+	select {
+	case <-finished:
+	case <-time.After(5 * time.Second):
+		t.Fatal("ctx 结束后 Run 没有返回")
+	}
+	if m.Len() != 0 {
+		t.Fatalf("Run 应当清掉过期 Cookie，还剩 %d 个", m.Len())
 	}
 }

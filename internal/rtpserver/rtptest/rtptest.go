@@ -17,6 +17,8 @@ const (
 	DefaultPT = 96
 	// clock 是 PS 流的时间戳基准时钟（90kHz）。
 	clock = 90000
+	// msPerSecond 用来把音频帧间隔（毫秒）换算成 90kHz 的时间戳。
+	msPerSecond = 1000
 )
 
 // Options 是生成 RTP 包的参数。
@@ -29,6 +31,19 @@ type Options struct {
 	FPS int
 	// BaseStamp 是第一帧的时间戳（90kHz）。
 	BaseStamp uint32
+	// Audio 不为空时，在视频帧之间交织一路定长的音频帧。
+	Audio *Audio
+}
+
+// Audio 描述交织进 PS 的音频：流类型（比如 mpegps.StreamG711A）、每帧字节数、帧间隔和填充的样本值。
+// 每个音频帧单独占一个 PES，时间戳按帧间隔累加；样本值固定，所以同样的参数永远生成同样的字节。
+// Count 只在没有视频单元（纯音频流）时使用，表示生成多少个音频帧。
+type Audio struct {
+	Stream     int
+	FrameBytes int
+	IntervalMs int
+	Fill       byte
+	Count      int
 }
 
 // H264AccessUnits 把 Annex-B 的 H.264 码流切成接入单元：每个单元以带 slice 的 NAL 结束，
@@ -73,36 +88,95 @@ func splitNALs(d []byte) []nalRange {
 	return out
 }
 
+// psPacketizer 把一路一路送进来的帧打成 PS，再按 MTU 切成连续序号的 RTP 包。
+type psPacketizer struct {
+	o    Options
+	mux  *mpegps.Muxer
+	pkts [][]byte
+	seq  uint16
+}
+
+// push 把一帧数据打成 PS 并切成 RTP 包追加到结果里，每帧最后一个包带 marker。
+func (p *psPacketizer) push(sid, flags int, stamp uint32, data []byte) error {
+	ps, err := p.mux.Input(sid, flags, int64(stamp), int64(stamp), data)
+	if err != nil {
+		return err
+	}
+	for off := 0; off < len(ps); off += p.o.MTU {
+		end := min(off+p.o.MTU, len(ps))
+		p.pkts = append(p.pkts, rtpPacket(p.o, p.seq, stamp, end == len(ps), ps[off:end]))
+		p.seq++
+	}
+	return nil
+}
+
 // PSRTP 把接入单元打成 PS，每个单元一个时间戳，再切成 RTP 包，最后一个包带 marker。
+// 带音频时，时间戳不晚于某个视频帧的音频帧排在这个视频帧前面送出，整体按时间戳递增。
 func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 	o = fill(o)
 	m := mpegps.NewMuxer()
-	sid, err := m.AddStream(mpegps.StreamH264)
+	vid, err := m.AddStream(mpegps.StreamH264)
 	if err != nil {
 		return nil, err
 	}
-	var pkts [][]byte
-	seq := o.StartSeq
+	aid := -1
+	if o.Audio != nil {
+		if aid, err = m.AddStream(o.Audio.Stream); err != nil {
+			return nil, err
+		}
+	}
+	p := &psPacketizer{o: o, mux: m, seq: o.StartSeq}
+	nextAudio := 0
 	for i, u := range units {
+		stamp := uint32(i*clock/o.FPS) + o.BaseStamp
+		for aid >= 0 && audioStamp(o, nextAudio) <= stamp {
+			if err := p.push(aid, 0, audioStamp(o, nextAudio), audioFrame(o.Audio)); err != nil {
+				return nil, err
+			}
+			nextAudio++
+		}
 		flags := 0
 		if hasIDR(u) {
 			flags = mpegps.FlagIDR
 		}
-		stamp := uint32(i*clock/o.FPS) + o.BaseStamp
-		ps, err := m.Input(sid, flags, int64(stamp), int64(stamp), u)
-		if err != nil {
+		if err := p.push(vid, flags, stamp, u); err != nil {
 			return nil, err
 		}
-		for off := 0; off < len(ps); off += o.MTU {
-			end := min(off+o.MTU, len(ps))
-			pkts = append(pkts, rtpPacket(o, seq, stamp, end == len(ps), ps[off:end]))
-			seq++
-		}
 	}
-	if len(pkts) == 0 {
+	if err := p.pushAudioOnly(aid, len(units)); err != nil {
+		return nil, err
+	}
+	if len(p.pkts) == 0 {
 		return nil, errors.New("rtptest: 没有生成任何包")
 	}
-	return pkts, nil
+	return p.pkts, nil
+}
+
+// pushAudioOnly 在没有视频单元的纯音频流里生成 Audio.Count 个音频帧；有视频时什么也不做。
+func (p *psPacketizer) pushAudioOnly(aid, videoUnits int) error {
+	if aid < 0 || videoUnits > 0 {
+		return nil
+	}
+	for n := range p.o.Audio.Count {
+		if err := p.push(aid, 0, audioStamp(p.o, n), audioFrame(p.o.Audio)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// audioStamp 返回第 n 个音频帧的时间戳（90kHz）。
+func audioStamp(o Options, n int) uint32 {
+	return uint32(n*o.Audio.IntervalMs*(clock/msPerSecond)) + o.BaseStamp
+}
+
+// audioFrame 生成一个音频帧：FrameBytes 个填充值。
+func audioFrame(a *Audio) []byte {
+	b := make([]byte, a.FrameBytes)
+	for i := range b {
+		b[i] = a.Fill
+	}
+	return b
 }
 
 // fill 给没有设置的参数补默认值。

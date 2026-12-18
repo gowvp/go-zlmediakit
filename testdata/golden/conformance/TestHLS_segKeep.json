@@ -1,0 +1,155 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=hlsv&only_track=2",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/closeRtpServer?secret={{secret}}&stream_id=hlsv",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "28"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"hit\" : 1\n}\n"
+			}
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/bin/hls_root/rtp/hlsv/hls.m3u8",
+			"exists": true,
+			"size": 217,
+			"sha256": "58817e6b9c5033e880f4df0f1dc0a7d3c41275bc669782988619568359d026e4",
+			"content_text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:2,\n<ignored:seg_time>_2.ts\n#EXTINF:2,\n<ignored:seg_time>_3.ts\n#EXTINF:0.8,\n<ignored:seg_time>_4.ts\n#EXT-X-ENDLIST\n"
+		},
+		{
+			"kind": "doc",
+			"name": "磁盘切片目录",
+			"value": {
+				"exists": true,
+				"files": [
+					{
+						"path": "<date>/<hour>/<min-sec>_0.ts",
+						"sha256": "57916718e3eaa12e2b7bd16719adb6114a71ca2759e671c213d2ea74c69aa931",
+						"size": 32336
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_1.ts",
+						"sha256": "df4d26329318e15e89c2424a96279195d1dc954963e41a1633bcbee34a6bb50a",
+						"size": 20680
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_2.ts",
+						"sha256": "1122679dde5f84f597cf5ec662d13681f542a6615ab95b63e6f15e021ed7b3db",
+						"size": 20680
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_3.ts",
+						"sha256": "62f314e239bdc4a93ccc892e3e889950f7dcf5af52c68608682b4228632ac933",
+						"size": 20680
+					},
+					{
+						"path": "<date>/<hour>/<min-sec>_4.ts",
+						"sha256": "c1b209aa8ffe8da07d1dbbc41edd16764a4ebda5117dcd333cb7ee1f2ac6800e",
+						"size": 9024
+					},
+					{
+						"path": "<date>/<hour>/vod.m3u8",
+						"text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:YES\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.87,\n<min-sec>_0.ts\n#EXTINF:2,\n<min-sec>_1.ts\n#EXTINF:2,\n<min-sec>_2.ts\n#EXTINF:2,\n<min-sec>_3.ts\n#EXTINF:0.8,\n<min-sec>_4.ts\n#EXT-X-ENDLIST\n"
+					},
+					{
+						"path": "hls.m3u8",
+						"text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:2\n#EXTINF:2,\n<date>/<hour>/<min-sec>_2.ts\n#EXTINF:2,\n<date>/<hour>/<min-sec>_3.ts\n#EXTINF:0.8,\n<date>/<hour>/<min-sec>_4.ts\n#EXT-X-ENDLIST\n"
+					}
+				]
+			}
+		}
+	]
+}

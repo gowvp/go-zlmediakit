@@ -1,0 +1,376 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=hlsf&only_track=2",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/rtp/hlsf/hls.m3u8?token=f",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "203"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/vnd.apple.mpegurl; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_HTTP_COOKIE=<ignored:cookie>;expires=<ignored:date>;path=/rtp/hlsf/"
+					}
+				],
+				"body_text": "#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:NO\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:1\n#EXTINF:2,\n<ignored:seg_time>_1.ts\n#EXTINF:2,\n<ignored:seg_time>_2.ts\n#EXTINF:2,\n<ignored:seg_time>_3.ts\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "切片带 Cookie 整段下载",
+			"value": {
+				"headers": {
+					"Content-Length": "20680",
+					"Content-Type": "video/mp2t; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_HTTP_COOKIE=<cookie>;expires=<date>;path=/rtp/hlsf/"
+				},
+				"sha256": "df4d26329318e15e89c2424a96279195d1dc954963e41a1633bcbee34a6bb50a",
+				"size": 20680,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "切片带 Cookie 和 Range",
+			"value": {
+				"headers": {
+					"Content-Length": "100",
+					"Content-Range": "bytes 0-99/20680",
+					"Content-Type": "video/mp2t; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_HTTP_COOKIE=<cookie>;expires=<date>;path=/rtp/hlsf/"
+				},
+				"sha256": "a9e55db6418731ad70b8d64b21d5972621ca37725b04cb5d5b677e5d59329601",
+				"size": 100,
+				"status": 206
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "切片带 Cookie 和开放区间 Range",
+			"value": {
+				"headers": {
+					"Content-Length": "19680",
+					"Content-Range": "bytes 1000-20679/20680",
+					"Content-Type": "video/mp2t; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_HTTP_COOKIE=<cookie>;expires=<date>;path=/rtp/hlsf/"
+				},
+				"sha256": "6dd91f93a935f5b3fcde312066934db125ccefd7bfd5a34fb769b31d7395b65a",
+				"size": 19680,
+				"status": 206
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "切片不带 Cookie",
+			"value": {
+				"headers": {
+					"Content-Length": "259",
+					"Content-Type": "text/html; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"sha256": "8e6b30b76dbe4ca1f269ca362115198038124e9a01442a0afb8101e8341bbe21",
+				"size": 259,
+				"status": 404
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "不存在的切片带 Cookie",
+			"value": {
+				"headers": {
+					"Content-Length": "259",
+					"Content-Type": "text/html; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_HTTP_COOKIE=<cookie>;expires=<date>;path=/rtp/hlsf/"
+				},
+				"sha256": "8e6b30b76dbe4ca1f269ca362115198038124e9a01442a0afb8101e8341bbe21",
+				"size": 259,
+				"status": 404
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaPlayerList?secret={{secret}}&schema=hls&vhost=__defaultVhost__&app=rtp&stream=hlsf",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"identifier\" : \"<ignored:sockid>\",\n\t\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\t\"peer_port\" : \"<ignored:port>\",\n\t\t\t\"typeid\" : \"mediakit::SockInfoImp\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "hook",
+			"path": "/index/hook/on_flow_report",
+			"index": 1,
+			"request": {
+				"method": "POST",
+				"target": "/index/hook/on_flow_report",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Accept",
+						"value": "*/*"
+					},
+					{
+						"name": "Accept-Language",
+						"value": "zh-CN,zh;q=0.8"
+					},
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Host",
+						"value": "{{hook.host}}"
+					},
+					{
+						"name": "User-Agent",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "X-VHOST",
+						"value": "__defaultVhost__"
+					}
+				],
+				"body_text": "{\n\t\"app\" : \"rtp\",\n\t\"duration\" : \"<ignored:duration>\",\n\t\"hook_index\" : 0,\n\t\"id\" : \"<ignored:sockid>\",\n\t\"ip\" : \"<ignored:ip>\",\n\t\"mediaServerId\" : \"{{mediaServerId}}\",\n\t\"params\" : \"token=f\",\n\t\"player\" : true,\n\t\"port\" : \"<ignored:port>\",\n\t\"protocol\" : \"hls\",\n\t\"schema\" : \"hls\",\n\t\"stream\" : \"hlsf\",\n\t\"totalBytes\" : 40922,\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaPlayerList?secret={{secret}}&schema=hls&vhost=__defaultVhost__&app=rtp&stream=hlsf",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : []\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMediaInfo?secret={{secret}}&schema=hls&vhost=__defaultVhost__&app=rtp&stream=hlsf",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"aliveSecond\" : \"<ignored:seconds>\",\n\t\"app\" : \"rtp\",\n\t\"bytesSpeed\" : \"<ignored:speed>\",\n\t\"code\" : 0,\n\t\"createStamp\" : \"<ignored:stamp>\",\n\t\"isRecordingHLS\" : true,\n\t\"isRecordingMP4\" : false,\n\t\"originSock\" : \n\t{\n\t\t\"identifier\" : \"hlsf\",\n\t\t\"local_ip\" : \"<ignored:ip>\",\n\t\t\"local_port\" : \"<ignored:port>\",\n\t\t\"peer_ip\" : \"<ignored:ip>\",\n\t\t\"peer_port\" : \"<ignored:port>\"\n\t},\n\t\"originType\" : 3,\n\t\"originTypeStr\" : \"rtp_push\",\n\t\"originUrl\" : \"rtp://__defaultVhost__/rtp/hlsf\",\n\t\"params\" : \"\",\n\t\"readerCount\" : 0,\n\t\"schema\" : \"hls\",\n\t\"stream\" : \"hlsf\",\n\t\"totalBytes\" : \"<ignored:bytes>\",\n\t\"totalReaderCount\" : 0,\n\t\"tracks\" : \n\t[\n\t\t{\n\t\t\t\"codec_id\" : 0,\n\t\t\t\"codec_id_name\" : \"H264\",\n\t\t\t\"codec_type\" : 0,\n\t\t\t\"duration\" : \"<ignored:duration>\",\n\t\t\t\"fps\" : 15.0,\n\t\t\t\"frames\" : \"<ignored:frames>\",\n\t\t\t\"gop_interval_ms\" : \"<ignored:gop>\",\n\t\t\t\"gop_size\" : \"<ignored:gop>\",\n\t\t\t\"height\" : 240,\n\t\t\t\"key_frames\" : \"<ignored:frames>\",\n\t\t\t\"loss\" : -1.0,\n\t\t\t\"ready\" : true,\n\t\t\t\"width\" : 320\n\t\t}\n\t],\n\t\"vhost\" : \"__defaultVhost__\"\n}\n"
+			}
+		}
+	]
+}

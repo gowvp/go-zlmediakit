@@ -7,6 +7,7 @@
 package httpcookie
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
@@ -81,6 +82,11 @@ func (c *Cookie) expired(now time.Time) bool {
 	return now.Sub(c.touched) > c.ttl
 }
 
+// Releaser 是附加数据可以实现的接口：Cookie 因过期、被删除或被同一用户的新 Cookie 顶替而离开管理器后，
+// 管理器恰好调用它的 Release 一次（HLS 播放会话靠它结束统计、减少观看人数）。
+// Release 在管理器的锁外调用，里面可以放心再用管理器。
+type Releaser interface{ Release() }
+
 // Manager 管理全部 Cookie，可以被多个 goroutine 同时使用。
 type Manager struct {
 	now func() time.Time
@@ -89,6 +95,7 @@ type Manager struct {
 	cookies   map[string]map[string]*Cookie   // 名字 -> 值 -> Cookie
 	byUID     map[string]map[string][]*Cookie // 名字 -> 用户标识 -> Cookie（按登记先后）
 	lastSweep time.Time
+	released  []Releaser // 已经离开管理器、等锁释放后调用 Release 的附加数据
 }
 
 // New 创建管理器；now 为 nil 时用系统时钟，测试里传入假时钟控制过期。
@@ -109,7 +116,15 @@ func (m *Manager) Add(name string, ttl time.Duration) *Cookie {
 // attach 是调用方要跟着 Cookie 保存的数据，之后用 Attach 取回。
 func (m *Manager) AddFor(name, uid string, ttl time.Duration, attach any) *Cookie {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	c := m.addLocked(name, uid, ttl, attach)
+	rel := m.takeReleasedLocked()
+	m.mu.Unlock()
+	releaseAll(rel)
+	return c
+}
+
+// addLocked 是 AddFor 的实现；调用方必须持有 mu。
+func (m *Manager) addLocked(name, uid string, ttl time.Duration, attach any) *Cookie {
 	now := m.now()
 	m.sweepLocked(now)
 	byValue := m.cookies[name]
@@ -139,8 +154,11 @@ func (m *Manager) AddFor(name, uid string, ttl time.Duration, attach any) *Cooki
 // Get 按名字和值查询；不存在或已过期返回 nil，过期的顺手删掉。
 func (m *Manager) Get(name, value string) *Cookie {
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.getLocked(name, value)
+	c := m.getLocked(name, value)
+	rel := m.takeReleasedLocked()
+	m.mu.Unlock()
+	releaseAll(rel)
+	return c
 }
 
 // getLocked 是 Get 的实现；调用方必须持有 mu。
@@ -162,12 +180,14 @@ func (m *Manager) GetByUID(name, uid string) *Cookie {
 		return nil
 	}
 	m.mu.Lock()
-	defer m.mu.Unlock()
-	olds := m.byUID[name][uid]
-	if len(olds) == 0 {
-		return nil
+	var c *Cookie
+	if olds := m.byUID[name][uid]; len(olds) > 0 {
+		c = m.getLocked(name, olds[0].value)
 	}
-	return m.getLocked(name, olds[0].value)
+	rel := m.takeReleasedLocked()
+	m.mu.Unlock()
+	releaseAll(rel)
+	return c
 }
 
 // FromHeader 从请求的 Cookie 头里找名字对应的 Cookie。查找规则照官方版：
@@ -206,8 +226,10 @@ func (m *Manager) Delete(c *Cookie) {
 		return
 	}
 	m.mu.Lock()
-	defer m.mu.Unlock()
 	m.deleteLocked(c)
+	rel := m.takeReleasedLocked()
+	m.mu.Unlock()
+	releaseAll(rel)
 }
 
 // deleteLocked 把 Cookie 从值索引和用户标识索引里都去掉；调用方必须持有 mu。
@@ -216,12 +238,29 @@ func (m *Manager) deleteLocked(c *Cookie) {
 		return
 	}
 	delete(m.cookies[c.name], c.value)
+	if r, ok := c.attach.(Releaser); ok {
+		m.released = append(m.released, r)
+	}
 	olds := slices.DeleteFunc(m.byUID[c.name][c.uid], func(o *Cookie) bool { return o == c })
 	if len(olds) == 0 {
 		delete(m.byUID[c.name], c.uid)
 		return
 	}
 	m.byUID[c.name][c.uid] = olds
+}
+
+// takeReleasedLocked 取走待释放的附加数据，调用方必须持有 mu，并在解锁后用 releaseAll 释放它们。
+func (m *Manager) takeReleasedLocked() []Releaser {
+	r := m.released
+	m.released = nil
+	return r
+}
+
+// releaseAll 依次调用附加数据的 Release。
+func releaseAll(rs []Releaser) {
+	for _, r := range rs {
+		r.Release()
+	}
 }
 
 // Len 返回当前登记的 Cookie 总数（含还没被清理的过期项），供测试和排查使用。
@@ -240,6 +279,11 @@ func (m *Manager) sweepLocked(now time.Time) {
 	if now.Sub(m.lastSweep) < sweepInterval {
 		return
 	}
+	m.sweepNowLocked(now)
+}
+
+// sweepNowLocked 不看间隔，立即删除全部过期 Cookie；调用方必须持有 mu。
+func (m *Manager) sweepNowLocked(now time.Time) {
 	m.lastSweep = now
 	for name, byValue := range m.cookies {
 		for _, c := range byValue {
@@ -250,6 +294,30 @@ func (m *Manager) sweepLocked(now time.Time) {
 		if len(byValue) == 0 {
 			delete(m.cookies, name)
 			delete(m.byUID, name)
+		}
+	}
+}
+
+// Sweep 立即清理全部过期 Cookie，并让它们的附加数据释放。没有新登记也要定时调用，
+// 否则过期的 HLS 播放会话要等到下一次登记才会结束统计。
+func (m *Manager) Sweep() {
+	m.mu.Lock()
+	m.sweepNowLocked(m.now())
+	rel := m.takeReleasedLocked()
+	m.mu.Unlock()
+	releaseAll(rel)
+}
+
+// Run 每隔 interval 清理一次过期 Cookie，直到 ctx 结束；在单独的 goroutine 里调用。
+func (m *Manager) Run(ctx context.Context, interval time.Duration) {
+	t := time.NewTicker(interval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			m.Sweep()
 		}
 	}
 }

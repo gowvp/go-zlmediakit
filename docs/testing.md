@@ -97,6 +97,7 @@ c.Doc("握手", func(srv harness.Server) (any, error) { return doc, nil }, rules
 - `remotePath` 必须是官方镜像里的绝对路径；文件不存在记成 `exists: false`，其他取文件失败会终止用例。
 - 带规则时必须设置 `FileOptions{Content: true}`，规则作用于文件内容（写 `InBody`）；规则让内容变了，观测里的大小和哈希按规范化之后的内容算。
 - `Content` 的内容最多记录 1 MiB，更大的文件去掉 `Content` 只比较大小和 sha256。
+- `Server.CopyFrom`（`File` 和 `Doc` 里自己取文件都用它）既能取文件也能取目录：目录整棵递归复制，官方版一侧是 `docker cp`，Go 版一侧是递归复制运行目录。`Doc` 里可以取一整个目录，自己遍历、整理成要记录的文档，比如 HLS 切片目录。
 
 ### 文档（Doc）
 

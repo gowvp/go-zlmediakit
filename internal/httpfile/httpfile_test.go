@@ -58,6 +58,13 @@ func writeTree(t *testing.T, dir string) {
 // startEnv 按配置文字启动服务；hooks 为真时创建 Hook 客户端。文件结构见 writeTree。
 func startEnv(t *testing.T, ini string, hooks bool) *testEnv {
 	t.Helper()
+	return startEnvWith(t, ini, hooks, nil, nil)
+}
+
+// startEnvWith 同 startEnv，另外可以指定 Cookie 管理器（nil 表示新建一个用系统时钟的），
+// 以及处理器创建好、开始收请求之前要做的设置（比如接上 HLS 服务）。
+func startEnvWith(t *testing.T, ini string, hooks bool, cookies *httpcookie.Manager, setup func(e *testEnv, h *Handler, hc *hook.Client)) *testEnv {
+	t.Helper()
 	dir := t.TempDir()
 	writeTree(t, dir)
 	cfgPath := filepath.Join(dir, "config.ini")
@@ -73,14 +80,21 @@ func startEnv(t *testing.T, ini string, hooks bool) *testEnv {
 	if hooks {
 		hc = hook.New(cfg, nil)
 	}
-	New(hs, cfg, httpcookie.New(nil), hc, filepath.ToSlash(dir))
+	if cookies == nil {
+		cookies = httpcookie.New(nil)
+	}
+	h := New(hs, cfg, cookies, hc, filepath.ToSlash(dir))
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
+	e := &testEnv{base: "http://" + ln.Addr().String(), dir: dir, addr: ln.Addr().String(), cfg: cfg, cfgPath: cfgPath}
+	if setup != nil {
+		setup(e, h, hc)
+	}
 	go func() { _ = hs.Serve(ln) }()     // 尽力清理：测试结束 Close 后返回，错误无人关心
 	t.Cleanup(func() { _ = hs.Close() }) // 尽力清理：测试结束
-	return &testEnv{base: "http://" + ln.Addr().String(), dir: dir, addr: ln.Addr().String(), cfg: cfg, cfgPath: cfgPath}
+	return e
 }
 
 // update 模拟 setServerConfig 接口批量修改配置；每个键都必须真的被改动（键不存在或新旧值相同说明测试写错了）。

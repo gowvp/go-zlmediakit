@@ -19,13 +19,20 @@ const (
 )
 
 // replyFile 回复一个文件：先过访问控制（不通过回 401），再按 Range 头决定整个发送还是只发一段。
+// 播放 HLS 的请求（/hls.m3u8 结尾）走专门的流程，带着 HLS 播放 Cookie 的切片请求要从 HLS 保存目录取文件并统计流量。
 func (h *Handler) replyFile(r *httpx.Request, tg target) httpx.Reply {
+	tg = h.markHLS(tg)
 	errMsg, cookie := h.canAccess(r, tg, false)
 	if errMsg != "" {
 		return withCookie(httpx.Reply{Status: http.StatusUnauthorized, ContentType: "text/html", Body: []byte(errMsg)}, cookie)
 	}
-	rep := h.sendFile(r, tg.filePath)
-	return withCookie(rep, cookie)
+	if tg.hls {
+		return h.replyIndex(r, tg, cookie)
+	}
+	if hs := hlsStateOf(cookie); hs != nil {
+		return h.replySegment(r, tg, cookie, hs)
+	}
+	return withCookie(h.sendFile(r, tg.filePath), cookie)
 }
 
 // sendFile 打开文件并生成响应；打不开（不存在、没权限）回 404 页。
