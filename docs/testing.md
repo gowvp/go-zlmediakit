@@ -358,13 +358,13 @@ ZLM_TARGET=go go test ./conformance -run '^TestAPIDiff$' -count=1 -v
 
 ## 覆盖率
 
-交付评论里贴语句覆盖率（规则见 `AGENTS.md` 第 5 节第 12 条）。单元测试和黑盒测试各出一份，合并后看总数。在仓库根目录一步完成：
+交付评论里贴语句覆盖率（规则见 `AGENTS.md` 第 5 节第 12 条）。单元测试、进程测试和黑盒测试各出一份，合并后看总数。在仓库根目录一步完成：
 
 ```bash
 go run ./tools/covmerge/cmd/covmerge
 ```
 
-它依次做四件事：清空 `tmp/cov/{unit,bb,all}`；跑单元测试（`go test -cover -covermode=atomic -coverpkg=./cmd/...,./internal/...`，覆盖数据写进 `tmp/cov/unit`）；跑黑盒用例（`ZLM_TARGET=go ZLM_COVER_DIR=tmp/cov/bb go test ./conformance/...`）；合并并打印每个包的覆盖率和总覆盖率。只合并已有目录用 `-skip-run`，目录用 `-unit`、`-bb`、`-out` 改（会被清空的目录必须在 `tmp/` 下）。某个目录没有覆盖数据时打印“提醒”并只汇总其余部分，所有目录都没有就报错，不输出假数字。
+它依次做五件事：清空 `tmp/cov/{unit,proc,bb,all}`；跑单元测试（`go test -cover -covermode=atomic -coverpkg=./cmd/...,./internal/...`，覆盖数据写进 `tmp/cov/unit`）；再跑 `internal/app` 进程测试（`GOCOVERDIR=tmp/cov/proc go test ./internal/app/...`，子进程 MediaServer 的覆盖写进 `tmp/cov/proc`，**不**与单元测试共用 `-test.gocoverdir`，避免两路落盘互相干扰）；跑黑盒用例（`ZLM_TARGET=go ZLM_COVER_DIR=tmp/cov/bb go test ./conformance/...`）；把三路数据合并并打印每个包的覆盖率和总覆盖率。只合并已有目录用 `-skip-run`，目录用 `-unit`、`-proc`、`-bb`、`-out` 改（会被清空的目录必须在 `tmp/` 下）。某个目录没有覆盖数据时打印“提醒”并只汇总其余部分，所有目录都没有就报错，不输出假数字。
 
 ### 黑盒覆盖率开关 `ZLM_COVER_DIR`
 
@@ -376,10 +376,11 @@ go run ./tools/covmerge/cmd/covmerge
 ### 手工分步（排查用）
 
 ```bash
-mkdir -p tmp/cov/unit tmp/cov/bb tmp/cov/all
+mkdir -p tmp/cov/unit tmp/cov/proc tmp/cov/bb tmp/cov/all
 go test -cover -covermode=atomic -coverpkg=./cmd/...,./internal/... ./cmd/... ./internal/... -args -test.gocoverdir=$PWD/tmp/cov/unit
+GOCOVERDIR=$PWD/tmp/cov/proc go test -count=1 ./internal/app/...
 ZLM_TARGET=go ZLM_COVER_DIR=$PWD/tmp/cov/bb go test -count=1 ./conformance/...
-go tool covdata merge -i=tmp/cov/unit,tmp/cov/bb -o=tmp/cov/all
+go tool covdata merge -i=tmp/cov/unit,tmp/cov/proc,tmp/cov/bb -o=tmp/cov/all
 go tool covdata percent -i=tmp/cov/all
 go tool covdata textfmt -i=tmp/cov/all -o=tmp/cov/all.txt
 go tool cover -func=tmp/cov/all.txt

@@ -17,6 +17,7 @@ func TestRun_badArgs(t *testing.T) {
 		{"-没有这个参数"},
 		{"-skip-run", "-out", "/etc"},
 		{"-skip-run", "-unit", ""},
+		{"-skip-run", "-proc", ""},
 		{"多余的位置参数"},
 	}
 	for _, args := range cases {
@@ -57,7 +58,8 @@ func TestRun_skipRunMergesExisting(t *testing.T) {
 		_ = os.RemoveAll(merged) // 尽力清理：测试产生的合并目录在被忽略的 tmp/ 下
 	})
 	var out, errOut bytes.Buffer
-	args := []string{"-skip-run", "-unit", unit, "-bb", empty, "-out", merged}
+	emptyProc := t.TempDir()
+	args := []string{"-skip-run", "-unit", unit, "-proc", emptyProc, "-bb", empty, "-out", merged}
 	if code := run(args, root, &out, &errOut); code != 0 {
 		t.Fatalf("退出码 %d: %s %s", code, out.String(), errOut.String())
 	}
@@ -69,27 +71,56 @@ func TestRun_skipRunMergesExisting(t *testing.T) {
 	}
 }
 
-// TestTestSteps 单元测试和黑盒用例两条命令的参数、工作目录和环境变量符合约定。
+// TestTestSteps 单元测试、进程测试和黑盒用例三条命令的参数、工作目录和环境变量符合约定。
 func TestTestSteps(t *testing.T) {
-	c := config{unit: "/u", blackbox: "/b", out: "/o"}
+	c := config{unit: "/u", proc: "/p", blackbox: "/b", out: "/o"}
 	var out, errOut bytes.Buffer
 	steps := testSteps(context.Background(), "/root", c, &out, &errOut)
-	if len(steps) != 2 || steps[0].name != "单元测试" || steps[1].name != "黑盒用例" {
+	if len(steps) != 3 {
 		t.Fatalf("步骤不对: %+v", steps)
 	}
-	unit, blackbox := steps[0].cmd, steps[1].cmd
-	args := strings.Join(unit.Args, " ")
-	for _, must := range []string{"-cover", "-covermode=atomic", "-coverpkg=./cmd/...,./internal/...", "-test.gocoverdir=/u"} {
-		if !strings.Contains(args, must) {
-			t.Errorf("单元测试命令缺少 %q: %s", must, args)
+	want := []string{"单元测试", "进程测试", "黑盒用例"}
+	for i, name := range want {
+		if steps[i].name != name {
+			t.Errorf("步骤 %d 名字 %q，期望 %q", i, steps[i].name, name)
 		}
 	}
-	if unit.Dir != "/root" || blackbox.Dir != "/root" {
-		t.Errorf("工作目录: %q %q", unit.Dir, blackbox.Dir)
+	unit, proc, blackbox := steps[0].cmd, steps[1].cmd, steps[2].cmd
+	unitArgs := strings.Join(unit.Args, " ")
+	for _, must := range []string{"-cover", "-covermode=atomic", "-coverpkg=./cmd/...,./internal/...", "-test.gocoverdir=/u"} {
+		if !strings.Contains(unitArgs, must) {
+			t.Errorf("单元测试命令缺少 %q: %s", must, unitArgs)
+		}
+	}
+	procArgs := strings.Join(proc.Args, " ")
+	if !strings.Contains(procArgs, "./internal/app/...") || strings.Contains(procArgs, "-test.gocoverdir") {
+		t.Errorf("进程测试命令不应带 test.gocoverdir，且应跑 internal/app: %s", procArgs)
+	}
+	procEnv := strings.Join(proc.Env, "\n")
+	if !strings.Contains(procEnv, "GOCOVERDIR=/p") {
+		t.Errorf("进程测试环境变量缺少 GOCOVERDIR: %s", procEnv)
+	}
+	if unit.Dir != "/root" || proc.Dir != "/root" || blackbox.Dir != "/root" {
+		t.Errorf("工作目录: %q %q %q", unit.Dir, proc.Dir, blackbox.Dir)
 	}
 	env := strings.Join(blackbox.Env, "\n")
 	if !strings.Contains(env, "ZLM_TARGET=go") || !strings.Contains(env, "ZLM_COVER_DIR=/b") {
 		t.Errorf("黑盒环境变量缺少开关")
+	}
+}
+
+// TestMergeInputs 合并时固定纳入 unit、proc、黑盒三个目录（有数据的才参与计数）。
+func TestMergeInputs(t *testing.T) {
+	c := config{unit: "/u", proc: "/p", blackbox: "/b", out: "/o"}
+	got := mergeInputs(c)
+	want := []string{"/u", "/p", "/b"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("inputs[%d]=%q want %q", i, got[i], want[i])
+		}
 	}
 }
 
@@ -115,7 +146,10 @@ func TestParseFlags_defaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.unit != filepath.Join("/repo", "tmp/cov/unit") || c.blackbox != filepath.Join("/repo", "tmp/cov/bb") || c.out != filepath.Join("/repo", "tmp/cov/all") || c.skipRun {
+	if c.unit != filepath.Join("/repo", "tmp/cov/unit") ||
+		c.proc != filepath.Join("/repo", "tmp/cov/proc") ||
+		c.blackbox != filepath.Join("/repo", "tmp/cov/bb") ||
+		c.out != filepath.Join("/repo", "tmp/cov/all") || c.skipRun {
 		t.Fatalf("%+v", c)
 	}
 }

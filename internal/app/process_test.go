@@ -20,6 +20,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/tools/covmerge"
 )
 
 const (
@@ -28,6 +30,12 @@ const (
 
 	// waitLimit 是各种「等某件事发生」的上限，只在失败时才会用满。
 	waitLimit = 20 * time.Second
+
+	// coverExitWait 是发出 SIGINT 后等 MediaServer 正常退出的上限，超时才强杀；与 conformance 黑盒覆盖一致。
+	coverExitWait = 10 * time.Second
+
+	// coverStopPoll 是等待进程退出时两次检查之间的间隔，用轮询而不是固定 Sleep 等结果。
+	coverStopPoll = 50 * time.Millisecond
 )
 
 // testBinary 是 TestMain 里构建好的 MediaServer 可执行文件路径。
@@ -186,25 +194,55 @@ func startProc(t *testing.T, conf string, httpPort, sslPort int, args ...string)
 		close(p.done)
 	}()
 	t.Cleanup(func() {
-		select {
-		case <-p.done:
-		default:
-			if err := p.cmd.Process.Kill(); err != nil {
-				t.Log("结束进程:", err)
-			}
-			<-p.done
-		}
+		stopRunningProc(t, p)
 	})
 	return p
 }
 
-// coverDir 返回覆盖数据目录：外部设置了 GOCOVERDIR 就用它，否则放在测试自己的临时目录里。
+// stopRunningProc 在测试收尾时尽量让 MediaServer 正常退出，好把 GOCOVERDIR 覆盖数据写盘；
+// Windows 不能发 SIGINT，仍直接 Kill。
+func stopRunningProc(t *testing.T, p *proc) {
+	t.Helper()
+	select {
+	case <-p.done:
+		return
+	default:
+	}
+	if runtime.GOOS == "windows" {
+		if err := p.cmd.Process.Kill(); err != nil {
+			t.Log("结束进程:", err)
+		}
+		<-p.done
+		return
+	}
+	if err := p.cmd.Process.Signal(os.Interrupt); err != nil {
+		if err := p.cmd.Process.Kill(); err != nil {
+			t.Log("结束进程:", err)
+		}
+		<-p.done
+		return
+	}
+	deadline := time.Now().Add(coverExitWait)
+	for time.Now().Before(deadline) {
+		select {
+		case <-p.done:
+			return
+		case <-time.After(coverStopPoll):
+		}
+	}
+	if err := p.cmd.Process.Kill(); err != nil {
+		t.Log("结束进程:", err)
+	}
+	<-p.done
+}
+
+// coverDir 返回覆盖数据目录：外部设置了 GOCOVERDIR 就用它，否则放在测试自己的临时目录里；目录不存在就创建。
 func coverDir(t *testing.T, dir string) string {
 	t.Helper()
-	if d := os.Getenv("GOCOVERDIR"); d != "" {
-		return d
+	d := os.Getenv("GOCOVERDIR")
+	if d == "" {
+		d = filepath.Join(dir, "cover")
 	}
-	d := filepath.Join(dir, "cover")
 	if err := os.MkdirAll(d, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -563,6 +601,29 @@ func (p *proc) secretOrEmpty() string {
 		}
 	}
 	return ""
+}
+
+// TestCoverDataAfterGracefulStop 子进程收到 SIGINT 正常退出后，GOCOVERDIR 里除了元数据（covmeta），
+// 还要有计数文件（covcounters）：计数只在进程正常退出时才写盘，被强杀的进程只留元数据、没有计数，
+// 合并出来的 internal/app 覆盖率就会是 0，所以断言计数文件才能证明收尾确实走了正常退出。
+func TestCoverDataAfterGracefulStop(t *testing.T) {
+	skipOnWindows(t)
+	coverDir := filepath.Join(t.TempDir(), "cov")
+	t.Setenv("GOCOVERDIR", coverDir)
+	hp, sp := freePort(t), freePort(t)
+	p := startProc(t, writeConf(t, t.TempDir(), nil, hp, sp), hp, sp)
+	p.waitReady()
+	stopRunningProc(t, p)
+	if !covmerge.HasCoverData(coverDir) {
+		t.Fatal("GOCOVERDIR 里应有 covmeta 文件")
+	}
+	counters, err := filepath.Glob(filepath.Join(coverDir, "covcounters.*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(counters) == 0 {
+		t.Fatal("SIGINT 正常退出后 GOCOVERDIR 里应有 covcounters 计数文件，没有说明进程被强杀")
+	}
 }
 
 // TestKeepaliveReportsStatistics 开启 Hook 后按 alive_interval 定时发 on_server_keepalive。
