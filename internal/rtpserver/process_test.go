@@ -85,8 +85,8 @@ func TestProcessPublishAndRegister(t *testing.T) {
 		t.Fatalf("来源连接信息不对：%+v", sock)
 	}
 	tracks := src.Tracks(true)
-	if len(tracks) != 2 || tracks[0].Codec() != media.CodecH264 || tracks[1].Codec() != media.CodecAAC {
-		t.Fatalf("应有 H264 视频加静音 AAC（protocol.add_mute_audio 默认开）：%v", tracks)
+	if len(tracks) != 2 || tracks[0].Codec() != media.CodecAAC || tracks[1].Codec() != media.CodecH264 {
+		t.Fatalf("应有静音 AAC 加 H264，补的静音音频最后加入所以排在前面（protocol.add_mute_audio 默认开）：%v", tracks)
 	}
 }
 
@@ -269,8 +269,8 @@ func TestProcessTSPayload(t *testing.T) {
 		}
 	}
 	eventually(t, "TS 流登记", func() bool { return len(schemasOf(env)) == 5 })
-	if tr := env.Registry.Find("rtmp", media.DefaultVhost, "rtp", "live").Tracks(true); len(tr) != 2 || tr[0].Codec() != media.CodecH264 {
-		t.Fatalf("TS 路径应有 H264 视频加静音音频：%v", tr)
+	if tr := env.Registry.Find("rtmp", media.DefaultVhost, "rtp", "live").Tracks(true); len(tr) != 2 || tr[0].Codec() != media.CodecAAC || tr[1].Codec() != media.CodecH264 {
+		t.Fatalf("TS 路径应有静音音频加 H264，补的静音音频排在前面：%v", tr)
 	}
 }
 

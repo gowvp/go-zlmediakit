@@ -43,6 +43,10 @@ type Output interface {
 	Close()
 }
 
+// MuxerAttacher 是需要回头找 Muxer 的输出（比如 HLS：观看者变化要通知 Muxer 重新统计人数、取来源信息）。
+// Muxer 创建输出后立即调用一次 AttachMuxer。
+type MuxerAttacher interface{ AttachMuxer(m *Muxer) }
+
 // OutputFactory 按流标识和转协议选项创建一路输出，返回 nil 表示这种输出不可用（比如编译时没带）。
 type OutputFactory func(tuple MediaTuple, opt ProtocolOption) Output
 

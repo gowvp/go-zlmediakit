@@ -208,9 +208,10 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 }
 
 // dispatch 把 RTP 包交给解码链。流已经建立、有输出但没人观看、也没开 dump 时直接丢弃，省掉解码；
-// 没有任何输出工厂时没有「不需要数据」的说法，照常解码，保证轨道和流注册完整。
+// 一个输出都没有（没开对应的转协议开关，或这种输出还没有实现）时没有「不需要数据」的说法，
+// 照常解码，保证轨道和流注册完整。
 func (p *Process) dispatch(data []byte) error {
-	if p.muxer != nil && len(p.env.Outputs) > 0 && !p.muxer.IsEnabled() && p.cfg.dumpDir == "" {
+	if p.muxer != nil && p.muxer.HasOutputs() && !p.muxer.IsEnabled() && p.cfg.dumpDir == "" {
 		p.lastFrame = p.env.now()
 		return nil
 	}
@@ -257,6 +258,7 @@ func (p *Process) onAuth(opt media.ProtocolOption, err error) {
 		return
 	}
 	p.muxer = media.NewMuxer(p.info.MediaTuple, opt, p.env.Outputs, p.env.muxerConfig(), p.muxerEvents(opt))
+	p.muxer.SetOrigin(&origin{p: p})
 	switch p.onlyTrack {
 	case TrackOnlyAudio:
 		p.muxer.Sink().SetOnlyAudio()
@@ -299,6 +301,9 @@ func (p *Process) onNoneReader(autoClose bool) {
 // 同名的流已经存在时（别的推流者占着）只告警，不抢占。
 func (p *Process) registerSources(opt media.ProtocolOption) {
 	for _, schema := range outputSchemas(opt) {
+		if schema == schemaHLS && p.env.Outputs[media.OutputHLS] != nil {
+			continue // HLS 输出写出第一份 m3u8 之后自己登记 hls 流
+		}
 		src := media.NewSource(schema, p.info.MediaTuple, p.env.Config.Snapshot().Bool("general.enableVhost"), p.env.Clock)
 		src.SetOrigin(&origin{p: p})
 		if err := p.env.Registry.Register(src); err != nil {
@@ -504,13 +509,46 @@ func (o *origin) LossRate(media.TrackType) float32 { return o.p.LossRate() }
 
 // Tracks 返回这路流的轨道，实现 media.TrackProvider；鉴权放行之前还没有。
 func (o *origin) Tracks(ready bool) []media.Track {
-	o.p.mu.Lock()
-	m := o.p.muxer
-	o.p.mu.Unlock()
+	m := o.muxer()
 	if m == nil {
 		return nil
 	}
 	return m.Tracks(ready)
+}
+
+// muxer 返回这路流的 Muxer，鉴权放行之前为 nil。
+func (o *origin) muxer() *media.Muxer {
+	o.p.mu.Lock()
+	defer o.p.mu.Unlock()
+	return o.p.muxer
+}
+
+// TotalReaders 返回各协议加起来的观看人数，实现 media.TotalReaderCounter；官方版每个协议的流都汇总到同一个 Muxer。
+func (o *origin) TotalReaders() int {
+	if m := o.muxer(); m != nil {
+		return m.TotalReaders()
+	}
+	return 0
+}
+
+// OnReaderChanged 在某个协议的观看人数变化时调用，实现 media.ReaderObserver：交给 Muxer 汇总，
+// 全部协议都没人观看时由它处理无人观看。
+func (o *origin) OnReaderChanged(src *media.Source, size int) {
+	if m := o.muxer(); m != nil {
+		m.OnReaderChanged(src, size)
+	}
+}
+
+// IsRecording 返回某种录制是否在进行，实现 media.RecordState。
+func (o *origin) IsRecording(kind media.RecordKind) bool {
+	m := o.muxer()
+	if m == nil {
+		return false
+	}
+	if kind == media.RecordMP4 {
+		return m.IsRecording(media.OutputMP4)
+	}
+	return m.IsRecording(media.OutputHLS)
 }
 
 // String 方便日志里打印。

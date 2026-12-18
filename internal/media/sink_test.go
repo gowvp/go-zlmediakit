@@ -408,6 +408,45 @@ func TestSinkTracksReadyOnly(t *testing.T) {
 	}
 }
 
+// TestSinkTracksOrderIsReverseOfAdd Tracks 的顺序和官方 getTracks 一致：与加入顺序相反。
+// 先加视频、后加音频时音频在前；先加音频、后加视频时视频在前；只看就绪的轨道时相对顺序不变；
+// 补的静音音频是最后加入的，所以排在最前面。
+func TestSinkTracksOrderIsReverseOfAdd(t *testing.T) {
+	codecs := func(ts []Track) []CodecID {
+		var out []CodecID
+		for _, tr := range ts {
+			out = append(out, tr.Codec())
+		}
+		return out
+	}
+	s, rec := newTestSink(t, testSinkConfig(), CodecH264, CodecG711A)
+	if got := codecs(s.Tracks(false)); len(got) != 2 || got[0] != CodecG711A || got[1] != CodecH264 {
+		t.Errorf("先加视频后加音频: %v", got)
+	}
+	if rec.allCalls != 0 {
+		t.Fatal("没有输入帧，不该回调全部就绪")
+	}
+	s, rec = newTestSink(t, testSinkConfig(), CodecG711A, CodecH264)
+	if got := codecs(s.Tracks(false)); len(got) != 2 || got[0] != CodecH264 || got[1] != CodecG711A {
+		t.Errorf("先加音频后加视频: %v", got)
+	}
+	if got := codecs(s.Tracks(true)); len(got) != 1 || got[0] != CodecG711A {
+		t.Errorf("视频还没拿到配置帧，只看就绪的应只有音频: %v", got)
+	}
+	feedAll(t, s, h264Config(t)[:3])
+	if got := codecs(s.Tracks(true)); len(got) != 2 || got[0] != CodecH264 || got[1] != CodecG711A {
+		t.Errorf("都就绪后顺序不变: %v", got)
+	}
+	cfg := testSinkConfig()
+	s, rec = newTestSink(t, cfg, CodecH264)
+	feedAll(t, s, h264Config(t)[:3])
+	rec.clk.advance(cfg.WaitAddTrack + time.Millisecond)
+	feedAll(t, s, h264Config(t)[3:4])
+	if got := codecs(s.Tracks(false)); len(got) != 2 || got[0] != CodecAAC || got[1] != CodecH264 {
+		t.Errorf("补静音音频后: %v", got)
+	}
+}
+
 // TestSinkConcurrentInput 多个 goroutine 同时输入帧（配合 -race），各自的 Sink 互不影响。
 func TestSinkConcurrentInput(t *testing.T) {
 	fr := h264Config(t)

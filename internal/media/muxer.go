@@ -70,6 +70,7 @@ type Muxer struct {
 	opt      ProtocolOption
 	outputs  map[OutputKind]Output
 	delegate MuxerDelegate
+	origin   Origin
 	closed   bool
 
 	stampMu sync.Mutex
@@ -179,10 +180,14 @@ func (m *Muxer) create(k OutputKind, opt ProtocolOption) Output {
 	if f == nil {
 		return nil
 	}
-	if o := f(m.tuple, opt); o != nil {
-		return o
+	o := f(m.tuple, opt)
+	if o == nil {
+		return nil
 	}
-	return nil
+	if a, ok := o.(MuxerAttacher); ok {
+		a.AttachMuxer(m)
+	}
+	return o
 }
 
 // Sink 返回接收推流轨道和帧的入口，推流端（Publisher 或各协议的推流会话）往里喂数据。
@@ -203,6 +208,20 @@ func (m *Muxer) SetDelegate(d MuxerDelegate) {
 	m.mu.Lock()
 	m.delegate = d
 	m.mu.Unlock()
+}
+
+// SetOrigin 设置流的来源（推流会话、拉流代理等）。各输出登记自己的流时用它作为来源信息，没设置时是未知来源。
+func (m *Muxer) SetOrigin(o Origin) {
+	m.mu.Lock()
+	m.origin = o
+	m.mu.Unlock()
+}
+
+// Origin 返回流的来源，没有设置时为 nil。
+func (m *Muxer) Origin() Origin {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.origin
 }
 
 // Tracks 返回流的轨道，ready 为真时只要已就绪的。

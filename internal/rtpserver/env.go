@@ -125,6 +125,9 @@ func (e *Env) muxerConfig() media.MuxerConfig {
 	}
 }
 
+// schemaHLS 是 HLS 流的协议名。
+const schemaHLS = "hls"
+
 // outputSchemas 返回转协议选项开启的输出各自登记的协议名，顺序和官方一致。MP4 录制不登记流。
 func outputSchemas(o media.ProtocolOption) []string {
 	var out []string
@@ -134,7 +137,7 @@ func outputSchemas(o media.ProtocolOption) []string {
 	}{
 		{o.EnableRTMP, "rtmp"},
 		{o.EnableRTSP, "rtsp"},
-		{o.EnableHLS, "hls"},
+		{o.EnableHLS, schemaHLS},
 		{o.EnableHLSFMP4, "hls.fmp4"},
 		{o.EnableTS, "ts"},
 		{o.EnableFMP4, "fmp4"},

@@ -191,11 +191,21 @@ func (s *Sink) HaveVideo() bool {
 	return s.haveVideo
 }
 
-// Tracks 返回当前轨道（按类型编号排序）；readyOnly 为真时只返回已就绪的。
+// Tracks 返回当前轨道；readyOnly 为真时只返回已就绪的。顺序和官方 getTracks 一致：
+// 官方用 unordered_map 存轨道，遍历顺序与加入顺序相反，所以先加视频、后加音频时音频排在前面
+// （官方各协议的 getMediaInfo 金样里都能看到）。适用范围同 unreadOrder：只有视频、音频（含补的静音音频）两类键，
+// 是对这种键的哈希表遍历顺序的实测结论，不是对任意多个键的通用模拟。
 func (s *Sink) Tracks(readyOnly bool) []Track {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.trackList(readyOnly)
+	var out []Track
+	for _, st := range slices.Backward(s.tracks) {
+		if readyOnly && !st.track.Ready() {
+			continue
+		}
+		out = append(out, st.track)
+	}
+	return out
 }
 
 // trackList 是 Tracks 的内部版本，调用者已持锁。

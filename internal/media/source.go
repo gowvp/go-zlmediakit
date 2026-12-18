@@ -174,6 +174,7 @@ type Source struct {
 	mu     sync.RWMutex
 	origin Origin
 	reg    *Registry
+	attach any
 }
 
 // NewSource 创建一路流。关闭虚拟主机或 vhost 为空时，vhost 用默认值，和官方构造函数一致。
@@ -234,6 +235,20 @@ func (s *Source) SetOrigin(o Origin) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.origin = o
+}
+
+// SetAttachment 挂一份协议私有的数据在流上（比如 HLS 流的 m3u8 内存副本），供各协议自己的 HTTP 处理取用。
+func (s *Source) SetAttachment(v any) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.attach = v
+}
+
+// Attachment 返回挂在流上的协议私有数据，没挂过时为 nil。
+func (s *Source) Attachment() any {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.attach
 }
 
 // getOrigin 返回当前来源，没有设置时为 nil。

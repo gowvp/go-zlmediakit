@@ -119,6 +119,19 @@ func (m *Muxer) anyEnabled() bool {
 	return m.outputs[OutputMP4] != nil
 }
 
+// HasOutputs 返回是否至少创建了一路输出（开关打开但没有工厂的不算）。
+// 没有输出时「没人观看就不用处理数据」的判断没有意义。
+func (m *Muxer) HasOutputs() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	for _, o := range m.outputs {
+		if o != nil {
+			return true
+		}
+	}
+	return false
+}
+
 // IsRecording 返回某种录制/输出是否存在。
 func (m *Muxer) IsRecording(k OutputKind) bool {
 	m.mu.RLock()
