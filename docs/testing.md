@@ -511,3 +511,23 @@ HTTP 核心（方法分发、响应头与响应行、长连接、404 页、WebSo
 - 探针录制：`tools/probes/record.sh http args`、`tools/probes/record.sh http status`，连跑 3 次一致才写入。
 - 已知差异不放宽断言：`knownDifferences`（`server_test.go`）显式列出回放时跳过的用例和原因，每条都在 `docs/deviations.md` 登记，并有专门用例断言 Go 版的实际行为。
 - 变异检查：Date 格式、Keep-Alive 的 max、405 是否关连接、404 页内容、POST 404 是否带内容、`+` 解码、`%FF` 的处理、HEAD 状态码，改坏任何一项，上面的用例都会变红。
+
+## RTMP 协议层（`internal/rtmp`）的对照
+
+RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/publish/play 等命令、超时）有三类官方版证据：
+
+| 证据 | 位置 | Go 测试 |
+|------|------|---------|
+| 黑盒金样：官方版对各种原始报文序列的回复，共 362 个用例、8 组（握手 20、分块 47、控制消息 42、AMF 133、命令与推拉流 76、鉴权 33、超时 7、并发 4） | `conformance/scenarios/rtmp*.go`（用例代码）→ `testdata/golden/conformance/TestRTMP_{handshake,chunk,control,amf,session,auth,timeout,concurrent}.json` | `internal/rtmp/replay_test.go` 逐组回放，会话里的每个字节都要一致 |
+| 上游门禁用例 `tests/test_amf.cpp`（TEST-002） | 输入数据和期望结果改写成 `internal/rtmp/amf_gate_test.go`；黑盒里对应 `AM/depth_*`、`AM/data_leading_numbers_*`、`AM/amf3_*` | 单元测试加金样回放 |
+| 内部逻辑的单元测试：AMF、握手、分块、地址解析、信箱、会话收尾 | `internal/rtmp/*_test.go` | 同上 |
+
+**一份用例两处使用**：用例代码只写一遍（`conformance/scenarios`）。`conformance/rtmp_test.go` 里每组调 `scenarios.RunRTMP`，对整个 MediaServer 跑（官方版录制，Go 版比对）；`internal/rtmp/replay_test.go` 用 `scenarios.ReplayRTMP` 和 `harness.NewInProcessServerWithPorts` 对进程内的 RTMP 服务回放同一批金样，读的是同一份金样。MediaServer 启动 RTMP 服务（ZLM-45 接入 `internal/rtmp`）之前，黑盒的 Go 版标记为 `PendingGo`（卡号 ZLM-45），进程内回放就是 Go 版的证据。
+
+- 客户端库 `conformance/scenarios/rtmpwire`：能发任意字节的 RTMP 客户端，握手（简单、复杂、坏摘要）、块头四种格式、1 到 3 字节的块流 ID、AMF0 与 AMF3 的各种写法和畸形写法都能手工构造，并把服务端的每条消息整理成金样里的观测。它自己有单元测试（`rtmpwire_test.go`），编码和解码各自按规范独立写，互相印证。
+- 观测写法：每个用例是一份 `Case.Doc`，会话按阶段（`Drain` 一次一个阶段）记录服务端发来的消息和是否被断开；音视频只记头部和摘要，不把大块数据写进金样。服务端“应该保持连接”和“应该断开”都是断言的一部分。
+- 随运行变化的内容（时间戳、连接 ID、随机填充）在用例里用带原因的规则列出，握手随机块只检查长度和结构，不放宽别的字段。
+- 回放时的两个测试替身：`internal/rtmp/fake_test.go` 的 `fakeRegistry`（媒体源登记、接管、等流出现）和 `hookmodel_test.go` 的 `hookModel`（Hook 的外部表现，包括超时、非法应答）。它们按官方版的对外表现写成，是将来媒体源卡、Hook 卡实现接口时必须满足的行为，不是产品代码；换成真实实现之后同一批金样必须仍然通过。
+- 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestRTMP_(handshake|chunk|control|amf|session|auth|timeout|concurrent)$' -timeout 60m`，每一组都要连录 3 次一致才能提交；鉴权组需要官方版容器能连回测试机上的 Hook 接收器（对官方版测试台会让接收器监听全部网卡）。
+- 会话行为的补充单元测试在 `internal/rtmp/session_test.go`：同一连接重复 `publish`、推流权的保留与归还（异常断开保留、主动结束不保留）、默认元数据、推流前配置帧的补写顺序、播放连接发音视频包、流量统计的上报阈值、RTMPS 的会话类型。
+- 覆盖率：`go test -race -count=1 -coverpkg=./internal/rtmp,./conformance/scenarios/rtmpwire -coverprofile=tmp/rtmp.cover ./internal/rtmp` 之后用 `go tool cover -func=tmp/rtmp.cover` 看逐函数覆盖率。回放 8 组加单元测试大约需要 90 秒（-race）。

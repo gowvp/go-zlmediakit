@@ -22,6 +22,7 @@
 | ADR-018 | 选库与自己实现 | 标准库，然后成熟第三方库，然后自己用 Go 写，最后才是 CGO；第三方库要评估并留下记录 |
 | ADR-019 | 并发、生命周期与错误 | goroutine、`context` 与幂等 `Close`；对外可见的时机（注册、注销、鉴权、无人观看）必须一致；错误用 `error`，API 边界转成官方版的 `code` 与 `msg` |
 | ADR-020 | 配置、时间、平台与统计 | 配置进程内缓存且改后效果一致；超时用单调时间；平台差异按官方版；`getStatistic`、`getThreadsLoad` 的取值规则 |
+| ADR-021 | RTMP 协议层 | 握手、分块、AMF、会话状态机自己用 Go 写在 `internal/rtmp`，不用 gortmplib 的服务端；协议层只管协议，鉴权、媒体源通过 `Handler` 接口交给上层；行为以 362 个对官方版录制的金样用例（8 组）为准 |
 
 ---
 
@@ -202,3 +203,58 @@ A 级和 B 级的差异都算「调用结果不一致」，不能因为「只是
 - 新增配置键时，键名、默认值和注释必须和 `conf/config.ini` 一致。
 - 涉及上表平台行为的功能，对应代码必须落在对应的 `GOOS` 文件里，并用单元测试覆盖 Windows 和 macOS 专有分支。
 - 实现 `getStatistic`、`getThreadsLoad` 的卡，要把上面的取值规则写进用例的规则里，并在卡片评论里列出登记的偏差字段。
+
+---
+
+## ADR-021 RTMP 协议层
+
+### 决定
+
+**评估结论：自己实现协议层，不用 gortmplib 的服务端。**
+
+评估对象是 `github.com/bluenviron/gortmplib` v1.0.7（`ServerConn`、`Reader`、`Writer` 以及 `pkg/rawmessage`、`pkg/amf0`、`pkg/handshake`）。结论分两层：
+
+- 推拉流这类“正常使用”它能满足，但对外效果和官方版有一批对不上的地方，都是写死的文字、固定的消息顺序和对畸形输入的处理，库外面做薄封装改不了。
+- 官方版对畸形输入非常宽容，库会报错断开，而这些宽容行为已经用官方版实测录成金样，Go 版必须一致。
+
+差距表（A 级：ffmpeg、OBS 等能正常推拉流；B 级：客户端能看到的消息、文字、断开时机不同）：
+
+| 项 | 官方版 | gortmplib | 级别 |
+|---|---|---|---|
+| connect 之后的控制消息 | SetChunkSize 60000、窗口确认 5000000、PeerBandwidth 5000000（类型 2），再发 `onBWDone` | 窗口确认和 PeerBandwidth 都是 2500000、SetChunkSize 65536，不发 `onBWDone` | B |
+| connect 的 `_result` | `fmsVer` 为 `FMS/3,0,1,123`，`capabilities` 为 31，`objectEncoding` 回显客户端的值 | `fmsVer` 为 `LNX 9,0,124,2`，`objectEncoding` 固定 0 | B |
+| play 成功 | StreamBegin、`NetStream.Play.Reset`、`Play.Start`、`Play.PublishNotify`，再发元数据和配置帧 | StreamIsRecorded、StreamBegin，文字不同，多一条 `NetStream.Data.Start` | B |
+| publish、play 失败 | `Play.StreamNotFound`、`Play.BadAuth`、`Publish.BadAuth`、`Publish.BadName`，之后断开连接 | `Play.Failed`、`Publish.Unauthorized`，不主动断开 | B |
+| 其他命令 | pause、seek、play2、onPlayCtrl、deleteStream 由会话自己回复，未知命令静默忽略 | 只处理 createStream、play、publish，其余交给调用方 | B |
+| 握手 | C0 不是 3 就断开；复杂握手摘要不符退回简单握手 | 支持 RTMPE（C0 为 6） | B |
+| 块流 ID | 接受 1 字节、2 字节、3 字节三种写法（`CK/csid_320_three_bytes`、`CK/csid_65599_three_bytes`） | 不接受扩展写法（`pkg/rawmessage/reader.go` 报 “extended chunk stream IDs are not supported”） | B |
+| 没有上下文的块头 | 格式 1、2、3 的块头出现在没有前一条消息的块流上时静默处理，连接保持（`CK/fmt1_noctx_*`、`CK/fmt2_noctx`、`CK/fmt3_noctx`） | 报错并断开 | B |
+| 块大小与消息体长度 | 块大小不校验（0 也接受，之后解析错乱但不断开，`CK/chunk_size_0_then_command`）；单次解析缓存超过 4 MiB 才断开（`CK/single_chunk_3mib_accepted`、`CK/single_chunk_6mib_closes`） | 消息体最大 10 MiB，块大小超过上限报错 | B |
+| AMF | 嵌套 64 层放行、65 层拒绝；重复键保留第一个；AMF3 只能经 0x11 切换进入；数据消息开头最多跳过两个数字 | `amf0` 有 64 层限制，其余行为没有对应 | B |
+
+**实现方式**
+
+- 包 `internal/rtmp`，纯 Go，`CGO_ENABLED=0` 三平台构建；不依赖 gortmplib。
+- 文件分工：`handshake.go`（简单与复杂握手）、`chunk.go`（分块解析与切块）、`amf.go`（AMF0 与 AMF3 的解码、AMF0 编码）、`session*.go`（连接主循环与命令处理）、`server.go`（接到 `internal/netx` 的 TCP 服务）、`handler.go`（对上层的接口）。
+- 地址解析不在这里重写：流标识 `MediaInfo` 直接用 `internal/media` 的定义。官方版 RTMP 会话在同一个对象上先后解析 tcUrl 和流名，地址里没出现的部分保留上一次的值，所以给 `media.MediaInfo` 增加了原地解析的 `Parse` 方法（`ParseMediaInfo` 在它上面实现，行为不变）。
+- 并发：一个连接一个主循环 goroutine，网络读单独一个 goroutine；鉴权、查找流这类可能阻塞的调用放在别的 goroutine 里，结果通过信箱（`mailbox.go`）投回主循环，所以连接状态只有主循环一个人改，不加锁。
+- 协议层不管媒体源和鉴权：`Handler` 负责推流鉴权与取得写入权（`Publish`）、播放鉴权（`AuthPlay`）、查找或等待流（`FindSource`）；`Publisher` 写元数据和音视频包，`Source` 给播放端提供元数据、配置帧和订阅。媒体源注册表（`internal/media`）和 Hook（`internal/hook`）已经有了，把它们接到这些接口上由 ZLM-45 实现，帧与 RTMP 消息的互转由 ZLM-46 实现。
+- 日志用 `log/slog`。
+
+**对外效果的取舍**
+
+- 官方版的所有对外行为（包括消息文字、消息顺序、各种畸形输入下“是否断开”）照旧。
+- 唯一故意不同的两处已登记到 `docs/deviations.md`：同一连接第二次 `publish` 官方版会 `assert` 崩溃，Go 版回复 `NetStream.Publish.BadName` 并断开；AMF 字符串超过 65535 字节时官方版源码里的 `assert` 会失败（未实测之后的表现），Go 版截断。
+
+### 理由
+
+- 目标是对外效果一致，而不是代码一致（ADR-016）。库的“能用”和“与官方版逐字节一致”之间差的恰好是客户端看得见的部分，用 362 个金样用例逐项核对，只有自己实现才能做到。
+- 握手只有 150 行左右（`crypto/hmac`、`crypto/sha256`），分块解析和 AMF 各 200 到 300 行，自己写的成本很小，却能把官方版的宽容行为原样保留。
+- 协议层和媒体源通过接口隔离，用官方版金样验证协议层时不需要启动真正的媒体源和 Hook 服务（测试里用 `internal/rtmp/fake_test.go` 的假注册表和 `hookmodel_test.go` 的 Hook 模型），协议问题和对接问题不会混在一起。
+
+### 对各卡的约束
+
+- 实现 RTMP 与媒体源对接的卡（ZLM-45、ZLM-46、ZLM-51）实现 `rtmp.Handler`、`rtmp.Publisher`、`rtmp.Source`，不改协议层的消息文字和顺序；`internal/rtmp/fake_test.go` 里的元数据补标题、配置帧顺序、续推保留与接管的规则就是这些接口应有的行为，换成真实实现后同一批金样必须仍然通过。
+- 鉴权失败时返回给推流端的文字（`[auth failed]: code:%d msg:%s`、`[bad http status code]:%d`、`[network err]:…`、`[parse json failed]:…`、`[json code]:…`）以及应答 JSON 是数组或数字时既不回复也不断开的行为，由 `internal/hook` 提供；金样里已有这些观测（`TestRTMP_auth.json`），回放时用的是测试里的 `hookModel`，ZLM-45 接入真实的 Hook 之后，同一批金样必须仍然通过。
+- 之后新增或改动 RTMP 行为，先在 `conformance/scenarios/rtmp_*.go` 加用例并对官方版录制，再改实现；不要只改 Go 版。
+- RTMPS 复用同一个协议层，只在 `Config.Secure` 上区别；TLS 由上层接入。

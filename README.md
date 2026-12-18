@@ -409,7 +409,7 @@ for cat in sorted(by):
 ### TEST 上游自带测试
 
 - [ ] TEST-001 门禁用例 test_av1_rtmp
-- [ ] TEST-002 门禁用例 test_amf
+- [x] TEST-002 门禁用例 test_amf（测试：`internal/rtmp/amf_gate_test.go`、`conformance/scenarios/rtmp_amf.go`）
 - [ ] TEST-003 门禁用例 test_hls_cookie_data
 - [x] TEST-004 门禁用例 test_http_cookie_path_bounds（测试：`internal/httpfile/httpfile_test.go`）
 - [x] TEST-005 门禁用例 test_media_source_tracks（测试：`internal/media/muxer_test.go`）

@@ -1,0 +1,1816 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "CT/set_chunk_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/set_chunk_5_bytes_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ack_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ack_extra_bytes",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ack_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/peer_bw_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/peer_bw_4_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/abort_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/unknown_type_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_request_answered",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"data_hex": "01020304",
+								"event": 7,
+								"len": 6,
+								"stream": 0,
+								"ts": 0,
+								"type": 4
+							}
+						],
+						"name": "after",
+						"wire_bytes": 18,
+						"wire_sha256": "478f580b758d5054818a07b015183c3297af52ff12a32dc67fcae7852dcc6c50"
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_request_extra_bytes",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"data_hex": "0a0b0c0d",
+								"event": 7,
+								"len": 6,
+								"stream": 0,
+								"ts": 0,
+								"type": 4
+							}
+						],
+						"name": "after",
+						"wire_bytes": 18,
+						"wire_sha256": "af783f251152807afdd10a49c227f3ec2c8fea265aafdc956eccb62e0650f341"
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_request_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_request_twice_one_write",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"data_hex": "00000007",
+								"event": 7,
+								"len": 6,
+								"stream": 0,
+								"ts": 0,
+								"type": 4
+							},
+							{
+								"csid": 2,
+								"data_hex": "00000007",
+								"event": 7,
+								"len": 6,
+								"stream": 0,
+								"ts": 0,
+								"type": 4
+							}
+						],
+						"name": "pings",
+						"wire_bytes": 36,
+						"wire_sha256": "7721f7bd83af94c205c0d195045e341ee18f911ddc7e2f5737ce8ae317d2543a"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_response_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/ping_response_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_begin_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_begin_3_bytes_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_begin_changes_control_stream_id",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"data_hex": "00000009",
+								"event": 7,
+								"len": 6,
+								"stream": 7,
+								"ts": 0,
+								"type": 4
+							}
+						],
+						"name": "ping_after_begin",
+						"wire_bytes": 18,
+						"wire_sha256": "ff0d66ae9a2bc3169aae1a175cfbb3d0f7ca4a149ccec699cb58cb13837daff2"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_eof_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_eof_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_dry_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_dry_3_bytes_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/set_buffer_length_ok",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/set_buffer_length_empty",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/stream_recorded_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/event_unknown_99",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/event_1_byte_payload_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "after",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_default_no_ack",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "no_ack_expected",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_1_clamped_to_32768",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "20000_bytes",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 40000
+							}
+						],
+						"name": "40000_bytes",
+						"wire_bytes": 16,
+						"wire_sha256": "18308afbb2c9f23fad24b00d91605f07704fa43de36f59207a7f3f31af21c218"
+					},
+					{
+						"closed": false,
+						"messages": [],
+						"name": "60000_bytes",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 80000
+							}
+						],
+						"name": "80000_bytes",
+						"wire_bytes": 16,
+						"wire_sha256": "993a66ee05755d702727c3ce660f44ec0b45517260060cc93a8ac30964002d13"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_exact_threshold",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "one_below",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 65536
+							}
+						],
+						"name": "at_threshold",
+						"wire_bytes": 16,
+						"wire_sha256": "67654394d2b311c486e5e4c16d6a820ca78f30df05bd25a1d90e3ef865610e23"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_max_clamped_to_1310720",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "one_below_clamp",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 1310720
+							}
+						],
+						"name": "at_clamp",
+						"wire_bytes": 16,
+						"wire_sha256": "47bb362ff2589d3ff3a3fd244bc8bb1a85d2665e7e5c3840e7e3253f365ca872"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_zero_disables_ack",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 40000
+							}
+						],
+						"name": "zero_window",
+						"wire_bytes": 16,
+						"wire_sha256": "18308afbb2c9f23fad24b00d91605f07704fa43de36f59207a7f3f31af21c218"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/win_size_then_commands_counted",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"counts": {
+							"type20:_result": 1400
+						},
+						"messages": [
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 32800
+							},
+							{
+								"csid": 2,
+								"len": 4,
+								"stream": 0,
+								"ts": 0,
+								"type": 3,
+								"value": 32775
+							}
+						],
+						"name": "many_commands",
+						"wire_bytes": 57432,
+						"wire_sha256": "4bd612dbafcc070795a1de6e3a876a24da3ce56d8d8af6974d588d0bb48ed8fa"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_one_command",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "aggregate",
+						"wire_bytes": 41,
+						"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_two_commands",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									2,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							},
+							{
+								"amf": [
+									"_result",
+									3,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "aggregate",
+						"wire_bytes": 82,
+						"wire_sha256": "5da491b9120d542b01f0ab5ec75fff524e1753761615b5c0097b9f69eed29ed7"
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_nested_closes",
+			"value": {
+				"closed": true,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": true,
+						"messages": [],
+						"name": "aggregate",
+						"wire_bytes": 0
+					},
+					{
+						"closed": true,
+						"messages": [],
+						"name": "probe",
+						"wire_bytes": 0
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_truncated_sub_ignored",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "aggregate",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_shorter_than_header",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "aggregate",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_unknown_sub_type",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "aggregate",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "CT/aggregate_media_sub_before_publish",
+			"value": {
+				"closed": false,
+				"handshake": {
+					"s0": 3,
+					"s1_digest_schema": -1,
+					"s1_random_in_alphabet": true,
+					"s1_time": "00000000",
+					"s1_version": "00000000",
+					"s2_digest_valid": false,
+					"s2_echoes_c1": true,
+					"s2_prefix_in_alphabet": false
+				},
+				"phases": [
+					{
+						"closed": false,
+						"messages": [],
+						"name": "aggregate",
+						"wire_bytes": 0
+					},
+					{
+						"closed": false,
+						"messages": [
+							{
+								"amf": [
+									"_result",
+									9,
+									null,
+									1
+								],
+								"csid": 3,
+								"len": 29,
+								"stream": 0,
+								"ts": 0,
+								"type": 20
+							}
+						],
+						"name": "probe",
+						"wire_bytes": 41,
+						"wire_sha256": "18e2b6657c0599fccc024040fdc68d0d796d7d7e61f3aa1ce36570c6f9e07c54"
+					}
+				]
+			}
+		}
+	]
+}

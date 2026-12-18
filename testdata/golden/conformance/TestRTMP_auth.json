@@ -1,0 +1,5872 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "AU/publish_allowed",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_allowed",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_rejected_code_minus1",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_rejected_code_minus1",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[auth failed]: code:-1 msg:\"denied by test\"",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 147,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 159,
+							"wire_sha256": "f758562fd3c856123dcc52a6a242981b45477d4613b605baf919da6b9f4b36ec"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_rejected_code_1",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_rejected_code_1",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[auth failed]: code:1 msg:\"nope\"",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 136,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 148,
+							"wire_sha256": "e389b5e8d3c9e0d4596a554f5775cf7e783887a05148a4a5cb982194824e46ee"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_rejected_no_msg",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_rejected_no_msg",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[auth failed]: code:-1 msg:null",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 135,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 147,
+							"wire_sha256": "0ef4e6dc16d00b9b20bc17c439a479514bc7f013d2642025c514ae07d179e91d"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_rejected_chinese_msg",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_rejected_chinese_msg",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[auth failed]: code:-1 msg:\"\\u62d2\\u7edd\\uff1a\\u4e2d\\u6587\\\"\\u5f15\\u53f7\\\"\"",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 179,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 191,
+							"wire_sha256": "ae6c060d5a2be506b109ae401fb47d90ed592880d846ceb95cf2e97ccdc47a44"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_rejected_long_msg",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_rejected_long_msg",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[auth failed]: code:-1 msg:\"\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\\u957f\"",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 60133,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 60146,
+							"wire_sha256": "8f3e2e5858e7bc5c4c4be90ee868b40015270fe117c642c7a347770937866729"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_code_string",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_code_string",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[json code]:code not int:\"0\"",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 132,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 144,
+							"wire_sha256": "69b959a211cf8aac15427926bce4921f075b346d3d84279b2fe8fde03357080b"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_code_float",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_code_float",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[json code]:code not int:0.5",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 132,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 144,
+							"wire_sha256": "dfda6939eddc57266e422eb3ea9c26bc0e04776c2fb9979b92c4709c9a8e1299"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_code_null",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_code_null",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[json code]:code not int:null",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 133,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 145,
+							"wire_sha256": "7964600c51c7cd7a3944fcc40ece666b50cc29d0eca09896718c7017ac16ef34"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_code_missing",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_code_missing",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[json code]:code not int:null",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 133,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 145,
+							"wire_sha256": "7964600c51c7cd7a3944fcc40ece666b50cc29d0eca09896718c7017ac16ef34"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_empty_object",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_empty_object",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[json code]:code not int:null",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 133,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 145,
+							"wire_sha256": "7964600c51c7cd7a3944fcc40ece666b50cc29d0eca09896718c7017ac16ef34"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_not_json",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_not_json",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[parse json failed]:* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 192,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 204,
+							"wire_sha256": "d37730a5c98c7076298fcd36a975317254f90015c389c81d02eaa0dd76ff861a"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_empty",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_empty",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[parse json failed]:* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 192,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 204,
+							"wire_sha256": "d37730a5c98c7076298fcd36a975317254f90015c389c81d02eaa0dd76ff861a"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_json_array",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_json_array",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "publish",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_json_number",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_json_number",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "publish",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_body_truncated_json",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_body_truncated_json",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[parse json failed]:* Line 1, Column 11\n  Missing '}' or object member name\n",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 180,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 192,
+							"wire_sha256": "edf31dc5b764023b455cbdc6a90efd392d4726f56a6057ae36e5fa0f17831464"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_allowed_with_extra_fields",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_allowed_with_extra_fields",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_http_500",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_500",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[bad http status code]:500",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 130,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 142,
+							"wire_sha256": "8df8d160fe7ba3ca955fc7e1093929a411ddee90f238ebe6e446a24cbc2ce62f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_http_404",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_404",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[bad http status code]:404",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 130,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 142,
+							"wire_sha256": "e3ad70756ccbbd3854faeb4467a1956bf4a2138280af66ec6907e52778771623"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_http_204_empty",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_204",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[bad http status code]:204",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 130,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 142,
+							"wire_sha256": "de5034b697017bcb39ae0091c705a44b0b47dc2fca01edfe9284d435e96d31f4"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_slow_reply_ok",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_slow",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_timeout",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_timeout",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "[network err]:2(wait http response complete timeout)",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 156,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 168,
+							"wire_sha256": "42869e649cf63e04cfb4a76c28beff46d6f7e5e94b2a312aa85c004ff32aee04"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_params_reach_hook",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "token=abc&x=1",
+							"schema": "rtmp",
+							"stream": "au_params",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_mp4_prefix_reaches_hook",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_mp4",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					}
+				],
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/publish_empty_name_no_hook",
+			"value": {
+				"hooks": [],
+				"publisher": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.BadAuth",
+											"description": "rtmp推流url非法",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 123,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 135,
+							"wire_sha256": "af9559f32a39e351e04df10f9de1316e87ed95d9238fd1d2cb29bdbb255c895d"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_allowed",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_ok",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_ok",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "au_play_ok",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 144,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "au_play_ok",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 138,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "au_play_ok",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 144,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 10,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 7,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 318,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 6,
+									"head_hex": "af001208",
+									"len": 4,
+									"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "17000000000142c00affe100176742c0",
+									"len": 44,
+									"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 7,
+									"head_hex": "1701000000000000126588840bf26280",
+									"len": 27,
+									"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "af01dc004c61766336332e312e313032",
+									"len": 153,
+									"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "270100000000000006419a3817e360",
+									"len": 15,
+									"sha256": "c3c514854b63500e5badc9e53c618e397867d75988de70911bd92ea4b0d94f84",
+									"stream": 1,
+									"ts": 40,
+									"type": 9
+								}
+							],
+							"name": "play",
+							"wire_bytes": 1113,
+							"wire_sha256": "ec3f8eb9730e4f609ec34315f11e0ee97adf00991fc3485ebcea0a42123f9e9d"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_rejected",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_no",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_no",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.BadAuth",
+											"description": "[auth failed]: code:-1 msg:\"play denied\"",
+											"details": "au_play_no",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 163,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 175,
+							"wire_sha256": "b1f47207c583e036560c3955ca0ea30e656cca3d10c40ebf991eeaa7e23141af"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_rejected_stream_missing",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_missing",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.BadAuth",
+											"description": "[auth failed]: code:-1 msg:\"play denied\"",
+											"details": "au_play_missing",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 168,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 180,
+							"wire_sha256": "76545f8d2aa39c5e47446516cffb7b2cd4cfc81095096697aa8dd728cd7be7e6"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_allowed_stream_missing",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_missing2",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.StreamNotFound",
+											"description": "No such stream.",
+											"details": "au_play_missing2",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 151,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 163,
+							"wire_sha256": "71dbe0bd1972c04dae1432000a5ed2dacf7c00b03db08d3d7e8ff8b2c3f595c2"
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_http_500",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_500",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_500",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.BadAuth",
+											"description": "[bad http status code]:500",
+											"details": "au_play_500",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 150,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 162,
+							"wire_sha256": "43b8751d97636514ae5d39d41338560487c52c56ba4fdf72ebff1eff37941717"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_body_not_json",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_bad",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_bad",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.BadAuth",
+											"description": "[parse json failed]:* Line 1, Column 1\n  Syntax error: value, object or array expected.\n",
+											"details": "au_play_bad",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 212,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 224,
+							"wire_sha256": "60f94edd3b872734a6ef6f97199f3c058e4660d936508876c2f885134745a795"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_timeout",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_timeout",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "",
+							"schema": "rtmp",
+							"stream": "au_play_timeout",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": true,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": true,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.BadAuth",
+											"description": "[network err]:2(wait http response complete timeout)",
+											"details": "au_play_timeout",
+											"level": "error"
+										}
+									],
+									"csid": 3,
+									"len": 180,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "play",
+							"wire_bytes": 192,
+							"wire_sha256": "0e79e5479136b675d4b7acd88c2afb120d857d96d37863c71f27b31199be3dbe"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "AU/play_params_reach_hook",
+			"value": {
+				"hooks": [
+					{
+						"fields": {
+							"app": "live",
+							"params": "token=abc",
+							"schema": "rtmp",
+							"stream": "au_play_params",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_publish"
+					},
+					{
+						"fields": {
+							"app": "live",
+							"params": "token=abc",
+							"schema": "rtmp",
+							"stream": "au_play_params",
+							"vhost": "__defaultVhost__"
+						},
+						"path": "/index/hook/on_play"
+					}
+				],
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "au_play_params",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 148,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "au_play_params",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 142,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "au_play_params",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 148,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 10,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 7,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 318,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 6,
+									"head_hex": "af001208",
+									"len": 4,
+									"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "17000000000142c00affe100176742c0",
+									"len": 44,
+									"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 7,
+									"head_hex": "1701000000000000126588840bf26280",
+									"len": 27,
+									"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "af01dc004c61766336332e312e313032",
+									"len": 153,
+									"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "270100000000000006419a3817e360",
+									"len": 15,
+									"sha256": "c3c514854b63500e5badc9e53c618e397867d75988de70911bd92ea4b0d94f84",
+									"stream": 1,
+									"ts": 40,
+									"type": 9
+								}
+							],
+							"name": "play",
+							"wire_bytes": 1125,
+							"wire_sha256": "0e417bba45f90f96ea480720bef5388c2b9c1ff4be61b884ba62430fcc41b275"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		}
+	]
+}

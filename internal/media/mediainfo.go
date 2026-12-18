@@ -49,40 +49,51 @@ type MediaInfo struct {
 // URL 返回 schema://vhost/app/stream 形式的完整地址。
 func (m MediaInfo) URL() string { return m.Schema + schemeSep + m.ShortURL() }
 
-// ParseMediaInfo 按官方 MediaInfo::parse 解析地址：schema://host:port/app/stream?params。
+// ParseMediaInfo 按官方 MediaInfo::parse 解析地址：schema://host:port/app/stream?params，返回一个新的 MediaInfo。
 // 写法容错很宽：没有 schema、缺 app 或 stream、多层路径（第三段起拼成流 ID）都能解析，
 // 解析不了（空主机段、端口不是数字、IPv6 方括号里不是 IPv6）返回 ErrBadMediaURL。
 // vhost 的取值：主机是 localhost 或 IP 时为默认虚拟主机，否则是主机名；URL 参数 vhost 优先；
 // 关闭虚拟主机（enableVhost 为假）或取到空串时一律用默认虚拟主机。
 func ParseMediaInfo(url string, enableVhost bool) (MediaInfo, error) {
-	info := MediaInfo{FullURL: url}
+	var info MediaInfo
+	if err := info.Parse(url, enableVhost); err != nil {
+		return MediaInfo{}, err
+	}
+	return info, nil
+}
+
+// Parse 在当前对象上解析地址，规则同 ParseMediaInfo；地址里没有出现的部分保留原来的值：
+// 官方版在同一个连接的 MediaInfo 上先后解析 tcUrl 和流名，没有问号时参数串沿用上一次的值，
+// 地址里没有应用或流这一段时对应字段也不动。解析失败时对象可能已被部分修改，调用方应当放弃它。
+func (m *MediaInfo) Parse(url string, enableVhost bool) error {
+	m.FullURL = url
 	rest := url
 	if before, after, ok := strings.Cut(rest, "?"); ok {
-		rest, info.Params = before, after
+		rest, m.Params = before, after
 	}
 	if i := strings.Index(rest, schemeSep); i >= 0 {
-		info.Schema = rest[:i]
+		m.Schema = rest[:i]
 		rest = rest[i+len(schemeSep):]
 	}
 	parts := splitNonEmpty(rest, "/")
 	if len(parts) > 0 {
-		if err := info.setHost(parts[0]); err != nil {
-			return MediaInfo{}, err
+		if err := m.setHost(parts[0]); err != nil {
+			return err
 		}
 	}
 	if len(parts) > 1 {
-		info.App = parts[1]
+		m.App = parts[1]
 	}
 	if len(parts) > 2 {
-		info.Stream = strings.Join(parts[2:], "/")
+		m.Stream = strings.Join(parts[2:], "/")
 	}
-	if v, ok := httpx.ParseArgs(info.Params, "&", "=").Get(vhostKey); ok {
-		info.Vhost = v
+	if v, ok := httpx.ParseArgs(m.Params, "&", "=").Get(vhostKey); ok {
+		m.Vhost = v
 	}
-	if !enableVhost || info.Vhost == "" {
-		info.Vhost = DefaultVhost
+	if !enableVhost || m.Vhost == "" {
+		m.Vhost = DefaultVhost
 	}
-	return info, nil
+	return nil
 }
 
 // setHost 解析第一段「主机[:端口]」，并按主机决定默认的 vhost（localhost 和 IP 用默认虚拟主机，其余用主机名）。
