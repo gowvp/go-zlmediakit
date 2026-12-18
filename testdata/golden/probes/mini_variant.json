@@ -1,0 +1,2887 @@
+{
+	"cases" : 
+	[
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : ""
+			},
+			"name" : "v0"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "20",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "20"
+			},
+			"name" : "v1"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "30"
+			},
+			"name" : "v2"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31"
+			},
+			"name" : "v3"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4000000000000000",
+				"float_bits_hex" : "40000000",
+				"int" : "2",
+				"int64" : "2",
+				"string_hex" : "32",
+				"uint16" : "2",
+				"uint32" : "2",
+				"uint64" : "2",
+				"uint8" : "2"
+			},
+			"input" : 
+			{
+				"value_hex" : "32"
+			},
+			"name" : "v4"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "bff0000000000000",
+				"float_bits_hex" : "bf800000",
+				"int" : "-1",
+				"int64" : "-1",
+				"string_hex" : "2d31",
+				"uint16" : "65535",
+				"uint32" : "4294967295",
+				"uint64" : "18446744073709551615",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d31"
+			},
+			"name" : "v5"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "401c000000000000",
+				"float_bits_hex" : "40e00000",
+				"int" : "7",
+				"int64" : "7",
+				"string_hex" : "37",
+				"uint16" : "7",
+				"uint32" : "7",
+				"uint64" : "7",
+				"uint8" : "7"
+			},
+			"input" : 
+			{
+				"value_hex" : "37"
+			},
+			"name" : "v6"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "401c000000000000",
+				"float_bits_hex" : "40e00000",
+				"int" : "7",
+				"int64" : "7",
+				"string_hex" : "2037",
+				"uint16" : "7",
+				"uint32" : "7",
+				"uint64" : "7",
+				"uint8" : "7"
+			},
+			"input" : 
+			{
+				"value_hex" : "2037"
+			},
+			"name" : "v7"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "401c000000000000",
+				"float_bits_hex" : "40e00000",
+				"int" : "7",
+				"int64" : "7",
+				"string_hex" : "3720",
+				"uint16" : "7",
+				"uint32" : "7",
+				"uint64" : "7",
+				"uint8" : "7"
+			},
+			"input" : 
+			{
+				"value_hex" : "3720"
+			},
+			"name" : "v8"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "401c000000000000",
+				"float_bits_hex" : "40e00000",
+				"int" : "7",
+				"int64" : "7",
+				"string_hex" : "0937",
+				"uint16" : "7",
+				"uint32" : "7",
+				"uint64" : "7",
+				"uint8" : "7"
+			},
+			"input" : 
+			{
+				"value_hex" : "0937"
+			},
+			"name" : "v9"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "401c000000000000",
+				"float_bits_hex" : "40e00000",
+				"int" : "7",
+				"int64" : "7",
+				"string_hex" : "303037",
+				"uint16" : "7",
+				"uint32" : "7",
+				"uint64" : "7",
+				"uint8" : "7"
+			},
+			"input" : 
+			{
+				"value_hex" : "303037"
+			},
+			"name" : "v10"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4028000000000000",
+				"float_bits_hex" : "41400000",
+				"int" : "12",
+				"int64" : "12",
+				"string_hex" : "3132616263",
+				"uint16" : "12",
+				"uint32" : "12",
+				"uint64" : "12",
+				"uint8" : "12"
+			},
+			"input" : 
+			{
+				"value_hex" : "3132616263"
+			},
+			"name" : "v11"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "616263",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "616263"
+			},
+			"name" : "v12"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff8000000000000",
+				"float_bits_hex" : "3fc00000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e35",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e35"
+			},
+			"name" : "v13"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "bff8000000000000",
+				"float_bits_hex" : "bfc00000",
+				"int" : "-1",
+				"int64" : "-1",
+				"string_hex" : "2d312e35",
+				"uint16" : "65535",
+				"uint32" : "4294967295",
+				"uint64" : "18446744073709551615",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d312e35"
+			},
+			"name" : "v14"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "408f400000000000",
+				"float_bits_hex" : "447a0000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "316533",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "316533"
+			},
+			"name" : "v15"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "408f400000000000",
+				"float_bits_hex" : "447a0000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "314533",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "314533"
+			},
+			"name" : "v16"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "30783130",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "30783130"
+			},
+			"name" : "v17"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4024000000000000",
+				"float_bits_hex" : "41200000",
+				"int" : "10",
+				"int64" : "10",
+				"string_hex" : "303130",
+				"uint16" : "10",
+				"uint32" : "10",
+				"uint64" : "10",
+				"uint8" : "10"
+			},
+			"input" : 
+			{
+				"value_hex" : "303130"
+			},
+			"name" : "v18"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4014000000000000",
+				"float_bits_hex" : "40a00000",
+				"int" : "5",
+				"int64" : "5",
+				"string_hex" : "2b35",
+				"uint16" : "5",
+				"uint32" : "5",
+				"uint64" : "5",
+				"uint8" : "5"
+			},
+			"input" : 
+			{
+				"value_hex" : "2b35"
+			},
+			"name" : "v19"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2b",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2b"
+			},
+			"name" : "v20"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d"
+			},
+			"name" : "v21"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "74727565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "74727565"
+			},
+			"name" : "v22"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "54525545",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "54525545"
+			},
+			"name" : "v23"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "54727565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "54727565"
+			},
+			"name" : "v24"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "74527545",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "74527545"
+			},
+			"name" : "v25"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "66616c7365",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "66616c7365"
+			},
+			"name" : "v26"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "46616c7365",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "46616c7365"
+			},
+			"name" : "v27"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "46414c5345",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "46414c5345"
+			},
+			"name" : "v28"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "796573",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "796573"
+			},
+			"name" : "v29"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6e6f",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6e6f"
+			},
+			"name" : "v30"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6f6e",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6f6e"
+			},
+			"name" : "v31"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6f6666",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6f6666"
+			},
+			"name" : "v32"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "74",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "74"
+			},
+			"name" : "v33"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "66",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "66"
+			},
+			"name" : "v34"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "79",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "79"
+			},
+			"name" : "v35"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6e",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6e"
+			},
+			"name" : "v36"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "406fe00000000000",
+				"float_bits_hex" : "437f0000",
+				"int" : "255",
+				"int64" : "255",
+				"string_hex" : "323535",
+				"uint16" : "255",
+				"uint32" : "255",
+				"uint64" : "255",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "323535"
+			},
+			"name" : "v37"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4070000000000000",
+				"float_bits_hex" : "43800000",
+				"int" : "256",
+				"int64" : "256",
+				"string_hex" : "323536",
+				"uint16" : "256",
+				"uint32" : "256",
+				"uint64" : "256",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "323536"
+			},
+			"name" : "v38"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4070100000000000",
+				"float_bits_hex" : "43808000",
+				"int" : "257",
+				"int64" : "257",
+				"string_hex" : "323537",
+				"uint16" : "257",
+				"uint32" : "257",
+				"uint64" : "257",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "323537"
+			},
+			"name" : "v39"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4072c00000000000",
+				"float_bits_hex" : "43960000",
+				"int" : "300",
+				"int64" : "300",
+				"string_hex" : "333030",
+				"uint16" : "300",
+				"uint32" : "300",
+				"uint64" : "300",
+				"uint8" : "44"
+			},
+			"input" : 
+			{
+				"value_hex" : "333030"
+			},
+			"name" : "v40"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c06fe00000000000",
+				"float_bits_hex" : "c37f0000",
+				"int" : "-255",
+				"int64" : "-255",
+				"string_hex" : "2d323535",
+				"uint16" : "65281",
+				"uint32" : "4294967041",
+				"uint64" : "18446744073709551361",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d323535"
+			},
+			"name" : "v41"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c070000000000000",
+				"float_bits_hex" : "c3800000",
+				"int" : "-256",
+				"int64" : "-256",
+				"string_hex" : "2d323536",
+				"uint16" : "65280",
+				"uint32" : "4294967040",
+				"uint64" : "18446744073709551360",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d323536"
+			},
+			"name" : "v42"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "40efffe000000000",
+				"float_bits_hex" : "477fff00",
+				"int" : "65535",
+				"int64" : "65535",
+				"string_hex" : "3635353335",
+				"uint16" : "65535",
+				"uint32" : "65535",
+				"uint64" : "65535",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "3635353335"
+			},
+			"name" : "v43"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "40f0000000000000",
+				"float_bits_hex" : "47800000",
+				"int" : "65536",
+				"int64" : "65536",
+				"string_hex" : "3635353336",
+				"uint16" : "0",
+				"uint32" : "65536",
+				"uint64" : "65536",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3635353336"
+			},
+			"name" : "v44"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "40f0001000000000",
+				"float_bits_hex" : "47800080",
+				"int" : "65537",
+				"int64" : "65537",
+				"string_hex" : "3635353337",
+				"uint16" : "0",
+				"uint32" : "65537",
+				"uint64" : "65537",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3635353337"
+			},
+			"name" : "v45"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c0f0000000000000",
+				"float_bits_hex" : "c7800000",
+				"int" : "-65536",
+				"int64" : "-65536",
+				"string_hex" : "2d3635353336",
+				"uint16" : "0",
+				"uint32" : "4294901760",
+				"uint64" : "18446744073709486080",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d3635353336"
+			},
+			"name" : "v46"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41dfffffffc00000",
+				"float_bits_hex" : "4f000000",
+				"int" : "2147483647",
+				"int64" : "2147483647",
+				"string_hex" : "32313437343833363437",
+				"uint16" : "0",
+				"uint32" : "2147483647",
+				"uint64" : "2147483647",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "32313437343833363437"
+			},
+			"name" : "v47"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41e0000000000000",
+				"float_bits_hex" : "4f000000",
+				"int" : "0",
+				"int64" : "2147483648",
+				"string_hex" : "32313437343833363438",
+				"uint16" : "0",
+				"uint32" : "2147483648",
+				"uint64" : "2147483648",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "32313437343833363438"
+			},
+			"name" : "v48"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c1e0000000000000",
+				"float_bits_hex" : "cf000000",
+				"int" : "-2147483648",
+				"int64" : "-2147483648",
+				"string_hex" : "2d32313437343833363438",
+				"uint16" : "0",
+				"uint32" : "2147483648",
+				"uint64" : "18446744071562067968",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d32313437343833363438"
+			},
+			"name" : "v49"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c1e0000000200000",
+				"float_bits_hex" : "cf000000",
+				"int" : "0",
+				"int64" : "-2147483649",
+				"string_hex" : "2d32313437343833363439",
+				"uint16" : "0",
+				"uint32" : "2147483647",
+				"uint64" : "18446744071562067967",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d32313437343833363439"
+			},
+			"name" : "v50"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41efffffffe00000",
+				"float_bits_hex" : "4f800000",
+				"int" : "0",
+				"int64" : "4294967295",
+				"string_hex" : "34323934393637323935",
+				"uint16" : "0",
+				"uint32" : "4294967295",
+				"uint64" : "4294967295",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "34323934393637323935"
+			},
+			"name" : "v51"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41f0000000000000",
+				"float_bits_hex" : "4f800000",
+				"int" : "0",
+				"int64" : "4294967296",
+				"string_hex" : "34323934393637323936",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "4294967296",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "34323934393637323936"
+			},
+			"name" : "v52"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c1efffffffe00000",
+				"float_bits_hex" : "cf800000",
+				"int" : "0",
+				"int64" : "-4294967295",
+				"string_hex" : "2d34323934393637323935",
+				"uint16" : "0",
+				"uint32" : "1",
+				"uint64" : "18446744069414584321",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d34323934393637323935"
+			},
+			"name" : "v53"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "43e0000000000000",
+				"float_bits_hex" : "5f000000",
+				"int" : "0",
+				"int64" : "9223372036854775807",
+				"string_hex" : "39323233333732303336383534373735383037",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "9223372036854775807",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "39323233333732303336383534373735383037"
+			},
+			"name" : "v54"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "43e0000000000000",
+				"float_bits_hex" : "5f000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "39323233333732303336383534373735383038",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "9223372036854775808",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "39323233333732303336383534373735383038"
+			},
+			"name" : "v55"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c3e0000000000000",
+				"float_bits_hex" : "df000000",
+				"int" : "0",
+				"int64" : "-9223372036854775808",
+				"string_hex" : "2d39323233333732303336383534373735383038",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "9223372036854775808",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d39323233333732303336383534373735383038"
+			},
+			"name" : "v56"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c3e0000000000000",
+				"float_bits_hex" : "df000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d39323233333732303336383534373735383039",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "9223372036854775807",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d39323233333732303336383534373735383039"
+			},
+			"name" : "v57"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "43f0000000000000",
+				"float_bits_hex" : "5f800000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3138343436373434303733373039353531363135",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "18446744073709551615",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3138343436373434303733373039353531363135"
+			},
+			"name" : "v58"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "43f0000000000000",
+				"float_bits_hex" : "5f800000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3138343436373434303733373039353531363136",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3138343436373434303733373039353531363136"
+			},
+			"name" : "v59"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4415af1d78b58c40",
+				"float_bits_hex" : "60ad78ec",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3939393939393939393939393939393939393939",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3939393939393939393939393939393939393939"
+			},
+			"name" : "v60"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e30",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e30"
+			},
+			"name" : "v61"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "3fe0000000000000",
+				"float_bits_hex" : "3f000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "302e35",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "302e35"
+			},
+			"name" : "v62"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "3fe0000000000000",
+				"float_bits_hex" : "3f000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2e35",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2e35"
+			},
+			"name" : "v63"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4014000000000000",
+				"float_bits_hex" : "40a00000",
+				"int" : "5",
+				"int64" : "5",
+				"string_hex" : "352e",
+				"uint16" : "5",
+				"uint32" : "5",
+				"uint64" : "5",
+				"uint8" : "5"
+			},
+			"input" : 
+			{
+				"value_hex" : "352e"
+			},
+			"name" : "v64"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "8000000000000000",
+				"float_bits_hex" : "80000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d302e30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d302e30"
+			},
+			"name" : "v65"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "3fb999999999999a",
+				"float_bits_hex" : "3dcccccd",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "302e31",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "302e31"
+			},
+			"name" : "v66"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "400921f9f01b866e",
+				"float_bits_hex" : "40490fd0",
+				"int" : "3",
+				"int64" : "3",
+				"string_hex" : "332e3134313539",
+				"uint16" : "3",
+				"uint32" : "3",
+				"uint64" : "3",
+				"uint8" : "3"
+			},
+			"input" : 
+			{
+				"value_hex" : "332e3134313539"
+			},
+			"name" : "v67"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "4202a05f20000000",
+				"float_bits_hex" : "501502f9",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31653130",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31653130"
+			},
+			"name" : "v68"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ddb7cdfd9d7bdbb",
+				"float_bits_hex" : "2edbe6ff",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31652d3130",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31652d3130"
+			},
+			"name" : "v69"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "47d2ced32a16a1b1",
+				"float_bits_hex" : "7e967699",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31653338",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31653338"
+			},
+			"name" : "v70"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "48078287f49c4a1d",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31653339",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31653339"
+			},
+			"name" : "v71"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "7fe1ccf385ebc8a0",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165333038",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165333038"
+			},
+			"name" : "v72"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165333039",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165333039"
+			},
+			"name" : "v73"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165343030",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165343030"
+			},
+			"name" : "v74"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "696e66",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "696e66"
+			},
+			"name" : "v75"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d696e66",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d696e66"
+			},
+			"name" : "v76"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6e616e",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6e616e"
+			},
+			"name" : "v77"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "696e66696e697479",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "696e66696e697479"
+			},
+			"name" : "v78"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312c35",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312c35"
+			},
+			"name" : "v79"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "313b32",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "313b32"
+			},
+			"name" : "v80"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4024000000000000",
+				"float_bits_hex" : "41200000",
+				"int" : "10",
+				"int64" : "10",
+				"string_hex" : "31302e30",
+				"uint16" : "10",
+				"uint32" : "10",
+				"uint64" : "10",
+				"uint8" : "10"
+			},
+			"input" : 
+			{
+				"value_hex" : "31302e30"
+			},
+			"name" : "v81"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "40cd4c0000000000",
+				"float_bits_hex" : "466a6000",
+				"int" : "15000",
+				"int64" : "15000",
+				"string_hex" : "3135303030",
+				"uint16" : "15000",
+				"uint32" : "15000",
+				"uint64" : "15000",
+				"uint8" : "152"
+			},
+			"input" : 
+			{
+				"value_hex" : "3135303030"
+			},
+			"name" : "v82"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312032",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312032"
+			},
+			"name" : "v83"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "310a32",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "310a32"
+			},
+			"name" : "v84"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "efbc91",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "efbc91"
+			},
+			"name" : "v85"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "e4b8ad",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "e4b8ad"
+			},
+			"name" : "v86"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "7472756531",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "7472756531"
+			},
+			"name" : "v87"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3174727565",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3174727565"
+			},
+			"name" : "v88"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "7472756565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "7472756565"
+			},
+			"name" : "v89"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "66616c736565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "66616c736565"
+			},
+			"name" : "v90"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3020",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3020"
+			},
+			"name" : "v91"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3030",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3030"
+			},
+			"name" : "v92"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "8000000000000000",
+				"float_bits_hex" : "80000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d30"
+			},
+			"name" : "v93"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "302e302e30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "302e302e30"
+			},
+			"name" : "v94"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3a3a",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3a3a"
+			},
+			"name" : "v95"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "302e302e302e30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "302e302e302e30"
+			},
+			"name" : "v96"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "405fc00000000000",
+				"float_bits_hex" : "42fe0000",
+				"int" : "127",
+				"int64" : "127",
+				"string_hex" : "3132372e302e302e31",
+				"uint16" : "127",
+				"uint32" : "127",
+				"uint64" : "127",
+				"uint8" : "127"
+			},
+			"input" : 
+			{
+				"value_hex" : "3132372e302e302e31"
+			},
+			"name" : "v97"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2e2f777777",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2e2f777777"
+			},
+			"name" : "v98"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2573202d69202573",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2573202d69202573"
+			},
+			"name" : "v99"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165"
+			},
+			"name" : "v100"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31652b",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31652b"
+			},
+			"name" : "v101"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31652d",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31652d"
+			},
+			"name" : "v102"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff8000000000000",
+				"float_bits_hex" : "3fc00000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e352e35",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e352e35"
+			},
+			"name" : "v103"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e2e",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e2e"
+			},
+			"name" : "v104"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "bfe0000000000000",
+				"float_bits_hex" : "bf000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d2e35",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d2e35"
+			},
+			"name" : "v105"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4014000000000000",
+				"float_bits_hex" : "40a00000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2b2e356531",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2b2e356531"
+			},
+			"name" : "v106"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "3078317033",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "3078317033"
+			},
+			"name" : "v107"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "315f303030",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "315f303030"
+			},
+			"name" : "v108"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "40f86a0000000000",
+				"float_bits_hex" : "47c35000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165356533",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165356533"
+			},
+			"name" : "v109"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "40f86a0000000000",
+				"float_bits_hex" : "47c35000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3165352e33",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3165352e33"
+			},
+			"name" : "v110"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2e",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2e"
+			},
+			"name" : "v111"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d"
+			},
+			"name" : "v112"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "6535",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "6535"
+			},
+			"name" : "v113"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "31652d343030",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "31652d343030"
+			},
+			"name" : "v114"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000001",
+				"float_bits_hex" : "00000000",
+				"int" : "4",
+				"int64" : "4",
+				"string_hex" : "342e39652d333234",
+				"uint16" : "4",
+				"uint32" : "4",
+				"uint64" : "4",
+				"uint8" : "4"
+			},
+			"input" : 
+			{
+				"value_hex" : "342e39652d333234"
+			},
+			"name" : "v115"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "7fefffffffffffff",
+				"float_bits_hex" : "00000000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e3739373639333133343836323331353765333038",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e3739373639333133343836323331353765333038"
+			},
+			"name" : "v116"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "47efffffe54daff8",
+				"float_bits_hex" : "7f7fffff",
+				"int" : "3",
+				"int64" : "3",
+				"string_hex" : "332e34303238323335653338",
+				"uint16" : "3",
+				"uint32" : "3",
+				"uint64" : "3",
+				"uint8" : "3"
+			},
+			"input" : 
+			{
+				"value_hex" : "332e34303238323335653338"
+			},
+			"name" : "v117"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "47f074f8c4d3cd7b",
+				"float_bits_hex" : "00000000",
+				"int" : "3",
+				"int64" : "3",
+				"string_hex" : "332e35653338",
+				"uint16" : "3",
+				"uint32" : "3",
+				"uint64" : "3",
+				"uint8" : "3"
+			},
+			"input" : 
+			{
+				"value_hex" : "332e35653338"
+			},
+			"name" : "v118"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "380fffffff9fdba8",
+				"float_bits_hex" : "00800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "312e3137353439343335652d3338",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "312e3137353439343335652d3338"
+			},
+			"name" : "v119"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c8078287f49c4a1d",
+				"float_bits_hex" : "00000000",
+				"int" : "-1",
+				"int64" : "-1",
+				"string_hex" : "2d31653339",
+				"uint16" : "65535",
+				"uint32" : "4294967295",
+				"uint64" : "18446744073709551615",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d31653339"
+			},
+			"name" : "v120"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "20090a31",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "20090a31"
+			},
+			"name" : "v121"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4000000000000000",
+				"float_bits_hex" : "40000000",
+				"int" : "2",
+				"int64" : "2",
+				"string_hex" : "0b0c0d32",
+				"uint16" : "2",
+				"uint32" : "2",
+				"uint64" : "2",
+				"uint8" : "2"
+			},
+			"input" : 
+			{
+				"value_hex" : "0b0c0d32"
+			},
+			"name" : "v122"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "2b31",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "2b31"
+			},
+			"name" : "v123"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2b30",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2b30"
+			},
+			"name" : "v124"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "c024000000000000",
+				"float_bits_hex" : "c1200000",
+				"int" : "-1",
+				"int64" : "-1",
+				"string_hex" : "2d316531",
+				"uint16" : "65535",
+				"uint32" : "4294967295",
+				"uint64" : "18446744073709551615",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d316531"
+			},
+			"name" : "v125"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4000000000000000",
+				"float_bits_hex" : "40000000",
+				"int" : "2",
+				"int64" : "2",
+				"string_hex" : "3220",
+				"uint16" : "2",
+				"uint32" : "2",
+				"uint64" : "2",
+				"uint8" : "2"
+			},
+			"input" : 
+			{
+				"value_hex" : "3220"
+			},
+			"name" : "v126"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3109",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3109"
+			},
+			"name" : "v127"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "3fefffffca501acb",
+				"float_bits_hex" : "3f7ffffe",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "302e39393939393939",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "302e39393939393939"
+			},
+			"name" : "v128"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4170000010000000",
+				"float_bits_hex" : "4b800000",
+				"int" : "16777217",
+				"int64" : "16777217",
+				"string_hex" : "3136373737323137",
+				"uint16" : "0",
+				"uint32" : "16777217",
+				"uint64" : "16777217",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3136373737323137"
+			},
+			"name" : "v129"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4170000008000000",
+				"float_bits_hex" : "4b800000",
+				"int" : "16777216",
+				"int64" : "16777216",
+				"string_hex" : "31363737373231362e35",
+				"uint16" : "0",
+				"uint32" : "16777216",
+				"uint64" : "16777216",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "31363737373231362e35"
+			},
+			"name" : "v130"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4330000000000001",
+				"float_bits_hex" : "59800000",
+				"int" : "0",
+				"int64" : "4503599627370497",
+				"string_hex" : "34353033353939363237333730343937",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "4503599627370497",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "34353033353939363237333730343937"
+			},
+			"name" : "v131"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "4340000000000000",
+				"float_bits_hex" : "5a000000",
+				"int" : "0",
+				"int64" : "9007199254740993",
+				"string_hex" : "39303037313939323534373430393933",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "9007199254740993",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "39303037313939323534373430393933"
+			},
+			"name" : "v132"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "419d6f34547e6b75",
+				"float_bits_hex" : "4ceb79a3",
+				"int" : "123456789",
+				"int64" : "123456789",
+				"string_hex" : "3132333435363738392e313233343536373839",
+				"uint16" : "0",
+				"uint32" : "123456789",
+				"uint64" : "123456789",
+				"uint8" : "21"
+			},
+			"input" : 
+			{
+				"value_hex" : "3132333435363738392e313233343536373839"
+			},
+			"name" : "v133"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "true",
+				"double_bits_hex" : "3ff0000000000000",
+				"float_bits_hex" : "3f800000",
+				"int" : "1",
+				"int64" : "1",
+				"string_hex" : "3030303030303030303030303030303030303030303030303031",
+				"uint16" : "1",
+				"uint32" : "1",
+				"uint64" : "1",
+				"uint8" : "1"
+			},
+			"input" : 
+			{
+				"value_hex" : "3030303030303030303030303030303030303030303030303031"
+			},
+			"name" : "v134"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "30303030303030303030303030303030303030303030303030303030303030303030303030303030303030",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "30303030303030303030303030303030303030303030303030303030303030303030303030303030303030"
+			},
+			"name" : "v135"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "bff0000000000000",
+				"float_bits_hex" : "bf800000",
+				"int" : "-1",
+				"int64" : "-1",
+				"string_hex" : "2d3030303030303030303030303030303030303030303030303030303030303030303030303031",
+				"uint16" : "65535",
+				"uint32" : "4294967295",
+				"uint64" : "18446744073709551615",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d3030303030303030303030303030303030303030303030303030303030303030303030303031"
+			},
+			"name" : "v136"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41dffffffff9999a",
+				"float_bits_hex" : "4f000000",
+				"int" : "2147483647",
+				"int64" : "2147483647",
+				"string_hex" : "323134373438333634372e39",
+				"uint16" : "0",
+				"uint32" : "2147483647",
+				"uint64" : "2147483647",
+				"uint8" : "255"
+			},
+			"input" : 
+			{
+				"value_hex" : "323134373438333634372e39"
+			},
+			"name" : "v137"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "41e0000000000000",
+				"float_bits_hex" : "4f000000",
+				"int" : "0",
+				"int64" : "2147483648",
+				"string_hex" : "323134373438333634382e30",
+				"uint16" : "0",
+				"uint32" : "2147483648",
+				"uint64" : "2147483648",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "323134373438333634382e30"
+			},
+			"name" : "v138"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "5452554520",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "5452554520"
+			},
+			"name" : "v139"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2074727565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2074727565"
+			},
+			"name" : "v140"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "747275650a",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "747275650a"
+			},
+			"name" : "v141"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "747275",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "747275"
+			},
+			"name" : "v142"
+		},
+		{
+			"expect" : 
+			{
+				"bool" : "false",
+				"double_bits_hex" : "0000000000000000",
+				"float_bits_hex" : "00000000",
+				"int" : "0",
+				"int64" : "0",
+				"string_hex" : "2d74727565",
+				"uint16" : "0",
+				"uint32" : "0",
+				"uint64" : "0",
+				"uint8" : "0"
+			},
+			"input" : 
+			{
+				"value_hex" : "2d74727565"
+			},
+			"name" : "v143"
+		}
+	],
+	"probe" : "mini/variant",
+	"upstream" : "ZLToolKit/src/Util/mini.h, ZLToolKit/src/Util/mini.cpp"
+}

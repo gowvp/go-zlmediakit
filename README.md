@@ -68,13 +68,13 @@ for cat in sorted(by):
 
 ### CFG 配置项
 
-- [ ] CFG-001 [api] 章节：HTTP API 相关配置
+- [x] CFG-001 [api] 章节：HTTP API 相关配置（测试：`internal/config/config_test.go`）
 - [ ] CFG-002 [cluster] 章节：集群溯源配置
 - [ ] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置
 - [ ] CFG-004 [general] 章节：全局通用配置
 - [ ] CFG-005 [hls] 章节：HLS 切片与缓存配置
-- [ ] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）
-- [ ] CFG-007 [http] 章节：HTTP 服务与访问控制
+- [x] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）（测试：`internal/config/config_test.go`）
+- [x] CFG-007 [http] 章节：HTTP 服务与访问控制（测试：`internal/config/config_test.go`）
 - [ ] CFG-008 [multicast] 章节：组播地址配置
 - [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
 - [ ] CFG-010 [record] 章节：录制路径与 MP4 选项
@@ -84,7 +84,7 @@ for cat in sorted(by):
 - [ ] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
 - [ ] CFG-016 [shell] 章节：Shell 调试服务配置
-- [ ] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）
+- [x] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）（测试：`internal/config/config_test.go`）
 - [ ] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret
 - [ ] CFG-019 setServerConfig：接受修改并持久化写入 config.ini
 - [ ] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界
@@ -92,7 +92,7 @@ for cat in sorted(by):
 - [ ] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待
 - [ ] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长
 - [ ] CFG-024 general.flowThreshold：on_flow_report 流量阈值(KB)
-- [ ] CFG-025 general.mediaServerId：Hook 与集群中的服务器标识
+- [x] CFG-025 general.mediaServerId：Hook 与集群中的服务器标识（测试：`internal/config/config_test.go`）
 - [ ] CFG-026 protocol.modify_stamp：时间戳修正策略
 - [ ] CFG-027 protocol.enable_audio：默认是否开启音频转协议
 - [ ] CFG-028 protocol.auto_close：无人观看是否直接关流（绕过 hook）
