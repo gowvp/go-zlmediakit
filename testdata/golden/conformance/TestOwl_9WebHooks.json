@@ -1,0 +1,694 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "1908"
+					}
+				],
+				"body_text": "{\"ffmpeg.log\":\"./fflogs/ffmpeg.log\",\"general.listen_ip\":\"0.0.0.0\",\"general.mediaServerId\":\"owl-12\",\"general.mergeWriteMS\":\"100\",\"general.streamNoneReaderDelayMS\":\"30000\",\"general.unready_frame_cache\":\"50\",\"hook.alive_interval\":\"10\",\"hook.enable\":\"1\",\"hook.on_flow_report\":\"\",\"hook.on_play\":\"{{hook.base}}/on_play?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_publish\":\"{{hook.base}}/on_publish?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_record_mp4\":\"{{hook.base}}/on_record_mp4?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_record_ts\":\"\",\"hook.on_rtsp_auth\":\"\",\"hook.on_rtsp_realm\":\"\",\"hook.on_server_keepalive\":\"{{hook.base}}/on_server_keepalive?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_server_started\":\"{{hook.base}}/on_server_started?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_shell_login\":\"\",\"hook.on_stream_changed\":\"{{hook.base}}/on_stream_changed?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_stream_none_reader\":\"{{hook.base}}/on_stream_none_reader?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.on_stream_not_found\":\"{{hook.base}}/on_stream_not_found?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"hook.timeoutSec\":\"10\",\"protocol.add_mute_audio\":\"0\",\"protocol.continue_push_ms\":\"3000\",\"protocol.enable_fmp4\":\"0\",\"protocol.enable_hls\":\"0\",\"protocol.enable_hls_fmp4\":\"1\",\"protocol.enable_ts\":\"0\",\"record.appName\":\"\",\"record.enableFmp4\":\"0\",\"record.fastStart\":\"1\",\"rtc.externIP\":\"127.0.0.1\",\"rtc.port\":\"{{rtc.port}}\",\"rtc.tcpPort\":\"{{rtc.tcpPort}}\",\"rtmp.enhanced\":\"1\",\"rtp.lowLatency\":\"1\",\"rtp_proxy.port_range\":\"{{rtp_proxy.port_range}}\",\"rtsp.lowLatency\":\"1\",\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"changed\" : 29,\n\t\"code\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "166"
+					}
+				],
+				"body_text": "{\"hook.on_rtp_server_timeout\":\"{{hook.base}}/on_rtp_server_timeout?owl_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "32"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"changed\" : 1,\n\t\"code\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/restartServer",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "67"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"MediaServer will reboot in on 1 second\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_server_started_1",
+			"value": {
+				"general.mediaServerId": "owl-12",
+				"general.streamNoneReaderDelayMS": "30000",
+				"hook.alive_interval": "10",
+				"hook.enable": "1",
+				"hook.timeoutSec": "10"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_publish_1",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"originType": 1,
+				"originTypeStr": "rtmp_push",
+				"params": "token=x",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "blocked",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_stream_not_found_1",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"params": "token=wait",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_play_1",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"params": "token=wait",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_publish_2",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"originType": 1,
+				"originTypeStr": "rtmp_push",
+				"params": "",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_stream_changed_1",
+			"value": {
+				"aliveSecond": "sample",
+				"app": "live",
+				"bytesSpeed": "sample",
+				"createStamp": "sample",
+				"isRecordingHLS": false,
+				"isRecordingMP4": false,
+				"mediaServerId": "owl-12",
+				"originSock": {
+					"identifier": "session",
+					"local_ip": "address",
+					"local_port": "port",
+					"peer_ip": "address",
+					"peer_port": "port"
+				},
+				"originType": 1,
+				"originTypeStr": "rtmp_push",
+				"originUrl": "rtmp://__defaultVhost__/live/owl11",
+				"params": "",
+				"readerCount": "sample",
+				"regist": true,
+				"schema": "rtsp",
+				"stream": "owl11",
+				"totalBytes": "sample",
+				"totalReaderCount": "sample",
+				"tracks": [
+					{
+						"channels": 1,
+						"codec_id": 2,
+						"codec_id_name": "mpeg4-generic",
+						"codec_type": 1,
+						"duration": "sample",
+						"frames": "sample",
+						"ready": true,
+						"sample_bit": 16,
+						"sample_rate": 44100
+					},
+					{
+						"codec_id": 0,
+						"codec_id_name": "H264",
+						"codec_type": 0,
+						"duration": "sample",
+						"fps": 15,
+						"frames": "sample",
+						"gop_interval_ms": "sample",
+						"gop_size": "sample",
+						"height": 240,
+						"key_frames": "sample",
+						"ready": true,
+						"width": 320
+					}
+				],
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_play_2",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"params": "token=x",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/startRecord",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "89"
+					}
+				],
+				"body_text": "{\"app\":\"live\",\"secret\":\"{{secret}}\",\"stream\":\"owl11\",\"type\":1,\"vhost\":\"__defaultVhost__\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "54"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"success\",\n\t\"result\" : true\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_play_3",
+			"value": {
+				"app": "live",
+				"id": "session",
+				"ip": "address",
+				"mediaServerId": "owl-12",
+				"params": "",
+				"port": "port",
+				"protocol": "rtmp",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/stopRecord",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "89"
+					}
+				],
+				"body_text": "{\"app\":\"live\",\"secret\":\"{{secret}}\",\"stream\":\"owl11\",\"type\":1,\"vhost\":\"__defaultVhost__\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "54"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"success\",\n\t\"result\" : true\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/openRtpServer",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					}
+				],
+				"body_text": "{\"port\":0,\"re_use_port\":true,\"secret\":\"{{secret}}\",\"ssrc\":77,\"stream_id\":\"idle11\",\"tcp_mode\":1}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_rtp_server_timeout_1",
+			"value": {
+				"app": "rtp",
+				"local_port": "allocated",
+				"mediaServerId": "owl-12",
+				"re_use_port": true,
+				"ssrc": 77,
+				"stream_id": "idle11",
+				"tcp_mode": 1,
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_server_keepalive_1",
+			"value": {
+				"data": {
+					"Buffer": "counter",
+					"BufferLikeString": "counter",
+					"BufferList": "counter",
+					"BufferRaw": "counter",
+					"Frame": "counter",
+					"FrameImp": "counter",
+					"MediaSource": "counter",
+					"MultiMediaSourceMuxer": "counter",
+					"RtmpPacket": "counter",
+					"RtpPacket": "counter",
+					"Socket": "counter",
+					"TcpClient": "counter",
+					"TcpServer": "counter",
+					"TcpSession": "counter",
+					"UdpServer": "counter",
+					"UdpSession": "counter"
+				},
+				"mediaServerId": "owl-12"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_server_keepalive_2",
+			"value": {
+				"data": {
+					"Buffer": "counter",
+					"BufferLikeString": "counter",
+					"BufferList": "counter",
+					"BufferRaw": "counter",
+					"Frame": "counter",
+					"FrameImp": "counter",
+					"MediaSource": "counter",
+					"MultiMediaSourceMuxer": "counter",
+					"RtmpPacket": "counter",
+					"RtpPacket": "counter",
+					"Socket": "counter",
+					"TcpClient": "counter",
+					"TcpServer": "counter",
+					"TcpSession": "counter",
+					"UdpServer": "counter",
+					"UdpSession": "counter"
+				},
+				"mediaServerId": "owl-12"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_record_mp4_1",
+			"value": {
+				"app": "live",
+				"file_name": "checked",
+				"file_path": "checked",
+				"file_size": "checked",
+				"folder": "checked",
+				"mediaServerId": "owl-12",
+				"params": "",
+				"start_time": "checked",
+				"stream": "owl11",
+				"time_len": "checked",
+				"url": "checked",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_stream_none_reader_1",
+			"value": {
+				"app": "live",
+				"mediaServerId": "owl-12",
+				"params": "",
+				"schema": "rtmp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "on_stream_changed_2",
+			"value": {
+				"app": "live",
+				"mediaServerId": "owl-12",
+				"params": "",
+				"regist": false,
+				"schema": "rtsp",
+				"stream": "owl11",
+				"vhost": "__defaultVhost__"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getMediaList",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "53"
+					}
+				],
+				"body_text": "{\"app\":\"live\",\"secret\":\"{{secret}}\",\"stream\":\"owl11\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "16"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0\n}\n"
+			}
+		}
+	]
+}

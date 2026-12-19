@@ -137,6 +137,10 @@ func (c *Client) StreamChanged(ctx context.Context, regist bool, src *media.Sour
 	var body map[string]any
 	if regist {
 		body = src.JSON(false)
+		// 官方的 RTSP 注册通知仍使用 RTMP 推流地址。只处理回退到输出地址的情况，保留显式来源。
+		if src.Schema() == media.SchemaRTSP && src.OriginType() == media.OriginRTMPPush && body["originUrl"] == src.URL() {
+			body["originUrl"] = media.MediaInfo{Schema: media.SchemaRTMP, MediaTuple: src.Tuple()}.URL()
+		}
 	} else {
 		body = tupleBody(src.Schema(), src.Tuple())
 	}

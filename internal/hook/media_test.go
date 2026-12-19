@@ -522,3 +522,24 @@ func TestRtspAuthFallback(t *testing.T) {
 		})
 	}
 }
+
+// TestStreamChangedRTMPOrigin 验证 RTSP 注册通知保留推流来源，防止客户端把输出地址当成输入。
+func TestStreamChangedRTMPOrigin(t *testing.T) {
+	env := mediaHookEnv(t, map[string]string{"hook.stream_changed_schemas": "rtsp"})
+	tuple := media.MediaTuple{Vhost: media.DefaultVhost, App: "live", Stream: "owl11"}
+	for i, tc := range []struct {
+		origin media.OriginType
+		want   string
+	}{
+		{media.OriginRTMPPush, "rtmp://__defaultVhost__/live/owl11"},
+		{media.OriginRTSPPush, "rtsp://__defaultVhost__/live/owl11"},
+	} {
+		src := media.NewSource(media.SchemaRTSP, tuple, false, nil)
+		src.SetOrigin(typeOrigin(tc.origin))
+		env.c.StreamChanged(t.Context(), true, src)
+		body := env.r.at(i).body
+		if body["originUrl"] != tc.want || body["schema"] != "rtsp" {
+			t.Errorf("来源 %v，期望 %s，实际 %v", tc.origin, tc.want, body)
+		}
+	}
+}

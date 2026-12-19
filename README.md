@@ -213,6 +213,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### HOOK 回调
 
+原型联验见 `conformance/owl_hook_test.go` 的 `TestOwl_9WebHooks`。业务 Setup 配置八个回调，测试另行启用 `on_rtp_server_timeout`。用例通过隔离进程和模拟接收端核对推播鉴权、先播后推、录像成片、保活和无人关流。
+
 - [ ] HOOK-001 on_flow_report：流量统计上报
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
