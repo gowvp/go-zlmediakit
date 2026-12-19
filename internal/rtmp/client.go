@@ -10,6 +10,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
@@ -288,7 +289,19 @@ func (c *Client) sendPacket(typ byte, stamp uint32, payload []byte) error {
 }
 
 // Puller 每次运行独立建连，让代理层自行安排重试。
-type Puller struct{ rawURL string }
+type Puller struct {
+	rawURL string
+	client atomic.Pointer[Client]
+}
+
+// SeekTo 通过已建立的消息流发出定位请求，与心跳共用发送锁。
+func (p *Puller) SeekTo(ms uint32) error {
+	c := p.client.Load()
+	if c == nil {
+		return errors.New("rtmp: not playing")
+	}
+	return c.writeMessage(TypeCmd, c.streamID, EncodeAMF0("seek", 0, nil, float64(ms)), 0, chunkSystem)
+}
 
 // NewPuller 保存原始地址，避免重试时重编码查询串。
 func NewPuller(rawURL string) *Puller { return &Puller{rawURL: rawURL} }
@@ -308,6 +321,8 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	if err = cli.Dial(ctx); err != nil {
 		return err
 	}
+	p.client.Store(cli)
+	defer p.client.Store(nil)
 	return cli.Play(ctx, sink)
 }
 

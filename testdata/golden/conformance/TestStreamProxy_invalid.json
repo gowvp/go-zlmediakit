@@ -1,0 +1,685 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&app=a&stream=s&url=rtsp%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"vhost\\\",\\\"app\\\",\\\"stream\\\",\\\"url\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&stream=s&url=rtsp%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"vhost\\\",\\\"app\\\",\\\"stream\\\",\\\"url\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&url=rtsp%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"vhost\\\",\\\"app\\\",\\\"stream\\\",\\\"url\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"vhost\\\",\\\"app\\\",\\\"stream\\\",\\\"url\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/delStreamProxy",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/listStreamProxy",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getProxyInfo",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "98"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -100,\n\t\"cookie\" : \"<ignored:cookie>\",\n\t\"msg\" : \"Please login first\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s&url=",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -300,\n\t\"msg\" : \"Required parameter missed: \\\"vhost\\\",\\\"app\\\",\\\"stream\\\",\\\"url\\\"\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s&url=rtmp%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "48"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"connection refused\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s&url=http%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx.m3u8",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "48"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"connection refused\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s&url=http%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx.ts",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "48"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"connection refused\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/addStreamProxy?secret={{secret}}&vhost=v&app=a&stream=s&url=http%3A%2F%2F127.0.0.1%3A1%2Flive%2Fx.flv",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "48"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"connection refused\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/listStreamProxy?secret={{secret}}",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "16"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0\n}\n"
+			}
+		}
+	]
+}

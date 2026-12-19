@@ -57,11 +57,16 @@ func convertsToOtherProtocols(o media.ProtocolOption) bool {
 	return o.EnableHLS || o.EnableHLSFMP4 || o.EnableMP4 || o.EnableRTSP || o.EnableTS || o.EnableFMP4
 }
 
-// Type 实现 media.Origin：这一路流来自 RTMP 推流。
-func (s *Stream) Type() media.OriginType { return media.OriginRTMPPush }
+// Type 实现 media.Origin：按实际创建入口区分拉流与推流。
+func (s *Stream) Type() media.OriginType {
+	if s.pullURL != "" {
+		return media.OriginPull
+	}
+	return media.OriginRTMPPush
+}
 
-// URL 实现 media.Origin：返回空串，表示来源地址就用流自己的地址（rtmp://vhost/app/stream）。
-func (s *Stream) URL() string { return "" }
+// URL 实现 media.Origin：代理保留真实上游地址，推流使用媒体源自己的地址。
+func (s *Stream) URL() string { return s.pullURL }
 
 // Sock 实现 media.Origin：返回当前推流连接的两端地址；流在等待续推、没有连接时返回上一个连接的地址。
 func (s *Stream) Sock() *media.SockInfo {

@@ -112,6 +112,7 @@ func (a *API) registerImplemented() {
 	a.registerRtpAPIs()
 	a.registerSnapAPIs()
 	a.registerFFmpegAPIs()
+	a.registerProxyAPIs()
 	a.registerRecordAPIs()
 }
 

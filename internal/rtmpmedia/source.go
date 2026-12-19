@@ -22,6 +22,7 @@ type ByteCounter interface {
 type Stream struct {
 	reg          *Registry
 	key          string
+	pullURL      string // 仅代理填写，区分外部推流和主动拉流。
 	cfg          Config
 	mu           sync.Mutex
 	meta         any

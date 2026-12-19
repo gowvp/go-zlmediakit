@@ -1,6 +1,7 @@
 package rtmpmedia
 
 import (
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
@@ -25,3 +26,14 @@ func (p *Publisher) SetMetaData(meta any) error { return p.stream.SetMetaData(me
 
 // WritePacket 写入音视频包。
 func (p *Publisher) WritePacket(pkt *rtmp.Packet) error { return p.stream.WritePacket(pkt) }
+
+// Source 在首个媒体批次登记后才公开来源，配置帧不能单独触发代理添加成功。
+func (p *Publisher) Source() *media.Source {
+	s := p.stream
+	s.reg.mu.Lock()
+	defer s.reg.mu.Unlock()
+	if !s.registered {
+		return nil
+	}
+	return s.mediaSrc
+}

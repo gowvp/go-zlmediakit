@@ -5,12 +5,14 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bluenviron/gortsplib/v5"
 	"github.com/bluenviron/gortsplib/v5/pkg/base"
 	"github.com/bluenviron/gortsplib/v5/pkg/description"
 	"github.com/bluenviron/gortsplib/v5/pkg/format"
+	"github.com/bluenviron/gortsplib/v5/pkg/headers"
 	pion "github.com/pion/rtp"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -29,7 +31,10 @@ const (
 
 // Puller 每次运行独立建连，代理可以复用地址重试。
 type Puller struct {
-	rawURL string
+	rawURL  string
+	client  atomic.Pointer[gortsplib.Client]
+	seeking atomic.Bool
+	seekMu  sync.Mutex
 	// RTPType 按代理参数取值，0 走 TCP，1 先试 UDP，2 请求组播。
 	RTPType int
 }
@@ -50,7 +55,7 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	c := &gortsplib.Client{Scheme: u.Scheme, Host: u.address(), ReadTimeout: mediaTimeout, WriteTimeout: clientTimeout, UserAgent: version.ServerName(), OnRequest: playerRequest}
+	c := &gortsplib.Client{Scheme: u.Scheme, Host: u.address(), ReadTimeout: mediaTimeout, WriteTimeout: clientTimeout, UserAgent: version.ServerName(), OnRequest: p.playerRequest}
 	switch p.RTPType {
 	case 0:
 		c.Protocol = new(gortsplib.ProtocolTCP)
@@ -66,6 +71,8 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	defer c.Close()
 	stop := context.AfterFunc(ctx, c.Close)
 	defer stop()
+	p.client.Store(c)
+	defer p.client.Store(nil)
 	err = receiveStream(c, u.uri, sink, cancel)
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
@@ -73,8 +80,25 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	return err
 }
 
+// SeekTo 先暂停再携带 NPT 范围重新播放，串行处理并发定位以免交叉发送。
+func (p *Puller) SeekTo(ms uint32) error {
+	p.seekMu.Lock()
+	defer p.seekMu.Unlock()
+	c := p.client.Load()
+	if c == nil {
+		return errors.New("rtsp: not playing")
+	}
+	if _, err := c.Pause(); err != nil {
+		return err
+	}
+	p.seeking.Store(true)
+	defer p.seeking.Store(false)
+	_, err := c.Play(&headers.Range{Value: &headers.RangeNPT{Start: time.Duration(ms) * time.Millisecond}})
+	return err
+}
+
 // playerRequest 按官方 TCP 握手金样修正库默认的模式和首次播放范围。
-func playerRequest(req *base.Request) {
+func (p *Puller) playerRequest(req *base.Request) {
 	switch req.Method {
 	case base.Setup:
 		h := req.Header["Transport"]
@@ -82,7 +106,9 @@ func playerRequest(req *base.Request) {
 			h[0] += `;mode="PLAY"`
 		}
 	case base.Play:
-		delete(req.Header, "Range")
+		if !p.seeking.Load() {
+			delete(req.Header, "Range")
+		}
 	}
 }
 

@@ -160,7 +160,12 @@ func run(opts cli.Options, exe string) int {
 	httplive.New(hs, cfg, hc, reg)
 	sources := ffmpeg.NewSourceManager(cfg)
 	defer sources.Close()
+	env := rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), mp4: mp4, hooks: hc, media: reg, sessions: sessions, pool: eventPool}
+	streams := env.registry()
+	proxies := newProxies(streams)
+	defer proxies.Close()
 	_, err = webapi.New(hs, webapi.Options{
+		Proxy:      proxies,
 		FFmpeg:     sources,
 		Rooms:      rooms,
 		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
@@ -189,7 +194,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	var rtmpSvc *rtmpService
 	if err == nil {
-		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), mp4: mp4, hooks: hc, media: reg, sessions: sessions, pool: eventPool})
+		rtmpSvc, err = startRTMP(env, streams)
 	}
 	var rtspClosers []io.Closer
 	if err == nil {

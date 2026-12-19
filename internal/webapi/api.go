@@ -24,6 +24,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/snap"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
@@ -62,6 +63,9 @@ type Options struct {
 
 	// Media 是流注册表，流与会话管理类接口读它；为空时新建一个空的。
 	Media *media.Registry
+
+	// Proxy 由进程入口注入，与播放服务共用媒体表。
+	Proxy *proxy.Manager
 
 	// FFmpeg 是外部拉流源管理器；为空时新建一个。
 	FFmpeg *ffmpeg.SourceManager
@@ -133,6 +137,9 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	}
 	if opts.RTP == nil {
 		opts.RTP = rtpserver.NewManager(&rtpserver.Env{Config: opts.Config, Registry: opts.Media, Sessions: opts.Sessions})
+	}
+	if opts.Proxy == nil {
+		opts.Proxy = proxy.NewManager(nil)
 	}
 	if opts.FFmpeg == nil {
 		opts.FFmpeg = ffmpeg.NewSourceManager(opts.Config)

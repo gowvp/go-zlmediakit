@@ -73,6 +73,16 @@ func (r *Registry) Publish(ctx context.Context, info rtmp.MediaInfo, peer rtmp.P
 	if err != nil {
 		return nil, err
 	}
+	return r.publish(info, peer, cfg, opt, "")
+}
+
+// PublishProxy 由已鉴权的管理接口创建拉流输出，不重复触发外部推流的 Hook。
+func (r *Registry) PublishProxy(tuple media.MediaTuple, raw string, opt media.ProtocolOption, stop func()) (*Publisher, error) {
+	return r.publish(rtmp.MediaInfo{MediaTuple: tuple, Schema: media.SchemaRTMP}, rtmp.Peer{Close: stop}, r.cfg(), opt, raw)
+}
+
+// publish 对拉流和推流共用同一把登记锁，避免两个来源抢占同一个流名。
+func (r *Registry) publish(info rtmp.MediaInfo, peer rtmp.Peer, cfg Config, opt media.ProtocolOption, raw string) (*Publisher, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	key := streamKey(info)
@@ -81,12 +91,12 @@ func (r *Registry) Publish(ctx context.Context, info rtmp.MediaInfo, peer rtmp.P
 	if s == nil {
 		taken = r.otherRTMPSource(info)
 	}
-	if taken {
+	if taken || (s != nil && raw != "") {
 		return nil, rtmp.ErrAlreadyPublishing
 	}
 	if s == nil {
 		s = newStream(r, key, cfg)
-		s.tuple, s.option = info.MediaTuple, opt
+		s.tuple, s.option, s.pullURL = info.MediaTuple, opt, raw
 		if r.svc.Media != nil {
 			s.mediaSrc = media.NewSource(media.SchemaRTMP, s.tuple, cfg.EnableVhost, nil)
 			s.mediaSrc.SetOrigin(s)
@@ -201,7 +211,9 @@ func (r *Registry) register(s *Stream) {
 		return
 	}
 	s.registered = true
-	r.sources[s.key] = s
+	if s.pullURL == "" || s.option.EnableRTMP {
+		r.sources[s.key] = s
+	}
 	s.announcePending.Store(true)
 }
 
@@ -225,7 +237,7 @@ func (r *Registry) announce(s *Stream) {
 // 先登记，再回头确认流还活着，已经被关闭就把刚登记的注销掉，避免表里留下没人管的流。
 func (r *Registry) publishMedia(s *Stream) {
 	src := s.mediaSrc
-	if src == nil {
+	if src == nil || (s.pullURL != "" && !s.option.EnableRTMP) {
 		return
 	}
 	if err := r.svc.Media.Register(src); err != nil {

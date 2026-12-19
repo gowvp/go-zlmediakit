@@ -8,8 +8,7 @@
 			"card": "ZLM-48"
 		},
 		"addStreamProxy": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 addStreamProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"addStreamPusherProxy": {
 			"card": "ZLM-9",
@@ -37,8 +36,7 @@
 			"card": "ZLM-10"
 		},
 		"delStreamProxy": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 delStreamProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"delStreamPusherProxy": {
 			"card": "ZLM-9",
@@ -82,8 +80,7 @@
 			"card": "ZLM-48"
 		},
 		"getProxyInfo": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 getProxyInfo，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"getProxyPusherInfo": {
 			"card": "ZLM-9",
@@ -139,8 +136,7 @@
 			"card": "ZLM-37"
 		},
 		"listStreamProxy": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 listStreamProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"listStreamPusherProxy": {
 			"card": "ZLM-9",
@@ -172,8 +168,7 @@
 			"card": "ZLM-37"
 		},
 		"pauseStream": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 pauseStream，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"restartServer": {
 			"card": "ZLM-57"
@@ -189,8 +184,7 @@
 			"pending": "ZLM-22 在 Go 版里实现 seekRecordStamp，并且本接口的差分用例全部与官方版一致"
 		},
 		"seekStream": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 seekStream，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"setRecordSpeed": {
 			"card": "ZLM-22",
@@ -200,8 +194,7 @@
 			"card": "ZLM-57"
 		},
 		"setStreamSpeed": {
-			"card": "ZLM-28",
-			"pending": "ZLM-28 在 Go 版里实现 setStreamSpeed，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-28"
 		},
 		"startRecord": {
 			"card": "ZLM-23"

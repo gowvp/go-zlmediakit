@@ -1,0 +1,45 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "rtsp 代理拉流并解码",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relayrtsp"
+					}
+				},
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"origin": "pull",
+				"tracks": 2
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "rtmp 代理拉流并解码",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relayrtmp"
+					}
+				},
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"origin": "pull",
+				"tracks": 2
+			}
+		}
+	]
+}

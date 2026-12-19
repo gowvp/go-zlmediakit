@@ -40,11 +40,7 @@ type rtmpService struct {
 // 两个端口共用一个登记表，所以同一路流从 RTMP 推、从 RTMPS 拉也能看到。
 // 端口读成无符号 16 位整数，和官方版一致：超过 65535 当 0 处理，负数按补码回绕。
 // 任何一个监听失败都撤销已经打开的监听并返回错误。
-func startRTMP(env rtmpEnv) (*rtmpService, error) {
-	reg := rtmpmedia.NewServiceRegistry(
-		func() rtmpmedia.Config { return rtmpmedia.ConfigFrom(env.cfg.Snapshot()) },
-		rtmpmedia.Services{Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4, MP4: env.mp4},
-	)
+func startRTMP(env rtmpEnv, reg *rtmpmedia.Registry) (*rtmpService, error) {
 	svc := &rtmpService{}
 	snap := env.cfg.Snapshot()
 	ip := snap.Get("general.listen_ip")

@@ -1,0 +1,210 @@
+package proxy
+
+import (
+	"context"
+	"errors"
+	"io"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+)
+
+// playFunc 用函数控制首包和断线的先后顺序，避免通过固定延迟猜测调度。
+type playFunc func(context.Context, MediaSink) error
+
+// Run 按测试安排的顺序投递数据，模拟不同协议共用的拉流契约。
+func (f playFunc) Run(c context.Context, s MediaSink) error { return f(c, s) }
+
+type testOutput struct {
+	src     *media.Source
+	packets atomic.Int32
+	closed  atomic.Int32
+	err     error
+}
+
+// SetMetaData 复用写包错误，验证两个入口都能回传媒体层拒绝。
+func (o *testOutput) SetMetaData(any) error { return o.err }
+
+// WritePacket 记录实际转发次数，用于区分暂停和正常播放。
+func (o *testOutput) WritePacket(uint8, uint32, []byte) error { o.packets.Add(1); return o.err }
+
+// Close 统计释放次数，确保拉流端主动关闭时不会重复回收。
+func (o *testOutput) Close() error { o.closed.Add(1); return nil }
+
+// Source 只在收到数据后公开媒体源，模拟真实媒体层的登记时机。
+func (o *testOutput) Source() *media.Source {
+	if o.packets.Load() > 0 {
+		return o.src
+	}
+	return nil
+}
+
+// testOptions 为每个例子分配独立名称，隔离并发场景。
+func testOptions() Options {
+	return Options{MediaTuple: media.MediaTuple{Vhost: "v", App: "a", Stream: "s"}, URL: "rtsp://localhost/live/x", Timeout: time.Second}
+}
+
+// TestManagerCancel 检查握手期间的重复、查询和删除无需等网络返回。
+func TestManagerCancel(t *testing.T) {
+	started := make(chan struct{})
+	out := &testOutput{}
+	m := NewManager(func(Options, func()) (Puller, Output, error) {
+		return playFunc(func(ctx context.Context, s MediaSink) error { close(started); <-ctx.Done(); return ctx.Err() }), out, nil
+	})
+	defer m.Close()
+	opt := testOptions()
+	result := make(chan error, 1)
+	go func() { _, err := m.AddStreamProxy(opt, false); result <- err }()
+	<-started
+	if _, err := m.AddStreamProxy(opt, true); !errors.Is(err, ErrStreamExists) {
+		t.Fatal(err)
+	}
+	if l, err := m.ListStreamProxy(""); err != nil || len(l) != 1 {
+		t.Fatal(l, err)
+	}
+	if !m.DelStreamProxy(opt.ShortURL()) || m.DelStreamProxy(opt.ShortURL()) {
+		t.Fatal("删除状态错误")
+	}
+	if err := <-result; err == nil || out.closed.Load() != 1 {
+		t.Fatal(err, out.closed.Load())
+	}
+}
+
+// TestManagerFailure 连接失败、未登记即断流、超时及写入失败都不能留下成功代理。
+func TestManagerFailure(t *testing.T) {
+	opt := testOptions()
+	opt.Timeout = 20 * time.Millisecond
+	for _, play := range []playFunc{
+		func(context.Context, MediaSink) error { return io.EOF },
+		func(ctx context.Context, s MediaSink) error { <-ctx.Done(); return ctx.Err() },
+		func(ctx context.Context, s MediaSink) error { return s.WritePacket(9, 0, nil) },
+		func(ctx context.Context, s MediaSink) error { return s.SetMetaData(nil) },
+	} {
+		out := &testOutput{err: errors.New("写入失败")}
+		m := NewManager(func(Options, func()) (Puller, Output, error) { return play, out, nil })
+		if _, err := m.AddStreamProxy(opt, false); err == nil {
+			t.Fatal("错误的首次成功")
+		}
+		if _, ok := m.GetProxyInfo(opt.ShortURL()); ok || out.closed.Load() != 1 {
+			t.Fatal("失败代理未释放")
+		}
+		m.Close()
+	}
+}
+
+// TestManagerRetry 验证断线后销毁旧输出，再次连接使用新的媒体源。
+func TestManagerRetry(t *testing.T) {
+	opt := testOptions()
+	opt.RetryCount = 1
+	calls := make(chan *testOutput, 2)
+	disconnect := make(chan struct{}, 1)
+	m := NewManager(func(Options, func()) (Puller, Output, error) {
+		out := &testOutput{src: media.NewSource(media.SchemaRTMP, opt.MediaTuple, true, nil)}
+		return playFunc(func(ctx context.Context, s MediaSink) error {
+			if err := s.WritePacket(9, 100, []byte{1}); err != nil {
+				return err
+			}
+			calls <- out
+			select {
+			case <-ctx.Done():
+			case <-disconnect:
+			}
+			return s.Close()
+		}), out, nil
+	})
+	defer m.Close()
+	key, err := m.AddStreamProxy(opt, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := <-calls
+	disconnect <- struct{}{}
+	select {
+	case second := <-calls:
+		if first.closed.Load() != 1 || second == first {
+			t.Fatal("旧流未回收")
+		}
+	case <-time.After(4 * time.Second):
+		t.Fatal("没有恢复")
+	}
+	info, ok := m.GetProxyInfo(key)
+	if !ok || info["rePullCount"] != 1 || info["status"] != 0 {
+		t.Fatal(info)
+	}
+}
+
+// testSeek 用通道记录实际发送的位置，防止仅凭控制接口的返回值判成功。
+type testSeek struct {
+	playFunc
+	pos chan uint32
+}
+
+// SeekTo 将定位请求送到模拟上游，验证位置单位和透传值。
+func (s *testSeek) SeekTo(pos uint32) error { s.pos <- pos; return nil }
+
+// TestManagerControls 检查暂停时停止写入、恢复后的时间戳及实际向上游发出的跳转请求。
+func TestManagerControls(t *testing.T) {
+	opt := testOptions()
+	out := &testOutput{src: media.NewSource(media.SchemaRTMP, opt.MediaTuple, true, nil)}
+	s := &testSeek{pos: make(chan uint32, 1)}
+	p := &stream{opt: opt, src: out.src, control: playback{seeker: s}}
+	m := NewManager(nil)
+	key := opt.ShortURL()
+	m.entries[key] = p
+	sink := &proxySink{Output: out, p: p, ready: true}
+	if err := m.Control(key, new(true), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := sink.WritePacket(9, 50, nil); err != nil || out.packets.Load() != 0 {
+		t.Fatal("没有暂停", err)
+	}
+	if err := m.Control(key, new(false), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Control(key, nil, nil, new(2.0)); err != nil {
+		t.Fatal(err)
+	}
+	if ts, paused := p.timestamp(150); paused || ts != 50 {
+		t.Fatal("倍速错误", ts, paused)
+	}
+	if err := sink.WritePacket(9, 170, nil); err != nil || out.packets.Load() != 1 {
+		t.Fatal("没有恢复", err)
+	}
+	if err := m.Control(key, nil, new(uint32(2500)), nil); err != nil || <-s.pos != 2500 {
+		t.Fatal("跳转错误", err)
+	}
+	if err := m.Control(key, nil, nil, new(0.0)); err == nil {
+		t.Fatal("接受了无效倍速")
+	}
+	if err := m.Control("missing", nil, nil, new(1.0)); !errors.Is(err, ErrProxyNotFound) {
+		t.Fatal(err)
+	}
+}
+
+// TestManagerForce 检查保留失败、列表过滤以及删除与控制的并发边界。
+func TestManagerForce(t *testing.T) {
+	m := NewManager(func(Options, func()) (Puller, Output, error) { return nil, nil, io.EOF })
+	defer m.Close()
+	opt := testOptions()
+	opt.RetryCount = -1
+	key, err := m.AddStreamProxy(opt, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l, err := m.ListStreamProxy(key); err != nil || len(l) != 1 || l[0]["status_str"] != "play failed: end of file" {
+		t.Fatal(l, err)
+	}
+	if _, err := m.ListStreamProxy("absent"); err == nil {
+		t.Fatal("列表过滤没有报错")
+	}
+	done := make(chan error, 1)
+	go func() { done <- m.Control(key, nil, new(uint32(5)), nil) }()
+	if !m.DelStreamProxy(key) {
+		t.Fatal("删除失败")
+	}
+	if err := <-done; err != nil && !errors.Is(err, ErrProxyNotFound) {
+		t.Fatal(err)
+	}
+}
