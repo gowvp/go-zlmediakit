@@ -34,6 +34,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/record"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
+	"github.com/gowvp/go-zlmediakit/internal/rtspserver"
 	"github.com/gowvp/go-zlmediakit/internal/shell"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
@@ -183,13 +184,19 @@ func run(opts cli.Options, exe string) int {
 	if err == nil {
 		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), mp4: mp4, hooks: hc, media: reg, sessions: sessions, pool: eventPool})
 	}
+	var rtspClosers []io.Closer
+	if err == nil {
+		rtspClosers, err = listenRTSP(cfg, store, sessions, eventPool, reg, hc)
+	}
 	if err != nil {
 		slog.Error("Start server failed", "err", err)
+		closeClosers(rtspClosers)
 		stopKeepalive()
 		time.Sleep(failedStartPause)
 		return exitFailure
 	}
 	waitAndReload(ctx, cfg, store, opts)
+	closeClosers(rtspClosers)
 	_ = shellSrv.Close() // 尽力清理：关闭 Shell 服务
 	_ = rtmpSvc.Close()  // 尽力清理：退出时关闭 RTMP 监听和连接
 	rtpMgr.CloseAll()
@@ -297,6 +304,52 @@ func listen(ip string, port int) (net.Listener, error) {
 func closeAll(lns []net.Listener) {
 	for _, ln := range lns {
 		_ = ln.Close() // 尽力清理：启动失败后撤销已打开的监听
+	}
+}
+
+// listenRTSP 共用进程的会话表和媒体注册表，确保两个监听端口之间也能推拉。
+// 允许超长参数：监听同时使用进程的配置、证书、会话、负载统计、媒体表和 Hook。
+func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registry, pool *loadgroup.Pool, reg *media.Registry, hc *hook.Client) ([]io.Closer, error) {
+	snap := cfg.Snapshot()
+	var closers []io.Closer
+	for _, key := range []string{"rtsp.port", "rtsp.sslport"} {
+		port := snap.Uint16(key)
+		if port == 0 {
+			continue
+		}
+		ln, err := listen(snap.Get("general.listen_ip"), int(port))
+		if err != nil {
+			closeClosers(closers)
+			return nil, err
+		}
+		secure := key == "rtsp.sslport"
+		if secure {
+			ln = tls.NewListener(ln, store.ServerConfig())
+		}
+		srv := rtspserver.NewServer(rtspserver.ServerConfig{
+			Secure: secure, Media: reg, Hooks: hc, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
+			AuthBasic: snap.Bool("rtsp.authBasic"), EnableVhost: snap.Bool("general.enableVhost"),
+			Transport: snap.Int("rtsp.rtpTransportType"), MaxRTPSize: snap.Uint32("rtp.rtpMaxSize"),
+			VideoMTU: snap.Int("rtp.videoMtuSize"), AudioMTU: snap.Int("rtp.audioMtuSize"),
+			StapA: snap.Bool("rtp.h264_stap_a"), LowLatency: snap.Bool("rtp.lowLatency"),
+		})
+		opt := srv.TCPOptions()
+		opt.Groups = pool
+		tcp := netx.NewTCPServer(sessions, opt, srv.Serve)
+		closers = append(closers, ln, tcp)
+		go func() {
+			if err := tcp.Serve(ln); err != nil && !errors.Is(err, net.ErrClosed) {
+				slog.Error("RTSP 服务异常结束", "err", err)
+			}
+		}()
+	}
+	return closers, nil
+}
+
+// closeClosers 关闭一批资源句柄。
+func closeClosers(closers []io.Closer) {
+	for _, c := range closers {
+		_ = c.Close() // 尽力清理：启动失败或退出时释放已监听端口
 	}
 }
 

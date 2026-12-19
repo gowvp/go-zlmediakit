@@ -1,0 +1,186 @@
+package rtspserver
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/ring"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
+	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+)
+
+// live 保存播放描述。原生推流共享原始 RTP 环，跨协议播放按会话保存打包器。
+type live struct {
+	sdp     string
+	tracks  []*rtsp.SDPTrack
+	packets *ring.Ring[*rtp.Packet]
+	latest  [2]atomic.Pointer[rtp.Packet]
+	ssrc    [2]uint32
+	encode  [2]func(media.Frame) []*rtp.Packet
+}
+
+// announce 先验证 SDP 并为每个媒体段准备接收轨道，避免重复发布覆盖已有流。
+func (s *session) announce(r *rtsp.Request) error {
+	if s.srv.cfg.Media.Find(media.SchemaRTSP, s.info.Vhost, s.info.App, s.info.Stream) != nil {
+		return s.reject(r, "406 Not Acceptable", "Already publishing.")
+	}
+	tracks := rtsp.ParseSDP(string(r.Body)).AvailableTracks()
+	if len(tracks) == 0 {
+		return s.reject(r, "403 Forbidden", "sdp中无有效track")
+	}
+	s.stream = &live{tracks: tracks, sdp: rtsp.LiveSDP(tracks), packets: ring.New[*rtp.Packet](ring.DefaultMaxSize, ring.DefaultMaxGop, nil)}
+	s.initTracks()
+	for _, tr := range s.tracks {
+		if err := tr.initReceiver(s); err != nil {
+			return err
+		}
+	}
+	return s.ok(r, nil)
+}
+
+// initTracks 将 control 转成绝对地址，推流和播放各自保留协商结果。
+func (s *session) initTracks() {
+	s.id = rtsp.MakeNonce()[:12]
+	for _, desc := range s.stream.tracks {
+		url := desc.Control
+		if !strings.Contains(url, "://") {
+			url = strings.TrimSuffix(s.base, "/") + "/" + url
+		}
+		s.tracks = append(s.tracks, &transport{desc: desc, url: url})
+	}
+}
+
+// record 只有所有轨道完成协商后才允许接收，注册表原子检查同名推流。
+func (s *session) record(r *rtsp.Request) error {
+	if !s.publisher || s.recording {
+		return s.reject(r, "454 Session Not Found", "")
+	}
+	var urls []string
+	for _, tr := range s.tracks {
+		if !tr.ready {
+			return errors.New("RTSP 轨道尚未 SETUP")
+		}
+		urls = append(urls, "url="+tr.url)
+	}
+	src := media.NewSource(media.SchemaRTSP, s.info.MediaTuple, s.srv.cfg.EnableVhost, time.Now)
+	src.SetOrigin(s)
+	src.SetAttachment(s.stream)
+	if err := s.srv.cfg.Media.Register(src); err != nil {
+		s.srv.log.Debug("RTSP 登记失败", "err", err)
+		return s.reject(r, "406 Not Acceptable", "Already publishing.")
+	}
+	s.source = src
+	s.recording = true
+	for _, tr := range s.tracks {
+		if tr.udp != nil {
+			s.workers.Go(func() { s.readUDP(tr) })
+		}
+	}
+	return s.ok(r, headers{{"RTP-Info", strings.Join(urls, ",")}})
+}
+
+// receiver 只由这条轨道的接收协程写入，查询使用独立的统计快照。
+type receiver struct {
+	input *rtp.Track
+	track media.Track
+	video interface {
+		Input(*rtp.Packet) ([]media.Frame, bool)
+	}
+	audio *rtp.AACDecoder
+	err   error
+	mu    sync.Mutex
+	info  media.TrackInfo
+}
+
+// initReceiver 复用 RTP 排序器，只有解包后的帧才进入媒体轨道。
+func (tr *transport) initReceiver(s *session) error {
+	info, ok, err := tr.desc.TrackInfo()
+	if err != nil {
+		return err
+	}
+	rec := &receiver{input: rtp.NewTrack(s.srv.cfg.MaxRTPSize, nil), info: info}
+	tr.rec = rec
+	rec.input.SetPayloadType(uint8(tr.desc.PT))
+	rec.input.OnSorted = func(p *rtp.Packet) { rec.forward(s, p) }
+	if !ok {
+		return nil
+	}
+	rec.track, err = tr.desc.DecodeTrack(info.CodecID)
+	switch info.CodecID {
+	case media.CodecH264:
+		rec.video = rtp.NewH264Decoder()
+	case media.CodecH265:
+		rec.video = rtp.NewH265Decoder()
+	case media.CodecAAC:
+		rec.audio = rtp.NewAACDecoder()
+	}
+	return err
+}
+
+// receive 先校验 RTP 长度、版本、负载类型和 SSRC，再由排序回调转发。
+func (s *session) receive(tr *transport, data []byte) error {
+	rec := tr.rec
+	rate := tr.desc.SampleRate
+	if rate <= 0 {
+		rate = rec.Info().SampleRate
+	}
+	if _, err := rec.input.Input(tr.desc.Type, rate, data); err != nil {
+		return err
+	}
+	return rec.err
+}
+
+// forward 解包用于统计，播放直接订阅经验证的原始包，保持分片和时间戳。
+func (rec *receiver) forward(s *session, p *rtp.Packet) {
+	var frames []media.Frame
+	var key bool
+	if rec.video != nil {
+		frames, key = rec.video.Input(p)
+	}
+	if rec.audio != nil {
+		frames = rec.audio.Input(p)
+	}
+	for _, f := range frames {
+		if _, err := rec.track.Input(f); err != nil {
+			rec.err = err
+			return
+		}
+		rec.mu.Lock()
+		rec.info = rec.track.Info()
+		rec.mu.Unlock()
+	}
+	s.source.AddBytes(p.Type, uint64(len(p.RTP())))
+	s.stream.latest[p.Type].Store(p)
+	s.stream.packets.Write(p, key)
+}
+
+// Tracks 按官方的逆序提供已识别轨道，避免向查询接口暴露解包器的可变状态。
+func (s *session) Tracks(ready bool) []media.Track {
+	var tracks []media.Track
+	for i := len(s.tracks) - 1; i >= 0; i-- {
+		rec := s.tracks[i].rec
+		if rec.Info().CodecName != "" && (!ready || rec.Ready()) {
+			tracks = append(tracks, rec)
+		}
+	}
+	return tracks
+}
+
+// Info 加锁复制统计供并发访问。
+func (rec *receiver) Info() media.TrackInfo { rec.mu.Lock(); defer rec.mu.Unlock(); return rec.info }
+
+// Codec 返回当前快照的编码。
+func (rec *receiver) Codec() media.CodecID { return rec.Info().CodecID }
+
+// Ready 按轨道配置的就绪状态回答查询。
+func (rec *receiver) Ready() bool { return rec.Info().Ready }
+
+// Input 禁止查询者绕过接收器写入媒体数据。
+func (rec *receiver) Input(media.Frame) ([]media.Frame, error) {
+	return nil, fmt.Errorf("RTSP 查询轨道只读")
+}

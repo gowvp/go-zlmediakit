@@ -1,0 +1,26 @@
+DESCRIBE 200 OK
+CSeq: 1
+Content-Base: <url>/
+Content-Length: 602
+Content-Type: application/sdp
+Date: <date>
+Server: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+Session: <session>
+x-Accept-Dynamic-Rate: 1
+x-Accept-Retransmit: our-retransmit
+"v=0\r\no=- 0 0 IN IP4 0.0.0.0\r\ns=Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=range:npt=now-\r\na=control:*\r\nm=video 0 RTP/AVP 96\r\na=fmtp:96 packetization-mode=1; sprop-parameter-sets=Z0LADdoFB+wEQAAAAwBAAAAMo8UKqA==,aM4PyA==; profile-level-id=42C00D\r\na=framerate:25\r\na=rtpmap:96 H264/90000\r\na=control:streamid=0\r\nm=audio 0 RTP/AVP 97\r\nb=AS:69\r\na=fmtp:97 profile-level-id=1;mode=AAC-hbr;sizelength=13;indexlength=3;indexdeltalength=3; config=120856E500\r\na=rtpmap:97 MPEG4-GENERIC/44100/1\r\na=control:streamid=1\r\n"
+SETUP 200 OK
+CSeq: 2
+Date: <date>
+Server: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+Session: <session>
+Transport: RTP/AVP/TCP;unicast;interleaved=0-1;ssrc=<ssrc>
+x-Dynamic-Rate: 1
+x-Transport-Options: late-tolerance=1.400000
+PLAY 200 OK
+CSeq: 3
+Date: <date>
+RTP-Info: url=<url>/streamid=0;seq=<position>;rtptime=<position>
+Range: npt=0.00-
+Server: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+Session: <session>

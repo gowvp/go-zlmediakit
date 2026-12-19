@@ -1,0 +1,10 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "超过保活时间后仍收到视频 RTP",
+			"value": true
+		}
+	]
+}

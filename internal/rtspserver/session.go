@@ -1,0 +1,324 @@
+package rtspserver
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/hook"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/version"
+)
+
+const (
+	// dateLayout 沿用官方响应日期格式。
+	dateLayout = "Mon, Jan 02 2006 15:04:05 GMT"
+	// readSize 每次读取最多一个普通交织包，其余交给分帧器拼接。
+	readSize = 64 * 1024
+	// udpKeepAliveFactor 沿用官方 RtspSession::onManager 的 UDP 播放保活倍数。
+	udpKeepAliveFactor = 4
+)
+
+type headers = [][2]string
+
+// session 的控制状态只由读协程管理，发送协程与它共用写锁，避免信令和 RTP 互相穿插。
+type session struct {
+	srv                    *Server
+	conn                   *netx.Conn
+	splitter               rtsp.Splitter
+	id, base, nonce, realm string
+	info                   media.MediaInfo
+	source                 *media.Source
+	stream                 *live
+	tracks                 []*transport
+	publisher, recording   bool
+	writeMu                sync.Mutex
+	workers                sync.WaitGroup
+	stopPlay               context.CancelFunc
+	total                  atomic.Uint64
+	started                time.Time
+}
+
+// newSession 从 TCP 连接建立时计时，让流量上报包含握手时间。
+func newSession(srv *Server, c *netx.Conn) *session {
+	return &session{srv: srv, conn: c, started: time.Now()}
+}
+
+// read 只在播放时接管读期限，直接读原连接以免 netx 重设空闲超时，RTSPS 的原连接仍是 TLS。
+func (s *session) read(buf []byte) (int, error) {
+	if s.stopPlay == nil {
+		return s.conn.Read(buf)
+	}
+	var deadline time.Time
+	// TCP 观众可以只收媒体。只要有已启用的 UDP 轨道，仍须定期保活，通常只检查音视频两轨。
+	for _, tr := range s.tracks {
+		if tr.ready && tr.udp != nil {
+			deadline = time.Now().Add(udpKeepAliveFactor * s.srv.TCPOptions().IdleTimeout)
+			break
+		}
+	}
+	if err := s.conn.SetReadDeadline(deadline); err != nil {
+		return 0, err
+	}
+	return s.conn.Conn.Read(buf)
+}
+
+// 允许超长：同一读循环必须按收到的顺序处理请求和交织包，避免状态切换时乱序。
+// run 按连接顺序处理控制请求和媒体包，网络出错后统一回收。
+func (s *session) run() {
+	defer s.cleanup()
+	buf := make([]byte, readSize)
+	for {
+		n, err := s.read(buf)
+		s.total.Add(uint64(n))
+		pkts, splitErr := s.splitter.Feed(buf[:n])
+		for _, p := range pkts {
+			if p.Kind == rtsp.PacketRequest {
+				if e := s.request(p.Request); e != nil {
+					return
+				}
+			} else if s.recording && len(p.Frame) > 4 {
+				for _, tr := range s.tracks {
+					if tr.channel == p.Frame[1] && tr.udp == nil {
+						if e := s.receive(tr, p.Frame[4:]); e != nil {
+							return
+						}
+					}
+				}
+			}
+		}
+		if err != nil || splitErr != nil {
+			return
+		}
+	}
+}
+
+// cleanup 先阻止新的读写，再等正在收发的工作退出，最后将本连接发布的流下线。
+func (s *session) cleanup() {
+	s.Close()
+	if s.stopPlay != nil {
+		s.stopPlay()
+	}
+	for _, tr := range s.tracks {
+		tr.close()
+	}
+	s.workers.Wait()
+	if s.publisher && s.stream != nil {
+		if s.source != nil {
+			s.srv.cfg.Media.Unregister(s.source)
+		}
+		s.stream.packets.Close()
+	}
+	if hc := s.srv.cfg.Hooks; hc != nil && s.info.Stream != "" && hc.FlowThresholdReached(s.total.Load()) {
+		hc.FlowReport(context.Background(), s.info, hook.SessionFrom(s.Sock()), s.total.Load(), uint64(time.Since(s.started).Seconds()), !s.publisher)
+	}
+}
+
+// request 在建立会话后禁止切换流，避免沿用另一条流的授权和传输通道。
+func (s *session) request(r *rtsp.Request) error {
+	switch r.Method {
+	case "OPTIONS":
+		return s.ok(r, headers{{"Public", "OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, ANNOUNCE, RECORD, SET_PARAMETER, GET_PARAMETER"}})
+	case "ANNOUNCE", "DESCRIBE":
+		return s.open(r)
+	case "SETUP":
+		return s.setup(r)
+	case "PLAY", "RECORD", "PAUSE":
+		if s.id == "" || r.Header("Session") != s.id {
+			return s.reject(r, "454 Session Not Found", "")
+		}
+		if r.Method == "RECORD" {
+			return s.record(r)
+		}
+		if r.Method == "PLAY" {
+			return s.play(r)
+		}
+		if s.stopPlay != nil {
+			s.stopPlay()
+			s.workers.Wait()
+			s.stopPlay = nil
+		}
+		return s.ok(r, nil)
+	case "GET_PARAMETER", "SET_PARAMETER":
+		return s.ok(r, nil)
+	case "TEARDOWN":
+		return errors.Join(io.EOF, s.ok(r, nil))
+	default:
+		return errors.Join(io.EOF, s.reply(r, "403 Forbidden", nil, ""))
+	}
+}
+
+// fullURL 恢复请求的参数串，供带参数的鉴权和设备绝对控制地址使用。
+func fullURL(r *rtsp.Request) string {
+	if r.Query == "" {
+		return r.URL
+	}
+	return r.URL + "?" + r.Query
+}
+
+// open 验证媒体地址后先执行 Hook，只有授权成功的请求才能登记或查找媒体源。
+func (s *session) open(r *rtsp.Request) error {
+	if s.id != "" || s.nonce != "" && (s.base != fullURL(r) || r.Method != "DESCRIBE") {
+		return s.reject(r, "454 Session Not Found", "")
+	}
+	s.publisher = r.Method == "ANNOUNCE"
+	s.base = fullURL(r)
+	u := s.base
+	if s.publisher {
+		u = strings.TrimSuffix(u, ".sdp")
+	}
+	info, err := media.ParseMediaInfo(u, s.srv.cfg.EnableVhost)
+	if err != nil {
+		return s.reject(r, "400 Bad Request", "")
+	}
+	info.Schema = media.SchemaRTSP
+	info.Protocol = "rtsp"
+	if s.srv.cfg.Secure {
+		info.Protocol = "rtsps"
+	}
+	s.info = info
+	if s.publisher && (info.App == "" || info.Stream == "") {
+		return s.reject(r, "403 Forbidden", "rtsp推流url非法,最少确保两级rtsp url")
+	}
+	if pass, err := s.authorize(r); !pass {
+		return err
+	}
+	if s.publisher {
+		return s.announce(r)
+	}
+	s.source = s.srv.cfg.Media.FindWait(context.Background(), info, s.Sock())
+	if s.source == nil {
+		return s.reject(r, "404 Stream Not Found", "")
+	}
+	s.stream = s.playbackStream()
+	if s.stream == nil {
+		return s.reject(r, "404 Stream Not Found", "")
+	}
+	s.initTracks()
+	return s.reply(r, "200 OK", headers{{"Content-Base", s.base + "/"}, {"x-Accept-Retransmit", "our-retransmit"}, {"x-Accept-Dynamic-Rate", "1"}, {"Content-Type", "application/sdp"}}, s.stream.sdp)
+}
+
+// authorize 推流走发布回调；拉流有专属认证域时只做 RTSP 鉴权，否则使用通用播放回调。
+func (s *session) authorize(r *rtsp.Request) (bool, error) {
+	hc := s.srv.cfg.Hooks
+	if hc == nil {
+		return true, nil
+	}
+	who := hook.SessionFrom(s.Sock())
+	ctx := context.Background()
+	var err error
+	if !s.publisher && s.realm == "" {
+		s.realm = hc.RtspRealm(ctx, s.info, who)
+	}
+	if s.publisher {
+		_, err = hc.Publish(ctx, s.info, media.OriginRTSPPush, who)
+	} else if realm := s.realm; realm != "" {
+		if s.verify(realm, r.Header("Authorization")) {
+			return true, nil
+		}
+		s.nonce = rtsp.MakeNonce()
+		challenge := rtsp.MakeChallenge(realm, s.srv.cfg.AuthBasic, s.nonce)
+		e := s.reply(r, "401 Unauthorized", headers{{"WWW-Authenticate", challenge}}, "")
+		if r.Header("Authorization") != "" {
+			return false, errors.Join(io.EOF, e)
+		}
+		return false, e
+	} else {
+		err = hc.Play(ctx, s.info, who)
+	}
+	if err != nil {
+		return false, s.reject(r, "401 Unauthorized", err.Error())
+	}
+	return true, nil
+}
+
+// verify 从鉴权 Hook 读取凭证，在当前连接上校验质询，避免复用其他连接的 nonce。
+func (s *session) verify(realm, header string) bool {
+	kind, params, user, pass, err := rtsp.ParseAuthorization(header)
+	if err != nil {
+		return false
+	}
+	if kind == "Digest" {
+		if s.nonce == "" || params["nonce"] != s.nonce || params["realm"] != realm || params["uri"] == "" || params["username"] == "" || params["response"] == "" {
+			return false
+		}
+		user = params["username"]
+	}
+	result, err := s.srv.cfg.Hooks.RtspAuth(context.Background(), s.info, hook.SessionFrom(s.Sock()), realm, user, kind == "Basic")
+	if err != nil {
+		return false
+	}
+	if kind == "Basic" {
+		return rtsp.VerifyBasic(pass, result.Passwd)
+	}
+	return rtsp.VerifyDigest(params, realm, s.nonce, result.Passwd, result.Encrypted) == nil
+}
+
+// reject 发送错误后断开，明确告诉客户端这次请求无法继续。
+func (s *session) reject(r *rtsp.Request, status, body string) error {
+	h := headers{{"Connection", "Close"}}
+	if body != "" {
+		h = headers{{"Content-Type", "text/plain"}}
+	}
+	return errors.Join(io.EOF, s.reply(r, status, h, body))
+}
+
+// ok 复用无正文成功响应，所有方法都带上相同的会话标识。
+func (s *session) ok(r *rtsp.Request, h headers) error { return s.reply(r, "200 OK", h, "") }
+
+// reply 一次写完整个响应，防止交织流插在响应头和正文之间。
+func (s *session) reply(r *rtsp.Request, status string, h headers, body string) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "RTSP/1.0 %s\r\nCSeq: %d\r\nServer: %s\r\nDate: %s\r\n", status, r.CSeq(), version.ServerName(), time.Now().UTC().Format(dateLayout))
+	if s.id != "" {
+		fmt.Fprintf(&b, "Session: %s\r\n", s.id)
+	}
+	for _, kv := range h {
+		if strings.ContainsAny(kv[1], "\r\n") {
+			return errors.New("RTSP 响应头含换行")
+		}
+		fmt.Fprintf(&b, "%s: %s\r\n", kv[0], kv[1])
+	}
+	if body != "" {
+		fmt.Fprintf(&b, "Content-Length: %d\r\n", len(body))
+	}
+	b.WriteString("\r\n")
+	b.WriteString(body)
+	return s.write([]byte(b.String()))
+}
+
+// write 串行写信令与媒体，并将已发送的字节计入流量。
+func (s *session) write(data []byte) error {
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	n, err := s.conn.Write(data)
+	s.total.Add(uint64(n))
+	return err
+}
+
+// Type 返回推流来源类型，供查询接口区分来源。
+func (s *session) Type() media.OriginType { return media.OriginRTSPPush }
+
+// URL 返回原始发布地址，保留推流者的路径和参数。
+func (s *session) URL() string { return s.base }
+
+// Sock 使用会话登记表的标识，让 Hook 和管理接口能够关联同一连接。
+func (s *session) Sock() *media.SockInfo {
+	peer := s.conn.RemoteAddr().(*net.TCPAddr)
+	local := s.conn.LocalAddr().(*net.TCPAddr)
+	return &media.SockInfo{PeerIP: peer.IP.String(), PeerPort: uint16(peer.Port), LocalIP: local.IP.String(), LocalPort: uint16(local.Port), Identifier: s.conn.ID}
+}
+
+// Close 关闭读写两端，唤醒阻塞中的控制循环。
+func (s *session) Close() bool {
+	_ = s.conn.Close() // 尽力清理：断开会话后资源由控制循环统一释放
+	return true
+}

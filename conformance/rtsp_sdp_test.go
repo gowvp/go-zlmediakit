@@ -47,12 +47,9 @@ func TestRTSP_sdpTracks(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("没有找到 SDP 样本: %v", err)
 	}
-	target, err := harness.TargetFromEnv()
+	_, err = harness.TargetFromEnv()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if target != harness.TargetOracle {
-		harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端（ANNOUNCE、SETUP、RECORD）后，让 Go 版也跑这些样本并删除本行")
 	}
 	// 关掉自动补静音音轨：它是复用器的行为，不是 SDP 解析的结果，留着会让只有视频的样本多出一条音频轨
 	srv := harness.StartServer(t, harness.StartOptions{ExtraOverlays: []harness.ConfigOverlay{{Section: "protocol", Key: "add_mute_audio", Value: "0"}}})

@@ -53,12 +53,9 @@ func TestRTSP_framing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target, err := harness.TargetFromEnv()
+	_, err = harness.TargetFromEnv()
 	if err != nil {
 		t.Fatal(err)
-	}
-	if target != harness.TargetOracle {
-		harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端的请求分帧后，让 Go 版也跑这些用例并删除本行")
 	}
 	srv := harness.StartServer(t, harness.StartOptions{})
 	for _, c := range cases {

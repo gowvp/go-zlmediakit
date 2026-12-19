@@ -144,6 +144,20 @@ func (t streamTrack) Info() media.TrackInfo {
 	return t.Track.Info()
 }
 
+// PlaybackConfig 在解包锁内复制编码参数，确保播放描述不会混用两次发布的配置。
+func (t streamTrack) PlaybackConfig() (media.TrackInfo, int, [][]byte) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var params [][]byte
+	switch tr := t.Track.(type) {
+	case *media.H264Track:
+		params = [][]byte{slices.Clone(tr.SPS()), slices.Clone(tr.PPS())}
+	case *media.AACTrack:
+		params = [][]byte{slices.Clone(tr.Config())}
+	}
+	return t.Track.Info(), trackBitRate(t.Track), params
+}
+
 // Input 保留轨道的写入行为，防止调用方绕过推流端的锁更新统计。
 func (t streamTrack) Input(f media.Frame) ([]media.Frame, error) {
 	t.mu.Lock()

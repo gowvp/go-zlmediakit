@@ -62,7 +62,6 @@ func TestRTSP_auth(t *testing.T) {
 		t.Run("replay", replayAuthCases)
 	}
 	t.Run("session", func(t *testing.T) {
-		harness.PendingGo(t, "ZLM-31", "接入 RTSP 会话鉴权和 Hook 互斥后删除本行，运行原始 DESCRIBE 交换")
 		for _, group := range []struct {
 			name, basic string
 			cases       []authCase

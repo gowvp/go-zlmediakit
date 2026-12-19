@@ -239,17 +239,17 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### PROTO 协议与服务
 
-- [ ] PROTO-001 RTSP 服务器 TCP 传输拉流/推流
-- [ ] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★
+- [x] PROTO-001 RTSP 服务器 TCP 传输拉流/推流（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_timeout_test.go`、`internal/rtspserver/timeout_test.go`）
+- [x] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★（测试：`conformance/rtsp_live_test.go`、`internal/rtspserver/timeout_test.go`）
 - [ ] PROTO-003 RTSP 服务器 RTP 组播
 - [ ] PROTO-004 RTSP 服务器 RTP over HTTP
-- [ ] PROTO-005 RTSP 服务器端推流(rtp over udp/tcp)
+- [x] PROTO-005 RTSP 服务器端推流(rtp over udp/tcp)（测试：`conformance/rtsp_live_test.go`）
 - [ ] PROTO-006 RTSP 播放客户端
 - [ ] PROTO-007 RTSP 推流客户端
 - [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [x] PROTO-009 RTSP Basic 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [ ] PROTO-010 RTSP 异步可配置鉴权
-- [ ] PROTO-011 RTSP/RTSPS 直播输出 ★
+- [x] PROTO-011 RTSP/RTSPS 直播输出 ★（测试：`conformance/rtsp_live_test.go`）
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
 - [x] PROTO-013 RTMP 播放服务器（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
 - [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
