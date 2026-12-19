@@ -88,26 +88,26 @@ func (e *aacEncoder) Input(f media.Frame) error {
 	return nil
 }
 
-// g711Decoder 解码 G.711 传统单字节头音频包。
-type g711Decoder struct {
-	track *media.G711Track
+// rawAudioDecoder 解码 G.711 和 MP3 的传统单字节头音频包。
+type rawAudioDecoder struct {
+	track media.Track
 	emit  func(media.Frame) error
 }
 
 // newG711Decoder 创建 G.711 RTMP 解包器。
-func newG711Decoder(codec media.CodecID, emit func(media.Frame) error, now func() time.Time) (*g711Decoder, error) {
+func newG711Decoder(codec media.CodecID, emit func(media.Frame) error, now func() time.Time) (*rawAudioDecoder, error) {
 	t, err := media.NewG711Track(codec, now)
 	if err != nil {
 		return nil, err
 	}
-	return &g711Decoder{track: t, emit: emit}, nil
+	return &rawAudioDecoder{track: t, emit: emit}, nil
 }
 
 // Track 返回关联轨道。
-func (d *g711Decoder) Track() media.Track { return d.track }
+func (d *rawAudioDecoder) Track() media.Track { return d.track }
 
-// Input 处理 G.711 RTMP 音频包。
-func (d *g711Decoder) Input(pkt *rtmp.Packet) error {
+// Input 处理 G.711 和 MP3 的单字节头音频包。
+func (d *rawAudioDecoder) Input(pkt *rtmp.Packet) error {
 	p := pkt.Payload
 	if len(p) < 2 {
 		return nil
@@ -126,29 +126,29 @@ func (d *g711Decoder) Input(pkt *rtmp.Packet) error {
 	return nil
 }
 
-// g711Encoder 编码 G.711。
-type g711Encoder struct {
-	track *media.G711Track
+// rawAudioEncoder 编码共用单字节头的 G.711 和 MP3。
+type rawAudioEncoder struct {
+	track media.Track
 	flags byte
 	out   func(*rtmp.Packet)
 }
 
-// newG711Encoder 创建 G.711 RTMP 封包器。
-func newG711Encoder(t *media.G711Track, out func(*rtmp.Packet)) *g711Encoder {
-	return &g711Encoder{track: t, flags: audioRtmpFlags(t), out: out}
+// newRawAudioEncoder 按轨道创建单字节头封包器，保留音频采样参数。
+func newRawAudioEncoder(t media.Track, out func(*rtmp.Packet)) *rawAudioEncoder {
+	return &rawAudioEncoder{track: t, flags: audioRtmpFlags(t), out: out}
 }
 
 // Track 返回编码轨道。
-func (e *g711Encoder) Track() media.Track { return e.track }
+func (e *rawAudioEncoder) Track() media.Track { return e.track }
 
-// MakeConfig G.711 无序列头，空操作。
-func (e *g711Encoder) MakeConfig() {}
+// MakeConfig G.711 和 MP3 无序列头，空操作。
+func (e *rawAudioEncoder) MakeConfig() {}
 
-// RemakeConfig G.711 无序列头，空操作。
-func (e *g711Encoder) RemakeConfig() {}
+// RemakeConfig G.711 和 MP3 无序列头，空操作。
+func (e *rawAudioEncoder) RemakeConfig() {}
 
-// Input 把 G.711 帧封装成 RTMP 音频包。
-func (e *g711Encoder) Input(f media.Frame) error {
+// Input 把 G.711 或 MP3 帧用传统单字节头封成 RTMP 音频包。
+func (e *rawAudioEncoder) Input(f media.Frame) error {
 	payload := f.Payload()
 	body := append([]byte{e.flags}, payload...)
 	e.out(rtmp.NewForwardedPacket(rtmp.TypeAudio, body, uint32(f.DTS)))

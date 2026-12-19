@@ -18,7 +18,7 @@ type TrackParams struct {
 type TrackFactory func(p TrackParams, now func() time.Time) (Track, error)
 
 // Factory 是编码到轨道工厂的注册表，对应官方 Factory 的 getTrackByCodecId。
-// 后续协议卡实现的新编码（AV1、VP8 等）用 Register 登记即可；没有登记的编码属于「只转发、不解析」的编码。
+// 后续协议卡实现的新编码用 Register 登记即可；没有登记的编码属于「只转发、不解析」的编码。
 type Factory struct {
 	mu        sync.RWMutex
 	factories map[CodecID]TrackFactory
@@ -27,7 +27,7 @@ type Factory struct {
 // ErrUnsupportedCodec 表示这个编码没有登记轨道工厂。
 var ErrUnsupportedCodec = errors.New("media: 编码没有登记轨道工厂")
 
-// NewFactory 创建注册表，并登记本包实现的编码：H264、H265、AAC、G711A、G711U、Opus、JPEG、MP2 音频和 L16。
+// NewFactory 创建注册表，并登记本包实现的编码：H264、H265、AV1、VP8、VP9、AAC、G711A、G711U、Opus、MP3、JPEG、MP2 音频和 L16。
 func NewFactory() *Factory {
 	f := &Factory{factories: map[CodecID]TrackFactory{}}
 	f.Register(CodecH264, func(_ TrackParams, now func() time.Time) (Track, error) {
@@ -46,6 +46,13 @@ func NewFactory() *Factory {
 	}
 	f.Register(CodecOpus, func(_ TrackParams, now func() time.Time) (Track, error) {
 		return NewOpusTrack(now), nil
+	})
+	f.Register(CodecAV1, func(_ TrackParams, now func() time.Time) (Track, error) { return NewAV1Track(0, now), nil })
+	for _, id := range []CodecID{CodecVP8, CodecVP9} {
+		f.Register(id, func(_ TrackParams, now func() time.Time) (Track, error) { return NewVPxTrack(id, 0, now), nil })
+	}
+	f.Register(CodecMP3, func(p TrackParams, now func() time.Time) (Track, error) {
+		return NewMP3Track(p.SampleRate, p.Channels, now), nil
 	})
 	f.Register(CodecJPEG, func(_ TrackParams, now func() time.Time) (Track, error) {
 		return &jpegTrack{videoTrack: videoTrack{trackBase: newTrackBase(CodecJPEG, now)}}, nil

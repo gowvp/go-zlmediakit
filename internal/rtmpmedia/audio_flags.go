@@ -43,6 +43,8 @@ func audioRtmpFlags(t media.Track) byte {
 // audioCodecType 返回 FLV 音频编码号（高 4 位）。
 func audioCodecType(c media.CodecID) byte {
 	switch c {
+	case media.CodecMP3:
+		return rtmpCodecMP3
 	case media.CodecAAC:
 		return rtmpCodecAAC
 	case media.CodecG711A:

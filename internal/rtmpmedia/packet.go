@@ -11,6 +11,10 @@ import (
 const (
 	rtmpCodecH264      = 7
 	rtmpCodecH265      = 12
+	rtmpCodecAV1       = 13
+	rtmpCodecVP8       = 14
+	rtmpCodecVP9       = 15
+	rtmpCodecMP3       = 2
 	rtmpCodecAAC       = 10
 	rtmpCodecExAudio   = 9
 	rtmpCodecG711A     = 7
@@ -25,6 +29,9 @@ const (
 	rtmpH264ConfigHdr  = 0
 	rtmpH264NALU       = 1
 	enhancedHeaderSize = 5
+	fourccVP8          = 0x76703038 // "vp08"
+	fourccVP9          = 0x76703039 // "vp09"
+	fourccMP3          = 0x2e6d7033 // ".mp3"
 	fourccAV1          = 0x61763031 // "av01"
 	fourccHEVC         = 0x68766331 // "hvc1"
 	fourccOpus         = 0x4F707573 // "Opus"
@@ -129,6 +136,7 @@ type videoPacketInfo struct {
 }
 
 // parseVideoPayload 解析视频包负载，得到编码与包类型；数据不足时 codec 为 CodecInvalid。
+// 允许超长：首字节低四位在传统头里表示编码，在增强头里表示包类型。把两种头的字段位置和编码映射放在一起，方便核对解析规则。
 func parseVideoPayload(p []byte) videoPacketInfo {
 	var info videoPacketInfo
 	info.codec = media.CodecInvalid
@@ -144,6 +152,10 @@ func parseVideoPayload(p []byte) videoPacketInfo {
 		info.pktType = int(p[0] & 0x0f)
 		fourcc := binary.BigEndian.Uint32(p[1:5])
 		switch fourcc {
+		case fourccVP8:
+			info.codec = media.CodecVP8
+		case fourccVP9:
+			info.codec = media.CodecVP9
 		case fourccAV1:
 			info.codec = media.CodecAV1
 		case fourccHEVC:
@@ -157,6 +169,12 @@ func parseVideoPayload(p []byte) videoPacketInfo {
 	}
 	info.frameType = int(p[0] >> 4)
 	switch p[0] & 0x0f {
+	case rtmpCodecAV1:
+		info.codec = media.CodecAV1
+	case rtmpCodecVP8:
+		info.codec = media.CodecVP8
+	case rtmpCodecVP9:
+		info.codec = media.CodecVP9
 	case rtmpCodecH264:
 		info.codec = media.CodecH264
 	case rtmpCodecH265:

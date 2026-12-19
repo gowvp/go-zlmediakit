@@ -9,6 +9,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/conformance/harness"
 	"github.com/gowvp/go-zlmediakit/conformance/scenarios"
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
@@ -40,6 +41,7 @@ func configFromOverlays(t *testing.T, overlays []harness.ConfigOverlay) (Config,
 	t.Helper()
 	rtmpCfg := rtmp.DefaultConfig()
 	mediaCfg := Config{
+		Sink:           ConfigFrom(config.New().Snapshot()).Sink,
 		DirectProxy:    true,
 		Enhanced:       true,
 		ContinuePushMS: 15000,

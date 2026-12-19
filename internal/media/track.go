@@ -79,7 +79,7 @@ func (f Frame) Decodable() bool {
 	}
 }
 
-// IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；VP8 和 VP9 还要验证帧同步字。
+// IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；AV1 只看首个 OBU，VP8 和 VP9 还要验证帧同步字。
 func (f Frame) IsKey() bool {
 	if f.forceKey {
 		return true
@@ -88,6 +88,8 @@ func (f Frame) IsKey() bool {
 	switch f.Codec {
 	case CodecJPEG:
 		return true
+	case CodecAV1:
+		return f.nalByte(0)&0x78 == 0x08
 	case CodecVP8:
 		data := f.Payload()
 		return len(data) >= 10 && data[0]&1 == 0 && data[3] == 0x9d && data[4] == 1 && data[5] == 0x2a

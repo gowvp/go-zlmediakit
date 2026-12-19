@@ -31,11 +31,13 @@ type Stream struct {
 
 	configs []*rtmp.Packet
 
-	proxyRing *ring.Ring[*rtmp.Packet]
-	demux     *Demuxer
-	probe     *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
-	mux       *Muxer
-	allReady  bool
+	proxyRing  *ring.Ring[*rtmp.Packet]
+	demux      *Demuxer
+	probe      *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
+	startup    *media.Sink // VPx 双轨重封装必须先等两路首帧，再按轨道回放
+	startupErr error       // Sink 同步回调产生的写入错误由 OnFrame 交回推流端
+	mux        *Muxer
+	allReady   bool
 
 	// 下面这组登记状态由 Registry.mu 保护（不是 s.mu），见 Registry 的锁规则。
 	registered bool
@@ -107,6 +109,20 @@ func (s *Stream) OnFrame(f media.Frame) error {
 	if s.probe != nil {
 		return s.probe.InputDecodedFrame(f)
 	}
+	if s.startup != nil {
+		if err := s.startup.InputDecodedFrame(f); err != nil {
+			return err
+		}
+		if s.startup.AllTrackReady() {
+			s.startup = nil
+		}
+		return s.startupErr
+	}
+	return s.forwardFrame(f)
+}
+
+// forwardFrame 在轨道就绪后修正时间戳，确保缓存回放与实时数据的时间基准相同。
+func (s *Stream) forwardFrame(f media.Frame) error {
 	if !s.cfg.DirectProxy {
 		if st := s.stamps[f.Codec.TrackType()]; st != nil {
 			pts := int64(f.PTS)
@@ -142,11 +158,40 @@ func (s *Stream) OnTracksDone() {
 	}
 	s.mu.Unlock()
 	s.mux.OnTracksDone()
+	if _, ok := s.mux.vEnc.(*vpxEncoder); ok && !s.cfg.DirectProxy && s.option.EnableAudio && len(s.tracks) == 2 {
+		s.waitVPxTracks()
+	}
 	s.mu.Lock()
 	if !s.cfg.DirectProxy && s.allReady {
 		s.setMetaLocked(s.mux.Metadata())
 	}
 	s.mu.Unlock()
+}
+
+// waitVPxTracks 复用媒体层的首帧等待与反向回放顺序，避免按网络到达顺序发包导致 GOP 缓存多出音频帧。
+// 只在解复用器已经登记一条视频和一条音频时调用，最多加入两条轨道。
+func (s *Stream) waitVPxTracks() {
+	cfg := s.cfg.Sink
+	cfg.EnableAudio = s.option.EnableAudio
+	s.startup = media.NewSink(cfg, media.SinkHandler{
+		OnAllTrackReady: func([]media.Track) {
+			// 传统扩展配置包以普通关键包入环，轨道就绪时还需要广播最终的元数据。
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if s.proxyRing != nil {
+				s.writeMetaToRingLocked(metaForRing(s))
+			}
+		},
+		OnFrame: func(f media.Frame) {
+			if s.startupErr == nil {
+				s.startupErr = s.forwardFrame(f)
+			}
+		},
+	}, nil)
+	s.startup.SetMuteAudio(false)
+	for _, tr := range s.tracks {
+		s.startup.AddTrack(tr)
+	}
 }
 
 // setMetaLocked 换上新的 onMetaData，并像官方 RtmpMediaSource::setMetaData 那样让「有视频」标志跟着元数据走：

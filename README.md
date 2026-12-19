@@ -262,8 +262,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-021 WebSocket-FLV 直播 ★（测试：`conformance/flv_test.go`）
 - [x] PROTO-022 WSS-FLV 直播（测试：`conformance/flv_test.go`）
 - [x] PROTO-023 enhanced RTMP H265 推流与播放 ★（测试：`internal/rtmpmedia/replay_test.go`）
-- [ ] PROTO-024 enhanced RTMP AV1
-- [ ] PROTO-025 enhanced RTMP VP8/VP9
+- [x] PROTO-024 enhanced RTMP AV1（测试：`conformance/rtmp_codecs_test.go`）
+- [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`）
 - [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [ ] PROTO-028 HLS fMP4 切片生成 ★
@@ -315,13 +315,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-012 Opus RTMP 封装（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-013 Opus RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [ ] CODEC-014 AV1 RTMP enhanced 封装
+- [x] CODEC-014 AV1 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
 - [x] CODEC-015 AV1 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/av1_leb_test.go`）
-- [ ] CODEC-016 VP8 RTMP enhanced 封装
+- [x] CODEC-016 VP8 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
 - [x] CODEC-017 VP8 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [ ] CODEC-018 VP9 RTMP enhanced 封装
+- [x] CODEC-018 VP9 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
 - [x] CODEC-019 VP9 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [ ] CODEC-020 MP3 RTMP/FLV 封装
+- [x] CODEC-020 MP3 RTMP/FLV 封装（测试：`conformance/rtmp_codecs_test.go`）
 - [x] CODEC-021 MP3 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [x] CODEC-022 JPEG RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/jpeg_dht_test.go`）
 - [x] CODEC-023 MP2 音频 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
@@ -436,7 +436,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### TEST 上游自带测试
 
-- [ ] TEST-001 门禁用例 test_av1_rtmp
+- [x] TEST-001 门禁用例 test_av1_rtmp（测试：`internal/rtmpmedia/av1_gate_test.go`）
 - [x] TEST-002 门禁用例 test_amf（测试：`internal/rtmp/amf_gate_test.go`、`conformance/scenarios/rtmp_amf.go`）
 - [x] TEST-003 门禁用例 test_hls_cookie_data（测试：`internal/hls/player_test.go`）
 - [x] TEST-004 门禁用例 test_http_cookie_path_bounds（测试：`internal/httpfile/httpfile_test.go`）

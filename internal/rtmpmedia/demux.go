@@ -183,11 +183,11 @@ func (d *Demuxer) makeVideoDecoder(codec media.CodecID, bitRate int) {
 	case media.CodecH265:
 		d.videoDec = newH265Decoder(emit, d.clock)
 	case media.CodecAV1:
-		if !d.cfg.DirectProxy {
-			return
-		}
 		fps, _ := d.meta["framerate"].(float64)
-		d.videoDec = &av1Decoder{track: media.NewAV1Track(fps, d.clock), emit: emit}
+		d.videoDec = &vpxDecoder{track: media.NewAV1Track(fps, d.clock), emit: emit}
+	case media.CodecVP8, media.CodecVP9:
+		fps, _ := d.meta["framerate"].(float64)
+		d.videoDec = &vpxDecoder{track: media.NewVPxTrack(codec, fps, d.clock), emit: emit}
 	default:
 		return
 	}
@@ -216,6 +216,8 @@ func (d *Demuxer) makeAudioDecoder(codec media.CodecID, spec audioSpec) {
 			return
 		}
 		d.audioDec = dec
+	case media.CodecMP3:
+		d.audioDec = &rawAudioDecoder{track: media.NewMP3Track(spec.rate, spec.channels, d.clock), emit: emit}
 	case media.CodecOpus:
 		d.audioDec = newOpusDecoder(emit, d.clock)
 	default:

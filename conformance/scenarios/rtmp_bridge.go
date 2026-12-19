@@ -328,11 +328,11 @@ func BridgeGroups() []RTMPGroup {
 	edge := func(direct bool) func(*harness.Case, *harness.HookServer) {
 		return plain(func() []rtmpCase { return bridgeEdgeCases(direct) }, maskServerName())
 	}
-	return []RTMPGroup{
+	return append([]RTMPGroup{
 		{Name: "TestRTMP_bridge", Start: harness.StartOptions{ExtraOverlays: bridgeOverlays()}, Run: run},
 		{Name: "TestRTMP_bridgeRemux", Start: harness.StartOptions{ExtraOverlays: bridgeOverlays("rtmp", "directProxy", "0")}, Run: run},
 		{Name: "TestRTMP_bridgeLegacy", Start: harness.StartOptions{ExtraOverlays: bridgeOverlays("rtmp", "directProxy", "0", "rtmp", "enhanced", "0")}, Run: run},
 		{Name: "TestRTMP_bridgeEdge", Start: harness.StartOptions{ExtraOverlays: bridgeOverlays()}, Run: edge(true)},
 		{Name: "TestRTMP_bridgeEdgeRemux", Start: harness.StartOptions{ExtraOverlays: bridgeOverlays("rtmp", "directProxy", "0")}, Run: edge(false)},
-	}
+	}, codecGroups()...)
 }

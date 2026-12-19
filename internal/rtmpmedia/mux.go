@@ -56,6 +56,8 @@ func (m *Muxer) OnTrack(t media.Track) {
 			return
 		}
 		switch tr := t.(type) {
+		case vpxTrack:
+			m.vEnc = &vpxEncoder{track: tr, enhanced: m.cfg.Enhanced, out: m.out}
 		case *media.H264Track:
 			// H.264 RTMP 负载始终用传统 FLV 头；enhanced 仅影响 onMetaData 里的 avc1 FourCC（与官方 H264Rtmp 一致）。
 			m.vEnc = newH264Encoder(tr, false, m.out)
@@ -69,8 +71,8 @@ func (m *Muxer) OnTrack(t media.Track) {
 		switch tr := t.(type) {
 		case *media.AACTrack:
 			m.aEnc = newAACEncoder(tr, m.out)
-		case *media.G711Track:
-			m.aEnc = newG711Encoder(tr, m.out)
+		case *media.G711Track, *media.MP3Track:
+			m.aEnc = newRawAudioEncoder(tr, m.out)
 		case *media.OpusTrack:
 			m.aEnc = newOpusEncoder(tr, m.cfg.Enhanced, m.out)
 		}

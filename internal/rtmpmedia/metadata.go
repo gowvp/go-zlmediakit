@@ -41,8 +41,14 @@ func withTitle(meta any) (any, error) {
 // codecAMFValue 返回写入 onMetaData 的 videocodecid/audiocodecid，受 enhanced 开关影响。
 func codecAMFValue(codec media.CodecID, enhanced bool) any {
 	switch codec {
-	case media.CodecAV1:
-		return float64(fourccAV1)
+	case media.CodecAV1, media.CodecVP8, media.CodecVP9:
+		id, fourcc := vpxCodecs(codec)
+		if enhanced {
+			return float64(fourcc)
+		}
+		return float64(id)
+	case media.CodecMP3:
+		return float64(rtmpCodecMP3)
 	case media.CodecH264:
 		if enhanced {
 			return float64(0x61766331) // avc1
@@ -86,6 +92,9 @@ func addTrackToMeta(meta map[string]any, t media.Track, enhanced bool) {
 		}
 		if info.Height > 0 {
 			meta["height"] = float64(info.Height)
+		}
+		if v, ok := t.(vpxTrack); ok {
+			info.FPS = v.FrameRate()
 		}
 		if info.FPS > 0 {
 			meta["framerate"] = float64(info.FPS)
@@ -160,12 +169,22 @@ func videoCodecFromMeta(v any) media.CodecID {
 		switch id {
 		case rtmpCodecH264, 0x61766331:
 			return media.CodecH264
-		case fourccAV1:
+		case rtmpCodecVP8, fourccVP8:
+			return media.CodecVP8
+		case rtmpCodecVP9, fourccVP9:
+			return media.CodecVP9
+		case rtmpCodecAV1, fourccAV1:
 			return media.CodecAV1
 		case rtmpCodecH265, fourccHEVC:
 			return media.CodecH265
 		}
 	case string:
+		if x == "vp08" {
+			return media.CodecVP8
+		}
+		if x == "vp09" {
+			return media.CodecVP9
+		}
 		if x == "av01" {
 			return media.CodecAV1
 		}
@@ -185,6 +204,8 @@ func audioCodecFromMeta(v any) media.CodecID {
 	case float64:
 		id := int(x)
 		switch id {
+		case rtmpCodecMP3, fourccMP3:
+			return media.CodecMP3
 		case rtmpCodecAAC:
 			return media.CodecAAC
 		case rtmpCodecG711A:

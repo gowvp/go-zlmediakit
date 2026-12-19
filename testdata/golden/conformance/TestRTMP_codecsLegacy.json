@@ -1,0 +1,1715 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "BR/av01_mp3",
+			"value": {
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "st_br0",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "st_br0",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 134,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "st_br0",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 2,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"fileSize": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 13,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 337,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 7,
+									"head_hex": "1d0000000081000c000a0a00000002af",
+									"len": 21,
+									"sha256": "71ce1bacba342b05b2228aa4b2314370ea9ee4fcccab620fbb25828b011d4e34",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 2,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"fileSize": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 13,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 337,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2d0100000012000a0a00000002aff79f",
+									"len": 42,
+									"sha256": "ceba58febf43f3d882cd269635ef73454aae3cef4a91347cb690e124aaa16c5f",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2d01000000120032123003c080000006",
+									"len": 27,
+									"sha256": "3d76bf5eea4217f65bb239465736961aa02a1bc76c53d7e74464f21f806533b8",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 26,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2d01000000120032123003c080000006",
+									"len": 27,
+									"sha256": "3d76bf5eea4217f65bb239465736961aa02a1bc76c53d7e74464f21f806533b8",
+									"stream": 1,
+									"ts": 40,
+									"type": 9
+								}
+							],
+							"name": "play",
+							"wire_bytes": 1682,
+							"wire_sha256": "a71ea29627c421836303409199e827c8b6d17002c6687d4251bfdeb26e2a67b5"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 78,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2d0100000012000a0a00000002aff79f",
+									"len": 42,
+									"sha256": "ceba58febf43f3d882cd269635ef73454aae3cef4a91347cb690e124aaa16c5f",
+									"stream": 1,
+									"ts": 80,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 104,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2d01000000120032123003c080000006",
+									"len": 27,
+									"sha256": "3d76bf5eea4217f65bb239465736961aa02a1bc76c53d7e74464f21f806533b8",
+									"stream": 1,
+									"ts": 120,
+									"type": 9
+								}
+							],
+							"name": "live",
+							"wire_bytes": 327,
+							"wire_sha256": "a5bbd0d9e4395bfaf1b0ad3f30718fd045c991a0b83ba462de0de53639adf3ff"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "more",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "BR/vp08_mp3",
+			"value": {
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "st_br1",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "st_br1",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 134,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "st_br1",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 2,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"fileSize": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 14,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 337,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 7,
+									"head_hex": "1e010000005003009d012a4000300000",
+									"len": 66,
+									"sha256": "72df95642575fe9b91ee8528d6bb055063e2d66b56ed5725847e1ec1d69cea0f",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2e01000000d101000510ac0018001858",
+									"len": 23,
+									"sha256": "666a8a1d5a83f385451d31a833ee82fb9c66707a1e22fb8257877d4f758fcd4f",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 26,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2e01000000d101000510ac0018001858",
+									"len": 23,
+									"sha256": "666a8a1d5a83f385451d31a833ee82fb9c66707a1e22fb8257877d4f758fcd4f",
+									"stream": 1,
+									"ts": 40,
+									"type": 9
+								}
+							],
+							"name": "play",
+							"wire_bytes": 1199,
+							"wire_sha256": "73954fb2f3d6ecaa5734f024e34bb2e154cd5c487fc0edc544afe1f6567cf7ab"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 78,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "1e010000005003009d012a4000300000",
+									"len": 66,
+									"sha256": "72df95642575fe9b91ee8528d6bb055063e2d66b56ed5725847e1ec1d69cea0f",
+									"stream": 1,
+									"ts": 80,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 104,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2e01000000d101000510ac0018001858",
+									"len": 23,
+									"sha256": "666a8a1d5a83f385451d31a833ee82fb9c66707a1e22fb8257877d4f758fcd4f",
+									"stream": 1,
+									"ts": 120,
+									"type": 9
+								}
+							],
+							"name": "live",
+							"wire_bytes": 347,
+							"wire_sha256": "060a48365b30680c0689f5ecf3c11e438edcf66a3d3f7e708b3c1bbd211355e0"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "more",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "BR/vp09_mp3",
+			"value": {
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "st_br2",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "st_br2",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 134,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "st_br2",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 2,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"fileSize": 0,
+											"framerate": 25,
+											"height": 48,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>",
+											"videocodecid": 15,
+											"width": 64
+										}
+									],
+									"csid": 4,
+									"len": 337,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 7,
+									"head_hex": "1f01000000824983420003f002f60038",
+									"len": 47,
+									"sha256": "5101cc806614d6cddfb2ff59d684988dfdd849a35ade0acbbbf4883f5215b36f",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 0,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2f01000000860040929c005000000320",
+									"len": 20,
+									"sha256": "96897bce35c9eb256b2537f584156c6c8b070d4694c3ef3a211a2aebb399f060",
+									"stream": 1,
+									"ts": 0,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 26,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2f01000000860040929c005000000320",
+									"len": 20,
+									"sha256": "96897bce35c9eb256b2537f584156c6c8b070d4694c3ef3a211a2aebb399f060",
+									"stream": 1,
+									"ts": 40,
+									"type": 9
+								}
+							],
+							"name": "play",
+							"wire_bytes": 1174,
+							"wire_sha256": "49fed03dc6d7f79ed6e1322d588d142c88c6207e5d93e497beb1b388dc0b85a4"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 78,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "1f01000000824983420003f002f60038",
+									"len": 47,
+									"sha256": "5101cc806614d6cddfb2ff59d684988dfdd849a35ade0acbbbf4883f5215b36f",
+									"stream": 1,
+									"ts": 80,
+									"type": 9
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 104,
+									"type": 8
+								},
+								{
+									"csid": 7,
+									"head_hex": "2f01000000860040929c005000000320",
+									"len": 20,
+									"sha256": "96897bce35c9eb256b2537f584156c6c8b070d4694c3ef3a211a2aebb399f060",
+									"stream": 1,
+									"ts": 120,
+									"type": 9
+								}
+							],
+							"name": "live",
+							"wire_bytes": 325,
+							"wire_sha256": "60b01cbc67d6aa1a856106b205428401e2c3565b5d893912c03eef7cde1f2ffc"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "more",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "BR/mp3",
+			"value": {
+				"player": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"data_hex": "00000001",
+									"event": 0,
+									"len": 6,
+									"stream": 0,
+									"ts": 0,
+									"type": 4
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Reset",
+											"description": "Resetting and playing.",
+											"details": "st_br3",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.Start",
+											"description": "Started playing.",
+											"details": "st_br3",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 134,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onStatus",
+										4,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Play.PublishNotify",
+											"description": "Now published.",
+											"details": "st_br3",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 140,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onMetaData",
+										{
+											"audiocodecid": 2,
+											"audiosamplerate": 44100,
+											"audiosamplesize": 16,
+											"duration": 0,
+											"fileSize": 0,
+											"stereo": false,
+											"title": "Streamed by <ignored:server_name>"
+										}
+									],
+									"csid": 4,
+									"len": 261,
+									"stream": 1,
+									"ts": 0,
+									"type": 18
+								},
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 26,
+									"type": 8
+								}
+							],
+							"name": "play",
+							"wire_bytes": 858,
+							"wire_sha256": "8e2312019fcab0f14af6c7703bd2203cb79a3ff234bca51511655ab9ab0e8fa3"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 6,
+									"head_hex": "2efffb10c40003c00001a40000002000",
+									"len": 105,
+									"sha256": "e3b6249507e2bc99b29b534bf7208c43b12ee1b119772b464724e9700378e76f",
+									"stream": 1,
+									"ts": 52,
+									"type": 8
+								}
+							],
+							"name": "live",
+							"wire_bytes": 117,
+							"wire_sha256": "2a3da3c42ff1759f2ac484f7102598bb42dc413b847b6bd9dbe34044f6441226"
+						}
+					]
+				},
+				"publisher": {
+					"closed": false,
+					"handshake": {
+						"s0": 3,
+						"s1_digest_schema": -1,
+						"s1_random_in_alphabet": true,
+						"s1_time": "00000000",
+						"s1_version": "00000000",
+						"s2_digest_valid": false,
+						"s2_echoes_c1": true,
+						"s2_prefix_in_alphabet": false
+					},
+					"phases": [
+						{
+							"closed": false,
+							"messages": [
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 1,
+									"value": 60000
+								},
+								{
+									"csid": 2,
+									"len": 4,
+									"stream": 0,
+									"ts": 0,
+									"type": 5,
+									"value": 5000000
+								},
+								{
+									"csid": 2,
+									"len": 5,
+									"limit_type": 2,
+									"stream": 0,
+									"ts": 0,
+									"type": 6,
+									"value": 5000000
+								},
+								{
+									"amf": [
+										"_result",
+										1,
+										{
+											"capabilities": 31,
+											"fmsVer": "FMS/3,0,1,123"
+										},
+										{
+											"code": "NetConnection.Connect.Success",
+											"description": "Connection succeeded.",
+											"level": "status",
+											"objectEncoding": null
+										}
+									],
+									"csid": 3,
+									"len": 182,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								},
+								{
+									"amf": [
+										"onBWDone",
+										0,
+										null
+									],
+									"csid": 3,
+									"len": 21,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "connect",
+							"wire_bytes": 276,
+							"wire_sha256": "e232fb0ff415ecf21b2c3b5b16f0c5d2fb28e924b41674d982a719fe18ee11ce"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"_result",
+										2,
+										null,
+										1
+									],
+									"csid": 3,
+									"len": 29,
+									"stream": 0,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "createStream",
+							"wire_bytes": 41,
+							"wire_sha256": "0d6c82d50ecf516abe01e4b31827cf16ef1fb25c1f10bbeaa774226fb4322b2f"
+						},
+						{
+							"closed": false,
+							"messages": [
+								{
+									"amf": [
+										"onStatus",
+										3,
+										null,
+										{
+											"clientid": "0",
+											"code": "NetStream.Publish.Start",
+											"description": "Started publishing stream.",
+											"level": "status"
+										}
+									],
+									"csid": 3,
+									"len": 129,
+									"stream": 1,
+									"ts": 0,
+									"type": 20
+								}
+							],
+							"name": "publish",
+							"wire_bytes": 141,
+							"wire_sha256": "bc63afc6ca84a7bc9c1ea7f7a5f0a6ade9e64e6b2f1b51f08340b1c53164f91f"
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "media",
+							"wire_bytes": 0
+						},
+						{
+							"closed": false,
+							"messages": [],
+							"name": "more",
+							"wire_bytes": 0
+						}
+					]
+				}
+			}
+		}
+	]
+}
