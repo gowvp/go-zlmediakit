@@ -30,7 +30,7 @@ func rtcPeer(t *testing.T, video, audio string, options ...func(*pion.API)) (*pi
 	se := pion.SettingEngine{}
 	se.SetIncludeLoopbackCandidate(true)
 	se.SetNetworkTypes([]pion.NetworkType{pion.NetworkTypeUDP4})
-	pc, err := pion.NewAPI(append(options, pion.WithSettingEngine(se))...).NewPeerConnection(pion.Configuration{})
+	pc, err := pion.NewAPI(append([]func(*pion.API){pion.WithSettingEngine(se)}, options...)...).NewPeerConnection(pion.Configuration{})
 	if err != nil {
 		t.Fatal(err)
 	}

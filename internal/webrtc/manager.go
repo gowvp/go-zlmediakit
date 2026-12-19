@@ -14,6 +14,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/ice/v4"
+	"github.com/pion/rtcp"
 	pion "github.com/pion/webrtc/v4"
 )
 
@@ -121,7 +122,11 @@ func (m *Manager) peer(cfg Settings, push bool) (*pion.PeerConnection, error) {
 			return nil, err
 		}
 	}
-	return pion.NewAPI(pion.WithSettingEngine(se)).NewPeerConnection(pion.Configuration{})
+	api, err := transportAPI(se, cfg)
+	if err != nil {
+		return nil, err
+	}
+	return api.NewPeerConnection(pion.Configuration{})
 }
 
 // Play 注册协商中的会话，返回后由播放协程接管连接，HTTP 请求结束不会终止播放。
@@ -302,12 +307,19 @@ func (p *player) play(timer *time.Timer) {
 // receiveReports 读取并交给 pion 的拦截器处理 RTCP，合并同一时刻的多个续期通知。
 func (p *player) receiveReports(sender *pion.RTPSender) {
 	for {
-		if _, _, err := sender.ReadRTCP(); err != nil {
+		packets, _, err := sender.ReadRTCP()
+		if err != nil {
 			if p.ctx.Err() == nil {
 				slog.Debug("WebRTC 收到对端关闭", "err", err)
 				p.cancel()
 			}
 			return
+		}
+		for _, packet := range packets {
+			switch packet.(type) {
+			case *rtcp.PictureLossIndication, *rtcp.FullIntraRequest:
+				p.requestKeyFrame()
+			}
 		}
 		select {
 		case p.alive <- struct{}{}:

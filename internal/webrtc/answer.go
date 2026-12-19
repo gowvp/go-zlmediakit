@@ -47,7 +47,7 @@ func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip s
 		md := offer.MediaDescriptions[i]
 		formats, attributes := tr.formats(md, cfg)
 		fmt.Fprintf(&b, "m=%s %d %s %s\r\nc=IN %s %s\r\na=rtcp:%s\r\n", md.MediaName.Media, port, strings.Join(md.MediaName.Protos, "/"), formats, family, ip, addr)
-		tr.describe(&b, md, local.MediaDescriptions[i], fingerprint)
+		tr.describe(&b, md, local.MediaDescriptions[i], fingerprint, cfg.RembBitRate == 0)
 		if md.MediaName.Media == "application" {
 			if sctp, ok := local.MediaDescriptions[i].Attribute("sctp-port"); ok {
 				fmt.Fprintf(&b, "a=sctp-port:%s\r\n", sctp)
@@ -65,7 +65,7 @@ func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip s
 }
 
 // describe 只公布官方支持的扩展，音视频共用同一个 ICE 传输和证书。
-func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescription, fingerprint string) {
+func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescription, fingerprint string, twcc bool) {
 	for _, key := range []string{"ice-ufrag", "ice-pwd"} {
 		if v, ok := local.Attribute(key); ok {
 			fmt.Fprintf(b, "a=%s:%s\r\n", key, v)
@@ -88,6 +88,9 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 			continue
 		}
 		_, uri, _ := strings.Cut(a.Value, " ")
+		if !twcc && strings.Contains(uri, "transport-wide-cc") {
+			continue
+		}
 		if strings.Contains(uri, "video-orientation") || strings.Contains(uri, "dependency-descriptor") || strings.Contains(uri, "capture-time") || strings.Contains(uri, "frame-marking") || strings.Contains(uri, "layers-allocation") {
 			continue
 		}
@@ -121,7 +124,7 @@ func (tr *playTrack) formats(md *sdp.MediaDescription, cfg Settings) (string, st
 	fb := slices.Clone(tr.plan.RTCPFeedback)
 	slices.Sort(fb)
 	for _, v := range slices.Compact(fb) {
-		if v == "goog-remb" || v == "ccm fir" || v == "nack" || v == "nack pli" || v == "transport-cc" {
+		if v == "goog-remb" || v == "ccm fir" || v == "nack" || v == "nack pli" || (v == "transport-cc" && cfg.RembBitRate == 0) {
 			fmt.Fprintf(&b, "a=rtcp-fb:%s %s\r\n", pt, v)
 		}
 	}

@@ -397,9 +397,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
 - [ ] RTC-006 ICE TCP 模式
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
-- [ ] RTC-008 NACK/RTX 丢包重传
+- [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
 - [ ] RTC-009 TWCC 拥塞控制
-- [ ] RTC-010 REMB/PLI/SR/RR RTCP
+- [x] RTC-010 REMB/PLI/SR/RR RTCP（测试：`internal/webrtc/cc_test.go`）
 - [x] RTC-011 DataChannel（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）

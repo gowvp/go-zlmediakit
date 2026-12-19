@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -50,7 +51,9 @@ func (m *Manager) releasePush(req PublishRequest) {
 
 // publisher 在会话协程串行处理音视频帧，轨道读取协程不直接操作注册表。
 type publisher struct {
-	manager *Manager
+	manager   *Manager
+	pc        *pion.PeerConnection
+	videoSSRC atomic.Uint32
 	PublishRequest
 	snap    *config.Snapshot
 	plans   []*playTrack
@@ -63,7 +66,7 @@ type publisher struct {
 // negotiatePush 只接受可以解包的媒体，复用播放端的单端口 ICE 和候选生成逻辑。
 func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
 	pub := p.push
-	pub.snap, pub.cancel = snap, p.cancel
+	pub.snap, pub.cancel, pub.pc = snap, p.cancel, p.pc
 	raw, err := offer.Marshal()
 	if err != nil {
 		return "", "", errors.New(invalidOrigin)
@@ -121,6 +124,7 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 	switch strings.ToLower(codec.MimeType) {
 	case "video/h264":
 		kind = media.TrackVideo
+		p.push.videoSSRC.Store(uint32(remote.SSRC()))
 		dec := rtp.NewH264Decoder()
 		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(dec.Input(pkt)) }
 	case "audio/opus":
@@ -130,6 +134,7 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 	default:
 		return
 	}
+	last, bitrate := time.Now(), p.push.videoBitrate(codec)
 	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
 	for p.ctx.Err() == nil {
 		n, _, err := remote.Read(buf)
@@ -137,6 +142,10 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 			slog.Debug("WebRTC 推流读取结束", "err", err)
 			p.cancel()
 			return
+		}
+		if kind == media.TrackVideo && time.Since(last) > videoFeedbackInterval {
+			p.push.sendVideoFeedback(bitrate)
+			last = time.Now()
 		}
 		if _, err := input.Input(kind, int(codec.ClockRate), buf[:n]); err != nil {
 			slog.Debug("WebRTC 推流报文无效", "err", err)
