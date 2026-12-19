@@ -36,10 +36,12 @@ func TestEnv_getThreadsLoad(t *testing.T) {
 
 // TestEnv_getStatistic 比对统计 JSON 并对易变计数做 Shape 规范化。
 func TestEnv_getStatistic(t *testing.T) {
-	harness.PendingGo(t, "ZLM-18", "官方版的 UdpServer 计数来自 RTP 代理、WebRTC 等 UDP 监听（金样 13 个）；RTP 代理部分已由 ZLM-37 实现，WebRTC 卡实现 UDP 监听后，UdpServer 与官方版一致时删除本行")
 	c := harness.NewCase(t, harness.CaseOptions{})
 	rules := append(apiCommonRules(), statisticRules()...)
-	c.HTTP(apiReq("getStatistic"), rules...)
+	resp := c.HTTP(apiReq("getStatistic"), rules...)
+	if !validUDPCount(resp.Body) {
+		t.Fatalf("UdpServer 缺失或不是非负整数：%s", resp.Body)
+	}
 }
 
 // TestEnv_wrongSecret 比对错误 secret 时的 -100 响应与随机 cookie Shape。

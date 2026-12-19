@@ -39,6 +39,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
 	"github.com/gowvp/go-zlmediakit/internal/version"
 	"github.com/gowvp/go-zlmediakit/internal/webapi"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
 const (
@@ -142,14 +143,20 @@ func run(opts cli.Options, exe string) int {
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
 	sessions := netx.NewRegistry()
 	hlsSvc, rtpMgr, mp4 := newMediaPlane(cfg, reg, hc, sessions, exe)
+	rtc, err := webrtc.Listen(cfg, stats)
+	if err != nil {
+		slog.Error("启动 WebRTC 监听失败", "err", err)
+		return exitFailure
+	}
+	defer rtc.Close()
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
 	sources := ffmpeg.NewSourceManager(cfg)
 	defer sources.Close()
-	_, err := webapi.New(hs, webapi.Options{
+	_, err = webapi.New(hs, webapi.Options{
 		FFmpeg: sources,
-		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, Cookies: cookies, Hooks: hc,
+		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})
 	if err != nil {
@@ -209,8 +216,10 @@ func newMediaPlane(cfg *config.Config, reg *media.Registry, hc *hook.Client, ses
 		AbsolutePath: func(rel, root string) string { return httpfile.AbsolutePath(rel, root, exeDir) },
 	}
 	mp4 := (&record.Env{Config: cfg, Hooks: hc, AbsolutePath: env.AbsolutePath}).Factory()
+	snap := cfg.Snapshot()
 	rtpMgr := rtpserver.NewManager(&rtpserver.Env{
 		Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions,
+		RTC:     snap.Uint16(webrtc.KeyPort) != 0 || snap.Uint16(webrtc.KeyTCPPort) != 0,
 		Outputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: env.Factory(), media.OutputMP4: mp4},
 	})
 	return hls.NewService(env), rtpMgr, mp4

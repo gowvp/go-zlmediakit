@@ -81,7 +81,7 @@ func threadsLoadRules() []harness.Rule {
 
 // statisticRules 忽略 getStatistic 中随运行时刻变化的计数。这些都是“查询那一瞬间还活着的对象个数”，
 // 和缓冲分配、连接收发、Hook 回调是否结束的先后有关，机器一忙数值就会差一两个；
-// 没有流时一直为 0 的计数（Frame、MediaSource 等）和启动后不再变化的 UdpServer 仍然逐值比对。
+// ADR-020 规定 UdpServer 只比数字，Frame、MediaSource、UdpSession 等仍逐值比对。
 func statisticRules() []harness.Rule {
 	return []harness.Rule{
 		{In: harness.InBody, Path: "data.Buffer", Shape: `[0-9]+`, Tag: "buffer", Reason: "内存统计随运行时刻变化，只验证为非负整数"},
@@ -92,6 +92,7 @@ func statisticRules() []harness.Rule {
 		{In: harness.InBody, Path: "data.TcpClient", Shape: `[0-9]+`, Tag: "tcp_client", Reason: "Hook 回调的 HTTP 客户端在回调还没结束时存在，机器忙时可能是 1"},
 		{In: harness.InBody, Path: "data.TcpServer", Shape: `[0-9]+`, Tag: "tcp_srv", Reason: "TcpServer 计数随就绪轮询变化"},
 		{In: harness.InBody, Path: "data.TcpSession", Shape: `[0-9]+`, Tag: "tcp_session", Reason: "存活的 TCP 会话数随就绪探测连接是否已被服务端回收变化"},
+		{In: harness.InBody, Path: "data.UdpServer", Shape: `[0-9]+`, Tag: "udp_server", Reason: "ADR-020：官方版按线程复制 UDP 服务对象，Go 版共用一个监听端口，只比较非负整数"},
 		ignoredNumberBodyLengthRule("上面这些计数"),
 	}
 }

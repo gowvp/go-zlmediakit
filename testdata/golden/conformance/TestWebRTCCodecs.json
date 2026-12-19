@@ -1,0 +1,168 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=rtc18",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/webrtc?type=play&app=rtp&stream=rtc18",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/sdp"
+					},
+					{
+						"name": "Content-Length",
+						"value": "11"
+					}
+				],
+				"body_text": "hello world"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "143"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (!origin.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1373.\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/H264 ",
+			"value": {
+				"code": 0,
+				"id": "<id>",
+				"sdp": "v=0\r\no=- <session> <timestamp> IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=extmap-allow-mixed\r\na=msid-semantic: WMS *\r\na=ice-lite\r\nm=video <port> UDP/TLS/RTP/SAVPF 102\r\nc=IN IP4 127.0.0.1\r\na=rtcp:<port> IN IP4 127.0.0.1\r\na=ice-ufrag:<id>\r\na=ice-pwd:<pwd>\r\na=fingerprint:sha-256 <cert>\r\na=setup:passive\r\na=mid:0\r\na=ice-lite\r\na=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\r\na=extmap:2 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id\r\na=extmap:3 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id\r\na=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=sendonly\r\na=rtcp-mux\r\na=rtpmap:102 H264/90000\r\na=rtcp-fb:102 ccm fir\r\na=rtcp-fb:102 goog-remb\r\na=rtcp-fb:102 nack\r\na=rtcp-fb:102 nack pli\r\na=rtcp-fb:102 transport-cc\r\na=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f\r\na=msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> cname:zlmediakit-cname\r\na=ssrc:<ssrc> msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> mslabel:zlmediakit-stream\r\na=ssrc:<ssrc> label:zlmediakit-track-0\r\na=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host\r\na=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive\r\n",
+				"type": "answer"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/H265 audio/opus",
+			"value": {
+				"code": -400,
+				"msg": "Assertion failed: (have_active_media, 必须确保最少有一个活跃的track), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1393."
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/VP8 audio/PCMA",
+			"value": {
+				"code": -400,
+				"msg": "Assertion failed: (have_active_media, 必须确保最少有一个活跃的track), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1393."
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/VP9 audio/PCMU",
+			"value": {
+				"code": -400,
+				"msg": "Assertion failed: (have_active_media, 必须确保最少有一个活跃的track), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1393."
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/AV1 ",
+			"value": {
+				"code": -400,
+				"msg": "Assertion failed: (have_active_media, 必须确保最少有一个活跃的track), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1393."
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"note": "video/H264 audio/opus",
+			"value": {
+				"code": 0,
+				"id": "<id>",
+				"sdp": "v=0\r\no=- <session> <timestamp> IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\na=extmap-allow-mixed\r\na=msid-semantic: WMS *\r\na=ice-lite\r\nm=video <port> UDP/TLS/RTP/SAVPF 102\r\nc=IN IP4 127.0.0.1\r\na=rtcp:<port> IN IP4 127.0.0.1\r\na=ice-ufrag:<id>\r\na=ice-pwd:<pwd>\r\na=fingerprint:sha-256 <cert>\r\na=setup:passive\r\na=mid:0\r\na=ice-lite\r\na=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\r\na=extmap:2 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id\r\na=extmap:3 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id\r\na=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=sendonly\r\na=rtcp-mux\r\na=rtpmap:102 H264/90000\r\na=rtcp-fb:102 ccm fir\r\na=rtcp-fb:102 goog-remb\r\na=rtcp-fb:102 nack\r\na=rtcp-fb:102 nack pli\r\na=rtcp-fb:102 transport-cc\r\na=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f\r\na=msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> cname:zlmediakit-cname\r\na=ssrc:<ssrc> msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> mslabel:zlmediakit-stream\r\na=ssrc:<ssrc> label:zlmediakit-track-0\r\na=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host\r\na=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive\r\nm=audio <port> UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 127.0.0.1\r\na=rtcp:<port> IN IP4 127.0.0.1\r\na=ice-ufrag:<id>\r\na=ice-pwd:<pwd>\r\na=fingerprint:sha-256 <cert>\r\na=setup:passive\r\na=mid:1\r\na=ice-lite\r\na=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=inactive\r\na=rtcp-mux\r\na=rtpmap:111 opus/48000/2\r\na=rtcp-fb:111 transport-cc\r\na=fmtp:111 config=1588;indexdeltalength=3;indexlength=3;mode=AAC-hbr;profile-level-id=1;sizelength=13;streamtype=5\r\na=msid:zlmediakit-stream zlmediakit-track-1\r\na=ssrc:<ssrc> cname:zlmediakit-cname\r\na=ssrc:<ssrc> msid:zlmediakit-stream zlmediakit-track-1\r\na=ssrc:<ssrc> mslabel:zlmediakit-stream\r\na=ssrc:<ssrc> label:zlmediakit-track-1\r\na=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host\r\na=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive\r\n",
+				"type": "answer"
+			}
+		}
+	]
+}

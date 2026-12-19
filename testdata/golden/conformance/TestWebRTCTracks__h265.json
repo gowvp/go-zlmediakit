@@ -1,0 +1,102 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/openRtpServer?secret={{secret}}&port=0&stream_id=rtc18",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"<ignored:rtp_port>\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"value": {
+				"code": 0,
+				"id": "<id>",
+				"sdp": "v=0\r\no=- <session> <timestamp> IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=extmap-allow-mixed\r\na=msid-semantic: WMS *\r\na=ice-lite\r\nm=video <port> UDP/TLS/RTP/SAVPF 116\r\nc=IN IP4 127.0.0.1\r\na=rtcp:<port> IN IP4 127.0.0.1\r\na=ice-ufrag:<id>\r\na=ice-pwd:<pwd>\r\na=fingerprint:sha-256 <cert>\r\na=setup:passive\r\na=mid:0\r\na=ice-lite\r\na=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\r\na=extmap:2 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id\r\na=extmap:3 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id\r\na=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=sendonly\r\na=rtcp-mux\r\na=rtpmap:116 H265/90000\r\na=rtcp-fb:116 ccm fir\r\na=rtcp-fb:116 goog-remb\r\na=rtcp-fb:116 nack\r\na=rtcp-fb:116 nack pli\r\na=rtcp-fb:116 transport-cc\r\na=fmtp:116 profile-id\r\na=msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> cname:zlmediakit-cname\r\na=ssrc:<ssrc> msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> mslabel:zlmediakit-stream\r\na=ssrc:<ssrc> label:zlmediakit-track-0\r\na=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host\r\na=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive\r\n",
+				"type": "answer"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "packets",
+			"value": {
+				"mime": "video/H265",
+				"packets": [
+					"0 false 24 c362f37487bb280bcb741cacd28bead8b79dd1e45b7ead97a7d82f317510284c",
+					"0 false 42 0cd95114685735bfde5387f2f33046184edbdda9e4ab78c02d1f80986b0d8b62",
+					"0 false 7 febcd39b6a08d2ef191ac0ec45419f9670639e469dcfaddb06e3a882bd340f07",
+					"0 false 24 c362f37487bb280bcb741cacd28bead8b79dd1e45b7ead97a7d82f317510284c",
+					"0 false 42 0cd95114685735bfde5387f2f33046184edbdda9e4ab78c02d1f80986b0d8b62",
+					"0 false 7 febcd39b6a08d2ef191ac0ec45419f9670639e469dcfaddb06e3a882bd340f07",
+					"0 false 1388 1c717a1880fc4344ac1a2b51f1352d7770e44bd5f6387205a8fc063caf66a8e4",
+					"0 false 1388 8f0cdab9802dd3c258539adb0618f96ec61f68ae2dd78278c766953641092b57",
+					"0 false 471 becac8e2fe44b811f6ea6683e483a29eebc4bbe553c921b65e265a6d5b0cbbaa",
+					"0 true 342 2007b345c490f33d97a2aef23c22b2aff4cec4a7268a34731380fde8267857c9",
+					"3600 true 60 eddfc71e9c3e2207178e452422bb9244113d475c7fa0c7bda8a5f4b63a242dd5",
+					"7200 true 39 c088a71c7179617d275c000fd57cd77b602e39a2dafd25717d13f0a9976f9b0d",
+					"10800 true 52 dabfa94b836d7536d9bfb138a7aed83c102884bbddf41aefced32b6949f611fb",
+					"14400 true 359 bfc9884aa30a6a4f20833a11a7ba26fe9071b765bd3f708e6b781253ec8f9475",
+					"18000 true 58 8585420aa67d471c1d008d06156b0c4850b4a006e20fec2f695e702178a696a5",
+					"21600 true 41 1fe15c2da0bc7e1b5703c0390078e21d5b386ed1410f900ce2caab9f2e5ae361",
+					"25200 true 65 79d49f6500b1010fa6158624a0f865c5725089a3de3eb16f42b3889d4f7f2fd7",
+					"28800 true 325 f0affd2270ca59421a453dba2484b8fe88c474526e19bf43bd472a851720f21a",
+					"32400 true 66 ac4d2621a34dd3cefa5d4f6baede9043e69cee125cf5b2079f220f7db539b81e",
+					"36000 true 47 9f65ceeae7a47b396914ee0d9d1dcef37442aed27372f25a3dc2af36f5e37edf",
+					"39600 true 54 e7a35f4b375565af235d5fae2846046cea243a63d5caf99d648ffd6811bf3987",
+					"43200 true 300 fbb749c4d115c629ad6bcf289f5a2d3ecb3cebb61c25703dcb5266a93556d595",
+					"46800 true 64 bdd19d368b68fd9f655fd79b234dc67dea588b94acce5d42d2a1618eb14f351c",
+					"50400 true 40 32845094398568724647ca9c33e9b57118acea34418eeb84e5e851006d824a77",
+					"54000 true 56 46c8df075f76cd824190c0752d84c950eca7e8d795401d9352941c19864a66dc",
+					"57600 true 295 312231bc9a7c4f320b6417c08faabd237862bd7e486f268004214ec53b2fc216",
+					"61200 true 70 31c9252a4f4815887752d69c684cb8ca0c30a0d45790ef98493b0b81230d3832",
+					"64800 true 42 7827a951e1b8d0eecaa56a08e91bc4314764b6008c48aa363e2fb3c1aca68270"
+				]
+			}
+		}
+	]
+}

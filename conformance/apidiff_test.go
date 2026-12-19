@@ -129,10 +129,6 @@ func casesInGroup(cases []apidiff.Case, group string) []apidiff.Case {
 // runLeaf 跑一个接口在一个范围里的全部用例：先按登记和探测决定是否跳过，
 // 自启目标下并行并占一个限流名额，然后按顺序发请求，由测试台比对金样或另一台服务。
 func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, cases []apidiff.Case) {
-	if api.Name == "getStatistic" {
-		// 接口已实现，但官方版的 UdpServer 计数（金样 13 个）来自 RTP 代理、WebRTC 等 UDP 监听，现在 Go 版还没有。
-		harness.PendingGo(t, "ZLM-18", "RTP 代理的 UDP 监听已由 ZLM-37 实现；官方版 UdpServer 计数 13 里其余部分来自 WebRTC 等 UDP 监听，WebRTC 卡实现后 UdpServer 与官方版一致时删除本分支")
-	}
 	r.skipUnlessRunnable(t, api)
 	if !r.target.External() {
 		t.Parallel()
@@ -149,7 +145,12 @@ func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, case
 			t.Fatal(err)
 		}
 		c.Note(tc.Name)
-		c.HTTP(apiDiffRequest(tc), rules...)
+		resp := c.HTTP(apiDiffRequest(tc), rules...)
+		if api.Name == "getStatistic" {
+			if code, ok := resp.JSONString("code"); ok && code == "0" && !validUDPCount(resp.Body) {
+				t.Fatalf("UdpServer 缺失或不是非负整数：%s", resp.Body)
+			}
+		}
 	}
 }
 

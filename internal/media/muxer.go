@@ -12,6 +12,8 @@ import (
 const (
 	// ringMaxSize 是帧分发环的缓存条数上限，和官方 MultiMediaSourceMuxer 的 1024 一致。
 	ringMaxSize = 1024
+	// rtcReplayFrames 纯音频每帧都是一个 GOP，按 RTP 时间戳分批时需要上一帧和当前帧。
+	rtcReplayFrames = 2
 	// pointOnDemandSec 是区分点播和直播的阈值：时长大于它就当点播（时间戳原样输出）。
 	pointOnDemandSec = 0.01
 )
@@ -26,6 +28,8 @@ type MuxerConfig struct {
 	NoneReaderDelay time.Duration
 	// GopCache 对应 rtp_proxy.gop_cache：帧分发环缓存的 GOP 个数，小于 1 按 1 算。
 	GopCache int
+	// RTCAudio 表示实际提供 WebRTC 播放的来源需要上一音频帧。
+	RTCAudio bool
 	// DurationSec 是点播时长（秒），直播为 0。
 	DurationSec float64
 	// RecordApp 对应 record.appName：这个 app 下的流是 MP4 点播，无人观看时直接关闭，不发无人观看事件。
@@ -115,6 +119,7 @@ func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]Out
 		tuple.Stream = opt.StreamReplace
 	}
 	cfg = fillMuxerEnv(cfg)
+	cfg.RTCAudio = cfg.RTCAudio && opt.EnableRTSP
 	cfg.Sink.EnableAudio = opt.EnableAudio
 	m := &Muxer{
 		tuple: tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
@@ -399,7 +404,11 @@ func (m *Muxer) ensureRing() *ring.Ring[Frame] {
 		return r
 	}
 	var created atomic.Bool
-	r := ring.New[Frame](ringMaxSize, m.cfg.GopCache, func(int) {
+	limit := m.cfg.GopCache
+	if m.cfg.RTCAudio && !m.haveVideo.Load() {
+		limit = max(limit, rtcReplayFrames)
+	}
+	r := ring.New[Frame](ringMaxSize, limit, func(int) {
 		if created.Load() {
 			m.OnReaderChanged(nil, m.TotalReaders())
 		}
@@ -411,7 +420,18 @@ func (m *Muxer) ensureRing() *ring.Ring[Frame] {
 
 // Subscribe 订阅帧（含最近的 GOP 缓存），用于 RTP 推送、GB28181 转发等；订阅者数量会计入总观看人数。
 func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {
+	if m.cfg.RTCAudio && (opts.MaxGop <= 0 || opts.MaxGop > m.cfg.GopCache) {
+		opts.MaxGop = m.cfg.GopCache
+	}
 	return m.ensureRing().Subscribe(opts)
+}
+
+// SubscribeRTP 在纯音频源上回放两个相邻时间戳，让播放器按 RTP 整帧合批的时机发出上一帧。
+func (m *Muxer) SubscribeRTP() *ring.Subscriber[Frame] {
+	if m.cfg.RTCAudio && !m.haveVideo.Load() {
+		return m.ensureRing().Subscribe(ring.SubOptions{MaxGop: rtcReplayFrames})
+	}
+	return m.Subscribe(ring.SubOptions{})
 }
 
 // ResetTracks 清掉轨道状态（重新推流时用），并通知各输出。

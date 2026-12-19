@@ -237,8 +237,7 @@
 			"card": "ZLM-57"
 		},
 		"webrtc": {
-			"card": "ZLM-18",
-			"pending": "ZLM-18 在 Go 版里实现 webrtc，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-18"
 		},
 		"whep": {
 			"card": "ZLM-17",

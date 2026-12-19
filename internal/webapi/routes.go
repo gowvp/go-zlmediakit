@@ -74,7 +74,7 @@ var officialPaths = []string{
 	"/index/api/stopSendRtp",
 	"/index/api/updateRtpServerSSRC",
 	"/index/api/version",
-	"/index/api/webrtc",
+	rtcPath,
 	"/index/api/whep",
 	"/index/api/whip",
 }
@@ -103,6 +103,7 @@ func (a *API) registerImplemented() {
 	a.register("/index/api/downloadFile", (*call).downloadFile)
 	a.register("/index/api/login", (*call).login)
 	a.register("/index/api/logout", (*call).logout)
+	a.register(rtcPath, (*call).playWebRTC)
 	a.registerMediaAPIs()
 	a.registerRtpAPIs()
 	a.registerSnapAPIs()

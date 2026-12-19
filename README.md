@@ -133,7 +133,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
 - [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
-- [ ] CFG-036 rtc.externIP：WebRTC 对外公告 IP
+- [x] CFG-036 rtc.externIP：WebRTC 对外公告 IP（测试：`conformance/webrtc_play_test.go`）
 - [ ] CFG-037 rtc.icePort：ICE UDP 端口
 
 ### API HTTP 接口
@@ -207,7 +207,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
-- [ ] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★
+- [x] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`）
 - [ ] API-071 WHEP 播放 (/index/api/whep)
 - [ ] API-072 WHIP 推流 (/index/api/whip)
 
@@ -390,13 +390,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### RTC WebRTC
 
-- [ ] RTC-001 WebRTC 播放(HTTP API webrtc) ★
+- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★（测试：`conformance/webrtc_media_test.go`）
 - [ ] RTC-002 WebRTC 推流
 - [ ] RTC-003 WHIP 推流端点
 - [ ] RTC-004 WHEP 播放端点
-- [ ] RTC-005 ICE UDP 连通 ★
+- [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
 - [ ] RTC-006 ICE TCP 模式
-- [ ] RTC-007 DTLS-SRTP 加解密 ★
+- [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
 - [ ] RTC-008 NACK/RTX 丢包重传
 - [ ] RTC-009 TWCC 拥塞控制
 - [ ] RTC-010 REMB/PLI/SR/RR RTCP

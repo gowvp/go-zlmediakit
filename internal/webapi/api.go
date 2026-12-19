@@ -26,6 +26,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/snap"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
 // 接口响应里 code 字段的取值，和官方版 API::ApiErr 一致。
@@ -70,6 +71,9 @@ type Options struct {
 	// RTP 是 RTP 收流服务管理器，openRtpServer 等接口用它；为空时按本 Options 里的配置、流注册表和会话登记表新建一个
 	// （没有 Hook，也没有任何协议输出）。
 	RTP *rtpserver.Manager
+
+	// RTC 是进程共享的播放管理器，独立的 HTTP 测试可以不启动监听。
+	RTC *webrtc.Manager
 
 	// ExePath 是 MediaServer 可执行文件路径，downloadBin 下载它；ExeDir 是它所在目录，
 	// 相对路径形式的 api.downloadRoot 以它为基准。为空时取当前进程的可执行文件。
@@ -155,7 +159,10 @@ func (a *API) handle(w http.ResponseWriter, r *httpx.Request) bool {
 // run 执行一条路由：合并参数、调用处理函数，再按结果回复。
 func (a *API) run(w http.ResponseWriter, r *httpx.Request, rt route) {
 	c := &call{api: a, w: w, r: r, path: rt.path, val: map[string]any{"code": codeSuccess}}
-	c.args = collectArgs(r)
+	// WebRTC 把正文原样当作 SDP，按 Content-Type 解表单会提前读完正文。
+	if rt.path != rtcPath {
+		c.args = collectArgs(r)
+	}
 	err := rt.fn(c)
 	switch {
 	case c.replied:

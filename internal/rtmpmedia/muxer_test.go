@@ -112,3 +112,30 @@ func TestMuxerDirectOnly(t *testing.T) {
 		t.Fatal("纯直通没有等到首组媒体就绪")
 	}
 }
+
+// TestRTMPWebRTC 让两路播放订阅同一个 RTMP 推流，验证独立读者都能收到关键帧和实时数据，停推后同时退出。
+func TestRTMPWebRTC(t *testing.T) {
+	reg, mr := muxerRegistry(nil)
+	pub := publishN(t, reg, "rtc", 1)[0]
+	defer pub.Stop(0)
+	feed(t, pub)
+	src := mr.Find(media.SchemaRTSP, testVhost, "live", "rtc")
+	if src == nil {
+		t.Fatal("RTMP 推流缺少同名 RTSP 源")
+	}
+	first, second := src.SubscribeRTP(), src.SubscribeRTP()
+	if first == nil || second == nil {
+		t.Fatal("WebRTC 无法订阅 RTMP 推流的帧")
+	}
+	defer first.Close()
+	defer second.Close()
+	if first == second || src.TotalReaderCount() != 2 {
+		t.Fatalf("两路 WebRTC 需要独立订阅，读者数 %d", src.TotalReaderCount())
+	}
+	checkMuxerFrames(t, pub, first)
+	checkMuxerFrames(t, pub, second)
+	pub.Stop(0)
+	if first.Err() == nil || second.Err() == nil || len(mr.List("", "", "", "rtc")) != 0 {
+		t.Fatal("停推后应结束两路订阅并注销媒体源")
+	}
+}

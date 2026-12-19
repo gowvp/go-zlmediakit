@@ -4,6 +4,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/ring"
 )
 
 const (
@@ -79,6 +81,15 @@ type TotalReaderCounter interface{ TotalReaders() int }
 
 // LossRater 返回某类轨道的丢包率，没有统计时返回 -1。
 type LossRater interface{ LossRate(t TrackType) float32 }
+
+// SubscribeRTP 让不同协议的推流共用同一份帧缓存。来源还没有复用器时，播放端不会建立空订阅。
+func (s *Source) SubscribeRTP() *ring.Subscriber[Frame] {
+	mux, err := MuxerFromSource(s)
+	if err != nil {
+		return nil
+	}
+	return mux.SubscribeRTP()
+}
 
 // TrackProvider 返回流的轨道，ready 为真时只要已就绪的。
 type TrackProvider interface{ Tracks(ready bool) []Track }

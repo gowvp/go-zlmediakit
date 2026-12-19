@@ -23,11 +23,6 @@ const (
 
 	// inprocPoolSize 是进程内服务负载统计的分组个数，和官方版金样（4 个 event poller、4 个 work poller）一致。
 	inprocPoolSize = 4
-
-	// inprocUDPServers 是官方版金样里 getStatistic 的 UdpServer 值：官方版启动时有 13 个 UDP 监听。
-	// 进程内服务没有这些监听（由各协议功能自己登记），这里按金样补上同样个数的计数，
-	// 只为让这一项和金样一致；其余计数都是真实值。
-	inprocUDPServers = 13
 )
 
 // inprocAPIs 是已经在 internal/webapi 里实现的接口（规格表里的接口名）。
@@ -51,7 +46,6 @@ func startInprocAPI(t *testing.T) int {
 		t.Fatal(err)
 	}
 	stats := stat.NewRegistry()
-	trackUDPServers(t, stats)
 	hs := httpx.New(cfg)
 	_, err = webapi.New(hs, webapi.Options{
 		Config: cfg, ConfigPath: path, Stats: stats,
@@ -106,7 +100,12 @@ func replayInproc(t *testing.T, api apidiff.API, group string, cases []apidiff.C
 			t.Fatal(err)
 		}
 		c.Note(tc.Name)
-		c.HTTP(apiDiffRequest(tc), rules...)
+		resp := c.HTTP(apiDiffRequest(tc), rules...)
+		if api.Name == "getStatistic" {
+			if code, ok := resp.JSONString("code"); ok && code == "0" && !validUDPCount(resp.Body) {
+				t.Fatalf("UdpServer 缺失或不是非负整数：%s", resp.Body)
+			}
+		}
 	}
 }
 
@@ -128,18 +127,6 @@ func inprocPorts(ln net.Listener) map[string]string {
 		// 测试台启动官方版时开启 Hook 并只配置 on_server_started，金样里有这两项；进程内服务的 Hook 地址是 127.0.0.1:0。
 		"hook.enable":            "1",
 		"hook.on_server_started": "http://127.0.0.1:0/index/hook/on_server_started",
-	}
-}
-
-// trackUDPServers 给计数注册表登记 inprocUDPServers 个 UdpServer，测试结束时释放。
-func trackUDPServers(t *testing.T, stats *stat.Registry) {
-	t.Helper()
-	udp, ok := stats.Counter(stat.UdpServer)
-	if !ok {
-		t.Fatalf("注册表里没有 %s 计数器", stat.UdpServer)
-	}
-	for range inprocUDPServers {
-		t.Cleanup(udp.Track())
 	}
 }
 

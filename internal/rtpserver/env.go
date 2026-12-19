@@ -81,6 +81,8 @@ type Env struct {
 	Factory *media.Factory
 	// Outputs 是各协议输出的工厂，为空表示还没有可用的输出。
 	Outputs map[media.OutputKind]media.OutputFactory
+	// RTC 表示本进程已开启 WebRTC 播放监听。
+	RTC bool
 	// CheckInterval 是超时检查的间隔，为 0 时用 3 秒；测试里缩短它。
 	CheckInterval time.Duration
 	// Sessions 是会话登记表，RTP 连接登记在里面（getAllSession 能看到）；为空时创建一张私有的。
@@ -120,6 +122,7 @@ func (e *Env) muxerConfig() media.MuxerConfig {
 		},
 		NoneReaderDelay:      snap.Duration("general.streamNoneReaderDelayMS", time.Millisecond),
 		GopCache:             snap.Int("rtp_proxy.gop_cache"),
+		RTCAudio:             e.RTC,
 		RecordApp:            snap.Get("record.appName"),
 		BroadcastPlayerCount: snap.Bool("general.broadcast_player_count_changed"),
 		PortRange:            snap.Get("rtp_proxy.port_range"),
