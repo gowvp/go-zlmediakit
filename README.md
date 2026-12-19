@@ -100,13 +100,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 ### CFG 配置项
 
 - [x] CFG-001 [api] 章节：HTTP API 相关配置（测试：`internal/config/config_test.go`）
-- [ ] CFG-002 [cluster] 章节：集群溯源配置
+- [x] CFG-002 [cluster] 章节：集群溯源配置（测试：`conformance/cluster_test.go`）
 - [x] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置（测试：`internal/config/config_test.go`、`internal/ffmpeg/process_test.go`、`conformance/snap_config_test.go`）
 - [ ] CFG-004 [general] 章节：全局通用配置
 - [x] CFG-005 [hls] 章节：HLS 切片与缓存配置（测试：`internal/hls/env_test.go`、`conformance/hls_test.go`）
 - [x] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）（测试：`internal/config/config_test.go`）
 - [x] CFG-007 [http] 章节：HTTP 服务与访问控制（测试：`internal/config/config_test.go`）
-- [ ] CFG-008 [multicast] 章节：组播地址配置
+- [x] CFG-008 [multicast] 章节：组播地址配置（测试：`conformance/cluster_test.go`）
 - [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
 - [x] CFG-010 [record] 章节：录制路径与 MP4 选项（测试：`internal/record/recorder_test.go`、`conformance/record_mp4_test.go`）
 - [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）

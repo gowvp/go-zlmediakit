@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/cli"
+	"github.com/gowvp/go-zlmediakit/internal/cluster"
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/ffmpeg"
 	"github.com/gowvp/go-zlmediakit/internal/hls"
@@ -164,6 +165,8 @@ func run(opts cli.Options, exe string) int {
 	streams := env.registry()
 	proxies := newProxies(streams)
 	defer proxies.Close()
+	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
+	defer stopOrigins()
 	_, err = webapi.New(hs, webapi.Options{
 		Proxy:      proxies,
 		FFmpeg:     sources,
@@ -324,6 +327,7 @@ func closeAll(lns []net.Listener) {
 // 允许超长参数：监听同时使用进程的配置、证书、会话、负载统计、媒体表和 Hook。
 func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registry, pool *loadgroup.Pool, reg *media.Registry, hc *hook.Client) ([]io.Closer, error) {
 	snap := cfg.Snapshot()
+	groups := rtspserver.NewMulticast(cfg)
 	var closers []io.Closer
 	for _, key := range []string{"rtsp.port", "rtsp.sslport"} {
 		port := snap.Uint16(key)
@@ -332,7 +336,7 @@ func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registr
 		}
 		ln, err := listen(snap.Get("general.listen_ip"), int(port))
 		if err != nil {
-			closeClosers(closers)
+			closeClosers(append(closers, groups))
 			return nil, err
 		}
 		secure := key == "rtsp.sslport"
@@ -340,7 +344,8 @@ func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registr
 			ln = tls.NewListener(ln, store.ServerConfig())
 		}
 		srv := rtspserver.NewServer(rtspserver.ServerConfig{
-			Secure: secure, Media: reg, Hooks: hc, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
+			Multicast: groups,
+			Secure:    secure, Media: reg, Hooks: hc, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
 			AuthBasic: snap.Bool("rtsp.authBasic"), EnableVhost: snap.Bool("general.enableVhost"),
 			Transport: snap.Int("rtsp.rtpTransportType"), MaxRTPSize: snap.Uint32("rtp.rtpMaxSize"),
 			VideoMTU: snap.Int("rtp.videoMtuSize"), AudioMTU: snap.Int("rtp.audioMtuSize"),
@@ -356,7 +361,7 @@ func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registr
 			}
 		}()
 	}
-	return closers, nil
+	return append(closers, groups), nil
 }
 
 // closeClosers 关闭一批资源句柄。

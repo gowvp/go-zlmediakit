@@ -21,10 +21,10 @@ const (
 )
 
 // startServer 运行真实 TCP 会话，让并发检查覆盖监听、注册、订阅和断开。
-func startServer(t *testing.T) (string, *media.Registry) {
+func startServer(t *testing.T, groups *Multicast) (string, *media.Registry) {
 	t.Helper()
 	reg := media.NewRegistry(nil)
-	srv := NewServer(ServerConfig{Media: reg, MaxRTPSize: 10, Transport: -1})
+	srv := NewServer(ServerConfig{Multicast: groups, Media: reg, MaxRTPSize: 10, Transport: -1})
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -47,7 +47,7 @@ func startServer(t *testing.T) (string, *media.Registry) {
 // 允许超长：同一条发布连接依次覆盖重复发布、双读者和断流回收。
 // TestLivePacketAndCleanup 在两名读者和重复推流者同时存在时检查包内容及断流回收。
 func TestLivePacketAndCleanup(t *testing.T) {
-	addr, reg := startServer(t)
+	addr, reg := startServer(t, nil)
 	url := "rtsp://" + addr + "/live/test"
 	pub, err := rtspwire.NewPublisher(addr, url)
 	if err != nil {

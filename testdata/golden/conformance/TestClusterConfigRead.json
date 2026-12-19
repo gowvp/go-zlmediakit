@@ -1,0 +1,49 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "默认值",
+			"value": {
+				"cluster.origin_url": "",
+				"cluster.retry_count": "3",
+				"cluster.timeout_sec": "15",
+				"multicast.addrMax": "239.255.255.255",
+				"multicast.addrMin": "239.0.0.0",
+				"multicast.udpTTL": "64"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "更新",
+			"value": {
+				"cluster.origin_url": "rtsp://127.0.0.1/%s/%s",
+				"cluster.retry_count": "2",
+				"cluster.timeout_sec": "1.25",
+				"multicast.addrMax": "239.23.7.2",
+				"multicast.addrMin": "239.23.7.1",
+				"multicast.udpTTL": "0",
+				"set": {
+					"changed": 6,
+					"code": 0
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "重复设置",
+			"value": {
+				"cluster.origin_url": "rtsp://127.0.0.1/%s/%s",
+				"cluster.retry_count": "2",
+				"cluster.timeout_sec": "1.25",
+				"multicast.addrMax": "239.23.7.2",
+				"multicast.addrMin": "239.23.7.1",
+				"multicast.udpTTL": "0",
+				"set": {
+					"changed": 0,
+					"code": 0
+				}
+			}
+		}
+	]
+}

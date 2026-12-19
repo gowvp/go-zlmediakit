@@ -31,6 +31,7 @@ type headers = [][2]string
 
 // session 的控制状态只由读协程管理，发送协程与它共用写锁，避免信令和 RTP 互相穿插。
 type session struct {
+	group                  *cast
 	srv                    *Server
 	conn                   *netx.Conn
 	splitter               rtsp.Splitter
@@ -104,6 +105,9 @@ func (s *session) run() {
 // cleanup 先阻止新的读写，再等正在收发的工作退出，最后将本连接发布的流下线。
 func (s *session) cleanup() {
 	s.Close()
+	if s.group != nil {
+		s.srv.cfg.Multicast.leave(s)
+	}
 	if s.stopPlay != nil {
 		s.stopPlay()
 	}

@@ -57,7 +57,6 @@ func (srv *Server) packetizer(out *live, desc *rtsp.SDPTrack) error {
 func (s *session) sendFrames(ctx context.Context) {
 	sub := s.source.SubscribeRTP()
 	if sub == nil {
-		s.Close()
 		return
 	}
 	defer sub.Close()
@@ -67,7 +66,6 @@ func (s *session) sendFrames(ctx context.Context) {
 			return
 		case item, ok := <-sub.C():
 			if !ok || s.sendFrame(item.Data) != nil {
-				s.Close()
 				return
 			}
 		}

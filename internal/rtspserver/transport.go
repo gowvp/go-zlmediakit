@@ -40,8 +40,12 @@ func (s *session) setup(r *rtsp.Request) error {
 		raw := r.Header("Transport")
 		tcp := strings.Contains(raw, "TCP")
 		mode := s.srv.cfg.Transport
-		if mode == 0 && !tcp || mode == 1 && tcp || strings.Contains(raw, "multicast") || mode == 2 {
+		multi := strings.Contains(raw, "multicast")
+		if mode == 0 && !tcp || mode == 1 && (tcp || multi) || mode == 2 && !multi || multi && tcp || s.group != nil && !multi {
 			return s.reply(r, "461 Unsupported transport", nil, "")
+		}
+		if multi {
+			return s.setupGroup(r, tr)
 		}
 		ssrc := s.stream.ssrc[tr.desc.Type]
 		if p := s.stream.latest[tr.desc.Type].Load(); p != nil {
@@ -51,20 +55,25 @@ func (s *session) setup(r *rtsp.Request) error {
 		if tcp {
 			return s.setupTCP(r, tr, raw, ssrc)
 		}
-		a, b, valid := pair(raw, "client_port")
-		if !valid || a == 0 || b == 0 {
-			return s.reject(r, "461 Unsupported Transport", "")
-		}
-		tr.peer = &net.UDPAddr{IP: s.conn.RemoteAddr().(*net.TCPAddr).IP, Port: a}
-		udp, rtcp, port, err := rtsp.BindUDPPair(s.conn.LocalAddr().(*net.TCPAddr).IP)
-		tr.udp, tr.rtcp = udp, rtcp
-		if err != nil {
-			return s.reject(r, "461 Unsupported Transport", "")
-		}
-		text := fmt.Sprintf("RTP/AVP/UDP;unicast;client_port=%d-%d;server_port=%d-%d;ssrc=%08X", a, b, port, port+1, ssrc)
-		return s.ok(r, headers{{"Transport", text}})
+		return s.setupUDP(r, tr, raw, ssrc)
 	}
 	return errors.New("未找到 RTSP 轨道")
+}
+
+// setupUDP 单播为每个观看者单独绑定 RTP 和 RTCP，组播由地址池共享端口。
+func (s *session) setupUDP(r *rtsp.Request, tr *transport, raw string, ssrc uint32) error {
+	a, b, valid := pair(raw, "client_port")
+	if !valid || a == 0 || b == 0 {
+		return s.reject(r, "461 Unsupported Transport", "")
+	}
+	tr.peer = &net.UDPAddr{IP: s.conn.RemoteAddr().(*net.TCPAddr).IP, Port: a}
+	udp, rtcp, port, err := rtsp.BindUDPPair(s.conn.LocalAddr().(*net.TCPAddr).IP)
+	tr.udp, tr.rtcp = udp, rtcp
+	if err != nil {
+		return s.reject(r, "461 Unsupported Transport", "")
+	}
+	text := fmt.Sprintf("RTP/AVP/UDP;unicast;client_port=%d-%d;server_port=%d-%d;ssrc=%08X", a, b, port, port+1, ssrc)
+	return s.ok(r, headers{{"Transport", text}})
 }
 
 // pair 读取两个无符号端口或通道，拒绝负值、溢出和缺失字段。
@@ -115,6 +124,10 @@ func (s *session) play(r *rtsp.Request) error {
 	if s.publisher {
 		return s.reject(r, "404 Stream Not Found", "")
 	}
+	// 官方组播从 SETUP 开始发送，PLAY 没有新的读者触发回复，见 TestMulticastSetup。
+	if s.group != nil {
+		return nil
+	}
 	var urls []string
 	for _, tr := range s.tracks {
 		if !tr.ready {
@@ -136,12 +149,17 @@ func (s *session) play(r *rtsp.Request) error {
 	if s.stopPlay == nil {
 		ctx, cancel := context.WithCancel(context.Background())
 		s.stopPlay = cancel
-		s.workers.Go(func() { s.sendLoop(ctx) })
+		s.workers.Go(func() {
+			s.sendLoop(ctx)
+			if ctx.Err() == nil {
+				s.Close()
+			}
+		})
 	}
 	return nil
 }
 
-// sendLoop 每个播放者独立消费有界队列，暂停或断流时移除读者。
+// sendLoop 单播每会话、组播每路流独立消费有界队列，暂停或断流时移除读者。
 func (s *session) sendLoop(ctx context.Context) {
 	s.source.AddReader()
 	defer s.source.RemoveReader()
@@ -157,7 +175,6 @@ func (s *session) sendLoop(ctx context.Context) {
 			return
 		case item, ok := <-sub.C():
 			if !ok || s.send(item.Data) != nil {
-				s.Close()
 				return
 			}
 		}

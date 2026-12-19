@@ -23,6 +23,7 @@ const (
 
 // ServerConfig 是 RTSP 服务端配置。
 type ServerConfig struct {
+	Multicast              *Multicast
 	KeepAliveSeconds       int
 	AuthBasic, EnableVhost bool
 	Transport              int

@@ -1,0 +1,20 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "双轨地址分配和回收",
+			"value": [
+				"RTP/AVP;multicast;destination=239.23.7.1;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"RTP/AVP;multicast;destination=239.23.7.1;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"PLAY 无回复",
+				"RTP/AVP;multicast;destination=239.23.7.2;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"RTP/AVP;multicast;destination=239.23.7.2;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"PLAY 无回复",
+				"RTP/AVP;multicast;destination=239.23.7.1;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"RTP/AVP;multicast;destination=239.23.7.1;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"PLAY 无回复"
+			]
+		}
+	]
+}
