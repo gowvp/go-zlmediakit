@@ -14,7 +14,7 @@ func (c *Client) ShellLoginEnabled() bool { return c.Enabled(keyOnShellLogin) }
 // 由 Shell 原样显示给登录的人。同步等待响应，所以要放在后台 goroutine 里调用。
 func (c *Client) ShellLogin(ctx context.Context, s Session, user, passwd string) string {
 	body := map[string]any{"ip": s.IP, "port": s.Port, "id": s.ID, "user_name": user, "passwd": passwd}
-	if _, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnShellLogin), body); err != nil {
+	if _, err := c.postAwait(ctx, c.cfg.Snapshot().Get(keyOnShellLogin), body); err != nil {
 		return err.Error()
 	}
 	return ""

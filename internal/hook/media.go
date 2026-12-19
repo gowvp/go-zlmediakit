@@ -93,7 +93,7 @@ func (c *Client) Publish(ctx context.Context, info media.MediaInfo, origin media
 	body := sessionBody(info, s)
 	body["originType"] = int(origin)
 	body["originTypeStr"] = origin.String()
-	obj, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnPublish), body)
+	obj, err := c.postAwait(ctx, c.cfg.Snapshot().Get(keyOnPublish), body)
 	if err != nil {
 		return opt, err
 	}
@@ -106,7 +106,7 @@ func (c *Client) Play(ctx context.Context, info media.MediaInfo, s Session) erro
 	if !c.Enabled(keyOnPlay) {
 		return nil
 	}
-	_, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnPlay), sessionBody(info, s))
+	_, err := c.postAwait(ctx, c.cfg.Snapshot().Get(keyOnPlay), sessionBody(info, s))
 	return err
 }
 
@@ -292,7 +292,7 @@ func (c *Client) RtspRealm(ctx context.Context, info media.MediaInfo, s Session)
 	}
 	url := c.cfg.Snapshot().Get(keyOnRtspRealm)
 	body := sessionBody(info, s)
-	obj, err := c.Post(ctx, url, body)
+	obj, err := c.postAwait(ctx, url, body)
 	if err != nil {
 		return UnAuthedRealm
 	}
@@ -332,7 +332,7 @@ func (c *Client) RtspAuth(ctx context.Context, info media.MediaInfo, s Session, 
 	body["user_name"] = username
 	body["must_no_encrypt"] = mustNoEncrypt
 	body["realm"] = realm
-	obj, err := c.Post(ctx, url, body)
+	obj, err := c.postAwait(ctx, url, body)
 	if err != nil {
 		return failRes, err
 	}

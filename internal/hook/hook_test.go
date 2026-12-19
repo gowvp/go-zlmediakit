@@ -3,6 +3,7 @@ package hook
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -17,6 +18,9 @@ import (
 )
 
 const waitLimit = 5 * time.Second
+
+// pendingCheck 是确认「一直没有结果」要观察的时长：这段时间里不该有任何返回。
+const pendingCheck = 200 * time.Millisecond
 
 // received 是接收器记下的一次请求。
 type received struct {
@@ -156,6 +160,7 @@ func TestRetryRules(t *testing.T) {
 		{"非 JSON", textReply(200, "not json"), 3, "[parse json failed]:"},
 		{"code 是字符串", textReply(200, `{"code":"0"}`), 3, "[json code]:code not int:"},
 		{"缺 code", textReply(200, `{}`), 3, "[json code]:code not int:"},
+		{"应答体是 null 按缺 code 处理", textReply(200, `null`), 3, "[json code]:code not int:"},
 		{"code 非 0 不重试", textReply(200, `{"code":-1,"msg":"no"}`), 1, "[auth failed]: code:-1 msg:\"no\""},
 		{"code 是 0.0 算成功", textReply(200, `{"code":0.0}`), 1, ""},
 	}
@@ -172,6 +177,42 @@ func TestRetryRules(t *testing.T) {
 			}
 			if r.count() > 1 && r.at(1).body["hook_index"].(interface{ String() string }).String() != "1" {
 				t.Errorf("重试的 hook_index 应递增: %v", r.at(1).body["hook_index"])
+			}
+		})
+	}
+}
+
+// TestNonObjectResponseHangsUntilCancel 应答体是数组、字符串、数字、布尔时，官方版读 code 抛异常、回调永远不被调用：
+// 调用方在等应答的 postAwait 一直不返回，直到 ctx 被取消，返回取消原因，并且不会重试（没人等的 Post 见 noreply_test.go）。
+func TestNonObjectResponseHangsUntilCancel(t *testing.T) {
+	for _, body := range []string{`[]`, `"x"`, `1`, `true`} {
+		t.Run(body, func(t *testing.T) {
+			r := newReceiver(t, textReply(200, body), textReply(200, body))
+			c := New(newConfig(t, map[string]string{"hook.retry": "2", "hook.retry_delay": "0.01"}), nil)
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() {
+				_, err := c.postAwait(ctx, r.srv.URL, nil)
+				done <- err
+			}()
+			r.waitN(t, 1)
+			select {
+			case err := <-done:
+				t.Fatalf("应一直挂起，却返回了 %v", err)
+			case <-time.After(pendingCheck):
+			}
+			cancel()
+			select {
+			case err := <-done:
+				if !errors.Is(err, context.Canceled) {
+					t.Errorf("err = %v，期望取消原因", err)
+				}
+			case <-time.After(waitLimit):
+				t.Fatal("取消 ctx 后 postAwait 没有返回")
+			}
+			if r.count() != 1 {
+				t.Errorf("请求次数 %d，挂起的请求不应重试", r.count())
 			}
 		})
 	}

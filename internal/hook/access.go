@@ -43,7 +43,7 @@ func (c *Client) HTTPAccess(ctx context.Context, req AccessRequest) AccessResult
 	for name, value := range req.Headers {
 		body[HeaderKeyPrefix+name] = value
 	}
-	obj, err := c.Post(ctx, c.cfg.Snapshot().Get(keyOnHTTPAccess), body)
+	obj, err := c.postAwait(ctx, c.cfg.Snapshot().Get(keyOnHTTPAccess), body)
 	if err != nil {
 		return AccessResult{Err: err.Error()}
 	}

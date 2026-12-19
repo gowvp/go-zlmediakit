@@ -49,6 +49,10 @@ type Error struct {
 // Error 返回失败原因文字。
 func (e *Error) Error() string { return e.Msg }
 
+// errNoReply 表示应答体是对象、null 之外的 JSON（数组、字符串、数字、布尔）：官方版读 code 时抛异常，回调永远不会被调用，
+// 也不会重试。没有人在等应答的调用拿到它只记日志就够了；调用方在等应答的回调见 postAwait。
+var errNoReply = &Error{Msg: "[json code]:response is not an object"}
+
 // Client 发送 Hook 请求，可以被多个 goroutine 同时使用。
 type Client struct {
 	cfg   *config.Config
@@ -71,7 +75,8 @@ func (c *Client) Enabled(urlKey string) bool {
 }
 
 // Post 向 url 发送一次 Hook 请求并按配置重试，成功（HTTP 200 且 code 为 0）返回解析后的响应对象；
-// 失败返回 *Error。body 不会被修改。重试期间 ctx 被取消时立即返回取消原因。
+// 失败返回 *Error；应答体不是对象时返回 errNoReply，不重试。body 不会被修改。重试期间 ctx 被取消时立即返回取消原因。
+// 调用方在等应答的回调（鉴权类）要用 postAwait，其余回调用它，遇到失败只记日志。
 func (c *Client) Post(ctx context.Context, url string, body map[string]any) (map[string]any, error) {
 	snap := c.cfg.Snapshot()
 	retries := int(snap.Uint32(keyRetry))
@@ -118,6 +123,18 @@ func (c *Client) once(ctx context.Context, url string, body map[string]any) (map
 	return parseResponse(resp)
 }
 
+// postAwait 给调用方在等应答的回调用（推流、播放、HTTP 访问、Shell 登录、RTSP 取域和取密码）：和 Post 一样发请求，
+// 只是应答体不是对象时，官方版的回调永远不会被调用，等候的一方（比如推流的 RTMP 连接）一直挂着，
+// 所以这里同样挂起，直到 ctx 结束（连接断开）再返回取消原因。没有人在等的回调不能这样挂，否则每次都会留下一个永远等下去的 goroutine。
+func (c *Client) postAwait(ctx context.Context, url string, body map[string]any) (map[string]any, error) {
+	obj, err := c.Post(ctx, url, body)
+	if errors.Is(err, errNoReply) {
+		<-ctx.Done()
+		return nil, context.Cause(ctx)
+	}
+	return obj, err
+}
+
 // networkErrText 写网络层失败的文字：官方版直接把 SockException 输出到文字里，格式是「错误码(原因)」，
 // 比如超时是「[network err]:2(wait http response complete timeout)」。
 func networkErrText(err error) string {
@@ -136,6 +153,8 @@ func parseFailText(body []byte, err error) string {
 
 // parseResponse 按官方版 parse_http_response 判断一次响应：状态码必须是 200，体必须是 JSON 且 code 是整数，
 // code 为 0 才算成功；code 非 0 是业务拒绝，不重试。
+// 应答体是对象、null 之外的 JSON（数组、字符串、数字、布尔）时，官方版在读 code 时抛异常，回调永远不会被调用，也不重试；
+// 这里返回 errNoReply，由调用方决定要不要像官方版那样一直等（见 postAwait）。
 func parseResponse(resp *httpclient.Response) (map[string]any, error) {
 	if resp.Status != 200 {
 		return nil, &Error{Msg: "[bad http status code]:" + strconv.Itoa(resp.Status), Retryable: true}
@@ -144,7 +163,10 @@ func parseResponse(resp *httpclient.Response) (map[string]any, error) {
 	if err != nil {
 		return nil, &Error{Msg: "[parse json failed]:" + parseFailText(resp.Body, err), Retryable: true}
 	}
-	obj, _ := v.(map[string]any)
+	obj, isObject := v.(map[string]any)
+	if !isObject && v != nil {
+		return nil, errNoReply
+	}
 	code, ok := jsonInt(obj["code"])
 	if !ok {
 		return nil, &Error{Msg: "[json code]:code not int:" + jsonText(obj["code"]), Retryable: true}
