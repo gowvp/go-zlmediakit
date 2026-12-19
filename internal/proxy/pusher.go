@@ -42,12 +42,12 @@ type PushSession struct {
 // PushFunc 由外层选择具体协议，代理包不依赖使用它的 RTMP 和 RTSP 客户端。
 type PushFunc func(context.Context, PushSession) error
 
-// PushCounter 对齐官方 Socket，首次查询前不记录流量。
+// PushCounter 供推流和拉流连接分别计数，对齐官方 Socket 首次查询才启用统计的行为。
 type PushCounter struct {
 	active atomic.Pointer[media.BytesSpeed]
 }
 
-// Add 只统计成功写入的字节，TCP 与 UDP 使用同一个计数器。
+// Add 只统计实际收发的字节，首次查询前不分配统计器。
 func (c *PushCounter) Add(n int) {
 	if c != nil && n > 0 {
 		if b := c.active.Load(); b != nil {

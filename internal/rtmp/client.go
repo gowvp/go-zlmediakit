@@ -37,6 +37,7 @@ type Client struct {
 	publishing              bool
 	onPublished             func()
 	counter                 *proxy.PushCounter
+	pullSink                proxy.MediaSink
 	handshakeTimeout        time.Duration
 	streaming               bool
 	writeMu                 sync.Mutex
@@ -88,10 +89,11 @@ func (c *Client) Dial(ctx context.Context) error {
 		return c.result(ctx, err)
 	}
 	c.conn = c.counter.Track(c.conn)
+	c.conn = proxy.TrackPull(c.pullSink, c.conn)
 	stop := context.AfterFunc(ctx, c.shutdown)
 	defer stop()
 	if err = c.conn.SetDeadline(deadline); err == nil {
-		err = c.handshake()
+		err = c.handshake(ctx, deadline)
 	}
 	if err == nil {
 		err = c.connect()
@@ -301,8 +303,10 @@ func (c *Client) sendPacket(typ byte, stamp uint32, payload []byte) error {
 
 // Puller 每次运行独立建连，让代理层自行安排重试。
 type Puller struct {
-	rawURL string
-	client atomic.Pointer[Client]
+	// Connected 在收到媒体之前交出当前连接地址，代理可以直接登记本次来源。
+	Connected func(Peer)
+	rawURL    string
+	client    atomic.Pointer[Client]
 }
 
 // SeekTo 通过已建立的消息流发出定位请求，与心跳共用发送锁。
@@ -329,8 +333,12 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 		return err
 	}
 	defer cli.shutdown()
+	cli.pullSink = sink
 	if err = cli.Dial(ctx); err != nil {
 		return err
+	}
+	if p.Connected != nil {
+		p.Connected(Peer{Local: cli.conn.LocalAddr(), Remote: cli.conn.RemoteAddr()})
 	}
 	p.client.Store(cli)
 	defer p.client.Store(nil)

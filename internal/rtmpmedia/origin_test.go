@@ -126,3 +126,24 @@ func TestStreamDynamicRecording(t *testing.T) {
 		}
 	}
 }
+
+// TestProxyPeer 检查拉流连接的两端地址和重连编号，保证替换连接不会改写已返回的来源快照。
+func TestProxyPeer(t *testing.T) {
+	r := NewRegistry(Config{})
+	p := &Publisher{stream: &Stream{reg: r}}
+	p.SetPullPeer(rtmp.Peer{Local: textAddr("127.0.0.1:1234")})
+	if p.stream.Sock() != nil {
+		t.Fatal("连接地址不完整时不应返回来源")
+	}
+	peer := rtmp.Peer{Local: textAddr("127.0.0.1:1234"), Remote: textAddr("10.0.0.1:1935")}
+	p.SetPullPeer(peer)
+	first := p.stream.Sock()
+	peer.Local = textAddr("127.0.0.1:5678")
+	p.SetPullPeer(peer)
+	second := p.stream.Sock()
+	if first == nil || second == nil || first.LocalPort != 1234 || second.LocalPort != 5678 ||
+		second.PeerPort != 1935 || second.PeerIP != "10.0.0.1" || second.LocalIP != "127.0.0.1" ||
+		first.Identifier == "" || first.Identifier == second.Identifier {
+		t.Fatalf("来源地址或编号错误，首次 %+v，重连后 %+v", first, second)
+	}
+}

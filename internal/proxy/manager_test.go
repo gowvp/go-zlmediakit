@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -206,5 +208,42 @@ func TestManagerForce(t *testing.T) {
 	}
 	if err := <-done; err != nil && !errors.Is(err, ErrProxyNotFound) {
 		t.Fatal(err)
+	}
+}
+
+// TestManagerTraffic 用确定的收包长度检查统计起点，并发读取不能重置已有计数。
+func TestManagerTraffic(t *testing.T) {
+	p := &stream{opt: testOptions()}
+	key := p.opt.ShortURL()
+	m := &Manager{entries: map[string]*stream{key: p}}
+	a, b := net.Pipe()
+	defer a.Close()
+	defer b.Close()
+	conn := TrackPull(&proxySink{p: p}, a)
+	done := make(chan error, 1)
+	go func() { _, err := b.Write(make([]byte, 64)); done <- err }()
+	if _, err := io.ReadFull(conn, make([]byte, 16)); err != nil {
+		t.Fatal(err)
+	}
+	if first, ok := m.GetProxyInfo(key); !ok || first["totalBytes"] != uint64(0) {
+		t.Fatal(first)
+	}
+	var group sync.WaitGroup
+	for range 8 {
+		group.Go(func() {
+			if list, err := m.ListStreamProxy(key); err != nil || len(list) != 1 {
+				t.Error(list, err)
+			}
+		})
+	}
+	if _, err := io.ReadFull(conn, make([]byte, 48)); err != nil {
+		t.Fatal(err)
+	}
+	group.Wait()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if list, err := m.ListStreamProxy(key); err != nil || len(list) != 1 || list[0]["totalBytes"] != uint64(48) {
+		t.Fatal(list, err)
 	}
 }

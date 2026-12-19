@@ -11,6 +11,9 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
 
+// pullPeerPrefix 保留官方 RTMP 播放器在来源连接标识里使用的类型名。
+const pullPeerPrefix = "mediakit::RtmpPlayerImp-"
+
 // 让 Stream 同时是全局媒体源表里这一路 rtmp 流的来源：getMediaList、getMediaInfo 看到的来源类型、
 // 连接地址、轨道和录制状态，以及 close_streams 的关闭，都通过下面这些方法取。
 var (
@@ -39,6 +42,19 @@ func sockInfo(p rtmp.Peer) *media.SockInfo {
 		LocalIP: localIP, LocalPort: parsePort(localPort),
 		Identifier: p.ID,
 	}
+}
+
+// SetPullPeer 在第一帧登记前记录真实上游地址，每次连接分配新编号，便于客户端区分断线重连。
+func (p *Publisher) SetPullPeer(peer rtmp.Peer) {
+	s := p.stream
+	sock := sockInfo(peer)
+	s.reg.mu.Lock()
+	defer s.reg.mu.Unlock()
+	if sock != nil {
+		s.reg.pullID++
+		sock.Identifier = pullPeerPrefix + strconv.FormatUint(s.reg.pullID, 10)
+	}
+	s.sock = sock
 }
 
 // parsePort 把端口文字转成数字，不是合法端口时返回 0。

@@ -1,0 +1,37 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "rtsp 首次查询后才累计流量",
+			"value": {
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"first": 0,
+				"growth": true,
+				"monotone": true,
+				"speed": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "rtmp 首次查询后才累计流量",
+			"value": {
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"first": 0,
+				"growth": true,
+				"monotone": true,
+				"speed": 0
+			}
+		}
+	]
+}

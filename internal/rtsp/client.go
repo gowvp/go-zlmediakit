@@ -3,6 +3,7 @@ package rtsp
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -43,6 +44,7 @@ type Puller struct {
 func NewPuller(raw string) *Puller { return &Puller{rawURL: raw} }
 
 // Run 让 gortsplib 独占控制连接，避免保活响应和交织帧抢读。
+// 允许超长：拨号和关闭共用一次运行的上下文，放在一起便于核对取消、关闭连接和释放媒体接收端的顺序。
 func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	defer func() {
 		if e := sink.Close(); e != nil {
@@ -59,6 +61,13 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	switch p.RTPType {
 	case 0:
 		c.Protocol = new(gortsplib.ProtocolTCP)
+		c.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+			conn, err := (&net.Dialer{}).DialContext(ctx, network, address)
+			if err != nil {
+				return nil, err
+			}
+			return proxy.TrackPull(sink, conn), nil
+		}
 	case 1: // 库在收不到 UDP 包时自动切回 TCP。
 	case 2:
 		c.Protocol = new(gortsplib.ProtocolUDPMulticast)

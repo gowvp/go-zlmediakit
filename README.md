@@ -348,8 +348,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 - [x] PROXY-001 拉流代理 addStreamProxy ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-002 删除拉流代理 delStreamProxy（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
-- [x] PROXY-003 列出拉流代理 listStreamProxy（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
-- [x] PROXY-004 拉流代理详情 getProxyInfo（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] PROXY-003 列出拉流代理 listStreamProxy，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] PROXY-004 拉流代理详情 getProxyInfo，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-005 推流代理 addStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] PROXY-006 删除推流代理 delStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] PROXY-007 列出推流代理 listStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）

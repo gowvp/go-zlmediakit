@@ -29,6 +29,7 @@ type Services struct {
 // sock、peerClose、dead）；Stream.mu 保护流内部的媒体数据。已经持有 Stream.mu 的代码可以再拿 Registry.mu，
 // 反过来不行。登记到全局媒体源表、注销和唤醒播放连接这几步会同步回调别人的代码，一律在释放锁之后做。
 type Registry struct {
+	pullID  uint64 // 由 mu 保护，为本服务的每次 RTMP 拉流连接分配唯一编号。
 	mu      sync.Mutex
 	sources map[string]*Stream // 只放已经登记（元数据和第一个媒体包都到了）的流
 	changed chan struct{}      // 有流登记时关闭并换新，唤醒等流出现的播放连接

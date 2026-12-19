@@ -46,6 +46,9 @@ func newProxies(reg *rtmpmedia.Registry) *proxy.Manager {
 		if err != nil {
 			return nil, nil, err
 		}
+		if player, ok := puller.(*rtmp.Puller); ok {
+			player.Connected = pub.SetPullPeer
+		}
 		return puller, proxyOutput{pub}, nil
 	})
 }

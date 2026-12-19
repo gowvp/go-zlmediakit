@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"errors"
+	"net"
 	"sync"
 	"time"
 )
@@ -132,4 +133,29 @@ func (m *Manager) Control(key string, pause *bool, pos *uint32, speed *float64) 
 	}
 	p.mu.Unlock()
 	return nil
+}
+
+type pullConn struct {
+	net.Conn
+	counter PushCounter
+}
+
+// TrackPull 给每次拨号分配独立计数器，非代理播放器不需要维护查询状态。
+func TrackPull(sink MediaSink, conn net.Conn) net.Conn {
+	s, ok := sink.(*proxySink)
+	if !ok {
+		return conn
+	}
+	c := &pullConn{Conn: conn}
+	s.p.mu.Lock()
+	s.p.recv = &c.counter
+	s.p.mu.Unlock()
+	return c
+}
+
+// Read 在协议解包前累计实际读到的字节，包含控制报文和媒体包头。
+func (c *pullConn) Read(b []byte) (int, error) {
+	n, err := c.Conn.Read(b)
+	c.counter.Add(n)
+	return n, err
 }

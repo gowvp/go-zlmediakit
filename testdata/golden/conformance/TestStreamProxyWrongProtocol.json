@@ -1,0 +1,33 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "第 1 次错连",
+			"value": {
+				"add": {
+					"code": -1,
+					"msg": "play rtmp timeout"
+				},
+				"state": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "第 2 次错连",
+			"value": {
+				"add": {
+					"code": -1,
+					"msg": "play rtmp timeout"
+				},
+				"state": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				}
+			}
+		}
+	]
+}

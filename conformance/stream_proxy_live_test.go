@@ -96,6 +96,12 @@ func TestStreamProxyReconnect(t *testing.T) {
 		t.Fatal(add)
 	}
 	shellWaitFor(t, "代理上线", func() bool { return streamOnline(srv, dst) })
+	if total := proxyTraffic(t, srv, key, true).total; total != 0 {
+		t.Fatalf("重连前首查流量 %v", total)
+	}
+	shellWaitFor(t, "原连接已有流量", func() bool {
+		return proxyTraffic(t, srv, key, false).total > 0
+	})
 	if err := p.Stop(); err != nil {
 		t.Fatal(err)
 	}
@@ -105,10 +111,82 @@ func TestStreamProxyReconnect(t *testing.T) {
 	proxyDecode(t, srv, dst)
 	status := shellAPI(t, srv, "getProxyInfo", "key", key)
 	data, _ := status["data"].(map[string]any)
-	if data["rePullCount"] != float64(1) || data["status_str"] != "playing" {
+	if data["rePullCount"] != float64(1) || data["status_str"] != "playing" || data["totalBytes"] != float64(0) {
 		t.Fatal(status)
 	}
 	if del := shellAPI(t, srv, "delStreamProxy", "key", key); del["code"] != float64(0) {
 		t.Fatal(del)
+	}
+}
+
+// proxyCounters 保存同一次查询的两个计数值，方便各用例按需比较。
+type proxyCounters struct {
+	total float64
+	speed float64
+}
+
+// proxyTraffic 同时检查列表和详情的结构，避免把缺少计数器误认作零。
+func proxyTraffic(t *testing.T, srv harness.Server, key string, list bool) proxyCounters {
+	t.Helper()
+	api := "getProxyInfo"
+	if list {
+		api = "listStreamProxy"
+	}
+	resp := shellAPI(t, srv, api, "key", key)
+	data := resp["data"]
+	if list {
+		items, ok := data.([]any)
+		if !ok || len(items) != 1 {
+			t.Fatal(resp)
+		}
+		data = items[0]
+	}
+	info, _ := data.(map[string]any)
+	total, ok := info["totalBytes"].(float64)
+	speed, hasSpeed := info["bytesSpeed"].(float64)
+	if !ok || !hasSpeed || info["status_str"] != "playing" {
+		t.Fatal(resp)
+	}
+	return proxyCounters{total: total, speed: speed}
+}
+
+// TestStreamProxyTraffic 先解码再查流量，两种协议交换查询顺序，防止两个入口各自重新计数。
+func TestStreamProxyTraffic(t *testing.T) {
+	harness.RequireFFmpeg(t)
+	c := harness.NewCase(t, harness.CaseOptions{Name: "TestStreamProxyTraffic", NeedsLocal: true, Mutates: "发布摄像头源，交叉查询代理流量后删除代理"})
+	for _, scheme := range []string{"rtsp", "rtmp"} {
+		c.Doc(scheme+" 首次查询后才累计流量", func(srv harness.Server) (any, error) {
+			raw, camera := proxyCamera(t, srv, scheme)
+			dst := "traffic" + scheme
+			key := "__defaultVhost__/live/" + dst
+			add := shellAPI(t, srv, "addStreamProxy", "vhost", "__defaultVhost__", "app", "live", "stream", dst, "url", raw, "enable_hls", "0")
+			if add["code"] != float64(0) {
+				t.Fatalf("添加失败 %v，摄像头日志 %s", add, camera.Logs())
+			}
+			proxyDecode(t, srv, dst)
+			list := scheme == "rtsp"
+			first := proxyTraffic(t, srv, key, list)
+			proxyDecode(t, srv, dst)
+			second := proxyTraffic(t, srv, key, !list).total
+			third := proxyTraffic(t, srv, key, list).total
+			t.Logf("%s 首查 %v 速度 %v，次查 %v，复查 %v", scheme, first.total, first.speed, second, third)
+			del := shellAPI(t, srv, "delStreamProxy", "key", key)
+			// 编码器输出和查询时机决定后续字节数，只比较增长与单调性，首查保留原值。
+			return map[string]any{"first": first.total, "speed": first.speed, "growth": second > first.total, "monotone": third >= second, "del": del}, nil
+		})
+	}
+}
+
+// TestStreamProxyWrongProtocol 两次用同一键把 RTMP 指向本机 HTTP，检查超时文字和失败后释放。
+func TestStreamProxyWrongProtocol(t *testing.T) {
+	c := harness.NewCase(t, harness.CaseOptions{Name: "TestStreamProxyWrongProtocol", NeedsLocal: true, Mutates: "尝试在回环 HTTP 端口拉取 RTMP"})
+	for i := range 2 {
+		c.Doc(fmt.Sprintf("第 %d 次错连", i+1), func(srv harness.Server) (any, error) {
+			raw := strings.Replace(srv.HTTPBaseURL(), "http:", "rtmp:", 1) + "/live/invalid"
+			add := shellAPI(t, srv, "addStreamProxy", "vhost", "__defaultVhost__", "app", "live", "stream", "wrong", "url", raw, "timeout_sec", "1")
+			state := shellAPI(t, srv, "getProxyInfo", "key", "__defaultVhost__/live/wrong")
+			t.Logf("错连 %v，查询 %v", add, state)
+			return map[string]any{"add": add, "state": state}, nil
+		})
 	}
 }

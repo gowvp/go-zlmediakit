@@ -62,6 +62,7 @@ type stream struct {
 	first   chan error
 	mu      sync.Mutex
 	src     *media.Source
+	recv    *PushCounter
 	since   time.Time
 	elapsed time.Duration
 	retries int
@@ -232,6 +233,7 @@ func (p *stream) disconnected(played bool, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.src = nil
+	p.recv = nil
 	p.control.seeker = nil
 	p.status = "play failed: " + err.Error()
 	if played {
@@ -275,10 +277,11 @@ func (m *Manager) ListStreamProxy(key string) ([]map[string]any, error) {
 	return list, nil
 }
 
-// info 使用媒体层的实时轨道和流量，离线时保留代理身份与最后一次失败原因。
+// info 从本次上游连接读取流量，未接入连接计数的协议沿用媒体源统计。
 func (p *stream) info() map[string]any {
 	p.mu.Lock()
 	src, elapsed, retries, status := p.src, p.elapsed, p.retries, p.status
+	recv := p.recv
 	if src != nil {
 		elapsed += time.Since(p.since)
 	}
@@ -295,6 +298,9 @@ func (p *stream) info() map[string]any {
 		for _, key := range []string{"bytesSpeed", "totalBytes", "totalReaderCount", "tracks"} {
 			info[key] = data[key]
 		}
+	}
+	if recv != nil {
+		info["bytesSpeed"], info["totalBytes"] = recv.snapshot()
 	}
 	return info
 }

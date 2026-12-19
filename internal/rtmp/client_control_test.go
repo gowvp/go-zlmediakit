@@ -150,3 +150,49 @@ func TestClientReject(t *testing.T) {
 		check(push.Run(ctx, &clientMockSource{}), "publish 失败:error NetStream.Publish.BadName")
 	}
 }
+
+// TestClientHTTPHandshake 模拟 HTTP 端口提前返回短响应，自定义原因短语可查出硬编码整行的问题。
+func TestClientHTTPHandshake(t *testing.T) {
+	l, err := net.ListenTCP("tcp", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	if err := l.SetDeadline(time.Now().Add(clientWait)); err != nil {
+		t.Fatal(err)
+	}
+	c, err := NewClient("rtmp://" + l.Addr().String() + "/live/s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.handshakeTimeout = clientWait / 4
+	done := make(chan error, 1)
+	start := time.Now()
+	go func() { done <- c.Dial(t.Context()) }()
+	conn, err := l.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if _, err = io.ReadFull(conn, make([]byte, c0c1Size)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = io.WriteString(conn, "HTTP/1.1 400 Invalid Request\r\nConnection: close\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.(*net.TCPConn).CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil || err.Error() != "play rtmp timeout" || time.Since(start) < c.handshakeTimeout {
+		t.Fatalf("错连 HTTP 耗时 %s，返回 %v", time.Since(start), err)
+	}
+}
+
+// TestClientHandshakeShortReply 只接受可解析的 HTTP 400，避免普通断开和鉴权拒绝被改成超时。
+func TestClientHandshakeShortReply(t *testing.T) {
+	for _, reply := range []string{"", "\x03\x00", "HTTP/1.1 400", "HTTP/1.1 403 Forbidden\r\n\r\n"} {
+		if httpHandshakeRejected([]byte(reply)) {
+			t.Errorf("误判握手响应 %q", reply)
+		}
+	}
+}

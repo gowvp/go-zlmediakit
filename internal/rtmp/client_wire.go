@@ -1,11 +1,14 @@
 package rtmp
 
 import (
+	"bufio"
 	"bytes"
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"strings"
 	"time"
 
@@ -20,7 +23,7 @@ const (
 )
 
 // handshake 按官方客户端的布局发送 C1，只有 vod 点播使用简单握手以兼容旧服务器。
-func (c *Client) handshake() error {
+func (c *Client) handshake(ctx context.Context, deadline time.Time) error {
 	first := randomBlock(c0c1Size)
 	first[0] = handshakePlain
 	c1 := first[1:]
@@ -33,7 +36,17 @@ func (c *Client) handshake() error {
 	if _, err := c.conn.Write(first); err != nil {
 		return err
 	}
-	if _, err := io.ReadFull(c.conn, first); err != nil {
+	if n, err := io.ReadFull(c.conn, first); err != nil {
+		// 官方 HTTP 端口等完整请求头。net/http 可能在握手随机数据出现换行时提前回 400。
+		// 只对拉流握手收到的 HTTP 400 短响应沿用原期限，普通 EOF 和主动取消仍走原路径。
+		if !c.publishing && err == io.ErrUnexpectedEOF && httpHandshakeRejected(first[:n]) {
+			select {
+			case <-ctx.Done():
+				return context.Cause(ctx)
+			case <-time.After(time.Until(deadline)):
+				return context.DeadlineExceeded
+			}
+		}
 		return err
 	}
 	if first[0] != handshakePlain {
@@ -44,6 +57,16 @@ func (c *Client) handshake() error {
 	}
 	_, err := io.ReadFull(c.conn, first[1:])
 	return err
+}
+
+// httpHandshakeRejected 解析已经收到的握手片段，通过状态码识别错连，不再从网络读取。
+func httpHandshakeRejected(data []byte) bool {
+	resp, err := http.ReadResponse(bufio.NewReader(bytes.NewReader(data)), nil)
+	if err != nil {
+		return false
+	}
+	_ = resp.Body.Close() // 尽力清理：响应来自内存里的握手片段，不需要处理正文。
+	return resp.StatusCode == http.StatusBadRequest
 }
 
 // clientResponse 识别两种 S1 摘要布局；简单握手时直接把 S1 回传。
