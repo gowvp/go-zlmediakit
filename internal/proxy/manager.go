@@ -68,6 +68,7 @@ type stream struct {
 	retries int
 	status  string
 	control playback
+	puller  Puller
 }
 
 // NewManager 每个服务单独持有代理表，测试可注入可控的输入和输出。
@@ -189,6 +190,9 @@ func (m *Manager) attempt(p *stream) (bool, error) {
 	if timeout == 0 {
 		timeout = handshakeTimeout
 	}
+	p.mu.Lock()
+	p.puller = puller
+	p.mu.Unlock()
 	sink := &proxySink{Output: out, p: p, puller: puller}
 	sink.timer = time.AfterFunc(timeout, func() { cancel(playTimeout(p.opt.URL)) })
 	err = puller.Run(ctx, sink)
@@ -235,6 +239,7 @@ func (p *stream) disconnected(played bool, err error) {
 	p.src = nil
 	p.recv = nil
 	p.control.seeker = nil
+	p.puller = nil
 	p.status = "play failed: " + err.Error()
 	if played {
 		p.status = "play shutdown: " + err.Error()
@@ -303,4 +308,17 @@ func (p *stream) info() map[string]any {
 		info["bytesSpeed"], info["totalBytes"] = recv.snapshot()
 	}
 	return info
+}
+
+// Player 返回实际使用的客户端，连接信息查询不应维护另一张可能过期的代理表。
+func (m *Manager) Player(key string) (Puller, bool) {
+	m.mu.Lock()
+	p := m.entries[key]
+	m.mu.Unlock()
+	if p == nil {
+		return nil, false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.puller, true
 }

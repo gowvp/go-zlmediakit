@@ -169,11 +169,11 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 		cfg:     opts.Config,
 		cookies: opts.Cookies,
 		ffmpeg:  opts.FFmpeg,
-		pushers: proxy.NewPusherManager(opts.PushCtx, opts.Media, pushLocal),
 		hs:      hs,
 		snap:    snap.New(opts.Config, opts.ExeDir, nil),
 		routes:  map[string]route{},
 	}
+	a.pushers = proxy.NewPusherManager(opts.PushCtx, opts.Media, a.pushLocal)
 	a.registerAll()
 	hs.Handle(httpx.StageEvent, a.handle)
 	return a, nil

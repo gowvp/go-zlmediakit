@@ -1,0 +1,54 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "协商",
+			"value": [
+				"a=simulcast:recv q;h;f",
+				"a=rid:q recv",
+				"a=rid:h recv",
+				"a=rid:f recv"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "layers_q",
+			"value": [
+				"mpeg4-generic",
+				"H264"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "VCL-layers_q",
+			"value": 12
+		},
+		{
+			"kind": "doc",
+			"name": "layers_h",
+			"value": [
+				"mpeg4-generic",
+				"H264"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "VCL-layers_h",
+			"value": 12
+		},
+		{
+			"kind": "doc",
+			"name": "layers_f",
+			"value": [
+				"mpeg4-generic",
+				"H264"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "VCL-layers_f",
+			"value": 12
+		}
+	]
+}

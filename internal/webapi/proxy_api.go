@@ -10,6 +10,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
 const (
@@ -25,6 +26,7 @@ func (a *API) registerProxyAPIs() {
 	a.register("/index/api/delStreamProxy", a.delStreamProxy)
 	a.register("/index/api/listStreamProxy", a.listStreamProxy)
 	a.register("/index/api/getProxyInfo", a.getProxyInfo)
+	a.register("/index/api/getWebrtcProxyPlayerInfo", a.getWebrtcProxyPlayerInfo)
 	a.register("/index/api/pauseStream", a.controlProxy)
 	a.register("/index/api/seekStream", a.controlProxy)
 	a.register("/index/api/setStreamSpeed", a.controlProxy)
@@ -153,5 +155,34 @@ func (a *API) controlProxy(c *call) error {
 		return &apiError{code: codeOtherFailed, msg: err.Error()}
 	}
 	c.val["result"], c.val["msg"] = 0, "success"
+	return nil
+}
+
+// getWebrtcProxyPlayerInfo 依据同一个代理任务的实际类型和连接状态返回官方查询结果。
+func (a *API) getWebrtcProxyPlayerInfo(c *call) error {
+	if err := c.checkSecret(); err != nil {
+		return err
+	}
+	if err := c.require(`"key"`); err != nil {
+		return err
+	}
+	key := c.Value("key")
+	player, ok := a.opts.Proxy.Player(key)
+	if !ok {
+		return &apiError{code: codeNotFound, msg: "Stream proxy not found"}
+	}
+	if player == nil {
+		return &apiError{code: codeOtherFailed, msg: "Media player not found"}
+	}
+	rtc, ok := player.(*webrtc.Puller)
+	if !ok {
+		return &apiError{code: codeOtherFailed, msg: "Stream proxy is not WebRTC type"}
+	}
+	info, err := rtc.TransportInfo()
+	if err != nil {
+		return &apiError{code: codeOtherFailed, msg: err.Error()}
+	}
+	info["stream_key"] = key
+	c.val["data"], c.val["msg"] = info, "success"
 	return nil
 }

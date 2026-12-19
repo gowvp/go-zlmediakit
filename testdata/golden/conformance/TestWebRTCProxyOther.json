@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "plain",
+			"value": {
+				"code": -1,
+				"msg": "Stream proxy is not WebRTC type"
+			}
+		}
+	]
+}

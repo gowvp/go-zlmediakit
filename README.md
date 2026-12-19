@@ -134,7 +134,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
 - [x] CFG-036 rtc.externIP：WebRTC 对外公告 IP（测试：`conformance/webrtc_play_test.go`）
-- [ ] CFG-037 rtc.icePort：ICE UDP 端口
+- [x] CFG-037 rtc.icePort：ICE UDP 端口（测试：`conformance/webrtc_turn_test.go`）
 
 ### API HTTP 接口
 
@@ -395,7 +395,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-003 WHIP 推流端点（测试：`conformance/whip_test.go`）
 - [x] RTC-004 WHEP 播放端点（测试：`conformance/whip_test.go`）
 - [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
-- [ ] RTC-006 ICE TCP 模式
+- [x] RTC-006 ICE TCP 模式（测试：`conformance/webrtc_advanced_test.go`）
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
 - [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
 - [ ] RTC-009 TWCC 拥塞控制
@@ -403,7 +403,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-011 DataChannel（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
-- [ ] RTC-014 Simulcast 推流
+- [x] RTC-014 Simulcast 推流（测试：`conformance/webrtc_simulcast_test.go`）
 - [ ] RTC-015 WebRTC GOP 缓冲秒开 ★
 - [ ] RTC-016 ICE-full 客户端拉流/推流/P2P
 - [ ] RTC-017 TURN 穿透(与官方行为一致)

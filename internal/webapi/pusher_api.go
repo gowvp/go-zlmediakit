@@ -13,6 +13,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
 // 官方只接受超过 0.1 秒的自定义握手时限，其他值用客户端默认时限。
@@ -67,7 +68,7 @@ func (c *call) addStreamPusherProxy() error {
 }
 
 // pushLocal 只从实际注册的同协议媒体源订阅；错误的目标协议不能误报发布成功。
-func pushLocal(ctx context.Context, s proxy.PushSession) error {
+func (a *API) pushLocal(ctx context.Context, s proxy.PushSession) error {
 	scheme, _, _ := strings.Cut(s.URL, "://")
 	switch strings.ToLower(scheme) {
 	case "rtmp", "rtmps":
@@ -78,6 +79,11 @@ func pushLocal(ctx context.Context, s proxy.PushSession) error {
 		p := rtmp.NewPusher(s.URL)
 		p.Published, p.Counter, p.Timeout = s.Published, s.Counter, s.Timeout
 		return p.PushFrom(ctx, src)
+	case "webrtc", "webrtcs":
+		if s.Schema != media.SchemaRTSP {
+			break
+		}
+		return webrtc.PushSource(ctx, s, a.cfg.Snapshot())
 	case "rtsp", "rtsps":
 		if s.Schema != media.SchemaRTSP {
 			break

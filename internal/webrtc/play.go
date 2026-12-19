@@ -34,6 +34,8 @@ const (
 
 // playTrack 把来源轨道、协商参数和单会话的打包状态放在一起，确保只分发与源相符的帧。
 type playTrack struct {
+	inserted               uint16
+	rids                   []string
 	waitKey                bool
 	armed                  bool
 	lowLatency             bool

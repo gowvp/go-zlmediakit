@@ -101,8 +101,7 @@
 			"card": "ZLM-65"
 		},
 		"getWebrtcProxyPlayerInfo": {
-			"card": "ZLM-14",
-			"pending": "ZLM-14 在 Go 版里实现 getWebrtcProxyPlayerInfo，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-14"
 		},
 		"getWorkThreadsLoad": {
 			"card": "ZLM-65"

@@ -23,6 +23,7 @@ const (
 )
 
 // renderAnswer 逐段使用实际协商出的连接参数，保留 offer 的会话号、媒体顺序和 BUNDLE 编号。
+// 允许超长：按 SDP 要求在同一轮循环里写出媒体、分层和候选信息，保证顺序一致。
 func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip string, cfg Settings) (string, string, error) {
 	if len(local.MediaDescriptions) != len(plans) || len(plans) == 0 {
 		return "", "", errors.New(noActiveMedia)
@@ -58,6 +59,11 @@ func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip s
 		b.WriteString(attributes)
 		if !tr.inbound {
 			tr.identifiers(&b, i)
+		} else if len(tr.rids) > 0 {
+			fmt.Fprintf(&b, "a=simulcast:recv %s\r\n", strings.Join(tr.rids, ";"))
+			for _, rid := range tr.rids {
+				fmt.Fprintf(&b, "a=rid:%s recv\r\n", rid)
+			}
 		}
 		candidates(&b, ip, cfg)
 	}

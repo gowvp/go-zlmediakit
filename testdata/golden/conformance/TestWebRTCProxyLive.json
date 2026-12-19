@@ -1,0 +1,44 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "transport",
+			"value": [
+				0,
+				"success",
+				"__defaultVhost__/live/pullrtc",
+				"client",
+				"whep_whip",
+				"connected",
+				true,
+				true,
+				true,
+				true,
+				"Completed"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "proxy",
+			"value": [
+				{
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/pullrtc"
+					}
+				},
+				{
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				{
+					"code": -500,
+					"msg": "Stream proxy not found"
+				}
+			]
+		}
+	]
+}

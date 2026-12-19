@@ -57,7 +57,8 @@ type publisher struct {
 	PublishRequest
 	snap    *config.Snapshot
 	plans   []*playTrack
-	frames  chan media.Frame
+	frames  chan inboundFrame
+	rids    []string
 	mux     *media.Muxer
 	sources []*media.Source
 	cancel  context.CancelFunc
@@ -82,6 +83,10 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 	active := false
 	for _, md := range offer.MediaDescriptions {
 		tr := pushTrack(offer, md, cfg)
+		if tr.active && tr.codec == media.CodecH264 {
+			tr.rids = simulcastRIDs(md)
+			pub.rids = tr.rids
+		}
 		active = active || tr.active
 		pub.plans = append(pub.plans, tr)
 	}
@@ -126,11 +131,13 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 		kind = media.TrackVideo
 		p.push.videoSSRC.Store(uint32(remote.SSRC()))
 		dec := rtp.NewH264Decoder()
-		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(dec.Input(pkt)) }
+		// GOP 边界由复用器识别，此处只保留解包出的帧和实际轨道。
+		forward := func(frames []media.Frame, _ bool) { p.sendFrames(remote, frames) }
+		input.OnSorted = func(pkt *rtp.Packet) { forward(dec.Input(pkt)) }
 	case "audio/opus":
 		kind = media.TrackAudio
 		dec := rtp.NewOpusDecoder()
-		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(dec.Input(pkt), false) }
+		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(remote, dec.Input(pkt)) }
 	default:
 		return
 	}
@@ -157,10 +164,10 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 
 // sendFrames 只在会话仍有效时向复用器交帧，避免关闭后读协程堵在通道里。
 // GOP 边界由复用器根据帧内容判断，不需要解包器的 GOP 标识。
-func (p *player) sendFrames(frames []media.Frame, _ bool) {
+func (p *player) sendFrames(remote *pion.TrackRemote, frames []media.Frame) {
 	for _, f := range frames {
 		select {
-		case p.push.frames <- f:
+		case p.push.frames <- inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), frame: f}:
 		case <-p.ctx.Done():
 			return
 		}
@@ -172,25 +179,21 @@ func (pub *publisher) run(p *player) {
 	timer := time.NewTimer(p.timeout)
 	defer timer.Stop()
 
+	layers := make(map[string]*publisher)
+	defer func() {
+		for _, layer := range layers {
+			layer.shutdown()
+			pub.manager.releasePush(layer.PublishRequest)
+		}
+	}()
 	for {
 		select {
 		case <-p.ctx.Done():
 			return
 		case <-timer.C:
 			return
-		case f := <-pub.frames:
-			if pub.mux == nil {
-				if !pub.manager.claim(pub.PublishRequest) {
-					return
-				}
-				defer pub.manager.releasePush(pub.PublishRequest)
-				defer pub.shutdown()
-				if err := pub.open(); err != nil {
-					slog.Warn("创建 WebRTC 推流输出失败", "err", err)
-					return
-				}
-			}
-			if _, err := pub.mux.Sink().InputFrame(f); err != nil {
+		case item := <-pub.frames:
+			if err := pub.distribute(layers, item); err != nil {
 				slog.Warn("WebRTC 推流写帧失败", "err", err)
 				return
 			}

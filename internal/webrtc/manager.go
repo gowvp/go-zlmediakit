@@ -15,6 +15,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/ice/v4"
 	"github.com/pion/rtcp"
+	"github.com/pion/turn/v5"
 	pion "github.com/pion/webrtc/v4"
 )
 
@@ -30,6 +31,7 @@ type Manager struct {
 	cfg      *config.Config
 	udp      ice.UDPMux
 	tcp      ice.TCPMux
+	turn     *turn.Server
 	release  func()
 	ctx      context.Context
 	stop     context.CancelFunc
@@ -65,6 +67,12 @@ func Listen(cfg *config.Config, stats *stat.Registry) (*Manager, error) {
 		}
 		m.tcp = ice.NewTCPMuxDefault(ice.TCPMuxParams{Listener: ln})
 	}
+	server, err := listenTURN(host, LoadSettings(snap))
+	if err != nil {
+		m.Close()
+		return nil, err
+	}
+	m.turn = server
 	return m, nil
 }
 
@@ -78,6 +86,11 @@ func (m *Manager) Close() {
 	m.stop()
 	m.mu.Unlock()
 	m.sessions.Wait()
+	if m.turn != nil {
+		if err := m.turn.Close(); err != nil {
+			slog.Warn("关闭 TURN 监听失败", "err", err)
+		}
+	}
 	if m.udp != nil {
 		if err := m.udp.Close(); err != nil {
 			slog.Warn("关闭 RTC UDP 监听失败", "err", err)
@@ -140,7 +153,7 @@ func (m *Manager) Push(req PublishRequest, raw string) (string, string, error) {
 	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
 		return "", "", errors.New("already publishing")
 	}
-	p := &player{push: &publisher{manager: m, PublishRequest: req, frames: make(chan media.Frame)}}
+	p := &player{push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame)}}
 	return m.start(p, req.Sock.LocalIP, raw)
 }
 

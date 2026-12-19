@@ -3,11 +3,13 @@ package app
 import (
 	"context"
 	"errors"
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 	"net/url"
 	"strings"
 )
@@ -19,7 +21,7 @@ func (env rtmpEnv) registry() *rtmpmedia.Registry {
 }
 
 // newProxies 每次重连创建独立协议客户端和写入权，避免复用已经关闭的媒体环。
-func newProxies(reg *rtmpmedia.Registry) *proxy.Manager {
+func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 	return proxy.NewManager(func(opt proxy.Options, stop func()) (proxy.Puller, proxy.Output, error) {
 		var puller proxy.Puller
 		u, err := url.Parse(opt.URL)
@@ -27,6 +29,8 @@ func newProxies(reg *rtmpmedia.Registry) *proxy.Manager {
 			return nil, nil, err
 		}
 		switch u.Scheme {
+		case "webrtc", "webrtcs":
+			puller = &webrtc.Puller{URL: opt.URL, Config: cfg.Snapshot()}
 		case "rtsp", "rtsps":
 			p := rtsp.NewPuller(opt.URL)
 			p.RTPType = opt.RTPType
