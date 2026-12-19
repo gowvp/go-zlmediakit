@@ -141,13 +141,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
 - [x] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-004 添加拉流代理 (/index/api/addStreamProxy) ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] API-004 添加拉流代理 (/index/api/addStreamProxy) ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-005 添加推流代理 (/index/api/addStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-008 关闭单路流 (/index/api/close_stream)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-009 批量关闭流 (/index/api/close_streams) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
+- [x] API-009 批量关闭流 (/index/api/close_streams) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`）
+- [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`、`conformance/owl_media_test.go`）
 - [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）
 - [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`）
@@ -161,14 +161,14 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-021 获取全部会话 (/index/api/getAllSession)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-022 获取 API 列表 (/index/api/getApiList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-023 获取媒体流详情 (/index/api/getMediaInfo)（测试：`conformance/media_tracks_test.go`、`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`）
 - [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
-- [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`）
+- [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
+- [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`、`conformance/snap_source_test.go`、`conformance/owl_media_test.go`）
 - [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
@@ -187,27 +187,27 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
+- [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`、`conformance/owl_media_test.go`）
 - [x] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
-- [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`）
+- [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
 - [x] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
-- [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
 - [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
-- [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
+- [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/owl_media_test.go`）
 - [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
 - [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
 - [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
 - [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
-- [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
+- [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/owl_media_test.go`）
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
-- [x] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`）
+- [x] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-071 WHEP 播放 (/index/api/whep)（测试：`conformance/whip_test.go`）
 - [x] API-072 WHIP 推流 (/index/api/whip)（测试：`conformance/whip_test.go`）
 

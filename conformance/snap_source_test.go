@@ -29,7 +29,6 @@ func TestAPI_getSnap_rtmpSource(t *testing.T) {
 // TestAPI_getSnap_rtspSource 服务自己当来源：往 RTSP 端口推一路流，getSnap 的 url 写成这个服务自己的 RTSP 地址；
 // 流不存在时回默认截图。
 func TestAPI_getSnap_rtspSource(t *testing.T) {
-	harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端，ffmpeg 能从服务拉到推流画面后删除本行")
 	snapSelfSource(t, "TestAPI_getSnap_rtspSource", "rtsp")
 }
 
@@ -40,10 +39,8 @@ func snapSelfSource(t *testing.T, name, schema string) {
 	srv := r.c.Server()
 	ctx, cancel := context.WithTimeout(context.Background(), snapLiveDuration)
 	defer cancel()
-	spec := harness.StreamSpec{
-		Video: "h264", Audio: "aac", Duration: snapLiveDuration,
-		Width: snapLiveWidth, Height: snapLiveHeight, FPS: snapLiveFPS,
-	}
+	spec := harness.StreamSpec{Video: "h264", Audio: "aac", Duration: snapLiveDuration,
+		Width: snapLiveWidth, Height: snapLiveHeight, FPS: snapLiveFPS}
 	port := srv.Ports().RTMP
 	push := harness.PushRTMP
 	if schema == "rtsp" {
@@ -62,7 +59,14 @@ func snapSelfSource(t *testing.T, name, schema string) {
 			t.Logf("停止推流进程: %v", err)
 		}
 	})
-	waitTracksReady(t, srv, "snap")
+	if schema == "rtsp" {
+		// RTSP 截图只依赖原始 RTSP 源，等待转换出的 RTMP 流会误报超时。
+		if found, tracks := waitMediaInfoTracks(srv, "snap"); !found || len(tracks) != 2 {
+			t.Fatalf("RTSP 推流没有登记双轨，tracks=%v，日志 %s", tracks, pusher.Logs())
+		}
+	} else {
+		waitTracksReady(t, srv, "snap")
+	}
 	r.label("live", base+"snap")
 	r.label("missing", base+"nostream")
 	r.observe("从服务自己的流截图", snapCall{url: base + "snap"})

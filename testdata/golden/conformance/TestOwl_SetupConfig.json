@@ -1,0 +1,657 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./ffmpeg/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"::\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"{{mediaServerId}}\",\n\t\t\t\"general.mergeWriteMS\" : \"0\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"20000\",\n\t\t\t\"general.unready_frame_cache\" : \"100\",\n\t\t\t\"general.wait_add_track_ms\" : \"0\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10.0\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"\",\n\t\t\t\"hook.on_publish\" : \"\",\n\t\t\t\"hook.on_record_mp4\" : \"\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"\",\n\t\t\t\"hook.on_server_started\" : \"{{hook.base}}/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"\",\n\t\t\t\"hook.on_stream_none_reader\" : \"\",\n\t\t\t\"hook.on_stream_not_found\" : \"\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"1\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"15000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_hls\" : \"1\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"1\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"record\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"0\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"0\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"0\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "1300"
+					}
+				],
+				"body_text": "{\"ffmpeg.log\":\"./fflogs/ffmpeg.log\",\"general.listen_ip\":\"0.0.0.0\",\"general.mediaServerId\":\"owl-12\",\"general.mergeWriteMS\":\"100\",\"general.streamNoneReaderDelayMS\":\"30000\",\"general.unready_frame_cache\":\"50\",\"hook.alive_interval\":\"10\",\"hook.enable\":\"1\",\"hook.on_flow_report\":\"\",\"hook.on_play\":\"{{hook.base}}/on_play\",\"hook.on_publish\":\"{{hook.base}}/on_publish\",\"hook.on_record_mp4\":\"{{hook.base}}/on_record_mp4\",\"hook.on_record_ts\":\"\",\"hook.on_rtsp_auth\":\"\",\"hook.on_rtsp_realm\":\"\",\"hook.on_server_keepalive\":\"{{hook.base}}/on_server_keepalive\",\"hook.on_server_started\":\"{{hook.base}}/on_server_started\",\"hook.on_shell_login\":\"\",\"hook.on_stream_changed\":\"{{hook.base}}/on_stream_changed\",\"hook.on_stream_none_reader\":\"{{hook.base}}/on_stream_none_reader\",\"hook.on_stream_not_found\":\"{{hook.base}}/on_stream_not_found\",\"hook.timeoutSec\":\"10\",\"protocol.add_mute_audio\":\"0\",\"protocol.continue_push_ms\":\"3000\",\"protocol.enable_fmp4\":\"0\",\"protocol.enable_hls\":\"0\",\"protocol.enable_hls_fmp4\":\"1\",\"protocol.enable_ts\":\"0\",\"record.appName\":\"\",\"record.enableFmp4\":\"0\",\"record.fastStart\":\"1\",\"rtc.externIP\":\"127.0.0.1\",\"rtc.port\":\"{{rtc.port}}\",\"rtc.tcpPort\":\"{{rtc.tcpPort}}\",\"rtmp.enhanced\":\"1\",\"rtp.lowLatency\":\"1\",\"rtp_proxy.port_range\":\"{{rtp_proxy.port_range}}\",\"rtsp.lowLatency\":\"1\",\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"changed\" : 28,\n\t\"code\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/conf/config.ini",
+			"exists": true,
+			"size": 45565,
+			"sha256": "b844fee4a9f8321cc0e60659dfd373ed28f46d2c229fd47bbccffe36fa53e2dd",
+			"content_text": "#!!!!此配置文件为范例配置文件，意在告诉读者，各个配置项的具体含义和作用，\r\n#!!!!该配置文件在执行cmake时，会拷贝至release/${操作系统类型}/${编译类型}(例如release/linux/Debug) 文件夹。\r\n#!!!!该文件夹(release/${操作系统类型}/${编译类型})同时也是可执行程序生成目标路径，在执行MediaServer进程时，它会默认加载同目录下的config.ini文件作为配置文件，\r\n#!!!!你如果修改此范例配置文件(conf/config.ini)，并不会被MediaServer进程加载，因为MediaServer进程默认加载的是release/${操作系统类型}/${编译类型}/config.ini。\r\n#!!!!当然，你每次执行cmake，该文件确实会被拷贝至release/${操作系统类型}/${编译类型}/config.ini，\r\n#!!!!但是一般建议你直接修改release/${操作系统类型}/${编译类型}/config.ini文件，修改此文件一般不起作用,除非你运行MediaServer时使用-c参数指定到此文件。\r\n#!!!! This is a sample configuration file intended to explain the specific meanings and functions of each item.\r\n#!!!! During the `cmake` execution, this file is copied to the `release/${OS type}/${build type}` directory.\r\n#!!!! This directory is also the target path where the MediaServer executable runs and looks for `config.ini` by default.\r\n#!!!! Modifying this sample file (`conf/config.ini`) will not affect the MediaServer process while it runs.\r\n#!!!! Although executing `cmake` overwrites the target config file, it is highly recommended to modify `release/${OS type}/${build type}/config.ini` directly.\r\n#!!!! Changes made here will only take effect if you explicitly load this file using the `-c` parameter when starting the MediaServer.\r\n[api]\r\n# 是否调试http api,启用调试后，会打印每次http请求的内容和回复\r\n# Enable HTTP API debugging. When enabled, it logs the content and responses of each HTTP request.\r\napiDebug=1\r\n# 一些比较敏感的http api在访问时需要提供secret，否则无权限调用\r\n# 如果是通过127.0.0.1访问,那么可以不提供secret\r\n# For some sensitive HTTP APIs, a secret must be provided when accessing them, otherwise the call is unauthorized.\r\n# If accessed via 127.0.0.1, the secret does not need to be provided.\r\nsecret=OYQhY34ja0RP5aN9vYycZZ7RjZpXvk3H\r\n# 截图保存路径根目录，截图通过http api(/index/api/getSnap)生成和获取\r\n# Root directory for saving snapshots generated via the `/index/api/getSnap` API.\r\nsnapRoot=./www/snap/\r\n# 默认截图图片，在启动FFmpeg截图后但是截图还未生成时，可以返回默认的预设图片\r\n# Default placeholder image returned while FFmpeg is generating the actual snapshot.\r\ndefaultSnap=./www/logo.png\r\n# downloadFile http接口可访问文件的根目录，支持多个目录，不同目录通过分号(;)分隔\r\n# Root directories accessible via the `downloadFile` API. Separate multiple directories with semicolons (;).\r\ndownloadRoot=./www\r\n\r\n[ffmpeg]\r\n# FFmpeg可执行程序路径,支持相对路径/绝对路径\r\n# Path to the FFmpeg executable. Both relative and absolute paths are supported.\r\nbin=/usr/bin/ffmpeg\r\n# FFmpeg拉流再推流的命令模板，通过该模板可以设置诸如编码等的一些参数\r\n# FFmpeg command template for pulling and re-publishing streams (used to define re-encoding parameters).\r\ncmd=%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\r\n# FFmpeg生成截图的命令，可以通过修改该配置改变截图分辨率或质量\r\n# FFmpeg command template for generating snapshots. Modify this to change resolution or quality.\r\nsnap=%s -i %s -y -f mjpeg -frames:v 1 -an %s\r\n# FFmpeg日志的路径，如果置空则不生成FFmpeg日志\r\n# 可以为相对(相对于本可执行程序目录)或绝对路径\r\n# Path to the FFmpeg log file (relative or absolute). Leave empty to disable logging.\r\nlog=./fflogs/ffmpeg.log\r\n# 自动重启的时间(秒), 默认为0, 也就是不自动重启. 主要是为了避免长时间ffmpeg拉流导致的不同步现象\r\n# Automatic restart interval in seconds (0 to disable). Helps prevent A/V desync caused by prolonged FFmpeg stream pulling.\r\nrestart_sec=0\r\n# 转协议相关开关；如果addStreamProxy api和on_publish hook回复未指定转协议参数，则采用这些配置项\r\n# Protocol conversion default switches. Used if protocol conversions aren't specified via the `addStreamProxy` API or the `on_publish` webhook.\r\n[protocol]\r\n# 转协议时，是否开启帧级时间戳覆盖\r\n# 0:采用源视频流绝对时间戳，不做任何改变\r\n# 1:采用zlmediakit接收数据时的系统时间戳(有平滑处理)\r\n# 2:采用源视频流时间戳相对时间戳(增长量)，有做时间戳跳跃和回退矫正\r\n# Frame-level timestamp override mode during protocol conversion:\r\n# - 0: Use absolute timestamp from the source (no modification).\r\n# - 1: Use ZLMediaKit system timestamp upon data reception (with smoothing).\r\n# - 2: Use relative timestamp increments, with correction for jumps and backwards drifts.\r\nmodify_stamp=2\r\n# 转协议是否开启音频\r\n# Whether to enable audio output during protocol conversion.\r\nenable_audio=1\r\n# 添加AAC静音音频，在关闭音频时，此开关无效\r\n# Whether to inject AAC silent audio (ignored if `enable_audio` is 0).\r\nadd_mute_audio=0\r\n# 无人观看时，是否直接关闭(而不是通过on_none_reader hook返回close)\r\n# 此配置置1时，此流如果无人观看，将不触发on_none_reader hook回调，\r\n# 而是将直接关闭流\r\n# Whether to immediately close an unwatched stream directly instead of relying on the `on_none_reader` hook returning 'close'.\r\n# If enabled (1), an unwatched stream is closed outright without triggering the hook callback.\r\nauto_close=0\r\n# 推流断开后可以在超时时间内重新连接上继续推流，这样播放器会接着播放。\r\n# 置0关闭此特性(推流断开会导致立即断开播放器)\r\n# 此参数不应大于播放器超时时间;单位毫秒\r\n# Defines a grace period (in milliseconds) allowing a disconnected publisher to reconnect and resume streaming.\r\n# During this period, active player connections are maintained rather than dropped.\r\n# Set to 0 to disable this feature, which means dropping a publisher will immediately disconnect all its current players.\r\n# This value must not exceed the player's configured timeout.\r\ncontinue_push_ms=3000\r\n# 平滑发送定时器间隔，单位毫秒，置0则关闭；开启后影响cpu性能同时增加内存\r\n# 该配置开启后可以解决一些流发送不平滑导致zlmediakit转发也不平滑的问题\r\n# Smooth sending timer interval in milliseconds (0 to disable). Enabling this increases CPU and memory usage.\r\n# This solves the issue where unsteady upstream publishing causes ZLMediaKit's forwarding to also be unsteady.\r\npaced_sender_ms=0\r\n# 是否开启转换为hls(mpegts)\r\n# Whether to enable conversion to HLS (mpegts).\r\nenable_hls=0\r\n# 是否开启转换为hls(fmp4)\r\n# Whether to enable conversion to HLS (fmp4).\r\nenable_hls_fmp4=1\r\n# 是否开启MP4录制\r\n# Whether to enable MP4 recording.\r\nenable_mp4=0\r\n# 是否开启转换为rtsp/webrtc\r\n# Whether to enable conversion to RTSP/WebRTC.\r\nenable_rtsp=1\r\n# 是否开启转换为rtmp/flv\r\n# Whether to enable conversion to RTMP/FLV.\r\nenable_rtmp=1\r\n# 是否开启转换为http-ts/ws-ts\r\n# Whether to enable conversion to HTTP-TS/WS-TS.\r\nenable_ts=0\r\n# 是否开启转换为http-fmp4/ws-fmp4\r\n# Whether to enable conversion to HTTP-FMP4/WS-FMP4.\r\nenable_fmp4=0\r\n# 是否将mp4录制当做观看者\r\n# Whether to treat MP4 recording tasks as active stream viewers.\r\nmp4_as_player=0\r\n# mp4切片大小，单位秒\r\n# Maximum duration of MP4 recording segments in seconds.\r\nmp4_max_second=3600\r\n# mp4录制保存路径, 设置在http根目录外，防止未授权的下载\r\n# Directory path for saving MP4 recordings, store it outside the HTTP root directory to prevent unauthorized downloads.\r\nmp4_save_path=./mp4_root\r\n# hls录制保存路径, 设置在http根目录外，防止未授权的下载\r\n# Directory path for saving HLS recordings, store it outside the HTTP root directory to prevent unauthorized downloads.\r\nhls_save_path=./hls_root\r\n###### 以下是按需转协议的开关，在测试ZLMediaKit的接收推流性能时，请把下面开关置1\r\n###### 对于不使用的协议，可以将开关设置为 1 以节省资源（虽然首个播放者体验稍差，但依然可以播放）。\r\n###### 对于希望获得最佳用户体验的协议，请设置为 0（首屏秒开，且无花屏现象）。\r\n###### On-demand protocol conversion switches. Set these to 1 during stream reception performance testing to save resources.\r\n###### For unused protocols, setting them to 1 saves resources (with a slight startup delay for the first viewer).\r\n###### For the best user experience (instant playback and no visual artifacts (glitches)), set them to 0.\r\n# hls协议是否按需生成，如果hls.segNum配置为0(意味着hls录制)，那么hls将一直生成(不管此开关)\r\n# Whether to generate HLS streams on demand. If `hls.segNum` is configured to 0 (implies HLS recording), HLS streams generate continuously regardless of this switch.\r\nhls_demand=0\r\n# rtsp[s]协议是否按需生成\r\n# Whether to generate RTSP[S] streams on demand.\r\nrtsp_demand=0\r\n# rtmp[s]、http[s]-flv、ws[s]-flv协议是否按需生成\r\n# Whether to generate RTMP[S], HTTP[S]-FLV, and WS[S]-FLV streams on demand.\r\nrtmp_demand=0\r\n# http[s]-ts协议是否按需生成\r\n# Whether to generate HTTP[S]-TS streams on demand.\r\nts_demand=0\r\n# http[s]-fmp4、ws[s]-fmp4协议是否按需生成\r\n# Whether to generate HTTP[S]-FMP4 and WS[S]-FMP4 streams on demand.\r\nfmp4_demand=0\r\n\r\n[general]\r\n# 是否启用虚拟主机\r\n# Whether to enable virtual hosting.\r\nenableVhost=0\r\n# 播放器或推流器在断开后会触发hook.on_flow_report事件(使用多少流量事件)，\r\n# flowThreshold参数控制触发hook.on_flow_report事件阈值，使用流量超过该阈值后才触发，单位KB\r\n# When a player or publisher disconnects, it triggers the `hook.on_flow_report` event (an event reporting how much traffic was used).\r\n# The `flowThreshold` parameter controls the threshold for triggering the `hook.on_flow_report` event; it is only triggered when the used traffic exceeds this threshold, in KB.\r\nflowThreshold=1024\r\n# 播放最多等待时间，单位毫秒\r\n# 播放在播放某个流时，如果该流不存在，\r\n# ZLMediaKit会最多让播放器等待maxStreamWaitMS毫秒\r\n# 如果在这个时间内，该流注册成功，那么会立即返回播放器播放成功\r\n# 否则返回播放器未找到该流，该机制的目的是可以先播放再推流\r\n# Maximum playback wait time in milliseconds.\r\n# When a requested stream does not exist, ZLMediaKit delays the player for up to `maxStreamWaitMS`.\r\n# If the stream is successfully registered within this period, it immediately returns playback success.\r\n# Otherwise, it returns 'stream not found'. This mechanism enables 'play before push' workflows.\r\nmaxStreamWaitMS=15000\r\n# 某个流无人观看时，触发hook.on_stream_none_reader事件的最大等待时间，单位毫秒\r\n# 在配合hook.on_stream_none_reader事件时，可以做到无人观看自动停止拉流或停止接收推流\r\n# The continuous unwatched duration (in ms) required to trigger the `hook.on_stream_none_reader` event.\r\n# Combined with the `hook.on_stream_none_reader` event, this enables automatically stopping origin pulls or disconnecting publishers when a stream remains unwatched.\r\nstreamNoneReaderDelayMS=30000\r\n# 拉流代理时如果断流再重连成功是否删除前一次的媒体流数据，如果删除将重新开始，\r\n# 如果不删除将会接着上一次的数据继续写(录制hls/mp4时会继续在前一个文件后面写)\r\n# Whether to flush cached media data upon successfully reconnecting after an origin pull proxy disconnection. If flushed, the stream restarts cleanly.\r\n# If not flushed, the new data will append directly to the previous data (when recording HLS/MP4, it continues appending to the previous file).\r\nresetWhenRePlay=1\r\n# 合并写缓存大小(单位毫秒)，合并写指服务器缓存一定的数据后才会一次性写入socket，这样能提高性能，但是会提高延时\r\n# 开启后会同时关闭TCP_NODELAY并开启MSG_MORE\r\n# Write coalescing cache duration in ms. The server caches data up to this interval before writing to the socket in bulk, improving performance at the cost of slight latency.\r\n# Enabling this disables `TCP_NODELAY` and enables `MSG_MORE`.\r\nmergeWriteMS=100\r\n# 服务器唯一id，用于触发hook时区别是哪台服务器\r\n# Unique server ID, used to distinguish which server it is when triggering a hook.\r\nmediaServerId={{mediaServerId}}\r\n# 最多等待未初始化的Track时间，单位毫秒，超时之后会忽略未初始化的Track\r\n# Maximum wait time (in ms) for uninitialized Tracks. After the timeout, any uninitialized Tracks will be ignored.\r\nwait_track_ready_ms=10000\r\n# 最多等待音频Track收到数据时间，单位毫秒，超时且完全没收到音频数据，忽略音频Track\r\n# 加快某些带封装的流metadata说明有音频，但是实际上没有的流ready时间（比如很多厂商的GB28181 PS）\r\n# Maximum wait time (in ms) before an audio track receives its first data packet. If it times out and absolutely no audio data has been received, the audio Track is ignored.\r\n# This speeds up the ready time for certain packaged streams whose metadata falsely claims to include audio, but actually do not (e.g., GB28181 PS).\r\nwait_audio_track_data_ms=1000\r\n# 如果流只有单Track，最多等待若干毫秒，超时后未收到其他Track的数据，则认为是单Track\r\n# 如果协议元数据有声明特定track数，那么无此等待时间\r\n# Maximum wait time (in ms) for additional tracks if a stream currently has only one.\r\n# If no data from other tracks is received within this timeout, it is considered a single-track stream.\r\n# This delay is bypassed if protocol metadata explicitly declares the track count.\r\nwait_add_track_ms=0\r\n# 如果track未就绪，我们先缓存帧数据，但是有最大个数限制，防止内存溢出\r\n# If a track is not ready, we first cache the frame data, but there is a maximum count limit to prevent memory overflow.\r\nunready_frame_cache=50\r\n# 是否启用观看人数变化事件广播，置1则启用，置0则关闭\r\n# Whether to enable broadcasting of viewership change events. Set to 1 to enable, set to 0 to disable.\r\nbroadcast_player_count_changed=0\r\n# 绑定的本地网卡ip\r\n# Bound local network interface IP address.\r\nlisten_ip=0.0.0.0\r\n\r\n[hls]\r\n# hls写文件的buf大小，调整参数可以提高文件io性能\r\n# Buffer size used when writing HLS segment files. Increasing this value can improve disk I/O performance.\r\nfileBufSize=65536\r\n# hls最大切片时间\r\n# Target maximum duration of a single HLS segment.\r\nsegDur=2\r\n# m3u8索引中,hls保留切片个数(实际保留切片个数+segRetain个)\r\n# 如果设置为0，则不删除切片且m3u8文件全量记录切片列表\r\n# Number of HLS segments retained within the m3u8 playlist index (actual chunks kept = this value + `segRetain`).\r\n# Set to 0 to retain all segments and record the full segment list in the m3u8 file.\r\nsegNum=3\r\n# HLS切片延迟个数，大于0将生成hls_delay.m3u8文件，0则不生成\r\n# The segment delay count for HLS. If greater than 0, an `hls_delay.m3u8` variant playlist is generated; if 0, it will not be generated.\r\nsegDelay=0\r\n# HLS切片从m3u8文件中移除后，继续保留在磁盘上的个数\r\n# Number of outdated HLS segments to keep on disk after removal from the m3u8 playlist.\r\nsegRetain=5\r\n# 是否广播 hls切片(ts/fmp4)完成通知(on_record_ts)\r\n# Whether to broadcast HLS segment (TS/FMP4) completion notifications via `on_record_ts`.\r\nbroadcastRecordTs=0\r\n# 直播hls文件删除延时，单位秒，issue: #913\r\n# Delay in seconds before deleting expired live HLS segments. Refer to issue: #913.\r\ndeleteDelaySec=10\r\n# 此选项开启后m3u8文件还是表现为直播，但是切片文件会被全部保留为点播用\r\n# segDur设置为0或segKeep设置为1的情况下，每个切片文件夹下会生成一个vod.m3u8文件用于点播该时间段的录像\r\n# When enabled, the `m3u8` playlist functions as live media, but segment chunks are permanently preserved in storage for Video On Demand (VOD).\r\n# If either `segKeep` is 1 or `segDur` is 0, a `vod.m3u8` playlist is also generated in each segment's folder for VOD playback of that specific recorded period.\r\nsegKeep=0\r\n# 如果设置为1，则第一个切片长度强制设置为1个GOP。当GOP小于segDur，可以提高首屏速度\r\n# If set to 1, the length of the first segment is forcibly set to exactly 1 GOP.\r\n# When the GOP is smaller than `segDur`, this can improve the initial startup (instant playback) speed.\r\nfastRegister=0\r\n# fmp4 HLS切片文件的扩展名，例如 .mp4 或 .m4s(fmp4媒体段的标准扩展名)；init段始终为init.mp4，mpegts切片始终为.ts\r\n# File extension for fMP4 HLS segment files, e.g. .mp4 or .m4s (the standard extension for fMP4 media segments).\r\n# The init segment is always init.mp4, and mpegts segments are always .ts.\r\nfmp4SegExt=.mp4\r\n# 是否在m3u8中写入EXT-X-PROGRAM-DATE-TIME标签，标记每个切片首帧对应的服务器系统时间\r\n# 取值为UTC的ISO 8601格式(含毫秒，尾缀Z)，播放器可据此对齐字幕流、标记事件点，issue: #4769\r\n# Whether to write the EXT-X-PROGRAM-DATE-TIME tag into the m3u8 playlist, marking the wall-clock time\r\n# of each segment's first sample, as a UTC ISO 8601 value with milliseconds (trailing Z).\r\n# Players can use it to align subtitle streams or mark event points. Refer to issue: #4769.\r\nprogramDateTime=0\r\n\r\n[hook]\r\n# 是否启用hook事件，启用后，推拉流都将进行鉴权\r\n# Whether to enable webhook events. When enabled, pushing and pulling streams requires authentication.\r\nenable=1\r\n# 播放器或推流器使用流量事件，置空则关闭\r\n# Player or publisher flow traffic event. Leave empty to disable.\r\non_flow_report=\r\n# 访问http文件鉴权事件，置空则关闭鉴权\r\n# HTTP file access authentication event. Leave empty to disable.\r\non_http_access=\r\n# 播放鉴权事件，置空则关闭鉴权\r\n# Playback authentication event. Leave empty to disable.\r\non_play={{hook.base}}/on_play\r\n# 推流鉴权事件，置空则关闭鉴权\r\n# Publishing authentication event. Leave empty to disable.\r\non_publish={{hook.base}}/on_publish\r\n# 录制mp4切片完成事件\r\n# MP4 segment recording completion event.\r\non_record_mp4={{hook.base}}/on_record_mp4\r\n# 录制 hls ts(或fmp4) 切片完成事件\r\n# HLS TS (or fmp4) segment recording completion event.\r\non_record_ts=\r\n# rtsp播放鉴权事件，此事件中比对rtsp的用户名密码\r\n# RTSP playback authentication event (used to verify RTSP username and password).\r\non_rtsp_auth=\r\n# rtsp播放是否开启专属鉴权事件，置空则关闭rtsp鉴权。rtsp播放鉴权还支持url方式鉴权\r\n# 建议开发者统一采用url参数方式鉴权，rtsp用户名密码鉴权一般在设备上用的比较多\r\n# 开启rtsp专属鉴权后，将不再触发on_play鉴权事件\r\n# Whether to enable a dedicated RTSP realm authentication event (leave empty to disable; URL-based auth remains supported).\r\n# We recommend standardizing on URL parameters; RTSP username/password auth is mostly for hardware devices.\r\n# Enabling this bypasses the standard `on_play` webhook.\r\non_rtsp_realm=\r\n# 远程telnet调试鉴权事件\r\n# Remote telnet debugging authentication event.\r\non_shell_login=\r\n# 直播流注册或注销事件\r\n# Live stream registration or unregistration event.\r\non_stream_changed={{hook.base}}/on_stream_changed\r\n# 过滤on_stream_changed hook的协议类型，可以选择只监听某些感兴趣的协议；置空则不过滤协议\r\n# Filter the protocol types for the `on_stream_changed` hook to listen only to specific protocols. Leave empty to disable filtering.\r\nstream_changed_schemas=rtsp/rtmp/fmp4/ts/hls/hls.fmp4\r\n# 无人观看流事件，通过该事件，可以选择是否关闭无人观看的流。配合general.streamNoneReaderDelayMS选项一起使用\r\n# Triggered when a stream has no viewers. Combined with `general.streamNoneReaderDelayMS`, this enables closing unwatched streams.\r\non_stream_none_reader={{hook.base}}/on_stream_none_reader\r\n# 播放时，未找到流事件，通过配合hook.on_stream_none_reader事件可以完成按需拉流\r\n# Triggered when a requested stream is not found. Combined with `hook.on_stream_none_reader`, this enables on-demand origin pulling.\r\non_stream_not_found={{hook.base}}/on_stream_not_found\r\n# 服务器启动报告，可以用于服务器的崩溃重启事件监听\r\n# Server startup report. Useful for monitoring server crashes and restarts.\r\non_server_started={{hook.base}}/on_server_started\r\n# 服务器退出报告，当服务器正常退出时触发\r\n# Server exit report, triggered when the server shuts down normally.\r\non_server_exited=\r\n# server保活上报\r\n# Server keep-alive reporting event.\r\non_server_keepalive={{hook.base}}/on_server_keepalive\r\n# 发送rtp(startSendRtp)被动关闭时回调\r\n# Callback triggered when RTP sending (`startSendRtp`) is passively closed.\r\non_send_rtp_stopped=\r\n# rtp server 超时未收到数据\r\n# RTP server timeout event due to not receiving data.\r\non_rtp_server_timeout=\r\n# hook api最大等待回复时间，单位秒\r\n# Maximum wait time in seconds for Webhook API responses.\r\ntimeoutSec=10\r\n# keepalive hook触发间隔,单位秒，float类型\r\n# Interval in seconds (float) for triggering the keep-alive webhook.\r\nalive_interval=10\r\n# hook通知失败重试次数,正整数。为0不重试，1时重试一次，以此类推\r\n# Webhook notification failure retry attempts. Must be a non-negative integer (0 to disable).\r\nretry=1\r\n# hook通知失败重试延时，单位秒，float型\r\n# Delay in seconds (float) between webhook retry attempts.\r\nretry_delay=3.0\r\n\r\n[cluster]\r\n# 设置源站拉流url模板, 格式跟printf类似，第一个%s指定app,第二个%s指定stream_id,\r\n# 开启集群模式后，on_stream_not_found和on_stream_none_reader hook将无效.\r\n# 溯源模式支持以下类型:\r\n# rtmp方式: rtmp://127.0.0.1:1935/%s/%s\r\n# rtsp方式: rtsp://127.0.0.1:554/%s/%s\r\n# hls方式: http://127.0.0.1:80/%s/%s/hls.m3u8\r\n# http-ts方式: http://127.0.0.1:80/%s/%s.live.ts\r\n# 支持多个源站，不同源站通过分号(;)分隔\r\n# Origin pull URL template (printf style: first `%s` is app, second `%s` is stream_id).\r\n# When cluster mode is enabled, `on_stream_not_found` and `on_stream_none_reader` webhooks are disabled.\r\n# Supported origin pull protocols:\r\n# RTMP mode: rtmp://127.0.0.1:1935/%s/%s\r\n# RTSP mode: rtsp://127.0.0.1:554/%s/%s\r\n# HLS mode: http://127.0.0.1:80/%s/%s/hls.m3u8\r\n# HTTP-TS mode: http://127.0.0.1:80/%s/%s.live.ts\r\n# Separate multiple origin servers with semicolons (;).\r\norigin_url=\r\n# 溯源总超时时长，单位秒，float型；假如源站有3个，那么单次溯源超时时间为timeout_sec除以3\r\n# 单次溯源超时时间不要超过general.maxStreamWaitMS配置\r\n# Total origin pull timeout in seconds (float).\r\n# The single origin attempt timeout (total timeout divided by the number of origins) should not exceed `general.maxStreamWaitMS`.\r\ntimeout_sec=15\r\n# 溯源失败尝试次数，-1时永久尝试\r\n# Failure retry attempts for origin pulling (-1 for infinite retries).\r\nretry_count=3\r\n\r\n[http]\r\n# http服务器字符编码集\r\n# HTTP server character encoding.\r\ncharSet=utf-8\r\n# http链接超时时间\r\n# HTTP connection timeout in seconds.\r\nkeepAliveSecond=30\r\n# http请求体最大字节数，如果post的body太大，则不适合缓存body在内存\r\n# Maximum number of bytes for the HTTP request body. If the POST body is too large, it is not suitable to cache the body in memory.\r\nmaxReqSize=40960\r\n# 自定义HttpBody流式接收请求体的最大字节数；maxReqSize仍仅控制内存缓存阈值\r\n# Maximum request body size streamed into a custom HttpBody; maxReqSize remains an in-memory buffering threshold\r\nmaxUploadSize=1073741824\r\n# 404网页内容，用户可以自定义404网页\r\n# Custom 404 page content. Users can customize the 404 response page here.\r\n#notFound=<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit-4.0</center></body></html>\r\n# http服务器监听端口\r\n# HTTP server listening port.\r\nport={{http.port}}\r\n# http文件服务器根目录\r\n# 可以为相对(相对于本可执行程序目录)或绝对路径\r\n# HTTP file server root directory (relative or absolute path).\r\nrootPath=./www\r\n# http文件服务器读文件缓存大小，单位BYTE，调整该参数可以优化文件io性能\r\n# HTTP file server read cache size in bytes. Tweak to optimize file I/O performance.\r\nsendBufSize=65536\r\n# https服务器监听端口\r\n# HTTPS server listening port.\r\nsslport={{http.sslport}}\r\n# 是否显示文件夹菜单，开启后可以浏览文件夹\r\n# Whether to enable directory browsing menus.\r\ndirMenu=1\r\n# 虚拟目录, 虚拟目录名和文件路径使用\",\"隔开，多个配置路径间用\";\"隔开\r\n# 例如赋值为 app_a,/path/to/a;app_b,/path/to/b 那么\r\n# 访问 http://127.0.0.1/app_a/file_a 对应的文件路径为 /path/to/a/file_a\r\n# 访问 http://127.0.0.1/app_b/file_b 对应的文件路径为 /path/to/b/file_b\r\n# 访问其他http路径,对应的文件路径还是在rootPath内\r\n# Virtual directory mappings. Format: virtual_name,path;virtual_name,path (name and file path separated by \",\", multiple mappings separated by \";\").\r\n# For example, set `app_a,/path/to/a;app_b,/path/to/b` then:\r\n# Accessing `http://127.0.0.1/app_a/file_a` maps to `/path/to/a/file_a`.\r\n# Accessing `http://127.0.0.1/app_b/file_b` maps to `/path/to/b/file_b`, while other HTTP paths still map to files under `rootPath`.\r\nvirtualPath=\r\n# 禁止后缀的文件使用mmap缓存，使用“,”隔开\r\n# 例如赋值为 .mp4,.flv\r\n# 那么访问后缀为.mp4与.flv 的文件不缓存\r\n# Disables `mmap` caching for specific file extensions. Use `,` to separate multiple extensions.\r\n# Example: `.mp4,.flv` means files with these extensions bypass the `mmap` cache.\r\nforbidCacheSuffix=\r\n# 可以把http代理前真实客户端ip放在http头中：https://github.com/ZLMediaKit/ZLMediaKit/issues/1388\r\n# 切勿暴露此key，否则可能导致伪造客户端ip\r\n# Header name to trust for extracting the real client IP from an HTTP proxy request header. See: https://github.com/ZLMediaKit/ZLMediaKit/issues/1388\r\n# Do not expose this key, as it may lead to forged client IPs.\r\nforwarded_ip_header=\r\n# 允许跨域的域名列表，多个用,隔开，设置为*则允许所有域名跨域，置空情况下不允许任何域名跨域\r\n# 示例: http://example.com,https://app.example.com\r\n# Allowed cross-origin domain list, separated by \",\". Set to * to allow all origins.\r\n# Leave empty to deny any cross-origin request.\r\n# Example: http://example.com,https://app.example.com\r\nallow_origins=*\r\n# 允许访问http api和http文件索引的ip地址范围白名单，置空情况下不做限制\r\n# IP whitelist ranges allowed to access the HTTP API and file indexes. Leave empty to allow any IP without restrictions.\r\nallow_ip_range=::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\r\n\r\n[multicast]\r\n# rtp组播截止组播ip地址\r\n# Maximum IP address for the multicast pool.\r\naddrMax=239.255.255.255\r\n# rtp组播起始组播ip地址\r\n# Minimum IP address for the multicast pool.\r\naddrMin=239.0.0.0\r\n# 组播udp ttl\r\n# TTL (Time to Live) for multicast UDP packets.\r\nudpTTL=64\r\n\r\n[record]\r\n# mp4录制或mp4点播的应用名，通过限制应用名，可以防止随意点播\r\n# 点播的文件必须放置在此文件夹下\r\n# Application name for MP4 recording/VOD. Restricting this prevents unauthorized VOD access.\r\n# VOD files must be placed within this specific folder.\r\nappName=\r\n# mp4录制写文件缓存，单位BYTE,调整参数可以提高文件io性能\r\n# MP4 recording write cache size in bytes. Tweak to optimize file I/O performance.\r\nfileBufSize=65536\r\n# mp4点播每次流化数据量，单位毫秒，\r\n# 减少该值可以让点播数据发送量更平滑，增大该值则更节省cpu资源\r\n# Duration (in ms) of MP4 data streamed per VOD transmission block.\r\n# Decreasing this value smooths transmission; increasing it saves CPU resources.\r\nsampleMS=500\r\n# mp4录制完成后是否进行二次关键帧索引写入头部\r\n# Whether to write a secondary keyframe index into the MP4 header after recording completes (fast start).\r\nfastStart=1\r\n# MP4点播(rtsp/rtmp/http-flv/ws-flv)是否循环播放文件\r\n# Controls whether MP4 VOD playback (rtsp/rtmp/http-flv/ws-flv) loops the file when it reaches the end.\r\nfileRepeat=0\r\n# MP4录制写文件格式是否采用fmp4，启用的话，断电未完成录制的文件也能正常打开\r\n# Whether to use the fmp4 format for MP4 recording. Enables normal playback of interrupted recordings (e.g., due to power loss).\r\nenableFmp4=0\r\n\r\n[rtmp]\r\n# rtmp必须在此时间内完成握手，否则服务器会断开链接，单位秒\r\n# RTMP handshake timeout in seconds. The server drops the connection if not completed.\r\nhandshakeSecond=15\r\n# rtmp超时时间，如果该时间内未收到客户端的数据，\r\n# 或者tcp发送缓存超过这个时间，则会断开连接，单位秒\r\n# RTMP keep-alive timeout in seconds. Connections drop if no data from the client is received,\r\n# or if the TCP send buffer stall exceeds this duration.\r\nkeepAliveSecond=15\r\n# rtmp服务器监听端口\r\n# RTMP server listening port.\r\nport={{rtmp.port}}\r\n# rtmps服务器监听地址\r\n# RTMPS server listening port.\r\nsslport=0\r\n# rtmp是否直接代理模式\r\n# Whether to enable direct proxy mode for RTMP.\r\ndirectProxy=1\r\n# h265/opus/vp8/vp9/av1 rtmp打包采用增强型rtmp标准还是国内拓展标准\r\n# Whether RTMP packaging for H265/Opus/VP8/VP9/AV1 uses the Enhanced RTMP standard (1) or the domestic extended standard (0).\r\nenhanced=1\r\n\r\n[rtp]\r\n# 音频mtu大小，该参数限制rtp最大字节数，推荐不要超过1400\r\n# 加大该值会明显增加直播延时\r\n# Audio MTU size (restricts max RTP payload in bytes). We recommend keeping this <= 1400.\r\n# Increasing this value significantly increases live streaming latency.\r\naudioMtuSize=600\r\n# 视频mtu大小，该参数限制rtp最大字节数，推荐不要超过1400\r\n# Video MTU size (restricts max RTP payload in bytes). We recommend keeping this <= 1400.\r\nvideoMtuSize=1400\r\n# rtp包最大长度限制，单位KB,主要用于识别TCP上下文破坏时，获取到错误的rtp\r\n# Max RTP packet length in KB. Mainly used to identify receiving wrong RTP packets when TCP stream contexts are corrupted.\r\nrtpMaxSize=10\r\n# rtp 打包时，低延迟开关，默认关闭（为0），h264存在一帧多个slice（NAL）的情况，在这种情况下，如果开启可能会导致画面花屏\r\n# Low-latency mode for RTP packaging (disabled by default). Enabling this for H.264 video with multiple slices per frame may cause visual artifacts (glitches).\r\nlowLatency=1\r\n# H264 rtp打包模式是否采用stap-a模式(为了在老版本浏览器上兼容webrtc)还是采用Single NAL unit packet per H.264 模式\r\n# 有些老的rtsp设备不支持stap-a rtp，设置此配置为0可提高兼容性\r\n# Whether H.264 RTP packaging uses the `stap-a` mode (for older WebRTC browser compatibility) or the `Single NAL unit packet per H.264` mode.\r\n# Set this to 0 to improve compatibility with legacy RTSP devices that do not support `stap-a`.\r\nh264_stap_a=1\r\n\r\n[rtp_proxy]\r\n# 导出调试数据(包括rtp/ps/h264)至该目录,置空则关闭数据导出\r\n# Directory for exporting debugging data (rtp/ps/h264). Leave empty to disable.\r\ndumpDir=\r\n# udp和tcp代理服务器，支持rtp(必须是ts或ps类型)代理\r\n# UDP/TCP proxy server listening port. Supports RTP proxying (must be TS or PS).\r\nport={{rtp_proxy.port}}\r\n# rtp超时时间，单位秒\r\n# RTP timeout in seconds.\r\ntimeoutSec=15\r\n# 随机端口范围，最少确保36个端口\r\n# 该范围同时限制rtsp服务器udp端口范围\r\n# Random port range (ensure at least 36 ports).\r\n# This also restricts the UDP port range for the RTSP server.\r\nport_range={{rtp_proxy.port_range}}\r\n# rtp h264 负载的pt\r\n# RTP payload type (PT) for H.264.\r\nh264_pt=98\r\n# rtp h265 负载的pt\r\n# RTP payload type (PT) for H.265.\r\nh265_pt=99\r\n# rtp ps 负载的pt\r\n# RTP payload type (PT) for PS.\r\nps_pt=96\r\n# rtp opus 负载的pt\r\n# RTP payload type (PT) for Opus.\r\nopus_pt=100\r\n# startSendRtp、startRecord相关功能是否提前开启gop缓存优化级联秒开体验，默认开启, 并缓存1个GOP\r\n# 如果不调用startSendRtp、startRecord后相关接口，可以置0节省内存；如果缓存多个gop，可以加大该参数\r\n# Whether to pre-enable GOP caching for `startSendRtp` and `startRecord` to optimize instant playback for cascaded streams. Enabled by default, caching 1 GOP.\r\n# If these functions are unused, set to 0 to save memory; to cache multiple GOPs, increase this value.\r\ngop_cache=1\r\n# 国标发送g711 rtp 打包时，每个包的语音时长是多少，默认是100 ms，范围为20~180ms (gb28181-2016，c.2.4规定)，\r\n# 最好为20 的倍数，程序自动向20的倍数取整\r\n# Audio duration (in ms) per packet when packaging G.711 RTP for GB standards. Defaults to 100 ms (range: 20~180ms per gb28181-2016, c.2.4).\r\n# A multiple of 20 is recommended; the program auto-rounds to the nearest multiple.\r\nrtp_g711_dur_ms=100\r\n# udp接收数据socket buffer大小配置\r\n# 4*1024*1024=4196304\r\n# Socket buffer size for receiving UDP data.\r\nudp_recv_socket_buffer=4194304\r\n# ps/ts解析后是否等待下一帧以判断本帧是否完整，开启后提高兼容性，但是可能增加延时\r\n# Whether to wait for the next frame after parsing PS/TS to verify frame completeness. Improves compatibility but may increase latency.\r\nmerge_frame=1\r\n\r\n[rtc]\r\n# webrtc 信令服务器端口\r\n# WebRTC signaling server port.\r\nsignalingPort=0\r\nsignalingSslPort=0\r\n# STUN/TURN服务器端口\r\n# STUN/TURN server port.\r\nicePort=0\r\niceTcpPort=0\r\n# STUN/TURN端口是否使能TURN服务\r\n# Whether to enable TURN services on the STUN/TURN ports.\r\nenableTurn=1\r\n# ICE传输策略：0=不限制(默认)，1=仅支持Relay转发，2=仅支持P2P直连\r\n# ICE transport policy: 0 (No restrictions, default), 1 (Relay forwarding only), 2 (P2P direct connection only).\r\niceTransportPolicy=0\r\n# UDP ICE会话空闲超时时间，单位秒，0为关闭\r\n# UDP ICE session idle timeout in seconds; set to 0 to disable.\r\niceSessionTimeoutSec=60\r\n# STUN/TURN 服务Ice密码\r\n# ICE credentials for STUN/TURN services.\r\niceUfrag=ZLMediaKit\r\nicePwd=ZLMediaKit\r\n# webrtc datachannel是否回显数据，测试用\r\n# Whether WebRTC Datachannel echoes received data (used for testing).\r\ndatachannel_echo=1\r\nmax_stun_retry=7\r\n# TURN服务分配端口池\r\n# Port range allocated for TURN services.\r\nport_range={{rtc.port_range}}\r\n# rtc播放推流、播放超时时间\r\n# Timeout in seconds for RTC stream publishing and playback.\r\ntimeoutSec=15\r\n# 本机对rtc客户端的可见ip，作为服务器时一般为公网ip，可有多个，用','分开，当置空时，会自动获取网卡ip\r\n# 同时支持环境变量，以$开头，如\"$EXTERN_IP\"; 请参考：https://github.com/ZLMediaKit/ZLMediaKit/pull/1786\r\n# IP address(es) visible to RTC clients (typically public IPs). Separate multiple IPs with commas (',').\r\n# Leave empty to auto-acquire network card IPs. Also supports env vars starting with `$`, e.g., `\"$EXTERN_IP\"`; please refer to: https://github.com/ZLMediaKit/ZLMediaKit/pull/1786\r\nexternIP=127.0.0.1\r\n# 当指定了interfaces,ICE服务器会使用指定网卡bind socket\r\n# 以解决公网IP使用弹性公网IP配置实现(部署机器无法bind该公网ip的问题)\r\n# 支持环境变量，以$开头，如\"$PRIVATE_IP\"\r\n# If specified, the ICE server binds the socket to this specific network card.\r\n# Solves binding issues on machines with Elastic Public IPs that cannot directly bind the public IP.\r\n# Supports environment variables starting with `$`, e.g., `\"$PRIVATE_IP\"`.\r\ninterfaces=\r\n# rtc udp服务器监听端口号，所有rtc客户端将通过该端口传输stun/dtls/srtp/srtcp数据，\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# 需要注意的是，如果服务器在nat内，需要做端口映射时，必须确保外网映射端口跟该端口一致\r\n# RTC UDP server listening port. Handles STUN/DTLS/SRTP/SRTCP data for all RTC clients.\r\n# Multi-threaded and supports connection migration during client network switching.\r\n# Note: For deployment behind a NAT, the external mapped port MUST match this port exactly.\r\nport={{rtc.port}}\r\n# rtc tcp服务器监听端口号，在udp 不通的情况下，会使用tcp传输数据\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# 需要注意的是，如果服务器在nat内，需要做端口映射时，必须确保外网映射端口跟该端口一致\r\n# RTC TCP server listening port. Used as a fallback if UDP is unreachable.\r\n# Multi-threaded and supports connection migration during client network switching.\r\n# Note: For deployment behind a NAT, the external mapped port MUST match this port exactly.\r\ntcpPort={{rtc.tcpPort}}\r\n# 设置remb比特率，非0时关闭twcc并开启remb。该设置在rtc推流时有效，可以控制推流画质\r\n# 目前已经实现twcc自动调整码率，关闭remb根据真实网络状况调整码率\r\n# REMB bitrate threshold. Non-zero values disable TWCC and enable REMB (effective for RTC publishing to control picture quality).\r\n# ZLMediaKit natively supports automatic TWCC bitrate adjustment; disabling REMB allows rates to adjust naturally based on actual network conditions.\r\nrembBitRate=0\r\n# rtc支持的音频codec类型,在前面的优先级更高\r\n# 以下范例为所有支持的音频codec\r\n# Supported RTC audio codecs (listed in descending priority).\r\npreferredCodecA=PCMA,PCMU,opus,mpeg4-generic\r\n# rtc支持的视频codec类型,在前面的优先级更高\r\n# 以下范例为所有支持的视频codec\r\n# Supported RTC video codecs (listed in descending priority).\r\npreferredCodecV=H264,H265,AV1,VP9,VP8\r\n# webrtc比特率设置\r\n# WebRTC bitrate settings.\r\nstart_bitrate=0\r\nmax_bitrate=0\r\nmin_bitrate=0\r\n# nack接收端, rtp发送端，zlm发送rtc流\r\n# rtp重发缓存列队最大长度，单位毫秒\r\n# NACK receiver / RTP sender queue (ZLM sending RTC streams).\r\n# Maximum length of the RTP retransmission cache queue in ms.\r\nmaxRtpCacheMS=5000\r\n# rtp重发缓存列队最大长度，单位个数\r\n# Maximum length of the RTP retransmission cache queue in packet count.\r\nmaxRtpCacheSize=2048\r\n# nack发送端，rtp接收端，zlm接收rtc推流\r\n# NACK sender / RTP receiver queue (ZLM receiving RTC streams).\r\n# 视频包最大排序缓存个数, 视频频jitter buffer最大跳跃rtp包数为此值的一半\r\n# Maximum number of video rtp sort cache\r\nnackMaxSize=2048\r\n# 视频jitter buffer最大延迟，单位毫秒\r\n# Video jitter buffer maximum latency, in milliseconds\r\nnackMaxMS=3000\r\n# 音频包最大排序缓存个数\r\n# Maximum number of audio rtp sort cache\r\njitterAudioMaxCache=10\r\n# 音频jitter buffer最大跳跃rtp包数\r\n# Audio jitter buffer maximum rtp packet jump\r\njitterAudioMaxJump=5\r\n# 音频jitter buffer最大延迟，单位毫秒\r\n# Audio jitter buffer maximum latency, in milliseconds\r\njitterAudioMaxMS=300\r\n# nack最多请求重传次数\r\n# Maximum number of NACK retransmission requests.\r\nnackMaxCount=15\r\n# nack重传频率，rtt的倍数\r\n# NACK retransmission frequency (multiple of RTT).\r\nnackIntervalRatio=1.0\r\n# 视频nack包中rtp个数，减小此值可以让nack包响应更灵敏\r\n# Number of RTP packets in a video NACK packet. Lower values make NACK responses more sensitive.\r\nnackRtpSize=8\r\n# 音频nack包中rtp个数，减小此值可以让nack包响应更灵敏\r\n# Number of RTP packets in an audio NACK packet. Lower values make NACK responses more sensitive.\r\nnackAudioRtpSize=4\r\n# 是否尝试过滤 b帧\r\n# Whether to attempt filtering out B-frames.\r\nbfilter=0\r\n# 是否优先采用webrtc over tcp模式\r\n# Whether to prioritize WebRTC over TCP mode.\r\npreferred_tcp=0\r\n\r\n[srt]\r\n# srt播放推流、播放超时时间,单位秒\r\n# Timeout in seconds for SRT stream publishing and playback.\r\ntimeoutSec=5\r\n# srt udp服务器监听端口号，所有srt客户端将通过该端口传输srt数据，\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# SRT UDP server listening port. Handles SRT data for all clients.\r\n# Multi-threaded and supports connection migration during client network switching.\r\nport={{srt.port}}\r\n# srt 协议中延迟缓存的估算参数，在握手阶段估算rtt ,然后latencyMul*rtt 为最大缓存时长，此参数越大，表示等待重传的时长就越大\r\n# SRT protocol delay buffer estimation parameter. Handshake estimated `RTT * latencyMul` sets the maximum buffer duration. Larger values increase wait times for retransmissions.\r\nlatencyMul=4\r\n# 包缓存的大小\r\n# Packet buffer size.\r\npktBufSize=8192\r\n# srt udp服务器的密码,为空表示不加密\r\n# SRT UDP server password (leave empty to disable encryption).\r\npassPhrase=\r\n\r\n[rtsp]\r\n# rtsp专有鉴权方式是采用base64还是md5方式\r\n# Whether RTSP dedicated authentication uses base64 or md5.\r\nauthBasic=0\r\n# rtsp拉流、推流代理是否是直接代理模式\r\n# 直接代理后支持任意编码格式，但是会导致GOP缓存无法定位到I帧，可能会导致开播花屏\r\n# 并且如果是tcp方式拉流，如果rtp大于mtu会导致无法使用udp方式代理\r\n# 假定您的拉流源地址不是264或265或AAC，那么你可以使用直接代理的方式来支持rtsp代理\r\n# 如果你是rtsp推拉流，但是webrtc播放，也建议关闭直接代理模式，\r\n# 因为直接代理时，rtp中可能没有sps pps,会导致webrtc无法播放; 另外webrtc也不支持Single NAL Unit Packets类型rtp\r\n# 默认开启rtsp直接代理，rtmp由于没有这些问题，是强制开启直接代理的\r\n# Whether to enable direct proxy mode for RTSP pulling/publishing.\r\n# Direct proxying supports any codec but bypasses GOP cache I-frame detection, potentially causing initial visual artifacts.\r\n# Furthermore, if pulling via TCP, an RTP payload exceeding the MTU will make UDP proxying unusable.\r\n# Assuming your pull source format is not H264, H265, or AAC, you can use direct proxy mode to support RTSP proxying.\r\n# If you are pulling/pushing via RTSP but playing via WebRTC, it is also recommended to disable direct proxy mode;\r\n# this is because direct proxies may drop SPS/PPS (preventing WebRTC playback), and WebRTC does not support `Single NAL Unit Packets` RTP.\r\n# RTSP direct proxy is enabled by default. RTMP natively enforces direct proxying because it lacks these issues.\r\ndirectProxy=1\r\n# rtsp必须在此时间内完成握手，否则服务器会断开链接，单位秒\r\n# RTSP handshake timeout in seconds. The server drops the connection if not completed.\r\nhandshakeSecond=15\r\n# rtsp超时时间，如果该时间内未收到客户端的数据，\r\n# 或者tcp发送缓存超过这个时间，则会断开连接，单位秒\r\n# RTSP keep-alive timeout in seconds. Connections drop if no data is received or if the TCP send buffer stalls for this duration.\r\nkeepAliveSecond=15\r\n# rtsp服务器监听地址\r\n# RTSP server listening port.\r\nport={{rtsp.port}}\r\n# rtsps服务器监听地址\r\n# RTSPS server listening port.\r\nsslport=0\r\n# rtsp 转发是否使用低延迟模式，当开启时，不会缓存rtp包，来提高并发，可以降低一帧的延迟\r\n# Whether RTSP forwarding uses low-latency mode. Skips RTP packet caching to improve concurrency and reduce latency by one frame.\r\nlowLatency=1\r\n# 强制协商rtp传输方式 (0:TCP,1:UDP,2:MULTICAST,-1:不限制)\r\n# 当客户端发起RTSP SETUP的时候如果传输类型和此配置不一致则返回461 Unsupported transport\r\n# 迫使客户端重新SETUP并切换到对应协议。目前支持FFMPEG和VLC\r\n# Force RTP transport negotiation type (0: TCP, 1: UDP, 2: MULTICAST, -1: No limits).\r\n# When the client initiates RTSP SETUP, if the transport type conflicts with this configuration, it returns `461 Unsupported transport`.\r\n# This forces the client to re-SETUP and switch to the corresponding protocol. Currently supports FFmpeg and VLC.\r\nrtpTransportType=-1\r\n\r\n[shell]\r\n# 调试telnet服务器接受最大buffer大小\r\n# Maximum buffer size accepted by the debugging Telnet server.\r\nmaxReqSize=1024\r\n# 调试telnet服务器监听端口\r\n# Debugging Telnet server listening port.\r\nport=0\r\n# onvif搜索用\r\n# Used for ONVIF search.\r\n[onvif]\r\nport=3702\r\n\r\n[general]\r\ncheck_nvidia_dev=1\r\nenable_ffmpeg_log=0\r\n\r\n[http]\r\nnotFound=<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\r\n\r\n[python]\r\nplugin=\r\n\r\n"
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/restartServer",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "67"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"MediaServer will reboot in on 1 second\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./fflogs/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"0.0.0.0\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"{{mediaServerId}}\",\n\t\t\t\"general.mergeWriteMS\" : \"100\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"30000\",\n\t\t\t\"general.unready_frame_cache\" : \"50\",\n\t\t\t\"general.wait_add_track_ms\" : \"0\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"{{hook.base}}/on_play\",\n\t\t\t\"hook.on_publish\" : \"{{hook.base}}/on_publish\",\n\t\t\t\"hook.on_record_mp4\" : \"{{hook.base}}/on_record_mp4\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"{{hook.base}}/on_server_keepalive\",\n\t\t\t\"hook.on_server_started\" : \"{{hook.base}}/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"{{hook.base}}/on_stream_changed\",\n\t\t\t\"hook.on_stream_none_reader\" : \"{{hook.base}}/on_stream_none_reader\",\n\t\t\t\"hook.on_stream_not_found\" : \"{{hook.base}}/on_stream_not_found\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"0\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"3000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_hls\" : \"0\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"0\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"1\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"127.0.0.1\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"1\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"1\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./fflogs/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"0.0.0.0\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"{{mediaServerId}}\",\n\t\t\t\"general.mergeWriteMS\" : \"100\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"30000\",\n\t\t\t\"general.unready_frame_cache\" : \"50\",\n\t\t\t\"general.wait_add_track_ms\" : \"0\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"{{hook.base}}/on_play\",\n\t\t\t\"hook.on_publish\" : \"{{hook.base}}/on_publish\",\n\t\t\t\"hook.on_record_mp4\" : \"{{hook.base}}/on_record_mp4\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"{{hook.base}}/on_server_keepalive\",\n\t\t\t\"hook.on_server_started\" : \"{{hook.base}}/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"{{hook.base}}/on_stream_changed\",\n\t\t\t\"hook.on_stream_none_reader\" : \"{{hook.base}}/on_stream_none_reader\",\n\t\t\t\"hook.on_stream_not_found\" : \"{{hook.base}}/on_stream_not_found\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"0\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"3000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_hls\" : \"0\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"0\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"1\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"127.0.0.1\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"1\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"1\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/setServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "1300"
+					}
+				],
+				"body_text": "{\"ffmpeg.log\":\"./fflogs/ffmpeg.log\",\"general.listen_ip\":\"0.0.0.0\",\"general.mediaServerId\":\"owl-12\",\"general.mergeWriteMS\":\"100\",\"general.streamNoneReaderDelayMS\":\"30000\",\"general.unready_frame_cache\":\"50\",\"hook.alive_interval\":\"10\",\"hook.enable\":\"1\",\"hook.on_flow_report\":\"\",\"hook.on_play\":\"{{hook.base}}/on_play\",\"hook.on_publish\":\"{{hook.base}}/on_publish\",\"hook.on_record_mp4\":\"{{hook.base}}/on_record_mp4\",\"hook.on_record_ts\":\"\",\"hook.on_rtsp_auth\":\"\",\"hook.on_rtsp_realm\":\"\",\"hook.on_server_keepalive\":\"{{hook.base}}/on_server_keepalive\",\"hook.on_server_started\":\"{{hook.base}}/on_server_started\",\"hook.on_shell_login\":\"\",\"hook.on_stream_changed\":\"{{hook.base}}/on_stream_changed\",\"hook.on_stream_none_reader\":\"{{hook.base}}/on_stream_none_reader\",\"hook.on_stream_not_found\":\"{{hook.base}}/on_stream_not_found\",\"hook.timeoutSec\":\"10\",\"protocol.add_mute_audio\":\"0\",\"protocol.continue_push_ms\":\"3000\",\"protocol.enable_fmp4\":\"0\",\"protocol.enable_hls\":\"0\",\"protocol.enable_hls_fmp4\":\"1\",\"protocol.enable_ts\":\"0\",\"record.appName\":\"\",\"record.enableFmp4\":\"0\",\"record.fastStart\":\"1\",\"rtc.externIP\":\"127.0.0.1\",\"rtc.port\":\"{{rtc.port}}\",\"rtc.tcpPort\":\"{{rtc.tcpPort}}\",\"rtmp.enhanced\":\"1\",\"rtp.lowLatency\":\"1\",\"rtp_proxy.port_range\":\"{{rtp_proxy.port_range}}\",\"rtsp.lowLatency\":\"1\",\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "32"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"changed\" : 0,\n\t\"code\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "file",
+			"remote_path": "/opt/media/conf/config.ini",
+			"exists": true,
+			"size": 45565,
+			"sha256": "b844fee4a9f8321cc0e60659dfd373ed28f46d2c229fd47bbccffe36fa53e2dd",
+			"content_text": "#!!!!此配置文件为范例配置文件，意在告诉读者，各个配置项的具体含义和作用，\r\n#!!!!该配置文件在执行cmake时，会拷贝至release/${操作系统类型}/${编译类型}(例如release/linux/Debug) 文件夹。\r\n#!!!!该文件夹(release/${操作系统类型}/${编译类型})同时也是可执行程序生成目标路径，在执行MediaServer进程时，它会默认加载同目录下的config.ini文件作为配置文件，\r\n#!!!!你如果修改此范例配置文件(conf/config.ini)，并不会被MediaServer进程加载，因为MediaServer进程默认加载的是release/${操作系统类型}/${编译类型}/config.ini。\r\n#!!!!当然，你每次执行cmake，该文件确实会被拷贝至release/${操作系统类型}/${编译类型}/config.ini，\r\n#!!!!但是一般建议你直接修改release/${操作系统类型}/${编译类型}/config.ini文件，修改此文件一般不起作用,除非你运行MediaServer时使用-c参数指定到此文件。\r\n#!!!! This is a sample configuration file intended to explain the specific meanings and functions of each item.\r\n#!!!! During the `cmake` execution, this file is copied to the `release/${OS type}/${build type}` directory.\r\n#!!!! This directory is also the target path where the MediaServer executable runs and looks for `config.ini` by default.\r\n#!!!! Modifying this sample file (`conf/config.ini`) will not affect the MediaServer process while it runs.\r\n#!!!! Although executing `cmake` overwrites the target config file, it is highly recommended to modify `release/${OS type}/${build type}/config.ini` directly.\r\n#!!!! Changes made here will only take effect if you explicitly load this file using the `-c` parameter when starting the MediaServer.\r\n[api]\r\n# 是否调试http api,启用调试后，会打印每次http请求的内容和回复\r\n# Enable HTTP API debugging. When enabled, it logs the content and responses of each HTTP request.\r\napiDebug=1\r\n# 一些比较敏感的http api在访问时需要提供secret，否则无权限调用\r\n# 如果是通过127.0.0.1访问,那么可以不提供secret\r\n# For some sensitive HTTP APIs, a secret must be provided when accessing them, otherwise the call is unauthorized.\r\n# If accessed via 127.0.0.1, the secret does not need to be provided.\r\nsecret=OYQhY34ja0RP5aN9vYycZZ7RjZpXvk3H\r\n# 截图保存路径根目录，截图通过http api(/index/api/getSnap)生成和获取\r\n# Root directory for saving snapshots generated via the `/index/api/getSnap` API.\r\nsnapRoot=./www/snap/\r\n# 默认截图图片，在启动FFmpeg截图后但是截图还未生成时，可以返回默认的预设图片\r\n# Default placeholder image returned while FFmpeg is generating the actual snapshot.\r\ndefaultSnap=./www/logo.png\r\n# downloadFile http接口可访问文件的根目录，支持多个目录，不同目录通过分号(;)分隔\r\n# Root directories accessible via the `downloadFile` API. Separate multiple directories with semicolons (;).\r\ndownloadRoot=./www\r\n\r\n[ffmpeg]\r\n# FFmpeg可执行程序路径,支持相对路径/绝对路径\r\n# Path to the FFmpeg executable. Both relative and absolute paths are supported.\r\nbin=/usr/bin/ffmpeg\r\n# FFmpeg拉流再推流的命令模板，通过该模板可以设置诸如编码等的一些参数\r\n# FFmpeg command template for pulling and re-publishing streams (used to define re-encoding parameters).\r\ncmd=%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\r\n# FFmpeg生成截图的命令，可以通过修改该配置改变截图分辨率或质量\r\n# FFmpeg command template for generating snapshots. Modify this to change resolution or quality.\r\nsnap=%s -i %s -y -f mjpeg -frames:v 1 -an %s\r\n# FFmpeg日志的路径，如果置空则不生成FFmpeg日志\r\n# 可以为相对(相对于本可执行程序目录)或绝对路径\r\n# Path to the FFmpeg log file (relative or absolute). Leave empty to disable logging.\r\nlog=./fflogs/ffmpeg.log\r\n# 自动重启的时间(秒), 默认为0, 也就是不自动重启. 主要是为了避免长时间ffmpeg拉流导致的不同步现象\r\n# Automatic restart interval in seconds (0 to disable). Helps prevent A/V desync caused by prolonged FFmpeg stream pulling.\r\nrestart_sec=0\r\n# 转协议相关开关；如果addStreamProxy api和on_publish hook回复未指定转协议参数，则采用这些配置项\r\n# Protocol conversion default switches. Used if protocol conversions aren't specified via the `addStreamProxy` API or the `on_publish` webhook.\r\n[protocol]\r\n# 转协议时，是否开启帧级时间戳覆盖\r\n# 0:采用源视频流绝对时间戳，不做任何改变\r\n# 1:采用zlmediakit接收数据时的系统时间戳(有平滑处理)\r\n# 2:采用源视频流时间戳相对时间戳(增长量)，有做时间戳跳跃和回退矫正\r\n# Frame-level timestamp override mode during protocol conversion:\r\n# - 0: Use absolute timestamp from the source (no modification).\r\n# - 1: Use ZLMediaKit system timestamp upon data reception (with smoothing).\r\n# - 2: Use relative timestamp increments, with correction for jumps and backwards drifts.\r\nmodify_stamp=2\r\n# 转协议是否开启音频\r\n# Whether to enable audio output during protocol conversion.\r\nenable_audio=1\r\n# 添加AAC静音音频，在关闭音频时，此开关无效\r\n# Whether to inject AAC silent audio (ignored if `enable_audio` is 0).\r\nadd_mute_audio=0\r\n# 无人观看时，是否直接关闭(而不是通过on_none_reader hook返回close)\r\n# 此配置置1时，此流如果无人观看，将不触发on_none_reader hook回调，\r\n# 而是将直接关闭流\r\n# Whether to immediately close an unwatched stream directly instead of relying on the `on_none_reader` hook returning 'close'.\r\n# If enabled (1), an unwatched stream is closed outright without triggering the hook callback.\r\nauto_close=0\r\n# 推流断开后可以在超时时间内重新连接上继续推流，这样播放器会接着播放。\r\n# 置0关闭此特性(推流断开会导致立即断开播放器)\r\n# 此参数不应大于播放器超时时间;单位毫秒\r\n# Defines a grace period (in milliseconds) allowing a disconnected publisher to reconnect and resume streaming.\r\n# During this period, active player connections are maintained rather than dropped.\r\n# Set to 0 to disable this feature, which means dropping a publisher will immediately disconnect all its current players.\r\n# This value must not exceed the player's configured timeout.\r\ncontinue_push_ms=3000\r\n# 平滑发送定时器间隔，单位毫秒，置0则关闭；开启后影响cpu性能同时增加内存\r\n# 该配置开启后可以解决一些流发送不平滑导致zlmediakit转发也不平滑的问题\r\n# Smooth sending timer interval in milliseconds (0 to disable). Enabling this increases CPU and memory usage.\r\n# This solves the issue where unsteady upstream publishing causes ZLMediaKit's forwarding to also be unsteady.\r\npaced_sender_ms=0\r\n# 是否开启转换为hls(mpegts)\r\n# Whether to enable conversion to HLS (mpegts).\r\nenable_hls=0\r\n# 是否开启转换为hls(fmp4)\r\n# Whether to enable conversion to HLS (fmp4).\r\nenable_hls_fmp4=1\r\n# 是否开启MP4录制\r\n# Whether to enable MP4 recording.\r\nenable_mp4=0\r\n# 是否开启转换为rtsp/webrtc\r\n# Whether to enable conversion to RTSP/WebRTC.\r\nenable_rtsp=1\r\n# 是否开启转换为rtmp/flv\r\n# Whether to enable conversion to RTMP/FLV.\r\nenable_rtmp=1\r\n# 是否开启转换为http-ts/ws-ts\r\n# Whether to enable conversion to HTTP-TS/WS-TS.\r\nenable_ts=0\r\n# 是否开启转换为http-fmp4/ws-fmp4\r\n# Whether to enable conversion to HTTP-FMP4/WS-FMP4.\r\nenable_fmp4=0\r\n# 是否将mp4录制当做观看者\r\n# Whether to treat MP4 recording tasks as active stream viewers.\r\nmp4_as_player=0\r\n# mp4切片大小，单位秒\r\n# Maximum duration of MP4 recording segments in seconds.\r\nmp4_max_second=3600\r\n# mp4录制保存路径, 设置在http根目录外，防止未授权的下载\r\n# Directory path for saving MP4 recordings, store it outside the HTTP root directory to prevent unauthorized downloads.\r\nmp4_save_path=./mp4_root\r\n# hls录制保存路径, 设置在http根目录外，防止未授权的下载\r\n# Directory path for saving HLS recordings, store it outside the HTTP root directory to prevent unauthorized downloads.\r\nhls_save_path=./hls_root\r\n###### 以下是按需转协议的开关，在测试ZLMediaKit的接收推流性能时，请把下面开关置1\r\n###### 对于不使用的协议，可以将开关设置为 1 以节省资源（虽然首个播放者体验稍差，但依然可以播放）。\r\n###### 对于希望获得最佳用户体验的协议，请设置为 0（首屏秒开，且无花屏现象）。\r\n###### On-demand protocol conversion switches. Set these to 1 during stream reception performance testing to save resources.\r\n###### For unused protocols, setting them to 1 saves resources (with a slight startup delay for the first viewer).\r\n###### For the best user experience (instant playback and no visual artifacts (glitches)), set them to 0.\r\n# hls协议是否按需生成，如果hls.segNum配置为0(意味着hls录制)，那么hls将一直生成(不管此开关)\r\n# Whether to generate HLS streams on demand. If `hls.segNum` is configured to 0 (implies HLS recording), HLS streams generate continuously regardless of this switch.\r\nhls_demand=0\r\n# rtsp[s]协议是否按需生成\r\n# Whether to generate RTSP[S] streams on demand.\r\nrtsp_demand=0\r\n# rtmp[s]、http[s]-flv、ws[s]-flv协议是否按需生成\r\n# Whether to generate RTMP[S], HTTP[S]-FLV, and WS[S]-FLV streams on demand.\r\nrtmp_demand=0\r\n# http[s]-ts协议是否按需生成\r\n# Whether to generate HTTP[S]-TS streams on demand.\r\nts_demand=0\r\n# http[s]-fmp4、ws[s]-fmp4协议是否按需生成\r\n# Whether to generate HTTP[S]-FMP4 and WS[S]-FMP4 streams on demand.\r\nfmp4_demand=0\r\n\r\n[general]\r\n# 是否启用虚拟主机\r\n# Whether to enable virtual hosting.\r\nenableVhost=0\r\n# 播放器或推流器在断开后会触发hook.on_flow_report事件(使用多少流量事件)，\r\n# flowThreshold参数控制触发hook.on_flow_report事件阈值，使用流量超过该阈值后才触发，单位KB\r\n# When a player or publisher disconnects, it triggers the `hook.on_flow_report` event (an event reporting how much traffic was used).\r\n# The `flowThreshold` parameter controls the threshold for triggering the `hook.on_flow_report` event; it is only triggered when the used traffic exceeds this threshold, in KB.\r\nflowThreshold=1024\r\n# 播放最多等待时间，单位毫秒\r\n# 播放在播放某个流时，如果该流不存在，\r\n# ZLMediaKit会最多让播放器等待maxStreamWaitMS毫秒\r\n# 如果在这个时间内，该流注册成功，那么会立即返回播放器播放成功\r\n# 否则返回播放器未找到该流，该机制的目的是可以先播放再推流\r\n# Maximum playback wait time in milliseconds.\r\n# When a requested stream does not exist, ZLMediaKit delays the player for up to `maxStreamWaitMS`.\r\n# If the stream is successfully registered within this period, it immediately returns playback success.\r\n# Otherwise, it returns 'stream not found'. This mechanism enables 'play before push' workflows.\r\nmaxStreamWaitMS=15000\r\n# 某个流无人观看时，触发hook.on_stream_none_reader事件的最大等待时间，单位毫秒\r\n# 在配合hook.on_stream_none_reader事件时，可以做到无人观看自动停止拉流或停止接收推流\r\n# The continuous unwatched duration (in ms) required to trigger the `hook.on_stream_none_reader` event.\r\n# Combined with the `hook.on_stream_none_reader` event, this enables automatically stopping origin pulls or disconnecting publishers when a stream remains unwatched.\r\nstreamNoneReaderDelayMS=30000\r\n# 拉流代理时如果断流再重连成功是否删除前一次的媒体流数据，如果删除将重新开始，\r\n# 如果不删除将会接着上一次的数据继续写(录制hls/mp4时会继续在前一个文件后面写)\r\n# Whether to flush cached media data upon successfully reconnecting after an origin pull proxy disconnection. If flushed, the stream restarts cleanly.\r\n# If not flushed, the new data will append directly to the previous data (when recording HLS/MP4, it continues appending to the previous file).\r\nresetWhenRePlay=1\r\n# 合并写缓存大小(单位毫秒)，合并写指服务器缓存一定的数据后才会一次性写入socket，这样能提高性能，但是会提高延时\r\n# 开启后会同时关闭TCP_NODELAY并开启MSG_MORE\r\n# Write coalescing cache duration in ms. The server caches data up to this interval before writing to the socket in bulk, improving performance at the cost of slight latency.\r\n# Enabling this disables `TCP_NODELAY` and enables `MSG_MORE`.\r\nmergeWriteMS=100\r\n# 服务器唯一id，用于触发hook时区别是哪台服务器\r\n# Unique server ID, used to distinguish which server it is when triggering a hook.\r\nmediaServerId={{mediaServerId}}\r\n# 最多等待未初始化的Track时间，单位毫秒，超时之后会忽略未初始化的Track\r\n# Maximum wait time (in ms) for uninitialized Tracks. After the timeout, any uninitialized Tracks will be ignored.\r\nwait_track_ready_ms=10000\r\n# 最多等待音频Track收到数据时间，单位毫秒，超时且完全没收到音频数据，忽略音频Track\r\n# 加快某些带封装的流metadata说明有音频，但是实际上没有的流ready时间（比如很多厂商的GB28181 PS）\r\n# Maximum wait time (in ms) before an audio track receives its first data packet. If it times out and absolutely no audio data has been received, the audio Track is ignored.\r\n# This speeds up the ready time for certain packaged streams whose metadata falsely claims to include audio, but actually do not (e.g., GB28181 PS).\r\nwait_audio_track_data_ms=1000\r\n# 如果流只有单Track，最多等待若干毫秒，超时后未收到其他Track的数据，则认为是单Track\r\n# 如果协议元数据有声明特定track数，那么无此等待时间\r\n# Maximum wait time (in ms) for additional tracks if a stream currently has only one.\r\n# If no data from other tracks is received within this timeout, it is considered a single-track stream.\r\n# This delay is bypassed if protocol metadata explicitly declares the track count.\r\nwait_add_track_ms=0\r\n# 如果track未就绪，我们先缓存帧数据，但是有最大个数限制，防止内存溢出\r\n# If a track is not ready, we first cache the frame data, but there is a maximum count limit to prevent memory overflow.\r\nunready_frame_cache=50\r\n# 是否启用观看人数变化事件广播，置1则启用，置0则关闭\r\n# Whether to enable broadcasting of viewership change events. Set to 1 to enable, set to 0 to disable.\r\nbroadcast_player_count_changed=0\r\n# 绑定的本地网卡ip\r\n# Bound local network interface IP address.\r\nlisten_ip=0.0.0.0\r\n\r\n[hls]\r\n# hls写文件的buf大小，调整参数可以提高文件io性能\r\n# Buffer size used when writing HLS segment files. Increasing this value can improve disk I/O performance.\r\nfileBufSize=65536\r\n# hls最大切片时间\r\n# Target maximum duration of a single HLS segment.\r\nsegDur=2\r\n# m3u8索引中,hls保留切片个数(实际保留切片个数+segRetain个)\r\n# 如果设置为0，则不删除切片且m3u8文件全量记录切片列表\r\n# Number of HLS segments retained within the m3u8 playlist index (actual chunks kept = this value + `segRetain`).\r\n# Set to 0 to retain all segments and record the full segment list in the m3u8 file.\r\nsegNum=3\r\n# HLS切片延迟个数，大于0将生成hls_delay.m3u8文件，0则不生成\r\n# The segment delay count for HLS. If greater than 0, an `hls_delay.m3u8` variant playlist is generated; if 0, it will not be generated.\r\nsegDelay=0\r\n# HLS切片从m3u8文件中移除后，继续保留在磁盘上的个数\r\n# Number of outdated HLS segments to keep on disk after removal from the m3u8 playlist.\r\nsegRetain=5\r\n# 是否广播 hls切片(ts/fmp4)完成通知(on_record_ts)\r\n# Whether to broadcast HLS segment (TS/FMP4) completion notifications via `on_record_ts`.\r\nbroadcastRecordTs=0\r\n# 直播hls文件删除延时，单位秒，issue: #913\r\n# Delay in seconds before deleting expired live HLS segments. Refer to issue: #913.\r\ndeleteDelaySec=10\r\n# 此选项开启后m3u8文件还是表现为直播，但是切片文件会被全部保留为点播用\r\n# segDur设置为0或segKeep设置为1的情况下，每个切片文件夹下会生成一个vod.m3u8文件用于点播该时间段的录像\r\n# When enabled, the `m3u8` playlist functions as live media, but segment chunks are permanently preserved in storage for Video On Demand (VOD).\r\n# If either `segKeep` is 1 or `segDur` is 0, a `vod.m3u8` playlist is also generated in each segment's folder for VOD playback of that specific recorded period.\r\nsegKeep=0\r\n# 如果设置为1，则第一个切片长度强制设置为1个GOP。当GOP小于segDur，可以提高首屏速度\r\n# If set to 1, the length of the first segment is forcibly set to exactly 1 GOP.\r\n# When the GOP is smaller than `segDur`, this can improve the initial startup (instant playback) speed.\r\nfastRegister=0\r\n# fmp4 HLS切片文件的扩展名，例如 .mp4 或 .m4s(fmp4媒体段的标准扩展名)；init段始终为init.mp4，mpegts切片始终为.ts\r\n# File extension for fMP4 HLS segment files, e.g. .mp4 or .m4s (the standard extension for fMP4 media segments).\r\n# The init segment is always init.mp4, and mpegts segments are always .ts.\r\nfmp4SegExt=.mp4\r\n# 是否在m3u8中写入EXT-X-PROGRAM-DATE-TIME标签，标记每个切片首帧对应的服务器系统时间\r\n# 取值为UTC的ISO 8601格式(含毫秒，尾缀Z)，播放器可据此对齐字幕流、标记事件点，issue: #4769\r\n# Whether to write the EXT-X-PROGRAM-DATE-TIME tag into the m3u8 playlist, marking the wall-clock time\r\n# of each segment's first sample, as a UTC ISO 8601 value with milliseconds (trailing Z).\r\n# Players can use it to align subtitle streams or mark event points. Refer to issue: #4769.\r\nprogramDateTime=0\r\n\r\n[hook]\r\n# 是否启用hook事件，启用后，推拉流都将进行鉴权\r\n# Whether to enable webhook events. When enabled, pushing and pulling streams requires authentication.\r\nenable=1\r\n# 播放器或推流器使用流量事件，置空则关闭\r\n# Player or publisher flow traffic event. Leave empty to disable.\r\non_flow_report=\r\n# 访问http文件鉴权事件，置空则关闭鉴权\r\n# HTTP file access authentication event. Leave empty to disable.\r\non_http_access=\r\n# 播放鉴权事件，置空则关闭鉴权\r\n# Playback authentication event. Leave empty to disable.\r\non_play={{hook.base}}/on_play\r\n# 推流鉴权事件，置空则关闭鉴权\r\n# Publishing authentication event. Leave empty to disable.\r\non_publish={{hook.base}}/on_publish\r\n# 录制mp4切片完成事件\r\n# MP4 segment recording completion event.\r\non_record_mp4={{hook.base}}/on_record_mp4\r\n# 录制 hls ts(或fmp4) 切片完成事件\r\n# HLS TS (or fmp4) segment recording completion event.\r\non_record_ts=\r\n# rtsp播放鉴权事件，此事件中比对rtsp的用户名密码\r\n# RTSP playback authentication event (used to verify RTSP username and password).\r\non_rtsp_auth=\r\n# rtsp播放是否开启专属鉴权事件，置空则关闭rtsp鉴权。rtsp播放鉴权还支持url方式鉴权\r\n# 建议开发者统一采用url参数方式鉴权，rtsp用户名密码鉴权一般在设备上用的比较多\r\n# 开启rtsp专属鉴权后，将不再触发on_play鉴权事件\r\n# Whether to enable a dedicated RTSP realm authentication event (leave empty to disable; URL-based auth remains supported).\r\n# We recommend standardizing on URL parameters; RTSP username/password auth is mostly for hardware devices.\r\n# Enabling this bypasses the standard `on_play` webhook.\r\non_rtsp_realm=\r\n# 远程telnet调试鉴权事件\r\n# Remote telnet debugging authentication event.\r\non_shell_login=\r\n# 直播流注册或注销事件\r\n# Live stream registration or unregistration event.\r\non_stream_changed={{hook.base}}/on_stream_changed\r\n# 过滤on_stream_changed hook的协议类型，可以选择只监听某些感兴趣的协议；置空则不过滤协议\r\n# Filter the protocol types for the `on_stream_changed` hook to listen only to specific protocols. Leave empty to disable filtering.\r\nstream_changed_schemas=rtsp/rtmp/fmp4/ts/hls/hls.fmp4\r\n# 无人观看流事件，通过该事件，可以选择是否关闭无人观看的流。配合general.streamNoneReaderDelayMS选项一起使用\r\n# Triggered when a stream has no viewers. Combined with `general.streamNoneReaderDelayMS`, this enables closing unwatched streams.\r\non_stream_none_reader={{hook.base}}/on_stream_none_reader\r\n# 播放时，未找到流事件，通过配合hook.on_stream_none_reader事件可以完成按需拉流\r\n# Triggered when a requested stream is not found. Combined with `hook.on_stream_none_reader`, this enables on-demand origin pulling.\r\non_stream_not_found={{hook.base}}/on_stream_not_found\r\n# 服务器启动报告，可以用于服务器的崩溃重启事件监听\r\n# Server startup report. Useful for monitoring server crashes and restarts.\r\non_server_started={{hook.base}}/on_server_started\r\n# 服务器退出报告，当服务器正常退出时触发\r\n# Server exit report, triggered when the server shuts down normally.\r\non_server_exited=\r\n# server保活上报\r\n# Server keep-alive reporting event.\r\non_server_keepalive={{hook.base}}/on_server_keepalive\r\n# 发送rtp(startSendRtp)被动关闭时回调\r\n# Callback triggered when RTP sending (`startSendRtp`) is passively closed.\r\non_send_rtp_stopped=\r\n# rtp server 超时未收到数据\r\n# RTP server timeout event due to not receiving data.\r\non_rtp_server_timeout=\r\n# hook api最大等待回复时间，单位秒\r\n# Maximum wait time in seconds for Webhook API responses.\r\ntimeoutSec=10\r\n# keepalive hook触发间隔,单位秒，float类型\r\n# Interval in seconds (float) for triggering the keep-alive webhook.\r\nalive_interval=10\r\n# hook通知失败重试次数,正整数。为0不重试，1时重试一次，以此类推\r\n# Webhook notification failure retry attempts. Must be a non-negative integer (0 to disable).\r\nretry=1\r\n# hook通知失败重试延时，单位秒，float型\r\n# Delay in seconds (float) between webhook retry attempts.\r\nretry_delay=3.0\r\n\r\n[cluster]\r\n# 设置源站拉流url模板, 格式跟printf类似，第一个%s指定app,第二个%s指定stream_id,\r\n# 开启集群模式后，on_stream_not_found和on_stream_none_reader hook将无效.\r\n# 溯源模式支持以下类型:\r\n# rtmp方式: rtmp://127.0.0.1:1935/%s/%s\r\n# rtsp方式: rtsp://127.0.0.1:554/%s/%s\r\n# hls方式: http://127.0.0.1:80/%s/%s/hls.m3u8\r\n# http-ts方式: http://127.0.0.1:80/%s/%s.live.ts\r\n# 支持多个源站，不同源站通过分号(;)分隔\r\n# Origin pull URL template (printf style: first `%s` is app, second `%s` is stream_id).\r\n# When cluster mode is enabled, `on_stream_not_found` and `on_stream_none_reader` webhooks are disabled.\r\n# Supported origin pull protocols:\r\n# RTMP mode: rtmp://127.0.0.1:1935/%s/%s\r\n# RTSP mode: rtsp://127.0.0.1:554/%s/%s\r\n# HLS mode: http://127.0.0.1:80/%s/%s/hls.m3u8\r\n# HTTP-TS mode: http://127.0.0.1:80/%s/%s.live.ts\r\n# Separate multiple origin servers with semicolons (;).\r\norigin_url=\r\n# 溯源总超时时长，单位秒，float型；假如源站有3个，那么单次溯源超时时间为timeout_sec除以3\r\n# 单次溯源超时时间不要超过general.maxStreamWaitMS配置\r\n# Total origin pull timeout in seconds (float).\r\n# The single origin attempt timeout (total timeout divided by the number of origins) should not exceed `general.maxStreamWaitMS`.\r\ntimeout_sec=15\r\n# 溯源失败尝试次数，-1时永久尝试\r\n# Failure retry attempts for origin pulling (-1 for infinite retries).\r\nretry_count=3\r\n\r\n[http]\r\n# http服务器字符编码集\r\n# HTTP server character encoding.\r\ncharSet=utf-8\r\n# http链接超时时间\r\n# HTTP connection timeout in seconds.\r\nkeepAliveSecond=30\r\n# http请求体最大字节数，如果post的body太大，则不适合缓存body在内存\r\n# Maximum number of bytes for the HTTP request body. If the POST body is too large, it is not suitable to cache the body in memory.\r\nmaxReqSize=40960\r\n# 自定义HttpBody流式接收请求体的最大字节数；maxReqSize仍仅控制内存缓存阈值\r\n# Maximum request body size streamed into a custom HttpBody; maxReqSize remains an in-memory buffering threshold\r\nmaxUploadSize=1073741824\r\n# 404网页内容，用户可以自定义404网页\r\n# Custom 404 page content. Users can customize the 404 response page here.\r\n#notFound=<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit-4.0</center></body></html>\r\n# http服务器监听端口\r\n# HTTP server listening port.\r\nport={{http.port}}\r\n# http文件服务器根目录\r\n# 可以为相对(相对于本可执行程序目录)或绝对路径\r\n# HTTP file server root directory (relative or absolute path).\r\nrootPath=./www\r\n# http文件服务器读文件缓存大小，单位BYTE，调整该参数可以优化文件io性能\r\n# HTTP file server read cache size in bytes. Tweak to optimize file I/O performance.\r\nsendBufSize=65536\r\n# https服务器监听端口\r\n# HTTPS server listening port.\r\nsslport={{http.sslport}}\r\n# 是否显示文件夹菜单，开启后可以浏览文件夹\r\n# Whether to enable directory browsing menus.\r\ndirMenu=1\r\n# 虚拟目录, 虚拟目录名和文件路径使用\",\"隔开，多个配置路径间用\";\"隔开\r\n# 例如赋值为 app_a,/path/to/a;app_b,/path/to/b 那么\r\n# 访问 http://127.0.0.1/app_a/file_a 对应的文件路径为 /path/to/a/file_a\r\n# 访问 http://127.0.0.1/app_b/file_b 对应的文件路径为 /path/to/b/file_b\r\n# 访问其他http路径,对应的文件路径还是在rootPath内\r\n# Virtual directory mappings. Format: virtual_name,path;virtual_name,path (name and file path separated by \",\", multiple mappings separated by \";\").\r\n# For example, set `app_a,/path/to/a;app_b,/path/to/b` then:\r\n# Accessing `http://127.0.0.1/app_a/file_a` maps to `/path/to/a/file_a`.\r\n# Accessing `http://127.0.0.1/app_b/file_b` maps to `/path/to/b/file_b`, while other HTTP paths still map to files under `rootPath`.\r\nvirtualPath=\r\n# 禁止后缀的文件使用mmap缓存，使用“,”隔开\r\n# 例如赋值为 .mp4,.flv\r\n# 那么访问后缀为.mp4与.flv 的文件不缓存\r\n# Disables `mmap` caching for specific file extensions. Use `,` to separate multiple extensions.\r\n# Example: `.mp4,.flv` means files with these extensions bypass the `mmap` cache.\r\nforbidCacheSuffix=\r\n# 可以把http代理前真实客户端ip放在http头中：https://github.com/ZLMediaKit/ZLMediaKit/issues/1388\r\n# 切勿暴露此key，否则可能导致伪造客户端ip\r\n# Header name to trust for extracting the real client IP from an HTTP proxy request header. See: https://github.com/ZLMediaKit/ZLMediaKit/issues/1388\r\n# Do not expose this key, as it may lead to forged client IPs.\r\nforwarded_ip_header=\r\n# 允许跨域的域名列表，多个用,隔开，设置为*则允许所有域名跨域，置空情况下不允许任何域名跨域\r\n# 示例: http://example.com,https://app.example.com\r\n# Allowed cross-origin domain list, separated by \",\". Set to * to allow all origins.\r\n# Leave empty to deny any cross-origin request.\r\n# Example: http://example.com,https://app.example.com\r\nallow_origins=*\r\n# 允许访问http api和http文件索引的ip地址范围白名单，置空情况下不做限制\r\n# IP whitelist ranges allowed to access the HTTP API and file indexes. Leave empty to allow any IP without restrictions.\r\nallow_ip_range=::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\r\n\r\n[multicast]\r\n# rtp组播截止组播ip地址\r\n# Maximum IP address for the multicast pool.\r\naddrMax=239.255.255.255\r\n# rtp组播起始组播ip地址\r\n# Minimum IP address for the multicast pool.\r\naddrMin=239.0.0.0\r\n# 组播udp ttl\r\n# TTL (Time to Live) for multicast UDP packets.\r\nudpTTL=64\r\n\r\n[record]\r\n# mp4录制或mp4点播的应用名，通过限制应用名，可以防止随意点播\r\n# 点播的文件必须放置在此文件夹下\r\n# Application name for MP4 recording/VOD. Restricting this prevents unauthorized VOD access.\r\n# VOD files must be placed within this specific folder.\r\nappName=\r\n# mp4录制写文件缓存，单位BYTE,调整参数可以提高文件io性能\r\n# MP4 recording write cache size in bytes. Tweak to optimize file I/O performance.\r\nfileBufSize=65536\r\n# mp4点播每次流化数据量，单位毫秒，\r\n# 减少该值可以让点播数据发送量更平滑，增大该值则更节省cpu资源\r\n# Duration (in ms) of MP4 data streamed per VOD transmission block.\r\n# Decreasing this value smooths transmission; increasing it saves CPU resources.\r\nsampleMS=500\r\n# mp4录制完成后是否进行二次关键帧索引写入头部\r\n# Whether to write a secondary keyframe index into the MP4 header after recording completes (fast start).\r\nfastStart=1\r\n# MP4点播(rtsp/rtmp/http-flv/ws-flv)是否循环播放文件\r\n# Controls whether MP4 VOD playback (rtsp/rtmp/http-flv/ws-flv) loops the file when it reaches the end.\r\nfileRepeat=0\r\n# MP4录制写文件格式是否采用fmp4，启用的话，断电未完成录制的文件也能正常打开\r\n# Whether to use the fmp4 format for MP4 recording. Enables normal playback of interrupted recordings (e.g., due to power loss).\r\nenableFmp4=0\r\n\r\n[rtmp]\r\n# rtmp必须在此时间内完成握手，否则服务器会断开链接，单位秒\r\n# RTMP handshake timeout in seconds. The server drops the connection if not completed.\r\nhandshakeSecond=15\r\n# rtmp超时时间，如果该时间内未收到客户端的数据，\r\n# 或者tcp发送缓存超过这个时间，则会断开连接，单位秒\r\n# RTMP keep-alive timeout in seconds. Connections drop if no data from the client is received,\r\n# or if the TCP send buffer stall exceeds this duration.\r\nkeepAliveSecond=15\r\n# rtmp服务器监听端口\r\n# RTMP server listening port.\r\nport={{rtmp.port}}\r\n# rtmps服务器监听地址\r\n# RTMPS server listening port.\r\nsslport=0\r\n# rtmp是否直接代理模式\r\n# Whether to enable direct proxy mode for RTMP.\r\ndirectProxy=1\r\n# h265/opus/vp8/vp9/av1 rtmp打包采用增强型rtmp标准还是国内拓展标准\r\n# Whether RTMP packaging for H265/Opus/VP8/VP9/AV1 uses the Enhanced RTMP standard (1) or the domestic extended standard (0).\r\nenhanced=1\r\n\r\n[rtp]\r\n# 音频mtu大小，该参数限制rtp最大字节数，推荐不要超过1400\r\n# 加大该值会明显增加直播延时\r\n# Audio MTU size (restricts max RTP payload in bytes). We recommend keeping this <= 1400.\r\n# Increasing this value significantly increases live streaming latency.\r\naudioMtuSize=600\r\n# 视频mtu大小，该参数限制rtp最大字节数，推荐不要超过1400\r\n# Video MTU size (restricts max RTP payload in bytes). We recommend keeping this <= 1400.\r\nvideoMtuSize=1400\r\n# rtp包最大长度限制，单位KB,主要用于识别TCP上下文破坏时，获取到错误的rtp\r\n# Max RTP packet length in KB. Mainly used to identify receiving wrong RTP packets when TCP stream contexts are corrupted.\r\nrtpMaxSize=10\r\n# rtp 打包时，低延迟开关，默认关闭（为0），h264存在一帧多个slice（NAL）的情况，在这种情况下，如果开启可能会导致画面花屏\r\n# Low-latency mode for RTP packaging (disabled by default). Enabling this for H.264 video with multiple slices per frame may cause visual artifacts (glitches).\r\nlowLatency=1\r\n# H264 rtp打包模式是否采用stap-a模式(为了在老版本浏览器上兼容webrtc)还是采用Single NAL unit packet per H.264 模式\r\n# 有些老的rtsp设备不支持stap-a rtp，设置此配置为0可提高兼容性\r\n# Whether H.264 RTP packaging uses the `stap-a` mode (for older WebRTC browser compatibility) or the `Single NAL unit packet per H.264` mode.\r\n# Set this to 0 to improve compatibility with legacy RTSP devices that do not support `stap-a`.\r\nh264_stap_a=1\r\n\r\n[rtp_proxy]\r\n# 导出调试数据(包括rtp/ps/h264)至该目录,置空则关闭数据导出\r\n# Directory for exporting debugging data (rtp/ps/h264). Leave empty to disable.\r\ndumpDir=\r\n# udp和tcp代理服务器，支持rtp(必须是ts或ps类型)代理\r\n# UDP/TCP proxy server listening port. Supports RTP proxying (must be TS or PS).\r\nport={{rtp_proxy.port}}\r\n# rtp超时时间，单位秒\r\n# RTP timeout in seconds.\r\ntimeoutSec=15\r\n# 随机端口范围，最少确保36个端口\r\n# 该范围同时限制rtsp服务器udp端口范围\r\n# Random port range (ensure at least 36 ports).\r\n# This also restricts the UDP port range for the RTSP server.\r\nport_range={{rtp_proxy.port_range}}\r\n# rtp h264 负载的pt\r\n# RTP payload type (PT) for H.264.\r\nh264_pt=98\r\n# rtp h265 负载的pt\r\n# RTP payload type (PT) for H.265.\r\nh265_pt=99\r\n# rtp ps 负载的pt\r\n# RTP payload type (PT) for PS.\r\nps_pt=96\r\n# rtp opus 负载的pt\r\n# RTP payload type (PT) for Opus.\r\nopus_pt=100\r\n# startSendRtp、startRecord相关功能是否提前开启gop缓存优化级联秒开体验，默认开启, 并缓存1个GOP\r\n# 如果不调用startSendRtp、startRecord后相关接口，可以置0节省内存；如果缓存多个gop，可以加大该参数\r\n# Whether to pre-enable GOP caching for `startSendRtp` and `startRecord` to optimize instant playback for cascaded streams. Enabled by default, caching 1 GOP.\r\n# If these functions are unused, set to 0 to save memory; to cache multiple GOPs, increase this value.\r\ngop_cache=1\r\n# 国标发送g711 rtp 打包时，每个包的语音时长是多少，默认是100 ms，范围为20~180ms (gb28181-2016，c.2.4规定)，\r\n# 最好为20 的倍数，程序自动向20的倍数取整\r\n# Audio duration (in ms) per packet when packaging G.711 RTP for GB standards. Defaults to 100 ms (range: 20~180ms per gb28181-2016, c.2.4).\r\n# A multiple of 20 is recommended; the program auto-rounds to the nearest multiple.\r\nrtp_g711_dur_ms=100\r\n# udp接收数据socket buffer大小配置\r\n# 4*1024*1024=4196304\r\n# Socket buffer size for receiving UDP data.\r\nudp_recv_socket_buffer=4194304\r\n# ps/ts解析后是否等待下一帧以判断本帧是否完整，开启后提高兼容性，但是可能增加延时\r\n# Whether to wait for the next frame after parsing PS/TS to verify frame completeness. Improves compatibility but may increase latency.\r\nmerge_frame=1\r\n\r\n[rtc]\r\n# webrtc 信令服务器端口\r\n# WebRTC signaling server port.\r\nsignalingPort=0\r\nsignalingSslPort=0\r\n# STUN/TURN服务器端口\r\n# STUN/TURN server port.\r\nicePort=0\r\niceTcpPort=0\r\n# STUN/TURN端口是否使能TURN服务\r\n# Whether to enable TURN services on the STUN/TURN ports.\r\nenableTurn=1\r\n# ICE传输策略：0=不限制(默认)，1=仅支持Relay转发，2=仅支持P2P直连\r\n# ICE transport policy: 0 (No restrictions, default), 1 (Relay forwarding only), 2 (P2P direct connection only).\r\niceTransportPolicy=0\r\n# UDP ICE会话空闲超时时间，单位秒，0为关闭\r\n# UDP ICE session idle timeout in seconds; set to 0 to disable.\r\niceSessionTimeoutSec=60\r\n# STUN/TURN 服务Ice密码\r\n# ICE credentials for STUN/TURN services.\r\niceUfrag=ZLMediaKit\r\nicePwd=ZLMediaKit\r\n# webrtc datachannel是否回显数据，测试用\r\n# Whether WebRTC Datachannel echoes received data (used for testing).\r\ndatachannel_echo=1\r\nmax_stun_retry=7\r\n# TURN服务分配端口池\r\n# Port range allocated for TURN services.\r\nport_range={{rtc.port_range}}\r\n# rtc播放推流、播放超时时间\r\n# Timeout in seconds for RTC stream publishing and playback.\r\ntimeoutSec=15\r\n# 本机对rtc客户端的可见ip，作为服务器时一般为公网ip，可有多个，用','分开，当置空时，会自动获取网卡ip\r\n# 同时支持环境变量，以$开头，如\"$EXTERN_IP\"; 请参考：https://github.com/ZLMediaKit/ZLMediaKit/pull/1786\r\n# IP address(es) visible to RTC clients (typically public IPs). Separate multiple IPs with commas (',').\r\n# Leave empty to auto-acquire network card IPs. Also supports env vars starting with `$`, e.g., `\"$EXTERN_IP\"`; please refer to: https://github.com/ZLMediaKit/ZLMediaKit/pull/1786\r\nexternIP=127.0.0.1\r\n# 当指定了interfaces,ICE服务器会使用指定网卡bind socket\r\n# 以解决公网IP使用弹性公网IP配置实现(部署机器无法bind该公网ip的问题)\r\n# 支持环境变量，以$开头，如\"$PRIVATE_IP\"\r\n# If specified, the ICE server binds the socket to this specific network card.\r\n# Solves binding issues on machines with Elastic Public IPs that cannot directly bind the public IP.\r\n# Supports environment variables starting with `$`, e.g., `\"$PRIVATE_IP\"`.\r\ninterfaces=\r\n# rtc udp服务器监听端口号，所有rtc客户端将通过该端口传输stun/dtls/srtp/srtcp数据，\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# 需要注意的是，如果服务器在nat内，需要做端口映射时，必须确保外网映射端口跟该端口一致\r\n# RTC UDP server listening port. Handles STUN/DTLS/SRTP/SRTCP data for all RTC clients.\r\n# Multi-threaded and supports connection migration during client network switching.\r\n# Note: For deployment behind a NAT, the external mapped port MUST match this port exactly.\r\nport={{rtc.port}}\r\n# rtc tcp服务器监听端口号，在udp 不通的情况下，会使用tcp传输数据\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# 需要注意的是，如果服务器在nat内，需要做端口映射时，必须确保外网映射端口跟该端口一致\r\n# RTC TCP server listening port. Used as a fallback if UDP is unreachable.\r\n# Multi-threaded and supports connection migration during client network switching.\r\n# Note: For deployment behind a NAT, the external mapped port MUST match this port exactly.\r\ntcpPort={{rtc.tcpPort}}\r\n# 设置remb比特率，非0时关闭twcc并开启remb。该设置在rtc推流时有效，可以控制推流画质\r\n# 目前已经实现twcc自动调整码率，关闭remb根据真实网络状况调整码率\r\n# REMB bitrate threshold. Non-zero values disable TWCC and enable REMB (effective for RTC publishing to control picture quality).\r\n# ZLMediaKit natively supports automatic TWCC bitrate adjustment; disabling REMB allows rates to adjust naturally based on actual network conditions.\r\nrembBitRate=0\r\n# rtc支持的音频codec类型,在前面的优先级更高\r\n# 以下范例为所有支持的音频codec\r\n# Supported RTC audio codecs (listed in descending priority).\r\npreferredCodecA=PCMA,PCMU,opus,mpeg4-generic\r\n# rtc支持的视频codec类型,在前面的优先级更高\r\n# 以下范例为所有支持的视频codec\r\n# Supported RTC video codecs (listed in descending priority).\r\npreferredCodecV=H264,H265,AV1,VP9,VP8\r\n# webrtc比特率设置\r\n# WebRTC bitrate settings.\r\nstart_bitrate=0\r\nmax_bitrate=0\r\nmin_bitrate=0\r\n# nack接收端, rtp发送端，zlm发送rtc流\r\n# rtp重发缓存列队最大长度，单位毫秒\r\n# NACK receiver / RTP sender queue (ZLM sending RTC streams).\r\n# Maximum length of the RTP retransmission cache queue in ms.\r\nmaxRtpCacheMS=5000\r\n# rtp重发缓存列队最大长度，单位个数\r\n# Maximum length of the RTP retransmission cache queue in packet count.\r\nmaxRtpCacheSize=2048\r\n# nack发送端，rtp接收端，zlm接收rtc推流\r\n# NACK sender / RTP receiver queue (ZLM receiving RTC streams).\r\n# 视频包最大排序缓存个数, 视频频jitter buffer最大跳跃rtp包数为此值的一半\r\n# Maximum number of video rtp sort cache\r\nnackMaxSize=2048\r\n# 视频jitter buffer最大延迟，单位毫秒\r\n# Video jitter buffer maximum latency, in milliseconds\r\nnackMaxMS=3000\r\n# 音频包最大排序缓存个数\r\n# Maximum number of audio rtp sort cache\r\njitterAudioMaxCache=10\r\n# 音频jitter buffer最大跳跃rtp包数\r\n# Audio jitter buffer maximum rtp packet jump\r\njitterAudioMaxJump=5\r\n# 音频jitter buffer最大延迟，单位毫秒\r\n# Audio jitter buffer maximum latency, in milliseconds\r\njitterAudioMaxMS=300\r\n# nack最多请求重传次数\r\n# Maximum number of NACK retransmission requests.\r\nnackMaxCount=15\r\n# nack重传频率，rtt的倍数\r\n# NACK retransmission frequency (multiple of RTT).\r\nnackIntervalRatio=1.0\r\n# 视频nack包中rtp个数，减小此值可以让nack包响应更灵敏\r\n# Number of RTP packets in a video NACK packet. Lower values make NACK responses more sensitive.\r\nnackRtpSize=8\r\n# 音频nack包中rtp个数，减小此值可以让nack包响应更灵敏\r\n# Number of RTP packets in an audio NACK packet. Lower values make NACK responses more sensitive.\r\nnackAudioRtpSize=4\r\n# 是否尝试过滤 b帧\r\n# Whether to attempt filtering out B-frames.\r\nbfilter=0\r\n# 是否优先采用webrtc over tcp模式\r\n# Whether to prioritize WebRTC over TCP mode.\r\npreferred_tcp=0\r\n\r\n[srt]\r\n# srt播放推流、播放超时时间,单位秒\r\n# Timeout in seconds for SRT stream publishing and playback.\r\ntimeoutSec=5\r\n# srt udp服务器监听端口号，所有srt客户端将通过该端口传输srt数据，\r\n# 该端口是多线程的，同时支持客户端网络切换导致的连接迁移\r\n# SRT UDP server listening port. Handles SRT data for all clients.\r\n# Multi-threaded and supports connection migration during client network switching.\r\nport={{srt.port}}\r\n# srt 协议中延迟缓存的估算参数，在握手阶段估算rtt ,然后latencyMul*rtt 为最大缓存时长，此参数越大，表示等待重传的时长就越大\r\n# SRT protocol delay buffer estimation parameter. Handshake estimated `RTT * latencyMul` sets the maximum buffer duration. Larger values increase wait times for retransmissions.\r\nlatencyMul=4\r\n# 包缓存的大小\r\n# Packet buffer size.\r\npktBufSize=8192\r\n# srt udp服务器的密码,为空表示不加密\r\n# SRT UDP server password (leave empty to disable encryption).\r\npassPhrase=\r\n\r\n[rtsp]\r\n# rtsp专有鉴权方式是采用base64还是md5方式\r\n# Whether RTSP dedicated authentication uses base64 or md5.\r\nauthBasic=0\r\n# rtsp拉流、推流代理是否是直接代理模式\r\n# 直接代理后支持任意编码格式，但是会导致GOP缓存无法定位到I帧，可能会导致开播花屏\r\n# 并且如果是tcp方式拉流，如果rtp大于mtu会导致无法使用udp方式代理\r\n# 假定您的拉流源地址不是264或265或AAC，那么你可以使用直接代理的方式来支持rtsp代理\r\n# 如果你是rtsp推拉流，但是webrtc播放，也建议关闭直接代理模式，\r\n# 因为直接代理时，rtp中可能没有sps pps,会导致webrtc无法播放; 另外webrtc也不支持Single NAL Unit Packets类型rtp\r\n# 默认开启rtsp直接代理，rtmp由于没有这些问题，是强制开启直接代理的\r\n# Whether to enable direct proxy mode for RTSP pulling/publishing.\r\n# Direct proxying supports any codec but bypasses GOP cache I-frame detection, potentially causing initial visual artifacts.\r\n# Furthermore, if pulling via TCP, an RTP payload exceeding the MTU will make UDP proxying unusable.\r\n# Assuming your pull source format is not H264, H265, or AAC, you can use direct proxy mode to support RTSP proxying.\r\n# If you are pulling/pushing via RTSP but playing via WebRTC, it is also recommended to disable direct proxy mode;\r\n# this is because direct proxies may drop SPS/PPS (preventing WebRTC playback), and WebRTC does not support `Single NAL Unit Packets` RTP.\r\n# RTSP direct proxy is enabled by default. RTMP natively enforces direct proxying because it lacks these issues.\r\ndirectProxy=1\r\n# rtsp必须在此时间内完成握手，否则服务器会断开链接，单位秒\r\n# RTSP handshake timeout in seconds. The server drops the connection if not completed.\r\nhandshakeSecond=15\r\n# rtsp超时时间，如果该时间内未收到客户端的数据，\r\n# 或者tcp发送缓存超过这个时间，则会断开连接，单位秒\r\n# RTSP keep-alive timeout in seconds. Connections drop if no data is received or if the TCP send buffer stalls for this duration.\r\nkeepAliveSecond=15\r\n# rtsp服务器监听地址\r\n# RTSP server listening port.\r\nport={{rtsp.port}}\r\n# rtsps服务器监听地址\r\n# RTSPS server listening port.\r\nsslport=0\r\n# rtsp 转发是否使用低延迟模式，当开启时，不会缓存rtp包，来提高并发，可以降低一帧的延迟\r\n# Whether RTSP forwarding uses low-latency mode. Skips RTP packet caching to improve concurrency and reduce latency by one frame.\r\nlowLatency=1\r\n# 强制协商rtp传输方式 (0:TCP,1:UDP,2:MULTICAST,-1:不限制)\r\n# 当客户端发起RTSP SETUP的时候如果传输类型和此配置不一致则返回461 Unsupported transport\r\n# 迫使客户端重新SETUP并切换到对应协议。目前支持FFMPEG和VLC\r\n# Force RTP transport negotiation type (0: TCP, 1: UDP, 2: MULTICAST, -1: No limits).\r\n# When the client initiates RTSP SETUP, if the transport type conflicts with this configuration, it returns `461 Unsupported transport`.\r\n# This forces the client to re-SETUP and switch to the corresponding protocol. Currently supports FFmpeg and VLC.\r\nrtpTransportType=-1\r\n\r\n[shell]\r\n# 调试telnet服务器接受最大buffer大小\r\n# Maximum buffer size accepted by the debugging Telnet server.\r\nmaxReqSize=1024\r\n# 调试telnet服务器监听端口\r\n# Debugging Telnet server listening port.\r\nport=0\r\n# onvif搜索用\r\n# Used for ONVIF search.\r\n[onvif]\r\nport=3702\r\n\r\n[general]\r\ncheck_nvidia_dev=1\r\nenable_ffmpeg_log=0\r\n\r\n[http]\r\nnotFound=<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\r\n\r\n[python]\r\nplugin=\r\n\r\n"
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/getServerConfig",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "23"
+					}
+				],
+				"body_text": "{\"secret\":\"{{secret}}\"}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t[\n\t\t{\n\t\t\t\"api.apiDebug\" : \"1\",\n\t\t\t\"api.defaultSnap\" : \"./www/logo.png\",\n\t\t\t\"api.downloadRoot\" : \"./www\",\n\t\t\t\"api.snapRoot\" : \"./www/snap/\",\n\t\t\t\"cluster.origin_url\" : \"\",\n\t\t\t\"cluster.retry_count\" : \"3\",\n\t\t\t\"cluster.timeout_sec\" : \"15\",\n\t\t\t\"ffmpeg.bin\" : \"/usr/bin/ffmpeg\",\n\t\t\t\"ffmpeg.cmd\" : \"%s -re -i %s -c:a aac -strict -2 -ar 44100 -ab 48k -c:v libx264 -f flv %s\",\n\t\t\t\"ffmpeg.log\" : \"./fflogs/ffmpeg.log\",\n\t\t\t\"ffmpeg.restart_sec\" : \"0\",\n\t\t\t\"ffmpeg.snap\" : \"%s -i %s -y -f mjpeg -frames:v 1 -an %s\",\n\t\t\t\"general.broadcast_player_count_changed\" : \"0\",\n\t\t\t\"general.check_nvidia_dev\" : \"1\",\n\t\t\t\"general.enableVhost\" : \"0\",\n\t\t\t\"general.enable_ffmpeg_log\" : \"0\",\n\t\t\t\"general.flowThreshold\" : \"1024\",\n\t\t\t\"general.listen_ip\" : \"0.0.0.0\",\n\t\t\t\"general.maxStreamWaitMS\" : \"15000\",\n\t\t\t\"general.mediaServerId\" : \"{{mediaServerId}}\",\n\t\t\t\"general.mergeWriteMS\" : \"100\",\n\t\t\t\"general.resetWhenRePlay\" : \"1\",\n\t\t\t\"general.streamNoneReaderDelayMS\" : \"30000\",\n\t\t\t\"general.unready_frame_cache\" : \"50\",\n\t\t\t\"general.wait_add_track_ms\" : \"0\",\n\t\t\t\"general.wait_audio_track_data_ms\" : \"1000\",\n\t\t\t\"general.wait_track_ready_ms\" : \"10000\",\n\t\t\t\"hls.broadcastRecordTs\" : \"0\",\n\t\t\t\"hls.deleteDelaySec\" : \"10\",\n\t\t\t\"hls.fastRegister\" : \"0\",\n\t\t\t\"hls.fileBufSize\" : \"65536\",\n\t\t\t\"hls.fmp4SegExt\" : \".mp4\",\n\t\t\t\"hls.programDateTime\" : \"0\",\n\t\t\t\"hls.segDelay\" : \"0\",\n\t\t\t\"hls.segDur\" : \"2\",\n\t\t\t\"hls.segKeep\" : \"0\",\n\t\t\t\"hls.segNum\" : \"3\",\n\t\t\t\"hls.segRetain\" : \"5\",\n\t\t\t\"hook.alive_interval\" : \"10\",\n\t\t\t\"hook.enable\" : \"1\",\n\t\t\t\"hook.on_flow_report\" : \"\",\n\t\t\t\"hook.on_http_access\" : \"\",\n\t\t\t\"hook.on_play\" : \"{{hook.base}}/on_play\",\n\t\t\t\"hook.on_publish\" : \"{{hook.base}}/on_publish\",\n\t\t\t\"hook.on_record_mp4\" : \"{{hook.base}}/on_record_mp4\",\n\t\t\t\"hook.on_record_ts\" : \"\",\n\t\t\t\"hook.on_rtp_server_timeout\" : \"\",\n\t\t\t\"hook.on_rtsp_auth\" : \"\",\n\t\t\t\"hook.on_rtsp_realm\" : \"\",\n\t\t\t\"hook.on_send_rtp_stopped\" : \"\",\n\t\t\t\"hook.on_server_exited\" : \"\",\n\t\t\t\"hook.on_server_keepalive\" : \"{{hook.base}}/on_server_keepalive\",\n\t\t\t\"hook.on_server_started\" : \"{{hook.base}}/on_server_started\",\n\t\t\t\"hook.on_shell_login\" : \"\",\n\t\t\t\"hook.on_stream_changed\" : \"{{hook.base}}/on_stream_changed\",\n\t\t\t\"hook.on_stream_none_reader\" : \"{{hook.base}}/on_stream_none_reader\",\n\t\t\t\"hook.on_stream_not_found\" : \"{{hook.base}}/on_stream_not_found\",\n\t\t\t\"hook.retry\" : \"1\",\n\t\t\t\"hook.retry_delay\" : \"3.0\",\n\t\t\t\"hook.stream_changed_schemas\" : \"rtsp/rtmp/fmp4/ts/hls/hls.fmp4\",\n\t\t\t\"hook.timeoutSec\" : \"10\",\n\t\t\t\"http.allow_ip_range\" : \"::1,127.0.0.1,172.16.0.0-172.31.255.255,192.168.0.0-192.168.255.255,10.0.0.0-10.255.255.255\",\n\t\t\t\"http.allow_origins\" : \"*\",\n\t\t\t\"http.charSet\" : \"utf-8\",\n\t\t\t\"http.dirMenu\" : \"1\",\n\t\t\t\"http.forbidCacheSuffix\" : \"\",\n\t\t\t\"http.forwarded_ip_header\" : \"\",\n\t\t\t\"http.keepAliveSecond\" : \"30\",\n\t\t\t\"http.maxReqSize\" : \"40960\",\n\t\t\t\"http.maxUploadSize\" : \"1073741824\",\n\t\t\t\"http.notFound\" : \"<html><head><title>404 Not Found</title></head><body bgcolor=\\\"white\\\"><center><h1>\\u60a8\\u8bbf\\u95ee\\u7684\\u8d44\\u6e90\\u4e0d\\u5b58\\u5728\\uff01</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>\",\n\t\t\t\"http.port\" : \"{{http.port}}\",\n\t\t\t\"http.rootPath\" : \"./www\",\n\t\t\t\"http.sendBufSize\" : \"65536\",\n\t\t\t\"http.sslport\" : \"{{http.sslport}}\",\n\t\t\t\"http.virtualPath\" : \"\",\n\t\t\t\"multicast.addrMax\" : \"239.255.255.255\",\n\t\t\t\"multicast.addrMin\" : \"239.0.0.0\",\n\t\t\t\"multicast.udpTTL\" : \"64\",\n\t\t\t\"onvif.port\" : \"3702\",\n\t\t\t\"protocol.add_mute_audio\" : \"0\",\n\t\t\t\"protocol.auto_close\" : \"0\",\n\t\t\t\"protocol.continue_push_ms\" : \"3000\",\n\t\t\t\"protocol.enable_audio\" : \"1\",\n\t\t\t\"protocol.enable_fmp4\" : \"0\",\n\t\t\t\"protocol.enable_hls\" : \"0\",\n\t\t\t\"protocol.enable_hls_fmp4\" : \"1\",\n\t\t\t\"protocol.enable_mp4\" : \"0\",\n\t\t\t\"protocol.enable_rtmp\" : \"1\",\n\t\t\t\"protocol.enable_rtsp\" : \"1\",\n\t\t\t\"protocol.enable_ts\" : \"0\",\n\t\t\t\"protocol.fmp4_demand\" : \"0\",\n\t\t\t\"protocol.hls_demand\" : \"0\",\n\t\t\t\"protocol.hls_save_path\" : \"./hls_root\",\n\t\t\t\"protocol.modify_stamp\" : \"2\",\n\t\t\t\"protocol.mp4_as_player\" : \"0\",\n\t\t\t\"protocol.mp4_max_second\" : \"3600\",\n\t\t\t\"protocol.mp4_save_path\" : \"./mp4_root\",\n\t\t\t\"protocol.paced_sender_ms\" : \"0\",\n\t\t\t\"protocol.rtmp_demand\" : \"0\",\n\t\t\t\"protocol.rtsp_demand\" : \"0\",\n\t\t\t\"protocol.ts_demand\" : \"0\",\n\t\t\t\"python.plugin\" : \"\",\n\t\t\t\"record.appName\" : \"\",\n\t\t\t\"record.enableFmp4\" : \"0\",\n\t\t\t\"record.fastStart\" : \"1\",\n\t\t\t\"record.fileBufSize\" : \"65536\",\n\t\t\t\"record.fileRepeat\" : \"0\",\n\t\t\t\"record.sampleMS\" : \"500\",\n\t\t\t\"rtc.bfilter\" : \"0\",\n\t\t\t\"rtc.datachannel_echo\" : \"1\",\n\t\t\t\"rtc.enableTurn\" : \"1\",\n\t\t\t\"rtc.externIP\" : \"127.0.0.1\",\n\t\t\t\"rtc.icePort\" : \"0\",\n\t\t\t\"rtc.icePwd\" : \"ZLMediaKit\",\n\t\t\t\"rtc.iceSessionTimeoutSec\" : \"60\",\n\t\t\t\"rtc.iceTcpPort\" : \"0\",\n\t\t\t\"rtc.iceTransportPolicy\" : \"0\",\n\t\t\t\"rtc.iceUfrag\" : \"ZLMediaKit\",\n\t\t\t\"rtc.interfaces\" : \"\",\n\t\t\t\"rtc.jitterAudioMaxCache\" : \"10\",\n\t\t\t\"rtc.jitterAudioMaxJump\" : \"5\",\n\t\t\t\"rtc.jitterAudioMaxMS\" : \"300\",\n\t\t\t\"rtc.maxRtpCacheMS\" : \"5000\",\n\t\t\t\"rtc.maxRtpCacheSize\" : \"2048\",\n\t\t\t\"rtc.max_bitrate\" : \"0\",\n\t\t\t\"rtc.max_stun_retry\" : \"7\",\n\t\t\t\"rtc.min_bitrate\" : \"0\",\n\t\t\t\"rtc.nackAudioRtpSize\" : \"4\",\n\t\t\t\"rtc.nackIntervalRatio\" : \"1.0\",\n\t\t\t\"rtc.nackMaxCount\" : \"15\",\n\t\t\t\"rtc.nackMaxMS\" : \"3000\",\n\t\t\t\"rtc.nackMaxSize\" : \"2048\",\n\t\t\t\"rtc.nackRtpSize\" : \"8\",\n\t\t\t\"rtc.port\" : \"{{rtc.port}}\",\n\t\t\t\"rtc.port_range\" : \"{{rtc.port_range}}\",\n\t\t\t\"rtc.preferredCodecA\" : \"PCMA,PCMU,opus,mpeg4-generic\",\n\t\t\t\"rtc.preferredCodecV\" : \"H264,H265,AV1,VP9,VP8\",\n\t\t\t\"rtc.preferred_tcp\" : \"0\",\n\t\t\t\"rtc.rembBitRate\" : \"0\",\n\t\t\t\"rtc.signalingPort\" : \"0\",\n\t\t\t\"rtc.signalingSslPort\" : \"0\",\n\t\t\t\"rtc.start_bitrate\" : \"0\",\n\t\t\t\"rtc.tcpPort\" : \"{{rtc.tcpPort}}\",\n\t\t\t\"rtc.timeoutSec\" : \"15\",\n\t\t\t\"rtmp.directProxy\" : \"1\",\n\t\t\t\"rtmp.enhanced\" : \"1\",\n\t\t\t\"rtmp.handshakeSecond\" : \"15\",\n\t\t\t\"rtmp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtmp.port\" : \"{{rtmp.port}}\",\n\t\t\t\"rtmp.sslport\" : \"0\",\n\t\t\t\"rtp.audioMtuSize\" : \"600\",\n\t\t\t\"rtp.h264_stap_a\" : \"1\",\n\t\t\t\"rtp.lowLatency\" : \"1\",\n\t\t\t\"rtp.rtpMaxSize\" : \"10\",\n\t\t\t\"rtp.videoMtuSize\" : \"1400\",\n\t\t\t\"rtp_proxy.dumpDir\" : \"\",\n\t\t\t\"rtp_proxy.gop_cache\" : \"1\",\n\t\t\t\"rtp_proxy.h264_pt\" : \"98\",\n\t\t\t\"rtp_proxy.h265_pt\" : \"99\",\n\t\t\t\"rtp_proxy.merge_frame\" : \"1\",\n\t\t\t\"rtp_proxy.opus_pt\" : \"100\",\n\t\t\t\"rtp_proxy.port\" : \"{{rtp_proxy.port}}\",\n\t\t\t\"rtp_proxy.port_range\" : \"{{rtp_proxy.port_range}}\",\n\t\t\t\"rtp_proxy.ps_pt\" : \"96\",\n\t\t\t\"rtp_proxy.rtp_g711_dur_ms\" : \"100\",\n\t\t\t\"rtp_proxy.timeoutSec\" : \"15\",\n\t\t\t\"rtp_proxy.udp_recv_socket_buffer\" : \"4194304\",\n\t\t\t\"rtsp.authBasic\" : \"0\",\n\t\t\t\"rtsp.directProxy\" : \"1\",\n\t\t\t\"rtsp.handshakeSecond\" : \"15\",\n\t\t\t\"rtsp.keepAliveSecond\" : \"15\",\n\t\t\t\"rtsp.lowLatency\" : \"1\",\n\t\t\t\"rtsp.port\" : \"{{rtsp.port}}\",\n\t\t\t\"rtsp.rtpTransportType\" : \"-1\",\n\t\t\t\"rtsp.sslport\" : \"0\",\n\t\t\t\"shell.maxReqSize\" : \"1024\",\n\t\t\t\"shell.port\" : \"0\",\n\t\t\t\"srt.latencyMul\" : \"4\",\n\t\t\t\"srt.passPhrase\" : \"\",\n\t\t\t\"srt.pktBufSize\" : \"8192\",\n\t\t\t\"srt.port\" : \"{{srt.port}}\",\n\t\t\t\"srt.timeoutSec\" : \"5\"\n\t\t}\n\t]\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/openRtpServer",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"name": "Content-Length",
+						"value": "87"
+					}
+				],
+				"body_text": "{\"port\":{{owl.rtp}},\"secret\":\"{{secret}}\",\"ssrc\":6168,\"stream_id\":\"rtc18\",\"tcp_mode\":0}"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "33"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"port\" : \"{{owl.rtp}}\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"value": {
+				"code": 0,
+				"id": "<id>",
+				"sdp": "v=0\r\no=- <session> <timestamp> IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=extmap-allow-mixed\r\na=msid-semantic: WMS *\r\na=ice-lite\r\nm=video <port> UDP/TLS/RTP/SAVPF 102\r\nc=IN IP4 127.0.0.1\r\na=rtcp:<port> IN IP4 127.0.0.1\r\na=ice-ufrag:<id>\r\na=ice-pwd:<pwd>\r\na=fingerprint:sha-256 <cert>\r\na=setup:passive\r\na=mid:0\r\na=ice-lite\r\na=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid\r\na=extmap:2 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id\r\na=extmap:3 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id\r\na=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01\r\na=sendonly\r\na=rtcp-mux\r\na=rtpmap:102 H264/90000\r\na=rtcp-fb:102 ccm fir\r\na=rtcp-fb:102 goog-remb\r\na=rtcp-fb:102 nack\r\na=rtcp-fb:102 nack pli\r\na=rtcp-fb:102 transport-cc\r\na=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42001f\r\na=msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> cname:zlmediakit-cname\r\na=ssrc:<ssrc> msid:zlmediakit-stream zlmediakit-track-0\r\na=ssrc:<ssrc> mslabel:zlmediakit-stream\r\na=ssrc:<ssrc> label:zlmediakit-track-0\r\na=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host\r\na=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive\r\n",
+				"type": "answer"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "重启后通过新 RTC 端口播放 H264",
+			"value": {
+				"DurationMs": 0,
+				"Packets": [
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": true,
+						"PTSMs": 0,
+						"Size": 3454,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 0,
+						"Size": 662,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 67,
+						"Size": 122,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 134,
+						"Size": 54,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 200,
+						"Size": 52,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 267,
+						"Size": 604,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 334,
+						"Size": 107,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 400,
+						"Size": 61,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 467,
+						"Size": 57,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 534,
+						"Size": 397,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 600,
+						"Size": 44,
+						"Stream": 0
+					},
+					{
+						"DTSMs": 0,
+						"Data": null,
+						"DurationMs": 67,
+						"HasDTS": false,
+						"HasPTS": true,
+						"Key": false,
+						"PTSMs": 667,
+						"Size": 376,
+						"Stream": 0
+					}
+				],
+				"Streams": [
+					{
+						"Channels": 0,
+						"Codec": "h264",
+						"CodecTag": "[0][0][0][0]",
+						"FrameRate": 30,
+						"Height": 240,
+						"Index": 0,
+						"SampleRate": 0,
+						"Type": "video",
+						"Width": 320
+					}
+				]
+			}
+		}
+	]
+}
