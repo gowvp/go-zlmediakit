@@ -1,0 +1,490 @@
+{
+  "file_type": {
+    "Major": "isom",
+    "Minor": 512,
+    "Compatible": [
+      "isom",
+      "iso2",
+      "avc1",
+      "mp41"
+    ]
+  },
+  "boxes": [
+    "ftyp",
+    "free",
+    "mdat",
+    "moov",
+    "moov/mvhd",
+    "moov/trak",
+    "moov/trak/tkhd",
+    "moov/trak/edts",
+    "moov/trak/edts/elst",
+    "moov/trak/mdia",
+    "moov/trak/mdia/mdhd",
+    "moov/trak/mdia/hdlr",
+    "moov/trak/mdia/minf",
+    "moov/trak/mdia/minf/smhd",
+    "moov/trak/mdia/minf/dinf",
+    "moov/trak/mdia/minf/dinf/dref",
+    "moov/trak/mdia/minf/stbl",
+    "moov/trak/mdia/minf/stbl/stsd",
+    "moov/trak/mdia/minf/stbl/stsd/mp4a",
+    "moov/trak/mdia/minf/stbl/stsd/mp4a/esds",
+    "moov/trak/mdia/minf/stbl/stts",
+    "moov/trak/mdia/minf/stbl/stsc",
+    "moov/trak/mdia/minf/stbl/stsz",
+    "moov/trak/mdia/minf/stbl/stco",
+    "free"
+  ],
+  "configs": [
+    {
+      "path": "moov/trak/mdia/minf/stbl/stsd/mp4a/esds",
+      "hex": "00000000038080801b000100048080800d6b150000000001592800015928068080800102"
+    }
+  ],
+  "streams": [
+    {
+      "Index": 0,
+      "Type": "audio",
+      "Codec": "mp3",
+      "CodecTag": "mp4a",
+      "Width": 0,
+      "Height": 0,
+      "FrameRate": 0,
+      "SampleRate": 44100,
+      "Channels": 2
+    }
+  ],
+  "packets": [
+    {
+      "Stream": 0,
+      "PTSMs": 0,
+      "DTSMs": 0,
+      "DurationMs": 1,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 417,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 1,
+      "DTSMs": 1,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 27,
+      "DTSMs": 27,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 53,
+      "DTSMs": 53,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 79,
+      "DTSMs": 79,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 105,
+      "DTSMs": 105,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 131,
+      "DTSMs": 131,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 157,
+      "DTSMs": 157,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 183,
+      "DTSMs": 183,
+      "DurationMs": 27,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 210,
+      "DTSMs": 210,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 236,
+      "DTSMs": 236,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 262,
+      "DTSMs": 262,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 288,
+      "DTSMs": 288,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 314,
+      "DTSMs": 314,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 340,
+      "DTSMs": 340,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 366,
+      "DTSMs": 366,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 392,
+      "DTSMs": 392,
+      "DurationMs": 27,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 419,
+      "DTSMs": 419,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 445,
+      "DTSMs": 445,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 471,
+      "DTSMs": 471,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 497,
+      "DTSMs": 497,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 523,
+      "DTSMs": 523,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 549,
+      "DTSMs": 549,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 575,
+      "DTSMs": 575,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 601,
+      "DTSMs": 601,
+      "DurationMs": 27,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 417,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 628,
+      "DTSMs": 628,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 654,
+      "DTSMs": 654,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 680,
+      "DTSMs": 680,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 706,
+      "DTSMs": 706,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 732,
+      "DTSMs": 732,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 758,
+      "DTSMs": 758,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 784,
+      "DTSMs": 784,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 810,
+      "DTSMs": 810,
+      "DurationMs": 27,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 837,
+      "DTSMs": 837,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 863,
+      "DTSMs": 863,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 889,
+      "DTSMs": 889,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 915,
+      "DTSMs": 915,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 941,
+      "DTSMs": 941,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 967,
+      "DTSMs": 967,
+      "DurationMs": 26,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 418,
+      "Key": true,
+      "Data": null
+    }
+  ],
+  "duration_ms": 991
+}

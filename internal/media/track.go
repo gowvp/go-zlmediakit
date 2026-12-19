@@ -86,6 +86,15 @@ func (f Frame) IsKey() bool {
 	}
 	t := f.nalType()
 	switch f.Codec {
+	case CodecMP2V:
+		// 线性跳过序列头和 GOP 头，只取第一幅图像的编码类型判断是否为 I 帧。
+		data := f.Payload()
+		for i := 0; i+5 < len(data); i++ {
+			if data[i] == 0 && data[i+1] == 0 && data[i+2] == 1 && data[i+3] == 0 {
+				return data[i+5]>>3&7 == 1
+			}
+		}
+		return false
 	case CodecJPEG:
 		return true
 	case CodecAV1:

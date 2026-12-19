@@ -10,12 +10,28 @@ import (
 	mp4 "github.com/abema/go-mp4"
 )
 
+// vvcConfigBox 是 go-mp4 还没登记的 H266 vvcC 配置盒子，只需要读出它的原始载荷用来摘要。
+type vvcConfigBox struct {
+	mp4.Box
+	Data []byte `mp4:"0,size=8"`
+}
+
+// GetType 返回 vvcC 盒子类型，供 go-mp4 的盒子注册表识别。
+func (*vvcConfigBox) GetType() mp4.BoxType { return mp4.StrToBoxType("vvcC") }
+
+// init 登记 go-mp4 不认识的 H266 样本描述和配置盒子，让盒子遍历能展开 vvc1 并读到 vvcC。
+func init() {
+	mp4.AddAnyTypeBoxDef(&mp4.VisualSampleEntry{}, mp4.StrToBoxType("vvc1"))
+	mp4.AddBoxDef(&vvcConfigBox{})
+}
+
 // containerBoxes 是列盒子结构时需要展开子盒子的容器盒子类型。
 // 叶子盒子（mdat、stts 等）不展开，避免读它们的巨大载荷；alaw、ulaw 这类库里没有登记的样本描述也当叶子。
 var containerBoxes = map[string]bool{
 	"moov": true, "trak": true, "edts": true, "mdia": true, "minf": true, "dinf": true,
 	"stbl": true, "stsd": true, "udta": true, "mvex": true, "moof": true, "traf": true, "mfra": true,
-	"avc1": true, "hvc1": true, "hev1": true, "mp4a": true, "Opus": true,
+	"avc1": true, "hvc1": true, "hev1": true, "vp08": true, "vp09": true, "av01": true,
+	"vvc1": true, "mp4v": true, "mp4a": true, "Opus": true,
 }
 
 // Box 是文件里的一个盒子：Path 是从顶层开始、用斜杠连接的类型路径（如 moov/trak/mdia），Size 是盒子总字节数。
@@ -88,8 +104,9 @@ func ReadFileType(path string) (FileType, error) {
 // maxConfigBoxBytes 是读取单个配置盒子内容的上限，防止损坏的文件让摘要工具读出巨大的块。
 const maxConfigBoxBytes = 1 << 20
 
-// configBoxTypes 是内容要原样摘要的配置盒子类型：H.264、H.265 的解码器配置和 AAC 的 esds。
-var configBoxTypes = map[string]bool{"avcC": true, "hvcC": true, "esds": true}
+// configBoxTypes 是内容要原样摘要的配置盒子类型：H.264、H.265 的解码器配置，AAC 等的 esds，
+// VP8、VP9 的 vpcC，AV1 的 av1C，H266 的 vvcC。
+var configBoxTypes = map[string]bool{"avcC": true, "hvcC": true, "esds": true, "vpcC": true, "av1C": true, "vvcC": true}
 
 // ConfigBox 是文件里一个配置盒子的内容：Path 是盒子路径，Hex 是盒子载荷（不含盒子头）的十六进制。
 type ConfigBox struct {
@@ -97,7 +114,7 @@ type ConfigBox struct {
 	Hex  string `json:"hex"`
 }
 
-// ReadConfigBoxes 按文件顺序读出所有 avcC、hvcC、esds 盒子的载荷。
+// ReadConfigBoxes 按文件顺序读出所有 avcC、hvcC、vpcC、av1C、vvcC、esds 盒子的载荷。
 // 解码器配置里的字节（档次扩展字段、AAC 配置长度）ffprobe 看不出区别，要靠它逐字节比较；
 // 纯 G711 这类没有配置盒子的文件返回空列表。
 func ReadConfigBoxes(path string) ([]ConfigBox, error) {

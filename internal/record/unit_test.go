@@ -11,27 +11,58 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
-// TestCodecInfoFor 能写进 MP4 的编码返回对应的四字符码，其余编码返回 ErrUnsupportedCodec。
+// TestCodecInfoFor 能写进 MP4 的编码返回对应的对象类型和四字符码，不能写的编码返回 ErrUnsupportedCodec。
+// 允许超长：集中表驱动验证全量音视频编码对象类型、四字符码与错误返回。
 func TestCodecInfoFor(t *testing.T) {
-	ok := map[media.CodecID]string{
-		media.CodecH264: "avc1", media.CodecH265: "hvc1", media.CodecAAC: "mp4a",
-		media.CodecG711A: "alaw", media.CodecG711U: "ulaw", media.CodecOpus: "Opus", media.CodecMP3: "mp4a",
+	video := []struct {
+		codec  media.CodecID
+		tag    string
+		object byte
+	}{
+		{media.CodecH264, "avc1", objectH264},
+		{media.CodecH265, "hvc1", objectH265},
+		{media.CodecH266, "vvc1", objectH266},
+		{media.CodecVP8, "vp08", objectVP8},
+		{media.CodecVP9, "vp09", objectVP9},
+		{media.CodecAV1, "av01", objectAV1},
+		{media.CodecJPEG, "mp4v", objectJPEG},
+		{media.CodecMP2V, "mp4v", objectMP2V},
 	}
-	for codec, tag := range ok {
-		info, err := codecInfoFor(codec, 44100)
-		if err != nil || info.tag != tag {
-			t.Errorf("%s: got %+v %v, want tag %s", codec.Name(), info, err, tag)
+	for _, c := range video {
+		info, err := codecInfoFor(c.codec, 44100)
+		if err != nil || info.tag != c.tag || info.object != c.object || !info.video {
+			t.Errorf("%s: got %+v %v, want tag %s object %#x video", c.codec.Name(), info, err, c.tag, c.object)
+		}
+	}
+	audio := []struct {
+		codec  media.CodecID
+		tag    string
+		object byte
+	}{
+		{media.CodecAAC, "mp4a", objectAAC},
+		{media.CodecG711A, "alaw", objectG711A},
+		{media.CodecG711U, "ulaw", objectG711U},
+		{media.CodecOpus, "Opus", objectOpus},
+		{media.CodecMP3, "mp4a", objectMP1A},
+		{media.CodecMP2A, "mp4a", objectMP1A},
+	}
+	for _, c := range audio {
+		info, err := codecInfoFor(c.codec, 44100)
+		if err != nil || info.tag != c.tag || info.object != c.object || info.video {
+			t.Errorf("%s: got %+v %v, want tag %s object %#x audio", c.codec.Name(), info, err, c.tag, c.object)
 		}
 	}
 	lo, errLo := codecInfoFor(media.CodecMP3, 22050)
 	hi, errHi := codecInfoFor(media.CodecMP3, 44100)
-	if errLo != nil || errHi != nil {
-		t.Fatal(errLo, errHi)
+	mplo, errMPLo := codecInfoFor(media.CodecMP2A, 24000)
+	mphi, errMPHi := codecInfoFor(media.CodecMP2A, 24001)
+	if errLo != nil || errHi != nil || errMPLo != nil || errMPHi != nil {
+		t.Fatal(errLo, errHi, errMPLo, errMPHi)
 	}
-	if lo.object == hi.object {
-		t.Error("MP3 采样率高低两档应当用不同的对象类型")
+	if lo.object != objectMP3 || hi.object != objectMP1A || mplo.object != objectMP3 || mphi.object != objectMP1A {
+		t.Errorf("MP3/MP2A 对象类型不对: %+v %+v %+v %+v", lo, hi, mplo, mphi)
 	}
-	for _, codec := range []media.CodecID{media.CodecVP8, media.CodecVP9, media.CodecAV1, media.CodecH266, media.CodecJPEG} {
+	for _, codec := range []media.CodecID{media.CodecL16, media.CodecTS, media.CodecPS, media.CodecADPCM, media.CodecInvalid} {
 		if _, err := codecInfoFor(codec, 0); !errors.Is(err, ErrUnsupportedCodec) {
 			t.Errorf("%s 应当返回 ErrUnsupportedCodec, got %v", codec.Name(), err)
 		}
@@ -246,8 +277,8 @@ var videoCfg = TrackConfig{Codec: media.CodecH264, Width: 320, Height: 240, Extr
 // TestFMP4Writer_errors 轨道序号越界、编码不支持、写出失败后都返回错误，失败后写入器不再可用。
 func TestFMP4Writer_errors(t *testing.T) {
 	w := NewFMP4Writer(&bytes.Buffer{}, false)
-	if _, err := w.AddTrack(TrackConfig{Codec: media.CodecVP8}); !errors.Is(err, ErrUnsupportedCodec) {
-		t.Errorf("VP8: got %v", err)
+	if _, err := w.AddTrack(TrackConfig{Codec: media.CodecL16}); !errors.Is(err, ErrUnsupportedCodec) {
+		t.Errorf("L16: got %v", err)
 	}
 	idx, err := w.AddTrack(audioCfg)
 	if err != nil {
@@ -389,8 +420,8 @@ func TestMP4Writer_badTrack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.AddTrack(TrackConfig{Codec: media.CodecAV1}); !errors.Is(err, ErrUnsupportedCodec) {
-		t.Errorf("AV1: got %v", err)
+	if _, err := w.AddTrack(TrackConfig{Codec: media.CodecL16}); !errors.Is(err, ErrUnsupportedCodec) {
+		t.Errorf("L16: got %v", err)
 	}
 	if err := w.WriteSample(0, []byte{1}, 0, 0, false); err == nil {
 		t.Error("没有轨道时写样本应当报错")

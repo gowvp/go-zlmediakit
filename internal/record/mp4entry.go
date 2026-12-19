@@ -12,9 +12,15 @@ const (
 	objectH264  = 0x21
 	objectH265  = 0x23
 	objectAAC   = 0x40
+	objectMP2V  = 0x60
 	objectMP3   = 0x69
 	objectMP1A  = 0x6B
+	objectJPEG  = 0x6C
 	objectOpus  = 0xAD
+	objectVP9   = 0xB1
+	objectVP8   = 0xC2
+	objectH266  = 0xFC
+	objectAV1   = 0xFF
 	objectG711A = 0xFD
 	objectG711U = 0xFE
 
@@ -40,15 +46,26 @@ type codecInfo struct {
 	video  bool
 }
 
-// codecInfoFor 返回编码对应的 MP4 描述。当前能写入 H264、H265、AAC、G711、Opus、MP3；
-// 官方版还能写 H266、VP8、VP9、AV1、JPEG、MP2V、MP2A（上游 getMovIdByCodec 的对照表），这几种返回 ErrUnsupportedCodec，
-// 差异登记在 docs/deviations.md，补齐由 ZLM-93 负责。MP3 采样率高于 24000 时按 MPEG-1 处理，和官方一致。
+// codecInfoFor 返回编码对应的 MP4 对象类型、样本描述四字符码和轨道类型，对照官方 getMovIdByCodec：
+// H266 用 vvc1，VP8、VP9、AV1 用各自的样本描述，JPEG、MP2V 用 mp4v，MP2A 与 MP3 一样在采样率高于 24000 时改用 MPEG-1 对象类型。
 func codecInfoFor(codec media.CodecID, sampleRate int) (codecInfo, error) {
 	switch codec {
 	case media.CodecH264:
 		return codecInfo{objectH264, "avc1", true}, nil
 	case media.CodecH265:
 		return codecInfo{objectH265, "hvc1", true}, nil
+	case media.CodecH266:
+		return codecInfo{objectH266, "vvc1", true}, nil
+	case media.CodecVP8:
+		return codecInfo{objectVP8, "vp08", true}, nil
+	case media.CodecVP9:
+		return codecInfo{objectVP9, "vp09", true}, nil
+	case media.CodecAV1:
+		return codecInfo{objectAV1, "av01", true}, nil
+	case media.CodecJPEG:
+		return codecInfo{objectJPEG, "mp4v", true}, nil
+	case media.CodecMP2V:
+		return codecInfo{objectMP2V, "mp4v", true}, nil
 	case media.CodecAAC:
 		return codecInfo{objectAAC, "mp4a", false}, nil
 	case media.CodecG711A:
@@ -57,7 +74,7 @@ func codecInfoFor(codec media.CodecID, sampleRate int) (codecInfo, error) {
 		return codecInfo{objectG711U, "ulaw", false}, nil
 	case media.CodecOpus:
 		return codecInfo{objectOpus, "Opus", false}, nil
-	case media.CodecMP3:
+	case media.CodecMP3, media.CodecMP2A:
 		if sampleRate > mp3MaxMPEG2Rate {
 			return codecInfo{objectMP1A, "mp4a", false}, nil
 		}
@@ -67,7 +84,7 @@ func codecInfoFor(codec media.CodecID, sampleRate int) (codecInfo, error) {
 	}
 }
 
-// writeVideoEntry 写视频样本描述（avc1、hvc1）：固定头部加 avcC 或 hvcC。
+// writeVideoEntry 写视频样本描述：固定头部加该编码的配置盒子（avcC、hvcC、vvcC、av1C、vpcC 或 esds）。
 func writeVideoEntry(b *boxBuf, t *mp4Track) {
 	start := b.begin(t.info.tag)
 	b.zero(6)
@@ -87,18 +104,33 @@ func writeVideoEntry(b *boxBuf, t *mp4Track) {
 		writeConfigBox(b, "avcC", t.cfg.Extra)
 	case objectH265:
 		writeConfigBox(b, "hvcC", t.cfg.Extra)
+	case objectH266:
+		writeConfigBox(b, "vvcC", t.cfg.Extra)
+	case objectAV1:
+		writeConfigBox(b, "av1C", t.cfg.Extra)
+	case objectVP8, objectVP9:
+		writeVPCC(b, t.cfg.Extra)
+	case objectJPEG, objectMP2V:
+		writeESDS(b, t, streamTypeVisual)
 	}
 	b.end(start)
 }
 
-// writeConfigBox 写只含一段原样配置数据的盒子（avcC、hvcC）。
+// writeConfigBox 写只含一段原样配置数据的盒子（avcC、hvcC、vvcC、av1C）。
 func writeConfigBox(b *boxBuf, typ string, extra []byte) {
 	start := b.begin(typ)
 	b.raw(extra)
 	b.end(start)
 }
 
-// writeAudioEntry 写音频样本描述：固定头部，AAC、MP3 带 esds，Opus 带 dOps，G711 没有子盒子。
+// writeVPCC 写 VPCodecConfigurationBox：FullBox 版本 1、标志 0，后面原样跟 8 字节配置记录。
+func writeVPCC(b *boxBuf, extra []byte) {
+	start := b.beginFull("vpcC", 1, 0)
+	b.raw(extra)
+	b.end(start)
+}
+
+// writeAudioEntry 写音频样本描述：固定头部，AAC、MP3、MP1A、MP2A 带 esds，Opus 带 dOps，G711 没有子盒子。
 func writeAudioEntry(b *boxBuf, t *mp4Track) {
 	start := b.begin(t.info.tag)
 	b.zero(6)
@@ -114,7 +146,7 @@ func writeAudioEntry(b *boxBuf, t *mp4Track) {
 	b.u32(uint32(rate) << 16)
 	switch t.info.object {
 	case objectAAC, objectMP3, objectMP1A:
-		writeESDS(b, t)
+		writeESDS(b, t, streamTypeAudio)
 	case objectOpus:
 		writeDOps(b, t.cfg.Extra)
 	}
@@ -141,8 +173,9 @@ const (
 	esDefaultBitrate = 88360
 )
 
-// writeESDS 写 esds 盒子：ES 描述符里套解码器配置描述符（含 AudioSpecificConfig）和 SL 配置描述符。
-func writeESDS(b *boxBuf, t *mp4Track) {
+// writeESDS 写 esds 盒子：ES 描述符里套解码器配置描述符（含编码配置）和 SL 配置描述符。
+// streamType 是 streamTypeVisual 或 streamTypeAudio，写在解码器配置描述符的流类型字段里。
+func writeESDS(b *boxBuf, t *mp4Track, streamType byte) {
 	start := b.beginFull("esds", 0, 0)
 	extra := t.cfg.Extra
 	decoderLen := 13
@@ -154,7 +187,7 @@ func writeESDS(b *boxBuf, t *mp4Track) {
 	b.u8(0)
 	writeDescriptorHeader(b, decoderConfigTag, decoderLen)
 	b.u8(t.info.object)
-	b.u8(0x01 | streamTypeAudio<<2)
+	b.u8(0x01 | streamType<<2)
 	b.u24(0) // bufferSizeDB
 	b.u32(esDefaultBitrate)
 	b.u32(esDefaultBitrate)

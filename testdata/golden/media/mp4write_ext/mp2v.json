@@ -1,0 +1,227 @@
+{
+  "file_type": {
+    "Major": "isom",
+    "Minor": 512,
+    "Compatible": [
+      "isom",
+      "iso2",
+      "avc1",
+      "mp41"
+    ]
+  },
+  "boxes": [
+    "ftyp",
+    "free",
+    "mdat",
+    "moov",
+    "moov/mvhd",
+    "moov/trak",
+    "moov/trak/tkhd",
+    "moov/trak/edts",
+    "moov/trak/edts/elst",
+    "moov/trak/mdia",
+    "moov/trak/mdia/mdhd",
+    "moov/trak/mdia/hdlr",
+    "moov/trak/mdia/minf",
+    "moov/trak/mdia/minf/vmhd",
+    "moov/trak/mdia/minf/dinf",
+    "moov/trak/mdia/minf/dinf/dref",
+    "moov/trak/mdia/minf/stbl",
+    "moov/trak/mdia/minf/stbl/stsd",
+    "moov/trak/mdia/minf/stbl/stsd/mp4v",
+    "moov/trak/mdia/minf/stbl/stsd/mp4v/esds",
+    "moov/trak/mdia/minf/stbl/stts",
+    "moov/trak/mdia/minf/stbl/stss",
+    "moov/trak/mdia/minf/stbl/stsc",
+    "moov/trak/mdia/minf/stbl/stsz",
+    "moov/trak/mdia/minf/stbl/stco",
+    "free"
+  ],
+  "configs": [
+    {
+      "path": "moov/trak/mdia/minf/stbl/stsd/mp4v/esds",
+      "hex": "00000000038080801b000100048080800d60110000000001592800015928068080800102"
+    }
+  ],
+  "streams": [
+    {
+      "Index": 0,
+      "Type": "video",
+      "Codec": "mpeg2video",
+      "CodecTag": "mp4v",
+      "Width": 320,
+      "Height": 240,
+      "FrameRate": 15,
+      "SampleRate": 0,
+      "Channels": 0
+    }
+  ],
+  "packets": [
+    {
+      "Stream": 0,
+      "PTSMs": 0,
+      "DTSMs": 0,
+      "DurationMs": 1,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 8063,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 1,
+      "DTSMs": 1,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 4738,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 67,
+      "DTSMs": 67,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 1237,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 134,
+      "DTSMs": 134,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 1100,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 201,
+      "DTSMs": 201,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 1016,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 267,
+      "DTSMs": 267,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 903,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 334,
+      "DTSMs": 334,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 905,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 401,
+      "DTSMs": 401,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 892,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 467,
+      "DTSMs": 467,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 958,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 534,
+      "DTSMs": 534,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 869,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 601,
+      "DTSMs": 601,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 869,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 667,
+      "DTSMs": 667,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 808,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 734,
+      "DTSMs": 734,
+      "DurationMs": 67,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 11362,
+      "Key": true,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 801,
+      "DTSMs": 801,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 1899,
+      "Key": false,
+      "Data": null
+    },
+    {
+      "Stream": 0,
+      "PTSMs": 867,
+      "DTSMs": 867,
+      "DurationMs": 66,
+      "HasPTS": true,
+      "HasDTS": true,
+      "Size": 922,
+      "Key": false,
+      "Data": null
+    }
+  ],
+  "duration_ms": 928
+}

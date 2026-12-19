@@ -91,7 +91,10 @@ func (m *MP4Muxer) AddTrack(t media.Track) error {
 	}
 	mt := &muxTrack{typ: t.Codec().TrackType(), index: index, stamp: media.NewStamp()}
 	if mt.typ == media.TrackVideo {
-		mt.merger = &nalMerger{}
+		// 官方录制只把 H264、H265 的同一时刻帧合并成一个样本，其他视频编码原样逐帧写入。
+		if t.Codec() == media.CodecH264 || t.Codec() == media.CodecH265 {
+			mt.merger = &nalMerger{}
+		}
 		m.haveVideo = true
 	}
 	m.tracks = append(m.tracks, mt)
@@ -188,7 +191,8 @@ func (m *MP4Muxer) Close() error {
 	return errors.Join(errs...)
 }
 
-// trackConfig 把媒体轨道变成写入器需要的参数：H264、H265 生成 avcC、hvcC，AAC 用 AudioSpecificConfig。
+// trackConfig 把媒体轨道变成写入器需要的参数：H264、H265 生成 avcC、hvcC，AAC 用 AudioSpecificConfig，
+// VP8、VP9、AV1 从对应轨道取配置记录，避免覆盖 AAC 重新生成的配置，JPEG、MP2V、MP2A 等没有额外配置。
 func trackConfig(t media.Track) (TrackConfig, error) {
 	if !t.Ready() {
 		return TrackConfig{}, fmt.Errorf("%w: %s", ErrTrackNotReady, t.Codec().Name())
@@ -206,6 +210,10 @@ func trackConfig(t media.Track) (TrackConfig, error) {
 		cfg.Extra, err = media.HEVCConfig(tr.VPS(), tr.SPS(), tr.PPS())
 	case *media.AACTrack:
 		cfg.Extra, err = media.RegenerateAACConfig(tr.Config())
+	case *media.VPxTrack:
+		cfg.Extra = tr.ExtraData()
+	case *media.AV1Track:
+		cfg.Extra = tr.ExtraData()
 	}
 	return cfg, err
 }
