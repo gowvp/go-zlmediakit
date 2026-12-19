@@ -1,4 +1,4 @@
-// Package httplive 处理 HTTP-FLV、HTTPS-FLV 与 WebSocket-FLV 直播路径（*.live.flv），对外效果与官方 HttpSession 一致。
+// Package httplive 处理 FLV、TS 和 fMP4 的 HTTP 与 WebSocket 直播请求。
 package httplive
 
 import (
@@ -20,9 +20,14 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/wsx"
 )
 
-const liveSuffix = ".live.flv"
+const (
+	// 三种直播路径分别查找已启用的输出，避免在推流选项关闭协议后仍能播放。
+	liveSuffix = ".live.flv"
+	tsSuffix   = ".live.ts"
+	mp4Suffix  = ".live.mp4"
+)
 
-// Handler 挂在 httpx StageLive 与 StageWebSocket 上，把注册表里的 RTMP 流封装成 FLV 输出。
+// Handler 挂在 httpx StageLive 与 StageWebSocket 上，按协议选择注册表里的媒体源。
 type Handler struct {
 	cfg   *config.Config
 	hs    *httpx.Server
@@ -38,7 +43,7 @@ func New(hs *httpx.Server, cfg *config.Config, hooks *hook.Client, reg *media.Re
 	return h
 }
 
-// serveHTTP 处理普通 GET 的 HTTP(S)-FLV。允许超长：鉴权、等流、管道与响应头须在同一函数里顺序完成，拆分会重复.sockInfo 与错误响应。
+// serveHTTP 处理普通 GET 的 HTTP(S) 直播。允许超长：鉴权、等流、管道与响应头须在同一函数里顺序完成，拆分会重复.sockInfo 与错误响应。
 func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 	if r.WebSocket != nil {
 		return false
@@ -55,6 +60,10 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 	src := h.reg.FindWait(r.Context(), info, &sock)
 	if src == nil {
 		h.hs.Respond(w, r.Request, httpx.Reply{Status: http.StatusNotFound, ContentType: "text/html", Body: []byte(h.cfg.Snapshot().Get("http.notFound")), Close: connectionClose(r)})
+		return true
+	}
+	if info.Schema != media.SchemaRTMP {
+		h.serveContainer(w, r, src)
 		return true
 	}
 	rtmpSrc, ok := src.Attachment().(rtmp.Source)
@@ -81,7 +90,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 	return true
 }
 
-// serveWS 处理 WebSocket-FLV：路径匹配时先回 101，再在后台鉴权、等流并推送二进制 FLV 帧。
+// serveWS 处理 WebSocket 直播：路径匹配时先回 101，再在后台鉴权、等流并推送二进制媒体帧。
 func (h *Handler) serveWS(w http.ResponseWriter, r *httpx.Request) bool {
 	if r.WebSocket == nil {
 		return false
@@ -98,7 +107,7 @@ func (h *Handler) serveWS(w http.ResponseWriter, r *httpx.Request) bool {
 	return true
 }
 
-// runWS 在已升级的 WebSocket 上完成鉴权、等流并推送 FLV；失败时发 CLOSE 帧（状态码与官方一致取 HTTP 码）。
+// runWS 在已升级的 WebSocket 上完成鉴权、等流并推送媒体；失败时发 CLOSE 帧（状态码与官方一致取 HTTP 码）。
 // 允许超长：升级后的读循环与逐标签写 WebSocket 帧须保持同一状态机，拆成多函数反而难保证关闭顺序。
 func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInfo, startPTS uint32, sock media.SockInfo) {
 	defer func() { _ = conn.Close() }() // 尽力清理：会话结束关闭 WebSocket
@@ -109,6 +118,12 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 	ms := h.reg.FindWait(ctx, info, &sock)
 	if ms == nil {
 		_ = conn.WriteClose(404, "unknown reason") // 尽力清理：与官方 WS-FLV 无流时一致
+		return
+	}
+	if info.Schema != media.SchemaRTMP {
+		if err := pumpContainer(ctx, ms, conn.WriteBinary); err != nil {
+			slog.Debug("WebSocket 直播结束", "err", err)
+		}
 		return
 	}
 	rtmpSrc, ok := ms.Attachment().(rtmp.Source)
@@ -153,17 +168,27 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 	}
 }
 
-// parseLive 判断请求是不是 *.live.flv 直播，并解析出媒体标识与 starPts。
-func (h *Handler) parseLive(r *httpx.Request) (media.MediaInfo, uint32, bool) {
-	path := r.Path
-	if q, _ := r.Query.Get("schema"); q != "" { // 尽力清理：无 schema 参数时走后缀判断，有则必须匹配 rtmp
-		if !strings.EqualFold(q, media.SchemaRTMP) {
-			return media.MediaInfo{}, 0, false
+// liveRoute 优先匹配显式 schema，未指定时才根据路径后缀判断封装格式。
+func liveRoute(r *httpx.Request) (string, string) {
+	q, hasSchema := r.Query.Get("schema")
+	for _, route := range []struct{ schema, suffix string }{
+		{media.SchemaRTMP, liveSuffix},
+		{media.SchemaTS, tsSuffix},
+		{media.SchemaFMP4, mp4Suffix},
+	} {
+		if strings.EqualFold(q, route.schema) || ((!hasSchema || q == "") && strings.HasSuffix(r.Path, route.suffix)) {
+			return route.schema, strings.TrimSuffix(r.Path, route.suffix)
 		}
-	} else if !strings.HasSuffix(path, liveSuffix) {
+	}
+	return "", ""
+}
+
+// parseLive 解析播放请求，保留原始查询参数供播放鉴权使用。
+func (h *Handler) parseLive(r *httpx.Request) (media.MediaInfo, uint32, bool) {
+	schema, trimmed := liveRoute(r)
+	if schema == "" {
 		return media.MediaInfo{}, 0, false
 	}
-	trimmed := strings.TrimSuffix(path, liveSuffix)
 	rawURL := "http://" + r.Host + trimmed
 	if r.RequestURI != "" {
 		if i := strings.IndexByte(r.RequestURI, '?'); i >= 0 {
@@ -175,7 +200,7 @@ func (h *Handler) parseLive(r *httpx.Request) (media.MediaInfo, uint32, bool) {
 	if err != nil || info.App == "" || info.Stream == "" {
 		return media.MediaInfo{}, 0, false
 	}
-	info.Schema = media.SchemaRTMP
+	info.Schema = schema
 	info.Protocol = h.streamProtocol(r)
 	starPts, _ := r.Query.Get("starPts") // 尽力清理：无 starPts 时 ParseStarPts 得到 0
 	startPTS := flv.ParseStarPts(starPts)

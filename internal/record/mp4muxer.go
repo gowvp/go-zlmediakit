@@ -1,6 +1,7 @@
 package record
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -38,9 +39,10 @@ type sampleWriter interface {
 // 时间戳从 0 开始并让音频向视频对齐。
 type MP4Muxer struct {
 	w         sampleWriter
-	frag      *FMP4Writer // 仅 fMP4 封装时有值
-	nonKeyRun int         // fMP4 下连续的非关键视频帧个数
-	tracks    []*muxTrack // 按轨道类型从小到大（视频在前）排列
+	frag      *FMP4Writer              // 仅 fMP4 封装时有值
+	live      func(uint64, bool, bool) // 直播分片按合帧后的样本边界输出，避免把上一帧切到下一片。
+	nonKeyRun int                      // fMP4 下连续的非关键视频帧个数
+	tracks    []*muxTrack              // 按轨道类型从小到大（视频在前）排列
 	started   bool
 	haveVideo bool
 }
@@ -59,6 +61,22 @@ func NewMP4Muxer(file io.ReadWriteSeeker, fastStart bool) (*MP4Muxer, error) {
 func NewFMP4Muxer(out io.Writer, segment bool) *MP4Muxer {
 	fw := NewFMP4Writer(out, segment)
 	return &MP4Muxer{w: fw, frag: fw}
+}
+
+// NewLiveFMP4Muxer 把初始化段写给 buf，调用方取走后清空缓冲，媒体段按样本交给 emit，防止直播一直等到下个关键帧。
+// emit 只能在回调期间读取分片，下一次写入会复用缓冲。
+func NewLiveFMP4Muxer(buf *bytes.Buffer, emit func([]byte, uint64, bool)) *MP4Muxer {
+	m := NewFMP4Muxer(buf, true)
+	var stamp uint64
+	m.live = func(dts uint64, video, key bool) {
+		// 视频合帧会晚于同一时间的音频，切片时钟只能跟着视频走。
+		if !m.haveVideo || video {
+			stamp = dts
+		}
+		emit(buf.Bytes(), stamp, key || !m.haveVideo)
+		buf.Reset()
+	}
+	return m
 }
 
 // InitSegment 输出 fMP4 的初始化段（ftyp 加 moov）。不是 fMP4 封装器时返回 ErrNotFMP4。
@@ -167,7 +185,14 @@ func (m *MP4Muxer) writeMerged(t *muxTrack, mf *mergedFrame) error {
 // writeSample 把时间戳折算成相对起点的毫秒后写进文件。
 func (m *MP4Muxer) writeSample(t *muxTrack, data []byte, dts, pts uint64, key bool) error {
 	dtsOut, ptsOut := t.stamp.Revise(int64(dts), int64(pts), false)
-	return m.w.WriteSample(t.index, data, ptsOut, dtsOut, key)
+	if err := m.w.WriteSample(t.index, data, ptsOut, dtsOut, key); err != nil || m.live == nil {
+		return err
+	}
+	if err := m.frag.SaveSegment(); err != nil {
+		return err
+	}
+	m.live(dts, t.typ == media.TrackVideo, t.typ == media.TrackVideo && key)
+	return nil
 }
 
 // Duration 返回目前写入的时长（毫秒）：各轨道相对时间戳里最大的一个。

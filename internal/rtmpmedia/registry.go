@@ -15,9 +15,10 @@ import (
 // Hooks 为空时不做推流、播放鉴权，也不上报流量；
 // Media 为空时这一路流不登记到全局媒体源表（getMediaList 看不到），主要给单元测试用。
 type Services struct {
-	Hooks *hook.Client
-	Media *media.Registry
-	HLS   media.OutputFactory
+	Hooks   *hook.Client
+	Media   *media.Registry
+	HLS     media.OutputFactory
+	HLSFMP4 media.OutputFactory
 }
 
 // Registry 实现 rtmp.Handler 和 rtmp.FlowReporter：登记流、鉴权、续推、播放等待和流量上报，

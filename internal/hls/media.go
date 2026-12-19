@@ -36,7 +36,11 @@ type Media struct {
 // newMedia 创建 hls 流对象，此时还没有登记到注册表。
 func newMedia(rec *Recorder, reg *media.Registry, tuple media.MediaTuple, enableVhost bool, clock func() time.Time) *Media {
 	m := &Media{rec: rec, reg: reg, ready: make(chan struct{})}
-	m.src = media.NewSource(schemaHLS, tuple, enableVhost, clock)
+	schema := schemaHLS
+	if rec.set.fmp4 {
+		schema = media.SchemaHLSFMP4
+	}
+	m.src = media.NewSource(schema, tuple, enableVhost, clock)
 	m.src.SetOrigin(&mediaOrigin{m: m})
 	m.src.SetAttachment(m)
 	return m

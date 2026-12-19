@@ -18,7 +18,9 @@ func (s *Service) OutputFactory() media.OutputFactory { return s.env.Factory() }
 // Find 按流标识找 hls 流；流还没注册时会触发 on_stream_not_found，并最多等 general.maxStreamWaitMS，
 // 好让按需拉流有机会把流推起来。流不在线、等待超时或 ctx 取消时返回 nil。
 func (s *Service) Find(ctx context.Context, info media.MediaInfo, sock media.SockInfo) *Media {
-	info.Schema = schemaHLS
+	if info.Schema != media.SchemaHLSFMP4 {
+		info.Schema = schemaHLS
+	}
 	src := s.env.Registry.FindWait(ctx, info, &sock)
 	if src == nil {
 		return nil

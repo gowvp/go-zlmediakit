@@ -1,0 +1,187 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "TS 和 fMP4 直播",
+			"value": {
+				"http-mp4": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "avc1",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "mp4a",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"http-ts": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[27][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[15][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"https-mp4": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "avc1",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "mp4a",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"https-ts": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[27][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[15][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"ws-mp4": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "avc1",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "mp4a",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"ws-ts": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[27][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[15][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"wss-mp4": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "avc1",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "mp4a",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				],
+				"wss-ts": [
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[27][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					},
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[15][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					}
+				]
+			}
+		}
+	]
+}

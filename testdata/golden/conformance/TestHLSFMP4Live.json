@@ -1,0 +1,88 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "同时播放两种 HLS 和 FLV",
+			"value": {
+				"flv": [
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					},
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					}
+				],
+				"hls.fmp4.m3u8": {
+					"tags": [
+						"#EXT-X-VERSION:7",
+						"#EXT-X-MAP:URI=\"init.mp4\""
+					],
+					"tracks": [
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "avc1",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						},
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "mp4a",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						}
+					]
+				},
+				"hls.m3u8": {
+					"tags": [
+						"#EXT-X-VERSION:4"
+					],
+					"tracks": [
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "[27][0][0][0]",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						},
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "[15][0][0][0]",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						}
+					]
+				}
+			}
+		}
+	]
+}

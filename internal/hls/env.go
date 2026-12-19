@@ -1,4 +1,4 @@
-// Package hls 实现 HLS（MPEG-TS 切片）：把推流的轨道封装成 TS 切片，按关键帧和时长切片，
+// Package hls 实现 HLS：把推流的轨道封装成 TS 或 fMP4 切片，按关键帧和时长切片，
 // 维护 m3u8 索引（内存里一份、磁盘上一份），管理切片文件的保存与过期删除，登记 hls 协议的流，
 // 并记录通过 Cookie 播放的会话（观看人数、流量统计）。对外效果和官方版 HlsRecorder、HlsMakerImp、
 // HlsMediaSource 一致：m3u8 文本、切片文件名和目录、on_record_ts 通知、观看人数和播放列表。
@@ -26,6 +26,7 @@ type Settings struct {
 	ProgramDateTime   bool          // hls.programDateTime：m3u8 里写每个切片的开始时间
 	BroadcastRecordTs bool          // hls.broadcastRecordTs：每个切片完成时发 on_record_ts
 	EnableVhost       bool          // general.enableVhost：保存路径里带 vhost 目录
+	fmp4              bool          // 由输出工厂决定本录制器的封装类型，两种格式可同时存在。
 }
 
 // LoadSettings 从配置快照读出 HLS 设置，键名和官方 config.ini 一致。

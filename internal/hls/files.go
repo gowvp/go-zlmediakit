@@ -25,8 +25,12 @@ const (
 	m3u8Ext = ".m3u8"
 	// vodIndexName 是点播（或一直保留）时每个小时目录里生成的完整索引的文件名。
 	vodIndexName = "vod.m3u8"
+	// vodFMP4Name 隔离两种封装在同一小时下的索引。
+	vodFMP4Name = "vod.fmp4.m3u8"
 	// segmentExt 是 TS 切片的扩展名。
 	segmentExt = ".ts"
+	// fmp4Ext 与独立索引里的媒体段扩展名一致。
+	fmp4Ext = ".mp4"
 	// dateLayout、hourLayout、timeLayout 是切片目录和文件名里的时间格式（本地时间）：日期目录、小时目录、分秒。
 	dateLayout = "2006-01-02"
 	hourLayout = "15"
@@ -35,7 +39,7 @@ const (
 	vhostParam = "vhost"
 )
 
-// fileSink 是切片器的输出端：把 TS 切片写进磁盘，写 m3u8 索引文件，按窗口删除过期切片，
+// fileSink 是切片器的输出端：把 TS 或 fMP4 切片写进磁盘，写 m3u8 索引文件，按窗口删除过期切片，
 // 点播时按小时目录生成 vod.m3u8，并在切片关闭时给出录制通知。规则对应官方 HlsMakerImp。
 // 它不是并发安全的，由 Recorder 持锁串行调用。
 type fileSink struct {
@@ -49,12 +53,13 @@ type fileSink struct {
 	pathHLS   string
 	pathDelay string
 
-	file       *os.File
-	buf        *bufio.Writer
-	segPaths   map[uint64]string // 直播时记录每个还没删的切片文件
-	curDir     string            // 点播或一直保留时，当前所在的「日期/小时/」目录
-	curDirSegs []segment
-	info       hook.RecordInfo
+	file        *os.File
+	buf         *bufio.Writer
+	segPaths    map[uint64]string // 直播时记录每个还没删的切片文件
+	curDir      string            // 点播或一直保留时，当前所在的「日期/小时/」目录
+	curDirSegs  []segment
+	initSegment []byte
+	info        hook.RecordInfo
 
 	// onIndex 在非延迟的索引写出后调用，把文本交给内存里的流；onSegBytes 在写切片数据后统计字节；
 	// onRecord 在切片关闭后发录制通知。三个都可以为空。
@@ -92,7 +97,11 @@ func delayPath(p string) string {
 func (f *fileSink) openSegment(index uint64) string {
 	now := f.env.now()
 	dir := now.Format(dateLayout) + "/" + now.Format(hourLayout) + "/"
-	name := dir + now.Format(timeLayout) + "_" + strconv.FormatUint(index, 10) + segmentExt
+	ext := segmentExt
+	if f.set.fmp4 {
+		ext = fmp4Ext
+	}
+	name := dir + now.Format(timeLayout) + "_" + strconv.FormatUint(index, 10) + ext
 	path := f.prefix + "/" + name
 	if f.live {
 		f.segPaths[index] = path
@@ -211,12 +220,26 @@ func (f *fileSink) saveCurrentDir() {
 		return
 	}
 	var sb strings.Builder
-	sb.WriteString("#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:YES\n")
+	name := vodIndexName
+	if f.set.fmp4 {
+		name = vodFMP4Name
+		if err := writeFile(f.prefix+"/"+f.curDir+initName, f.initSegment); err != nil {
+			slog.Warn("保存小时目录的初始化段失败", "dir", f.curDir, "err", err)
+			f.curDirSegs = nil
+			return
+		}
+		sb.WriteString("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-ALLOW-CACHE:YES\n")
+	} else {
+		sb.WriteString("#EXTM3U\n#EXT-X-VERSION:4\n#EXT-X-ALLOW-CACHE:YES\n")
+	}
 	fmt.Fprintf(&sb, "#EXT-X-TARGETDURATION:%d\n#EXT-X-MEDIA-SEQUENCE:0\n", targetDuration(f.curDirSegs))
+	if f.set.fmp4 {
+		sb.WriteString("#EXT-X-MAP:URI=\"init.mp4\"\n")
+	}
 	writeSegments(&sb, f.curDirSegs)
 	sb.WriteString("#EXT-X-ENDLIST\n")
 	f.curDirSegs = nil
-	if err := writeFile(f.prefix+"/"+f.curDir+vodIndexName, []byte(sb.String())); err != nil {
+	if err := writeFile(f.prefix+"/"+f.curDir+name, []byte(sb.String())); err != nil {
 		slog.Warn("创建 HLS 点播索引失败", "dir", f.curDir, "err", err)
 	}
 }

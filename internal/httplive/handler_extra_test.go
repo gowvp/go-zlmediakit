@@ -22,14 +22,14 @@ import (
 
 const wsExampleKey = "dGhlIHNhbXBsZSBub25jZQ=="
 
-// TestParseLive_schemaQuery schema 参数不是 rtmp 时不算直播路径。
+// TestParseLive_schemaQuery 缺少匹配的直播协议时不处理请求。
 func TestParseLive_schemaQuery(t *testing.T) {
 	cfg := config.New()
 	h := &Handler{cfg: cfg}
 	req := httptest.NewRequest("GET", "/live/cam?schema=hls", nil)
 	r, _ := httpxNewRequest(req) // 尽力清理：构造请求恒合法
 	if _, _, ok := h.parseLive(r); ok {
-		t.Fatal("应拒绝非 rtmp schema")
+		t.Fatal("应拒绝不支持的 schema")
 	}
 	req2 := httptest.NewRequest("GET", "/live/cam.live.flv?schema=rtmp", nil)
 	r2, _ := httpxNewRequest(req2) // 尽力清理：构造请求恒合法
@@ -116,6 +116,13 @@ func hookPlayDeny(t *testing.T) *hook.Client {
 
 // TestServeHTTP_authDeny on_play 拒绝时回 401。
 func TestServeHTTP_authDeny(t *testing.T) {
+	for _, ext := range []string{"flv", "ts", "mp4"} {
+		t.Run(ext, func(t *testing.T) { checkauthDeny(t, ext) })
+	}
+}
+
+// checkauthDeny 分别走三种直播入口，确保它们复用同一套鉴权和等流逻辑。
+func checkauthDeny(t *testing.T, ext string) {
 	cfg := config.New()
 	hs := httpx.New(cfg)
 	hc := hookPlayDeny(t)
@@ -137,7 +144,7 @@ func TestServeHTTP_authDeny(t *testing.T) {
 	go func() { _ = hs.Serve(ln) }()  // 尽力清理：Serve 只在测试进程内跑
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ln.Addr().String()+"/live/t.live.flv", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+ln.Addr().String()+"/live/t.live."+ext, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

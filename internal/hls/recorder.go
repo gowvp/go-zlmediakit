@@ -1,23 +1,29 @@
 package hls
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"sync"
 	"sync/atomic"
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/record"
 )
 
 const (
 	// m3u8Name 是索引文件名：保存目录/app/流名/hls.m3u8。
 	m3u8Name = "hls.m3u8"
+	// fmp4Name 和 initName 是 fMP4 播放器请求的独立索引和初始化段。
+	fmp4Name = "hls.fmp4.m3u8"
+	initName = "init.mp4"
 	// savePathKey 是默认保存根目录所在的配置键，转协议选项里没有指定时用它。
 	savePathKey = "protocol.hls_save_path"
 )
 
-// Recorder 是一路流的 HLS 输出：接收轨道和帧，封装成 TS，按关键帧和时长切片写到磁盘，
-// 同时在内存里维护 m3u8 供 HTTP 直接回复。实现 media.Output，由 Muxer 按 protocol.enable_hls 创建。
+// Recorder 是一路流的 HLS 输出：接收轨道和帧，封装成 TS 或 fMP4，按关键帧和时长切片写到磁盘，
+// 同时在内存里维护 m3u8 供 HTTP 直接回复。实现 media.Output，由 Muxer 按各自的转协议选项创建。
 // 所有状态由一把锁保护，帧输入、轨道重置和关闭都串行执行；观看人数的变化不经过这把锁。
 type Recorder struct {
 	env      *Env
@@ -27,12 +33,15 @@ type Recorder struct {
 	demand   *media.Demand
 	muxer    atomic.Pointer[media.Muxer]
 
-	mu     sync.Mutex
-	closed bool
-	mux    *mpegMuxer
-	mk     *maker
-	files  *fileSink
-	media  *Media
+	mu          sync.Mutex
+	closed      bool
+	mux         *mpegMuxer
+	frag        *record.MP4Muxer
+	buf         bytes.Buffer
+	initialized bool
+	mk          *maker
+	files       *fileSink
+	media       *Media
 }
 
 // 编译期检查：Recorder 是 Muxer 能创建和挂载的输出。
@@ -51,7 +60,20 @@ func (e *Env) Factory() media.OutputFactory {
 // newRecorder 创建一路流的 HLS 输出，并清掉上一次运行残留的索引文件（直播模式），
 // 这样播放器不会读到旧流的 m3u8。
 func (e *Env) newRecorder(tuple media.MediaTuple, opt media.ProtocolOption) *Recorder {
+	return e.recorder(tuple, opt, false)
+}
+
+// FMP4Factory 只在转协议选项启用 HLS-fMP4 时创建独立切片器，保留原 TS 索引。
+func (s *Service) FMP4Factory() media.OutputFactory {
+	return func(tuple media.MediaTuple, opt media.ProtocolOption) media.Output {
+		return s.env.recorder(tuple, opt, true)
+	}
+}
+
+// recorder 让两种封装各自维护索引、滑动窗口和读者，轨道输入仍然来自同一个推流。
+func (e *Env) recorder(tuple media.MediaTuple, opt media.ProtocolOption, fmp4 bool) *Recorder {
 	set := LoadSettings(e.Config.Snapshot())
+	set.fmp4 = fmp4
 	r := &Recorder{env: e, set: set, tuple: tuple, savePath: opt.HLSSavePath}
 	r.demand = media.NewDemand(opt.HLSDemand && set.SegNumber != 0)
 	r.media = newMedia(r, e.Registry, tuple, set.EnableVhost, e.Clock)
@@ -61,18 +83,26 @@ func (e *Env) newRecorder(tuple media.MediaTuple, opt media.ProtocolOption) *Rec
 	r.files.onRecord = r.recordTs
 	r.mk = newMaker(makerOptions{
 		segDuration: set.SegDuration, segNumber: set.SegNumber, segDelay: set.SegDelay, segRetain: set.SegRetain,
-		segKeep: set.SegKeep, fastRegister: set.FastRegister, programDateTime: set.ProgramDateTime,
+		segKeep: set.SegKeep, fastRegister: set.FastRegister, programDateTime: set.ProgramDateTime, isFMP4: fmp4,
 	}, r.files, e.now)
-	r.mux = newMPEGMuxer(r.mk.inputData)
+	if fmp4 {
+		r.frag = record.NewLiveFMP4Muxer(&r.buf, r.mk.inputData)
+	} else {
+		r.mux = newMPEGMuxer(r.mk.inputData)
+	}
 	r.clearCache(true, false)
 	return r
 }
 
 // indexPath 返回 m3u8 的磁盘路径：保存根目录下「app/流名/hls.m3u8」，开了虚拟主机时目录里多一层 vhost。
 func (r *Recorder) indexPath() string {
-	rel := r.tuple.App + "/" + r.tuple.Stream + "/" + m3u8Name
+	name := m3u8Name
+	if r.set.fmp4 {
+		name = fmp4Name
+	}
+	rel := r.tuple.App + "/" + r.tuple.Stream + "/" + name
 	if r.set.EnableVhost {
-		rel = r.tuple.ShortURL() + "/" + m3u8Name
+		rel = r.tuple.ShortURL() + "/" + name
 	}
 	root := r.savePath
 	if root == "" {
@@ -96,11 +126,42 @@ func (r *Recorder) AttachMuxer(m *media.Muxer) { r.muxer.Store(m) }
 func (r *Recorder) AddTrack(t media.Track) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return !r.closed && r.mux.addTrack(t)
+	if r.closed {
+		return false
+	}
+	if r.frag != nil {
+		if err := r.frag.AddTrack(t); err != nil {
+			slog.Warn("添加 fMP4 轨道失败", "err", err)
+			return false
+		}
+		return true
+	}
+	return r.mux.addTrack(t)
 }
 
-// AddTrackCompleted 在全部轨道就绪后调用；HLS 不需要做什么，开始收到帧就开始切片。
-func (r *Recorder) AddTrackCompleted() {}
+// AddTrackCompleted 在轨道就绪时先生成初始化段，确保索引不会指向一个尚不存在的文件。
+func (r *Recorder) AddTrackCompleted() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.closed || r.frag == nil {
+		return
+	}
+	r.initialized = false
+	r.buf.Reset()
+	if err := r.frag.InitSegment(); err != nil {
+		slog.Warn("生成 fMP4 初始化段失败", "err", err)
+		return
+	}
+	defer r.buf.Reset()
+	if err := writeFile(r.files.prefix+"/"+initName, r.buf.Bytes()); err != nil {
+		slog.Warn("保存 fMP4 初始化段失败", "err", err)
+		return
+	}
+	if !r.mk.isLive() || r.mk.isKeep() {
+		r.files.initSegment = bytes.Clone(r.buf.Bytes())
+	}
+	r.initialized = true
+}
 
 // InputFrame 输入一帧。开了 hls_demand 且没人观看时不处理；刚从「没人看」恢复时先清掉旧的切片和索引，
 // 这样新观众看到的是现在的画面。
@@ -109,6 +170,17 @@ func (r *Recorder) InputFrame(f media.Frame) bool {
 	defer r.mu.Unlock()
 	if r.closed || !r.demand.Admit(r.dropStale) {
 		return false
+	}
+	if r.frag != nil {
+		if !r.initialized {
+			return false
+		}
+		ok, err := r.frag.InputFrame(f)
+		if err != nil {
+			slog.Warn("写 fMP4 样本失败", "err", err)
+			return false
+		}
+		return ok
 	}
 	return r.mux.inputFrame(f)
 }
@@ -123,7 +195,15 @@ func (r *Recorder) dropStale() {
 func (r *Recorder) ResetTracks() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if !r.closed {
+	if r.closed {
+		return
+	}
+	if r.frag != nil {
+		r.flush()
+		r.mk.flushLastSegment(false)
+		r.initialized = false
+		r.frag = record.NewLiveFMP4Muxer(&r.buf, r.mk.inputData)
+	} else {
 		r.mux.resetTracks()
 	}
 }
@@ -150,7 +230,7 @@ func (r *Recorder) Close() {
 		r.mu.Unlock()
 		return
 	}
-	r.mux.flush()
+	r.flush()
 	r.clearCache(false, true)
 	if !r.mk.isLive() || r.mk.isKeep() {
 		r.files.saveCurrentDir()
@@ -160,6 +240,17 @@ func (r *Recorder) Close() {
 	r.media.close()
 }
 
+// flush 在切片收尾前送出合帧器里的最后一帧，两种封装都由调用方持锁。
+func (r *Recorder) flush() {
+	if r.frag == nil {
+		r.mux.flush()
+		return
+	}
+	if err := r.frag.Close(); err != nil {
+		slog.Warn("关闭 fMP4 封装器失败", "err", err)
+	}
+}
+
 // clearCache 给当前切片收尾并清空切片状态。直播时删除索引和所有还在的切片：immediately 为真立即删，
 // 否则按 hls.deleteDelaySec 延迟删；点播和一直保留时只收尾，不删。调用方持有 mu。
 func (r *Recorder) clearCache(immediately, eof bool) {
@@ -167,7 +258,11 @@ func (r *Recorder) clearCache(immediately, eof bool) {
 	if !r.mk.isLive() || r.mk.isKeep() {
 		return
 	}
-	r.files.removeFiles(r.files.pendingFiles(), immediately)
+	list := r.files.pendingFiles()
+	if r.set.fmp4 && (eof || !r.initialized) {
+		list = append(list, r.files.prefix+"/"+initName)
+	}
+	r.files.removeFiles(list, immediately)
 	r.mk.reset()
 	r.files.reset()
 }

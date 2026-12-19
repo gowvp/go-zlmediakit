@@ -36,6 +36,7 @@ type makerOptions struct {
 	segKeep         bool    // hls.segKeep
 	fastRegister    bool    // hls.fastRegister
 	programDateTime bool    // hls.programDateTime
+	isFMP4          bool    // protocol.enable_hls_fmp4
 }
 
 // makerSink 是切片器的输出端：由它真正创建、写入和删除切片文件、写索引文件。
@@ -165,7 +166,11 @@ func (m *maker) makeIndexFile(includeDelay, eof bool) {
 		list = list[len(list)-int(m.opt.segNumber):]
 	}
 	var sb strings.Builder
-	sb.WriteString("#EXTM3U\n#EXT-X-VERSION:4\n")
+	if m.opt.isFMP4 {
+		sb.WriteString("#EXTM3U\n#EXT-X-VERSION:7\n")
+	} else {
+		sb.WriteString("#EXTM3U\n#EXT-X-VERSION:4\n")
+	}
 	if m.opt.segNumber == 0 {
 		sb.WriteString("#EXT-X-PLAYLIST-TYPE:EVENT\n")
 	} else {
@@ -173,6 +178,9 @@ func (m *maker) makeIndexFile(includeDelay, eof bool) {
 	}
 	fmt.Fprintf(&sb, "#EXT-X-TARGETDURATION:%d\n", targetDuration(list))
 	fmt.Fprintf(&sb, "#EXT-X-MEDIA-SEQUENCE:%d\n", m.mediaSequence(includeDelay))
+	if m.opt.isFMP4 {
+		sb.WriteString("#EXT-X-MAP:URI=\"init.mp4\"\n")
+	}
 	writeSegments(&sb, list)
 	if eof {
 		sb.WriteString("#EXT-X-ENDLIST\n")

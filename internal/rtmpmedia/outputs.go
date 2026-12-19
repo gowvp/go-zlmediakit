@@ -10,13 +10,13 @@ import (
 // initOutputs 把推流器接到统一帧环上，RTMP 直通仍用原来的包环，避免重复封装。
 func (s *Stream) initOutputs() {
 	svc := s.reg.svc
-	if svc.Hooks == nil && svc.HLS == nil && !s.option.EnableRTSP {
+	if svc.Hooks == nil && svc.HLS == nil && svc.HLSFMP4 == nil && !s.option.EnableRTSP && !s.option.EnableTS && !s.option.EnableFMP4 {
 		return
 	}
 	cfg := s.cfg.Muxer
 	cfg.Sink = s.cfg.Sink
 	cfg.DirectReaders = s.mediaSrc.ReaderCount
-	factories := map[media.OutputKind]media.OutputFactory{media.OutputHLS: svc.HLS}
+	factories := map[media.OutputKind]media.OutputFactory{media.OutputHLS: svc.HLS, media.OutputHLSFMP4: svc.HLSFMP4}
 	events := media.MuxerEvents{
 		AllTrackReady: func([]media.Track) { s.outputReady.Store(true) },
 		NoneReader:    s.onNoneReader,
@@ -24,10 +24,21 @@ func (s *Stream) initOutputs() {
 	}
 	s.outputs = media.NewMuxer(s.tuple, s.option, factories, cfg, events)
 	s.outputs.SetOrigin(s)
-	if s.option.EnableRTSP {
-		s.rtspSrc = media.NewSource(media.SchemaRTSP, s.outputs.Tuple(), s.cfg.EnableVhost, nil)
-		s.rtspSrc.SetOrigin(s)
-		s.rtspSrc.SetAttachment(s.outputs)
+	for _, output := range []struct {
+		enabled bool
+		schema  string
+	}{
+		{s.option.EnableRTSP, media.SchemaRTSP},
+		{s.option.EnableTS, media.SchemaTS},
+		{s.option.EnableFMP4, media.SchemaFMP4},
+	} {
+		if !output.enabled {
+			continue
+		}
+		src := media.NewSource(output.schema, s.outputs.Tuple(), s.cfg.EnableVhost, nil)
+		src.SetOrigin(s)
+		src.SetAttachment(s.outputs)
+		s.outputSources = append(s.outputSources, src)
 	}
 }
 
@@ -62,10 +73,10 @@ func (s *Stream) announceOutputs() {
 		return
 	}
 	s.outputs.OnReaderChanged(nil, s.TotalReaders())
-	if src := s.rtspSrc; src != nil {
+	for _, src := range s.outputSources {
 		if err := r.svc.Media.Register(src); err != nil {
-			slog.Warn("登记 RTSP 流失败", "url", src.URL(), "err", err)
-			return
+			slog.Warn("登记转协议流失败", "url", src.URL(), "err", err)
+			continue
 		}
 		r.mu.Lock()
 		dead := s.dead
@@ -102,7 +113,7 @@ func (s *Stream) closeOutputs() {
 	s.trackMu.Lock()
 	s.outputs.Close()
 	s.trackMu.Unlock()
-	if s.rtspSrc != nil {
-		s.reg.svc.Media.Unregister(s.rtspSrc)
+	for _, src := range s.outputSources {
+		s.reg.svc.Media.Unregister(src)
 	}
 }

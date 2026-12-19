@@ -347,3 +347,20 @@ func TestMaker_MatchesOracleSample(t *testing.T) {
 		t.Fatalf("索引：\n%s\n期望：\n%s", sink.index, want)
 	}
 }
+
+// TestMaker_FMP4Index 测试 isFMP4 为 true 时生成 VERSION:7 与 EXT-X-MAP 标签。
+func TestMaker_FMP4Index(t *testing.T) {
+	opt := defaultOpt()
+	opt.isFMP4 = true
+	m, sink := newTestMaker(opt)
+	m.inputData([]byte("frame"), 0, true)
+	m.inputData([]byte("frame2"), 2000, true)
+	m.flushLastSegment(false)
+
+	if !strings.Contains(sink.index, "#EXT-X-VERSION:7") {
+		t.Fatalf("fMP4 期望版本为 7，实际得到: %s", sink.index)
+	}
+	if !strings.Contains(sink.index, `#EXT-X-MAP:URI="init.mp4"`) {
+		t.Fatalf("fMP4 期望包含 EXT-X-MAP，实际得到: %s", sink.index)
+	}
+}

@@ -46,7 +46,7 @@ func TestFLV_live(t *testing.T) {
 		}()
 		out := map[string]any{}
 		for _, scheme := range []string{"http", "https", "ws", "wss"} {
-			sample, err := flvSample(t.Context(), srv, scheme)
+			sample, err := liveSample(t.Context(), srv, scheme, "flv", flvClip)
 			if err != nil {
 				return nil, fmt.Errorf("%s 拉流: %w %s", scheme, err, push.Logs())
 			}
@@ -60,15 +60,15 @@ func TestFLV_live(t *testing.T) {
 	})
 }
 
-// flvSample 对 TLS 和明文请求使用相同的 HTTP 客户端，升级后只接受 WebSocket 二进制帧。
-func flvSample(ctx context.Context, srv harness.Server, scheme string) ([]byte, error) {
+// liveSample 对 TLS 和明文请求使用相同的 HTTP 客户端，升级后只接受 WebSocket 二进制帧。
+func liveSample(ctx context.Context, srv harness.Server, scheme, ext string, clip func(io.Reader) ([]byte, error)) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, flvWait)
 	defer cancel()
 	base := srv.HTTPBaseURL()
 	if scheme == "https" || scheme == "wss" {
 		base = "https://" + harness.ServerAddr(srv, srv.Ports().HTTPS)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/live/flv41.live.flv", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/live/flv41.live."+ext, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -85,15 +85,16 @@ func flvSample(ctx context.Context, srv harness.Server, scheme string) ([]byte, 
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }() // 尽力清理：主动断开直播连接
-	if !ws && resp.StatusCode == http.StatusOK && resp.Header.Get("Content-Type") == "video/x-flv; charset=utf-8" {
-		return flvClip(resp.Body)
+	mime := map[string]string{"flv": "video/x-flv", "ts": "video/mp2t", "mp4": "video/mp4"}
+	if !ws && resp.StatusCode == http.StatusOK && resp.Header.Get("Content-Type") == mime[ext]+"; charset=utf-8" {
+		return clip(resp.Body)
 	}
 	if !ws || resp.StatusCode != http.StatusSwitchingProtocols {
 		return nil, fmt.Errorf("响应 %s %v", resp.Status, resp.Header)
 	}
 	stop := context.AfterFunc(ctx, func() { _ = resp.Body.Close() }) // 尽力清理：升级后读超时也要关连接
 	defer stop()
-	return flvClip(&flvWSReader{src: resp.Body})
+	return clip(&flvWSReader{src: resp.Body})
 }
 
 // flvWSReader 去掉帧头，让播放器能连续读取被分到多帧的单个标签。

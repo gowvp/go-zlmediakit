@@ -19,6 +19,8 @@ import (
 const (
 	// hlsIndexSuffix 是 HLS 播放地址的结尾：以它结尾的请求按「播放 HLS」处理，流名是去掉它之后的部分。
 	hlsIndexSuffix = "/hls.m3u8"
+	// fmp4Suffix 将 fMP4 索引请求送往独立的媒体源和鉴权。
+	fmp4Suffix = "/hls.fmp4.m3u8"
 
 	// schemaHLS 是 HLS 流在注册表里的协议名。
 	schemaHLS = "hls"
@@ -77,15 +79,19 @@ func hlsStateOf(c *httpcookie.Cookie) *hlsState {
 	return nil
 }
 
-// markHLS 判断请求是不是播放 HLS：接了 HLS 服务且文件路径以 /hls.m3u8 结尾时，
-// 把流标识的协议改成 hls、流名去掉所有的 /hls.m3u8（和官方一样整串替换）。
+// markHLS 判断请求是不是播放 HLS：接了 HLS 服务且匹配 TS 或 fMP4 索引时，
+// 按格式选协议，从流名去掉对应的索引后缀（和官方一样整串替换）。
 func (h *Handler) markHLS(tg target) target {
-	if h.hls == nil || !strings.HasSuffix(tg.filePath, hlsIndexSuffix) {
+	suffix, schema := hlsIndexSuffix, schemaHLS
+	if strings.HasSuffix(tg.filePath, fmp4Suffix) {
+		suffix, schema = fmp4Suffix, media.SchemaHLSFMP4
+	}
+	if h.hls == nil || !strings.HasSuffix(tg.filePath, suffix) {
 		return tg
 	}
 	tg.hls = true
-	tg.info.Schema = schemaHLS
-	tg.info.Stream = strings.ReplaceAll(tg.info.Stream, hlsIndexSuffix, "")
+	tg.info.Schema = schema
+	tg.info.Stream = strings.ReplaceAll(tg.info.Stream, suffix, "")
 	return tg
 }
 
@@ -137,7 +143,7 @@ func (h *Handler) replyIndex(r *httpx.Request, tg target, cookie *httpcookie.Coo
 		return withCookie(h.sendFile(r, tg.filePath), cookie)
 	}
 	path := h.hlsPath(r, tg, hs.rootPath())
-	if m := hs.player.Media(); m != nil {
+	if m := hs.player.Media(); m != nil && m.Source().Schema() == tg.info.Schema {
 		return h.hlsReply(r, cookie, hs, path, m.Index())
 	}
 	if hs.recentlyFound() {

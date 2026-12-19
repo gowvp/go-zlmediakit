@@ -102,6 +102,13 @@ func TestServeHTTP_flvHead(t *testing.T) {
 
 // TestServeHTTP_notFound 测试流不存在时等待超时返回 404。
 func TestServeHTTP_notFound(t *testing.T) {
+	for _, ext := range []string{"flv", "ts", "mp4"} {
+		t.Run(ext, func(t *testing.T) { checknotFound(t, ext) })
+	}
+}
+
+// checknotFound 分别走三种直播入口，确保它们复用同一套鉴权和等流逻辑。
+func checknotFound(t *testing.T, ext string) {
 	cfg := config.New()
 	hs := httpx.New(cfg)
 	reg := media.NewRegistry(func() media.RegistryConfig {
@@ -115,7 +122,7 @@ func TestServeHTTP_notFound(t *testing.T) {
 	defer func() { _ = ln.Close() }() // 尽力清理：测试结束关闭监听
 	go func() { _ = hs.Serve(ln) }()  // 尽力清理：测试进程内运行
 
-	resp, err := http.Get("http://" + ln.Addr().String() + "/live/none.live.flv")
+	resp, err := http.Get("http://" + ln.Addr().String() + "/live/none.live." + ext)
 	if err != nil {
 		t.Fatal(err)
 	}

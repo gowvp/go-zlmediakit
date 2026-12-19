@@ -1,0 +1,110 @@
+package httplive
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http"
+	"slices"
+
+	"github.com/gowvp/go-zlmediakit/internal/hls"
+	"github.com/gowvp/go-zlmediakit/internal/httpx"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/record"
+	"github.com/gowvp/go-zlmediakit/internal/ring"
+)
+
+// serveContainer 用 HTTP 核心的长响应发送媒体，管道写失败时同步结束订阅。
+func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *media.Source) {
+	mime := "video/mp2t"
+	if src.Schema() == media.SchemaFMP4 {
+		mime = "video/mp4"
+	}
+	reader, writer := io.Pipe()
+	go func() {
+		err := pumpContainer(r.Context(), src, func(data []byte) error {
+			_, err := writer.Write(data)
+			return err
+		})
+		if err != nil {
+			slog.Debug("HTTP 直播结束", "err", err)
+		}
+		_ = writer.CloseWithError(err) // 尽力清理：解除响应复制的阻塞
+	}()
+	h.hs.Respond(w, r.Request, httpx.Reply{
+		Status: http.StatusOK, ContentType: mime,
+		Headers:    []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
+		BodyReader: reader, NoContentLength: true,
+	})
+}
+
+// pumpContainer 从真实推流的帧环重放最近的 GOP，再跟随实时帧。每个读者独立封装，慢连接不会堵住推流。
+func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) error) error {
+	mux, err := media.MuxerFromSource(src)
+	if err != nil {
+		return err
+	}
+	tracks := mux.Tracks(true)
+	// 查询返回的是逆序轨道，官方封装器先写视频再写音频。这里只排序本次查询的副本。
+	slices.SortStableFunc(tracks, func(a, b media.Track) int { return int(a.Codec().TrackType()) - int(b.Codec().TrackType()) })
+	sub := mux.Subscribe(ring.SubOptions{MaxGop: 1})
+	defer sub.Close()
+	src.AddReader()
+	defer src.RemoveReader()
+	var writeErr error
+	emit := func(data []byte, _ uint64, _ bool) {
+		if writeErr == nil {
+			writeErr = write(data)
+		}
+	}
+	input, err := containerInput(src.Schema(), tracks, emit, write)
+	if err != nil {
+		return err
+	}
+	for writeErr == nil {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case item, ok := <-sub.C():
+			if !ok {
+				return sub.Err()
+			}
+			if err := input(item.Data); err != nil {
+				return err
+			}
+		}
+	}
+	return writeErr
+}
+
+// containerInput 共用切片用的 TS 和 fMP4 封装器。fMP4 必须在送出首个媒体分片之前先发送初始化段。
+func containerInput(schema string, tracks []media.Track, emit func([]byte, uint64, bool), write func([]byte) error) (func(media.Frame) error, error) {
+	if schema == media.SchemaTS {
+		ts := hls.NewRTPTransportStream(emit)
+		added := false
+		for _, t := range tracks {
+			added = ts.AddTrack(t) || added
+		}
+		if !added {
+			return nil, fmt.Errorf("没有 TS 可用轨道")
+		}
+		return func(f media.Frame) error { ts.InputFrame(f); return nil }, nil
+	}
+	var buf bytes.Buffer
+	mp4 := record.NewLiveFMP4Muxer(&buf, emit)
+	for _, t := range tracks {
+		if err := mp4.AddTrack(t); err != nil {
+			return nil, err
+		}
+	}
+	if err := mp4.InitSegment(); err != nil {
+		return nil, err
+	}
+	if err := write(buf.Bytes()); err != nil {
+		return nil, err
+	}
+	buf.Reset()
+	return func(f media.Frame) error { _, err := mp4.InputFrame(f); return err }, nil
+}

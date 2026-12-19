@@ -266,18 +266,18 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`）
 - [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
-- [ ] PROTO-028 HLS fMP4 切片生成 ★
+- [x] PROTO-028 HLS fMP4 切片生成 ★（测试：`conformance/live_containers_test.go`）
 - [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
 - [ ] PROTO-030 HLS 播放器拉流转协议
-- [ ] PROTO-031 HLS programDateTime 标签
-- [ ] PROTO-032 HTTP-TS 直播
-- [ ] PROTO-033 HTTPS-TS 直播
-- [ ] PROTO-034 WebSocket-TS 直播
-- [ ] PROTO-035 WSS-TS 直播
-- [ ] PROTO-036 HTTP-fMP4 直播
-- [ ] PROTO-037 HTTPS-fMP4 直播
-- [ ] PROTO-038 WebSocket-fMP4 直播
-- [ ] PROTO-039 WSS-fMP4 直播
+- [x] PROTO-031 HLS programDateTime 标签（测试：`internal/hls/maker_test.go`、`conformance/hls_test.go`）
+- [x] PROTO-032 HTTP-TS 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-033 HTTPS-TS 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-034 WebSocket-TS 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-035 WSS-TS 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-036 HTTP-fMP4 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-037 HTTPS-fMP4 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-038 WebSocket-fMP4 直播（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-039 WSS-fMP4 直播（测试：`conformance/live_containers_test.go`）
 - [x] PROTO-040 HTTP 目录索引（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] PROTO-041 HTTP 文件下载与 Range 请求（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] PROTO-042 HTTP 表单提交（测试：`internal/httpx/form_test.go`、`conformance/http_args_test.go`）
@@ -334,7 +334,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] REC-001 MP4 录制 ★
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
-- [ ] REC-004 HLS fMP4 切片录制 ★
+- [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）
 - [ ] REC-005 FLV 录制
 - [ ] REC-006 MP4 点播 seek
 - [ ] REC-007 HTTP-FLV 点播 MP4
