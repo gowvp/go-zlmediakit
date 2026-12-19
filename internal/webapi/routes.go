@@ -113,6 +113,7 @@ func (a *API) registerImplemented() {
 	a.registerSnapAPIs()
 	a.registerFFmpegAPIs()
 	a.registerProxyAPIs()
+	a.registerPusherAPIs()
 	a.registerRecordAPIs()
 }
 

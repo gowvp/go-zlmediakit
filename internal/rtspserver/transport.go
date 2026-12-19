@@ -14,9 +14,6 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
 )
 
-// pairAttempts 限制端口繁忙时的重试次数。
-const pairAttempts = 32
-
 // transport 保存单条媒体轨道的 TCP 通道或 UDP 地址，避免混用不同轨道。
 type transport struct {
 	desc      *rtsp.SDPTrack
@@ -59,7 +56,8 @@ func (s *session) setup(r *rtsp.Request) error {
 			return s.reject(r, "461 Unsupported Transport", "")
 		}
 		tr.peer = &net.UDPAddr{IP: s.conn.RemoteAddr().(*net.TCPAddr).IP, Port: a}
-		port, err := tr.bind(s.conn.LocalAddr().(*net.TCPAddr).IP)
+		udp, rtcp, port, err := rtsp.BindUDPPair(s.conn.LocalAddr().(*net.TCPAddr).IP)
+		tr.udp, tr.rtcp = udp, rtcp
 		if err != nil {
 			return s.reject(r, "461 Unsupported Transport", "")
 		}
@@ -80,28 +78,6 @@ func pair(raw, key string) (int, int, bool) {
 		}
 	}
 	return 0, 0, false
-}
-
-// bind 分配相邻的 RTP 和 RTCP 端口，偶数给 RTP，冲突时回收后再试。
-func (tr *transport) bind(ip net.IP) (int, error) {
-	for range pairAttempts {
-		first, err := net.ListenUDP("udp", &net.UDPAddr{IP: ip})
-		if err != nil {
-			return 0, err
-		}
-		port := first.LocalAddr().(*net.UDPAddr).Port
-		second, err := net.ListenUDP("udp", &net.UDPAddr{IP: ip, Port: port ^ 1})
-		if err != nil {
-			_ = first.Close() // 尽力清理：第二个端口已被占用
-			continue
-		}
-		tr.udp, tr.rtcp = first, second
-		if port%2 != 0 {
-			tr.udp, tr.rtcp = second, first
-		}
-		return port &^ 1, nil
-	}
-	return 0, errors.New("没有可用的 UDP 端口对")
 }
 
 // close 关闭端口对，同时唤醒可能阻塞的 UDP 接收协程。

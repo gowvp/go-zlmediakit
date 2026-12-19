@@ -167,6 +167,7 @@ func run(opts cli.Options, exe string) int {
 	_, err = webapi.New(hs, webapi.Options{
 		Proxy:      proxies,
 		FFmpeg:     sources,
+		PushCtx:    ctx,
 		Rooms:      rooms,
 		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
 		Config:     cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,

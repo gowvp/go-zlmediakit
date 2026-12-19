@@ -35,6 +35,9 @@ type Client struct {
 	streamID                uint32
 	chunkOut                int
 	publishing              bool
+	onPublished             func()
+	counter                 *proxy.PushCounter
+	handshakeTimeout        time.Duration
 	streaming               bool
 	writeMu                 sync.Mutex
 	closeOnce               sync.Once
@@ -67,7 +70,11 @@ func (c *Client) shutdown() {
 // Dial 将拨号和握手纳入同一个截止时间，后续创建流时沿用这个期限。
 func (c *Client) Dial(ctx context.Context) error {
 	addr := net.JoinHostPort(c.u.Host, strconv.Itoa(c.u.Port))
-	deadline := time.Now().Add(clientTimeout)
+	timeout := c.handshakeTimeout
+	if timeout <= 0 {
+		timeout = clientTimeout
+	}
+	deadline := time.Now().Add(timeout)
 	d := &net.Dialer{Deadline: deadline}
 	var err error
 	if c.u.Scheme == "rtmps" {
@@ -80,6 +87,7 @@ func (c *Client) Dial(ctx context.Context) error {
 	if err != nil {
 		return c.result(ctx, err)
 	}
+	c.conn = c.counter.Track(c.conn)
 	stop := context.AfterFunc(ctx, c.shutdown)
 	defer stop()
 	if err = c.conn.SetDeadline(deadline); err == nil {
@@ -231,6 +239,9 @@ func (c *Client) Publish(ctx context.Context, src proxy.MediaSource) error {
 	if err := c.start("publish", "live"); err != nil {
 		return c.result(ctx, err)
 	}
+	if c.onPublished != nil {
+		c.onPublished()
+	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -327,7 +338,12 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 }
 
 // Pusher 把发布地址和单次运行的连接状态分离。
-type Pusher struct{ rawURL string }
+type Pusher struct {
+	rawURL    string
+	Published func()
+	Counter   *proxy.PushCounter
+	Timeout   time.Duration
+}
 
 // NewPusher 保存原始地址，让代理层可以并发发起发布。
 func NewPusher(rawURL string) *Pusher { return &Pusher{rawURL: rawURL} }
@@ -339,6 +355,7 @@ func (p *Pusher) Run(ctx context.Context, src proxy.MediaSource) error {
 		return err
 	}
 	cli.publishing = true
+	cli.onPublished, cli.counter, cli.handshakeTimeout = p.Published, p.Counter, p.Timeout
 	defer cli.shutdown()
 	if err = cli.Dial(ctx); err != nil {
 		return err

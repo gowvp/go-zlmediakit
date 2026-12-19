@@ -70,6 +70,9 @@ type Options struct {
 	// FFmpeg 是外部拉流源管理器；为空时新建一个。
 	FFmpeg *ffmpeg.SourceManager
 
+	// PushCtx 跟随服务器退出，不由发起任务的 HTTP 请求控制。
+	PushCtx context.Context
+
 	// Sessions 是会话登记表，getAllSession、kick_session(s) 读它；为空时新建一个空的。
 	Sessions *netx.Registry
 
@@ -102,6 +105,7 @@ type API struct {
 	cfg     *config.Config
 	cookies *httpcookie.Manager
 	ffmpeg  *ffmpeg.SourceManager
+	pushers *proxy.PusherManager
 	hs      *httpx.Server
 	snap    *snap.Service
 	routes  map[string]route
@@ -144,6 +148,9 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	if opts.FFmpeg == nil {
 		opts.FFmpeg = ffmpeg.NewSourceManager(opts.Config)
 	}
+	if opts.PushCtx == nil {
+		opts.PushCtx = context.Background()
+	}
 	if err := fillExePaths(&opts); err != nil {
 		return nil, err
 	}
@@ -153,6 +160,7 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 		cfg:     opts.Config,
 		cookies: opts.Cookies,
 		ffmpeg:  opts.FFmpeg,
+		pushers: proxy.NewPusherManager(opts.PushCtx, opts.Media, pushLocal),
 		hs:      hs,
 		snap:    snap.New(opts.Config, opts.ExeDir, nil),
 		routes:  map[string]route{},

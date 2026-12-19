@@ -184,3 +184,8 @@ func (rec *receiver) Ready() bool { return rec.Info().Ready }
 func (rec *receiver) Input(media.Frame) ([]media.Frame, error) {
 	return nil, fmt.Errorf("RTSP 查询轨道只读")
 }
+
+// SubscribePackets 暴露只读的原生 RTP 订阅，让转推保留现有分片和时间戳。
+func (l *live) SubscribePackets() ([]*rtsp.SDPTrack, *ring.Subscriber[*rtp.Packet]) {
+	return l.tracks, l.packets.Subscribe(ring.SubOptions{})
+}

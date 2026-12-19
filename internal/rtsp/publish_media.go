@@ -13,6 +13,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
+	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
@@ -34,11 +35,14 @@ type publishStream struct {
 	frames   []media.Frame
 	channels [2]*publishTrack
 	first    *rtmp.Packet
+	packets  *ring.Subscriber[*rtp.Packet]
+	input    *ring.Subscriber[media.Frame]
 }
 
 type publishTrack struct {
 	encode  func(media.Frame) []*rtp.Packet
 	channel uint8
+	udp     *publishUDP
 	mu      sync.Mutex
 	reports *rtp.SendContext
 	last    time.Time
@@ -148,21 +152,9 @@ func (s *publishStream) send(ctx context.Context, c *publishConn, src proxy.Medi
 		if err := s.demux.InputRtmp(pkt); err != nil {
 			return err
 		}
-		if err := c.SetWriteDeadline(time.Now().Add(clientTimeout)); err != nil {
-			return err
-		}
 		for _, f := range s.frames {
-			t := s.channels[f.Codec.TrackType()]
-			if t == nil {
-				continue
-			}
-			for _, p := range t.encode(f) {
-				if _, err := c.Write(p.Data); err != nil {
-					return err
-				}
-				if err := t.report(c, p); err != nil {
-					return err
-				}
+			if err := s.sendFrame(c, f); err != nil {
+				return err
 			}
 		}
 		clear(s.frames)
@@ -186,6 +178,12 @@ func (t *publishTrack) report(c *publishConn, p *rtp.Packet) error {
 		return err
 	}
 	for _, b := range [][]byte{sr, sdes} {
+		if t.udp != nil {
+			if err := t.udp.write(1, b); err != nil {
+				return err
+			}
+			continue
+		}
 		frame := &base.InterleavedFrame{Channel: int(t.channel) + 1, Payload: b}
 		if err := c.wire.WriteInterleavedFrame(frame, make([]byte, frame.MarshalSize())); err != nil {
 			return err
@@ -206,4 +204,28 @@ func (s *publishStream) feedback(f *base.InterleavedFrame) {
 		}
 		t.mu.Unlock()
 	}
+}
+
+// writePacket 保留源包内容，按当前会话协商的通道重新封装，避免改写共享缓冲。
+func (t *publishTrack) writePacket(c *publishConn, p *rtp.Packet) error {
+	if t.udp != nil {
+		if err := t.udp.write(0, p.RTP()); err != nil {
+			return err
+		}
+	} else {
+		if err := c.SetWriteDeadline(time.Now().Add(clientTimeout)); err != nil {
+			return err
+		}
+		if p.Data[1] == t.channel {
+			if _, err := c.Write(p.Data); err != nil {
+				return err
+			}
+		} else {
+			frame := &base.InterleavedFrame{Channel: int(t.channel), Payload: p.RTP()}
+			if err := c.wire.WriteInterleavedFrame(frame, make([]byte, frame.MarshalSize())); err != nil {
+				return err
+			}
+		}
+	}
+	return t.report(c, p)
 }

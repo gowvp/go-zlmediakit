@@ -3,18 +3,11 @@ package rtspserver
 import (
 	"context"
 	"math/rand/v2"
-	"slices"
-	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
 )
-
-// playbackTrack 在推流端的锁内一次性获取参数，避免从正在更新的轨道分次读取。
-type playbackTrack interface {
-	PlaybackConfig() (media.TrackInfo, int, [][]byte)
-}
 
 // playbackStream 优先取原生 RTP 环。转协议时每个会话独占打包器，避免共享序号或暂停状态。
 func (s *session) playbackStream() *live {
@@ -24,25 +17,10 @@ func (s *session) playbackStream() *live {
 	if _, err := media.MuxerFromSource(s.source); err != nil {
 		return nil
 	}
-	var body strings.Builder
-	tracks := s.source.Tracks(true)
-	// RTMP 查询结果是音频在前，播放时按视频、音频排列，最多两条。
-	index := 0
-	for _, track := range slices.Backward(tracks) {
-		tr, ok := track.(playbackTrack)
-		if !ok {
-			continue
-		}
-		info, bitrate, params := tr.PlaybackConfig()
-		if !(rtsp.MediaDescription{StapA: s.srv.cfg.StapA}).WriteMedia(&body, index, info, bitrate, params) {
-			continue
-		}
-		index++
-	}
-	if index == 0 {
+	out := &live{tracks: rtsp.SourceTracks(s.source, s.srv.cfg.StapA)}
+	if len(out.tracks) == 0 {
 		return nil
 	}
-	out := &live{tracks: rtsp.ParseSDP(body.String()).AvailableTracks()}
 	out.sdp = rtsp.LiveSDP(out.tracks)
 	for _, desc := range out.tracks {
 		if err := s.srv.packetizer(out, desc); err != nil {

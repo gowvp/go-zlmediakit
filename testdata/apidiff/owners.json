@@ -11,8 +11,7 @@
 			"card": "ZLM-28"
 		},
 		"addStreamPusherProxy": {
-			"card": "ZLM-9",
-			"pending": "ZLM-9 在 Go 版里实现 addStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-9"
 		},
 		"addWebrtcRoomKeeper": {
 			"card": "ZLM-15"
@@ -39,8 +38,7 @@
 			"card": "ZLM-28"
 		},
 		"delStreamPusherProxy": {
-			"card": "ZLM-9",
-			"pending": "ZLM-9 在 Go 版里实现 delStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-9"
 		},
 		"delWebrtcRoomKeeper": {
 			"card": "ZLM-15"
@@ -83,8 +81,7 @@
 			"card": "ZLM-28"
 		},
 		"getProxyPusherInfo": {
-			"card": "ZLM-9",
-			"pending": "ZLM-9 在 Go 版里实现 getProxyPusherInfo，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-9"
 		},
 		"getRtpInfo": {
 			"card": "ZLM-37"
@@ -139,8 +136,7 @@
 			"card": "ZLM-28"
 		},
 		"listStreamPusherProxy": {
-			"card": "ZLM-9",
-			"pending": "ZLM-9 在 Go 版里实现 listStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-9"
 		},
 		"listWebrtcRoomKeepers": {
 			"card": "ZLM-15"
