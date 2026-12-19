@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
-	"github.com/gowvp/go-zlmediakit/internal/rtsp"
 )
 
 const (
@@ -55,12 +54,6 @@ func loadCapture(t *testing.T, name string) goldenCapture {
 		t.Fatal(err)
 	}
 	return g
-}
-
-// goldenClock 从金样的 SDP 里取第一条媒体轨的时钟频率。
-func goldenClock(g goldenCapture) uint32 {
-	sdp := rtsp.ParseSDP(g.SDP)
-	return uint32(sdp.Tracks[1].SampleRate)
 }
 
 // goldenToPackets 把金样里的包还原成带 RTP 头的 Packet：序号从 testBaseSeq 起，
@@ -148,10 +141,11 @@ func compareToGolden(t *testing.T, g goldenCapture, got []*Packet) {
 	}
 }
 
-// TestVideoRoundTripGolden 把官方版的 H264、H265 包用本包的解包器还原成 NAL，再用打包器重新打包，
+// CheckVideoRoundTripGolden 把官方版的 H264、H265 包用本包的解包器还原成 NAL，再用打包器重新打包，
 // 结果必须和官方版的包逐字节相同：这同时证明了解包和打包两个方向。
 // 允许超长：表驱动覆盖多组视频编码在不同 MTU 下的往返解包再打包比对
-func TestVideoRoundTripGolden(t *testing.T) {
+func CheckVideoRoundTripGolden(t *testing.T, goldenClock func(string) uint32) {
+	t.Helper()
 	names := []string{
 		"h264_small", "h264_large", "h264_slices", "h264_stap_a_off", "h264_mtu600", "h264_low_latency",
 		"h265_small", "h265_large", "h265_mtu600",
@@ -159,7 +153,7 @@ func TestVideoRoundTripGolden(t *testing.T) {
 	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			g := loadCapture(t, name)
-			clock := goldenClock(g)
+			clock := goldenClock(g.SDP)
 			c := caseFor(name)
 			var frames []media.Frame
 			isH264 := strings.HasPrefix(name, "h264")
@@ -193,14 +187,15 @@ func TestVideoRoundTripGolden(t *testing.T) {
 	}
 }
 
-// TestAudioRoundTripGolden 对 AAC 和 G.711 做同样的往返比对。G.711 的解包器要等到下一个时间戳才输出一帧，
+// CheckAudioRoundTripGolden 对 AAC 和 G.711 做同样的往返比对。G.711 的解包器要等到下一个时间戳才输出一帧，
 // 所以最后一帧还没出来，打包结果比金样少一个包，只比较前面的部分。
-func TestAudioRoundTripGolden(t *testing.T) {
+func CheckAudioRoundTripGolden(t *testing.T, goldenClock func(string) uint32) {
+	t.Helper()
 	names := []string{"aac_8000", "aac_44100", "aac_48000", "aac_mtu100", "g711a", "g711u", "g711a_mtu100"}
 	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			g := loadCapture(t, name)
-			clock := goldenClock(g)
+			clock := goldenClock(g.SDP)
 			c := caseFor(name)
 			pkts := goldenToPackets(t, g, clock)
 			var got []*Packet
@@ -208,7 +203,7 @@ func TestAudioRoundTripGolden(t *testing.T) {
 			if strings.HasPrefix(name, "aac") {
 				got = roundTripAAC(pkts, m)
 			} else {
-				got = roundTripG711(pkts, m, g)
+				got = roundTripG711(pkts, m, clock)
 				g.Tracks[0].Packets = g.Tracks[0].Packets[:len(got)]
 			}
 			compareToGolden(t, g, got)
@@ -230,9 +225,9 @@ func roundTripAAC(pkts []*Packet, m *Maker) []*Packet {
 	return out
 }
 
-// roundTripG711 把包解成 G.711 帧再重新打包。
-func roundTripG711(pkts []*Packet, m *Maker, g goldenCapture) []*Packet {
-	dec, enc := NewCommonDecoder(media.CodecG711A), NewG711Encoder(m, int(goldenClock(g)), 1, 16)
+// roundTripG711 把包解成 G.711 帧再重新打包，编码时沿用重放用的 SDP 时钟频率。
+func roundTripG711(pkts []*Packet, m *Maker, clock uint32) []*Packet {
+	dec, enc := NewCommonDecoder(media.CodecG711A), NewG711Encoder(m, int(clock), 1, 16)
 	var out []*Packet
 	for _, p := range pkts {
 		for _, f := range dec.Input(p) {

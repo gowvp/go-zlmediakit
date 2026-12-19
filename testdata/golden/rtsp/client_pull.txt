@@ -1,0 +1,25 @@
+OPTIONS rtsp://<host>/live/cam RTSP/1.0
+CSeq: 1
+User-Agent: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+
+DESCRIBE rtsp://<host>/live/cam RTSP/1.0
+Accept: application/sdp
+CSeq: 2
+User-Agent: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+
+SETUP rtsp://<host>/live/cam/trackID=0 RTSP/1.0
+CSeq: 3
+Transport: RTP/AVP/TCP;unicast;interleaved=0-1;mode="PLAY"
+User-Agent: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+
+SETUP rtsp://<host>/live/cam/trackID=1 RTSP/1.0
+CSeq: 4
+Session: abc123
+Transport: RTP/AVP/TCP;unicast;interleaved=2-3;mode="PLAY"
+User-Agent: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+
+PLAY rtsp://<host>/live/cam/ RTSP/1.0
+CSeq: 5
+Session: abc123
+User-Agent: ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)
+
