@@ -40,6 +40,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
 	"github.com/gowvp/go-zlmediakit/internal/version"
+	"github.com/gowvp/go-zlmediakit/internal/vod"
 	"github.com/gowvp/go-zlmediakit/internal/webapi"
 	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
@@ -163,12 +164,14 @@ func run(opts cli.Options, exe string) int {
 	defer sources.Close()
 	env := rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), mp4: mp4, hooks: hc, media: reg, sessions: sessions, pool: eventPool}
 	streams := env.registry()
+	reg.LoadVOD = vod.Demand(ctx, cfg, streams, filepath.ToSlash(filepath.Dir(exe)))
 	proxies := newProxies(streams)
 	defer proxies.Close()
 	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
 	defer stopOrigins()
 	_, err = webapi.New(hs, webapi.Options{
 		Proxy:      proxies,
+		LoadMP4:    vod.Loader(ctx, streams),
 		FFmpeg:     sources,
 		PushCtx:    ctx,
 		Rooms:      rooms,

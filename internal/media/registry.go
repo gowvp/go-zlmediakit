@@ -64,6 +64,9 @@ type Registry struct {
 	mu sync.RWMutex
 	m  map[string]map[string]map[string]map[string]*Source
 
+	// LoadVOD 由入口在开始监听前设置，文件命中时直接等待本地登记，避免同时回源。
+	LoadVOD func(MediaInfo) bool
+
 	// Changed 在流注册、注销成功后同步发布，发布时不持有注册表的锁。
 	Changed events.Bus[ChangedEvent]
 	// NotFound 在先播后推等待开始时发布。
@@ -245,7 +248,9 @@ func (r *Registry) FindWait(ctx context.Context, info MediaInfo, sock *SockInfo)
 	if src := r.Find(info.Schema, info.Vhost, info.App, info.Stream); src != nil {
 		return src
 	}
-	r.NotFound.Emit(NotFoundEvent{Info: info, Sock: sock, Reject: cancel})
+	if r.LoadVOD == nil || !r.LoadVOD(info) {
+		r.NotFound.Emit(NotFoundEvent{Info: info, Sock: sock, Reject: cancel})
+	}
 	select {
 	case <-registered:
 		return r.Find(info.Schema, info.Vhost, info.App, info.Stream)

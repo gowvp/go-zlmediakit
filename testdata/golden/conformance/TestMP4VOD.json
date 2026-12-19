@@ -1,0 +1,661 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "准备录像",
+			"value": true
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMP4RecordFile?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&customized_path=fixture&period=2026-12",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t{\n\t\t\"paths\" : \n\t\t[\n\t\t\t\"2026-12-19\"\n\t\t],\n\t\t\"rootPath\" : \"<ignored:recordroot>record/live/flv41/\"\n\t}\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMP4RecordFile?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&customized_path=fixture&period=2026-12-19",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t{\n\t\t\"paths\" : \n\t\t[\n\t\t\t\"clip.mp4\"\n\t\t],\n\t\t\"rootPath\" : \"<ignored:recordroot>record/live/flv41/2026-12-19/\"\n\t}\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/getMP4RecordFile?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&customized_path=fixture&period=2030-01-01",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "<ignored:content_length>"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t{\n\t\t\"paths\" : [],\n\t\t\"rootPath\" : \"<ignored:recordroot>record/live/flv41/2030-01-01/\"\n\t}\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/loadMP4File?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&enable_hls=0&file_repeat=1&file_path=fixture/empty.mp4",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "106"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"\\u8be5mp4\\u6587\\u4ef6\\u6ca1\\u6709\\u6709\\u6548\\u7684track:fixture/empty.mp4\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/loadMP4File?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&enable_hls=0&file_repeat=1&file_path=fixture/bad.mp4",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "104"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"\\u8be5mp4\\u6587\\u4ef6\\u6ca1\\u6709\\u6709\\u6548\\u7684track:fixture/bad.mp4\"\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/loadMP4File?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&enable_hls=0&file_repeat=1&file_path=fixture/record/live/flv41/2026-12-19/clip.mp4",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "57"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"data\" : \n\t{\n\t\t\"duration_ms\" : 2000\n\t}\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/loadMP4File?secret={{secret}}&vhost=__defaultVhost__&app=live&stream=flv41&enable_hls=0&file_repeat=1&file_path=fixture/record/live/flv41/2026-12-19/clip.mp4",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "95"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"media source already existed:fmp4://__defaultVhost__/live/flv41\"\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "点播来源与轨道",
+			"value": "mp4_vod"
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/seekRecordStamp?stamp=99999&secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=flv41",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "57"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"seek failed\",\n\t\"result\" : -1\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/seekRecordStamp?stamp=0&secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=flv41",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "51"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"success\",\n\t\"result\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setRecordSpeed?speed=0&secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=flv41",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "56"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -1,\n\t\"msg\" : \"set failed\",\n\t\"result\" : -1\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setRecordSpeed?speed=2&secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=flv41",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "51"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"success\",\n\t\"result\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "http",
+			"request": {
+				"method": "GET",
+				"target": "/index/api/setRecordSpeed?speed=1&secret={{secret}}&schema=rtmp&vhost=__defaultVhost__&app=live&stream=flv41",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					}
+				]
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "51"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					{
+						"name": "Set-Cookie",
+						"value": "ZLM_UNLOGIN=<ignored:cookie>;expires=<ignored:date>;path=/"
+					}
+				],
+				"body_text": "{\n\t\"code\" : 0,\n\t\"msg\" : \"success\",\n\t\"result\" : 0\n}\n"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "回环时四个入口解码",
+			"value": {
+				"http": [
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					},
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					}
+				],
+				"rtmp": [
+					"video",
+					"audio"
+				],
+				"rtsp": [
+					"video",
+					"audio"
+				],
+				"ws": [
+					{
+						"Channels": 1,
+						"CodecName": "aac",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "audio",
+						"Height": 0,
+						"PixFmt": "",
+						"SampleRate": 44100,
+						"Width": 0
+					},
+					{
+						"Channels": 0,
+						"CodecName": "h264",
+						"CodecTag": "[0][0][0][0]",
+						"CodecType": "video",
+						"Height": 240,
+						"PixFmt": "yuv420p",
+						"SampleRate": 0,
+						"Width": 320
+					}
+				]
+			}
+		}
+	]
+}

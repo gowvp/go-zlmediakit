@@ -163,7 +163,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-023 获取媒体流详情 (/index/api/getMediaInfo)（测试：`conformance/media_tracks_test.go`、`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [ ] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)
+- [x] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
@@ -184,7 +184,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-044 列出推流代理 (/index/api/listStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)（测试：`conformance/webrtc_room_test.go`）
-- [ ] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)
+- [x] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
@@ -193,9 +193,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
 - [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`）
 - [x] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
-- [ ] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)
+- [x] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
-- [ ] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)
+- [x] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
 - [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
@@ -336,11 +336,11 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）
 - [ ] REC-005 FLV 录制
-- [ ] REC-006 MP4 点播 seek
-- [ ] REC-007 HTTP-FLV 点播 MP4
-- [ ] REC-008 WS-FLV 点播 MP4
-- [ ] REC-009 RTSP 点播 MP4
-- [ ] REC-010 RTMP 点播 MP4
+- [x] REC-006 MP4 点播 seek（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
+- [x] REC-007 HTTP-FLV 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
+- [x] REC-008 WS-FLV 点播 MP4（测试：`conformance/mp4_vod_test.go`）
+- [x] REC-009 RTSP 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
+- [x] REC-010 RTMP 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
 - [x] REC-011 on_record_mp4 回调负载 ★（测试：`conformance/record_mp4_test.go`、`internal/hook/record_test.go`）
 - [x] REC-012 on_record_ts 切片通知（测试：`internal/hls/recorder_test.go`、`conformance/hls_test.go`）
 

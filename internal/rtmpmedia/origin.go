@@ -59,6 +59,9 @@ func convertsToOtherProtocols(o media.ProtocolOption) bool {
 
 // Type 实现 media.Origin：按实际创建入口区分拉流与推流。
 func (s *Stream) Type() media.OriginType {
+	if s.playback != nil {
+		return media.OriginMP4VOD
+	}
 	if s.pullURL != "" {
 		return media.OriginPull
 	}
@@ -218,3 +221,9 @@ func (s *Stream) addMuteAudioLocked() {
 	}
 	s.mute = m
 }
+
+// Seek 把各协议的进度控制交给同一个文件读取器，普通直播源不支持。
+func (s *Stream) Seek(stamp uint32) bool { return s.playback != nil && s.playback.Seek(stamp) }
+
+// SetSpeed 调整实际读取样本的速度，让各个播放端共享播放时钟。
+func (s *Stream) SetSpeed(speed float32) bool { return s.playback != nil && s.playback.SetSpeed(speed) }

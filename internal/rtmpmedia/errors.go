@@ -1,6 +1,10 @@
 package rtmpmedia
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+)
 
 // errNotObject 表示元数据既不是对象也不是 ECMA 数组。
 var errNotObject = errors.New("rtmpmedia: 元数据不是对象")
@@ -17,4 +21,4 @@ var errShortVideoPacket = errors.New("rtmpmedia: 视频包太短，无法解析�
 
 // errSourceExists 表示同名的媒体源已经被别的推流连接抢先登记：官方版此处抛「media source already existed」，
 // 后登记的这一路推流连接随之被断开，先登记的不受影响。
-var errSourceExists = errors.New("media source already existed")
+var errSourceExists = media.ErrSourceExists

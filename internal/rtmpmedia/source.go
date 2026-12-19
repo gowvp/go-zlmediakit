@@ -20,9 +20,10 @@ type ByteCounter interface {
 
 // Stream 是一路 RTMP 媒体源：元数据、配置帧缓存、GOP 环与可选的解复用/复用桥接。
 type Stream struct {
+	playback     Playback
 	reg          *Registry
 	key          string
-	pullURL      string // 仅代理填写，区分外部推流和主动拉流。
+	pullURL      string // 代理和点播填写上游地址或文件路径。
 	cfg          Config
 	mu           sync.Mutex
 	meta         any

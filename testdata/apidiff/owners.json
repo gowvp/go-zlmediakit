@@ -65,8 +65,7 @@
 			"card": "ZLM-57"
 		},
 		"getMP4RecordFile": {
-			"card": "ZLM-22",
-			"pending": "ZLM-22 在 Go 版里实现 getMP4RecordFile，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-22"
 		},
 		"getMediaInfo": {
 			"card": "ZLM-48"
@@ -145,8 +144,7 @@
 			"card": "ZLM-15"
 		},
 		"loadMP4File": {
-			"card": "ZLM-22",
-			"pending": "ZLM-22 在 Go 版里实现 loadMP4File，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-22"
 		},
 		"login": {
 			"card": "ZLM-57"
@@ -176,15 +174,13 @@
 			"never": "AGENTS.md 规定永久不做 ONVIF"
 		},
 		"seekRecordStamp": {
-			"card": "ZLM-22",
-			"pending": "ZLM-22 在 Go 版里实现 seekRecordStamp，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-22"
 		},
 		"seekStream": {
 			"card": "ZLM-28"
 		},
 		"setRecordSpeed": {
-			"card": "ZLM-22",
-			"pending": "ZLM-22 在 Go 版里实现 setRecordSpeed，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-22"
 		},
 		"setServerConfig": {
 			"card": "ZLM-57"

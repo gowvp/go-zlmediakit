@@ -1,0 +1,23 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "播放地址按需读取",
+			"value": {
+				"http": [
+					"video",
+					"audio"
+				],
+				"rtmp": [
+					"video",
+					"audio"
+				],
+				"rtsp": [
+					"video",
+					"audio"
+				]
+			}
+		}
+	]
+}

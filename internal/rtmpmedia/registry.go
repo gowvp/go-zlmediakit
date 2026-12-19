@@ -152,8 +152,8 @@ func (r *Registry) FindSource(ctx context.Context, info rtmp.MediaInfo, peer rtm
 	}
 	wait, cancel := context.WithTimeout(ctx, r.cfg().MaxStreamWait)
 	defer cancel()
-	if r.svc.Media != nil {
-		r.svc.Media.NotFound.Emit(media.NotFoundEvent{Info: info, Sock: sockInfo(peer), Reject: cancel})
+	if reg := r.svc.Media; reg != nil && (reg.LoadVOD == nil || !reg.LoadVOD(info)) {
+		reg.NotFound.Emit(media.NotFoundEvent{Info: info, Sock: sockInfo(peer), Reject: cancel})
 	}
 	for {
 		s, changed := r.find(key)

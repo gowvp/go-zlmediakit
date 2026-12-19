@@ -1,0 +1,35 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "循环选项及参数转换",
+			"value": {
+				"repeat": {
+					"code": 0,
+					"online": false
+				},
+				"repeat1": {
+					"code": 0,
+					"online": true
+				},
+				"repeat2": {
+					"code": 0,
+					"online": false
+				},
+				"repeatabc": {
+					"code": 0,
+					"online": false
+				},
+				"repeatcontrol": {
+					"code": 0,
+					"online": false
+				},
+				"repeattrue": {
+					"code": 0,
+					"online": true
+				}
+			}
+		}
+	]
+}

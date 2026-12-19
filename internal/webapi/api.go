@@ -25,9 +25,11 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
+	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/snap"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/vod"
 	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
@@ -63,6 +65,9 @@ type Options struct {
 
 	// Media 是流注册表，流与会话管理类接口读它；为空时新建一个空的。
 	Media *media.Registry
+
+	// LoadMP4 把文件发布到播放端共用的媒体注册表。
+	LoadMP4 func(vod.Options) (uint64, error)
 
 	// Proxy 由进程入口注入，与播放服务共用媒体表。
 	Proxy *proxy.Manager
@@ -141,6 +146,10 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	}
 	if opts.RTP == nil {
 		opts.RTP = rtpserver.NewManager(&rtpserver.Env{Config: opts.Config, Registry: opts.Media, Sessions: opts.Sessions})
+	}
+	if opts.LoadMP4 == nil {
+		streams := rtmpmedia.NewServiceRegistry(func() rtmpmedia.Config { return rtmpmedia.ConfigFrom(opts.Config.Snapshot()) }, rtmpmedia.Services{Media: opts.Media})
+		opts.LoadMP4 = vod.Loader(context.Background(), streams)
 	}
 	if opts.Proxy == nil {
 		opts.Proxy = proxy.NewManager(nil)
