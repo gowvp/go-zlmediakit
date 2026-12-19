@@ -81,7 +81,7 @@ for cat in sorted(by):
 - [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
 - [ ] CFG-010 [record] 章节：录制路径与 MP4 选项
 - [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）
-- [ ] CFG-012 [rtmp] 章节：RTMP 服务配置
+- [x] CFG-012 [rtmp] 章节：RTMP 服务配置（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
 - [ ] CFG-013 [rtp] 章节：RTP 全局配置
 - [x] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置（测试：`internal/rtpserver/server_test.go`）
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
@@ -222,11 +222,11 @@ for cat in sorted(by):
 - [ ] PROTO-010 RTSP 异步可配置鉴权
 - [ ] PROTO-011 RTSP/RTSPS 直播输出 ★
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
-- [ ] PROTO-013 RTMP 播放服务器
-- [ ] PROTO-014 RTMP 发布服务器
+- [x] PROTO-013 RTMP 播放服务器（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
+- [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
 - [ ] PROTO-015 RTMP 播放器客户端
 - [ ] PROTO-016 RTMP 推流客户端
-- [ ] PROTO-017 RTMP/RTMPS 直播输出 ★
+- [x] PROTO-017 RTMP/RTMPS 直播输出 ★（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
 - [ ] PROTO-018 HTTP-FLV 直播服务 ★
 - [ ] PROTO-019 HTTPS-FLV 直播服务
 - [ ] PROTO-020 HTTP-FLV 播放器
@@ -418,7 +418,7 @@ for cat in sorted(by):
 - [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
 - [x] TEST-010 门禁用例 test_stun_attribute_bounds（测试：`internal/webrtc/stun_bounds_test.go`）
 - [ ] TEST-011 门禁用例 test_webrtc_regression
-- [ ] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py
+- [x] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py（测试：`tests/integration/test_av1_rtmp_startup.py`、`internal/app/upstream_script_test.go`）
 - [ ] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py
 - [ ] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py
 

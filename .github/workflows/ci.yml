@@ -28,7 +28,7 @@ jobs:
       - name: go build
         run: go build ./...
       - name: go test
-        run: go test ./...
+        run: go test ./... -timeout 30m
 
   cross:
     name: cross compile (CGO_ENABLED=0)
@@ -62,4 +62,4 @@ jobs:
       - name: conformance vs golden (official image)
         env:
           ZLM_TARGET: oracle
-        run: go test ./conformance/... -count=1 -timeout 20m
+        run: go test ./conformance/... -count=1 -timeout 40m

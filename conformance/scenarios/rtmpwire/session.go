@@ -2,6 +2,7 @@ package rtmpwire
 
 import (
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -55,6 +56,16 @@ type Session struct {
 // Dial 连接到 addr（host:port），超时 dialTimeout。
 func Dial(addr string) (*Session, error) {
 	c, err := net.DialTimeout("tcp", addr, dialTimeout)
+	if err != nil {
+		return nil, err
+	}
+	return &Session{conn: c, rd: newChunkReader(), chunkSize: DefaultChunkSize}, nil
+}
+
+// DialTLS 连接到 addr（host:port）并完成 TLS 握手，用来测 RTMPS 端口；cfg 为 nil 时用默认配置。
+// 测试里服务端用的是自签名证书，调用方在 cfg 里关掉证书校验。
+func DialTLS(addr string, cfg *tls.Config) (*Session, error) {
+	c, err := tls.DialWithDialer(&net.Dialer{Timeout: dialTimeout}, "tcp", addr, cfg)
 	if err != nil {
 		return nil, err
 	}

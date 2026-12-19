@@ -84,7 +84,6 @@ func tracksReady(api string) bool {
 // 用 getMediaInfo 而不用 getMediaList：前者总在流所属线程里生成，丢包率字段稳定；
 // 后者是否带丢包率取决于请求恰好落在哪个线程，金样会时有时无。
 func TestMedia_trackInfo(t *testing.T) {
-	harness.PendingGo(t, "ZLM-45", "实现 getMediaInfo 且 RTMP 推流能生成轨道后删除本行")
 	harness.RequireFFmpeg(t)
 	c := harness.NewCase(t, harness.CaseOptions{Mutates: "推流 live/h264_aac 等 4 条流"})
 	srv := c.Server()
@@ -145,7 +144,6 @@ func mediaTrackRules(hasVideo bool) []harness.Rule {
 // 并按 protocol.add_mute_audio（默认 1）补一路静音 AAC。比对 getMediaInfo 里的轨道个数与每条轨道的参数，
 // 验证「视频单轨道 + 静音补音轨」这条可见行为。
 func TestMedia_videoOnlyTracks(t *testing.T) {
-	harness.PendingGo(t, "ZLM-45", "实现 getMediaInfo 且 RTMP 推流能生成轨道、静音补音轨后删除本行")
 	harness.RequireFFmpeg(t)
 	c := harness.NewCase(t, harness.CaseOptions{Mutates: "推流 live/video_only"})
 	srv := c.Server()

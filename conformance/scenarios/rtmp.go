@@ -2,6 +2,7 @@ package scenarios
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -67,9 +68,9 @@ func RTMPNames() []string {
 	return out
 }
 
-// FindRTMP 按名字找 RTMP 用例组：协议层的用例组和桥接用例组都能找到。
+// FindRTMP 按名字找 RTMP 用例组：协议层、桥接、找不到流和同名推流争用的用例组都能找到。
 func FindRTMP(name string) (RTMPGroup, bool) {
-	for _, g := range append(RTMPGroups(), BridgeGroups()...) {
+	for _, g := range slices.Concat(RTMPGroups(), BridgeGroups(), NotFoundGroups(), PublishRaceGroups()) {
 		if g.Name == name {
 			return g, true
 		}

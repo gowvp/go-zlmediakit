@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 )
 
@@ -31,7 +32,7 @@ const (
 	defaultHandshakeSeconds = 15
 	defaultKeepAliveSeconds = 15
 
-	// defaultFlowThresholdKB 是 general.flowThreshold 的默认值：连接收到的数据达到这么多 KB 才上报流量统计。
+	// defaultFlowThresholdKB 是 general.flowThreshold 的默认值：连接收发的数据达到这么多 KB 才上报流量统计。
 	defaultFlowThresholdKB = 1024
 )
 
@@ -54,16 +55,34 @@ func DefaultConfig() Config {
 	}
 }
 
+// ConfigFrom 从配置快照读出 RTMP 服务的各项：rtmp.handshakeSecond、rtmp.keepAliveSecond、
+// general.enableVhost、general.flowThreshold；secure 为真表示这是 RTMPS 监听。
+func ConfigFrom(snap *config.Snapshot, secure bool) Config {
+	return Config{
+		HandshakeSeconds: snap.Int("rtmp.handshakeSecond"),
+		KeepAliveSeconds: snap.Int("rtmp.keepAliveSecond"),
+		EnableVhost:      snap.Bool("general.enableVhost"),
+		FlowThresholdKB:  snap.Int("general.flowThreshold"),
+		Secure:           secure,
+	}
+}
+
 // Server 是 RTMP 服务：每条连接交给 Serve 处理，直到连接结束。
 type Server struct {
-	cfg     Config
+	cfg     func() Config
 	handler Handler
 	log     *slog.Logger
 }
 
-// NewServer 创建 RTMP 服务。handler 提供鉴权和媒体源。
+// NewServer 创建配置固定不变的 RTMP 服务。handler 提供鉴权和媒体源。
 func NewServer(cfg Config, handler Handler) *Server {
-	log := cfg.Logger
+	return NewServerFunc(func() Config { return cfg }, handler)
+}
+
+// NewServerFunc 创建 RTMP 服务。cfg 在每条新连接开始时调用一次，所以配置热加载之后新连接立即按新值工作
+// （官方版也是每条连接建立时才读 rtmp.handshakeSecond 这些配置）；日志取第一次调用时返回的 Logger。
+func NewServerFunc(cfg func() Config, handler Handler) *Server {
+	log := cfg().Logger
 	if log == nil {
 		log = slog.Default()
 	}
@@ -71,12 +90,14 @@ func NewServer(cfg Config, handler Handler) *Server {
 }
 
 // TCPOptions 返回挂到 netx.TCPServer 上需要的选项：发送超时等于 rtmp.keepAliveSecond，不设读空闲超时（由会话自己判断）。
+// 这两项在挂到 netx.TCPServer 的时候定下来，之后配置热加载不会改变它们。
 func (s *Server) TCPOptions() netx.TCPOptions {
+	cfg := s.cfg()
 	kind := SessionKind
-	if s.cfg.Secure {
+	if cfg.Secure {
 		kind = SecureSessionKind
 	}
-	return netx.TCPOptions{Kind: kind, SendTimeout: time.Duration(s.cfg.KeepAliveSeconds) * time.Second}
+	return netx.TCPOptions{Kind: kind, SendTimeout: time.Duration(cfg.KeepAliveSeconds) * time.Second}
 }
 
 // Serve 处理一条已经接受的连接，连接结束时返回。它符合 netx.NewTCPServer 要求的处理函数签名。

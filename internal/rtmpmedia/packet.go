@@ -25,6 +25,7 @@ const (
 	rtmpH264ConfigHdr  = 0
 	rtmpH264NALU       = 1
 	enhancedHeaderSize = 5
+	fourccAV1          = 0x61763031 // "av01"
 	fourccHEVC         = 0x68766331 // "hvc1"
 	fourccOpus         = 0x4F707573 // "Opus"
 )
@@ -143,6 +144,8 @@ func parseVideoPayload(p []byte) videoPacketInfo {
 		info.pktType = int(p[0] & 0x0f)
 		fourcc := binary.BigEndian.Uint32(p[1:5])
 		switch fourcc {
+		case fourccAV1:
+			info.codec = media.CodecAV1
 		case fourccHEVC:
 			info.codec = media.CodecH265
 		case 0x61766331: // avc1

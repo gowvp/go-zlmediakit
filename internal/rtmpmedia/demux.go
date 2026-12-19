@@ -182,6 +182,12 @@ func (d *Demuxer) makeVideoDecoder(codec media.CodecID, bitRate int) {
 		d.videoDec = newH264Decoder(emit, d.clock)
 	case media.CodecH265:
 		d.videoDec = newH265Decoder(emit, d.clock)
+	case media.CodecAV1:
+		if !d.cfg.DirectProxy {
+			return
+		}
+		fps, _ := d.meta["framerate"].(float64)
+		d.videoDec = &av1Decoder{track: media.NewAV1Track(fps, d.clock), emit: emit}
 	default:
 		return
 	}

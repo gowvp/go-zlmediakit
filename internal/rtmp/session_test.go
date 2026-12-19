@@ -420,7 +420,7 @@ type flowCase struct {
 // flowCases 返回流量统计的用例清单。
 func flowCases() []flowCase {
 	return []flowCase{
-		{"播放连接握手后达到阈值", 1, false, false, true, true},
+		{"握手收发相加超过五千字节", 5, false, false, true, true},
 		{"推流连接达到阈值", 1, true, false, true, false},
 		{"没达到阈值不上报", 100, false, false, false, false},
 		{"阈值为零时没发数据也上报", 0, false, true, true, true},
@@ -459,7 +459,7 @@ func runFlowCase(t *testing.T, tc flowCase) *FlowReport {
 	return &r
 }
 
-// TestFlowReportThreshold 连接结束时收到的数据量达到 general.flowThreshold 才上报流量统计；阈值为 0 或负数时每条连接都上报。
+// TestFlowReportThreshold 连接结束时收发的总量达到 general.flowThreshold 才上报流量统计；阈值为 0 或负数时每条连接都上报。
 func TestFlowReportThreshold(t *testing.T) {
 	t.Parallel()
 	for _, tc := range flowCases() {
@@ -478,8 +478,8 @@ func TestFlowReportThreshold(t *testing.T) {
 			if tc.publish && r.Info.Stream != "flow_pub" {
 				t.Errorf("推流连接上报的流 = %q", r.Info.Stream)
 			}
-			if !tc.raw && r.Bytes < handshakeBlock*2 {
-				t.Errorf("收到的字节数 %d 比握手本身还少", r.Bytes)
+			if !tc.raw && r.Bytes < handshakeBlock*4 {
+				t.Errorf("总字节数 %d 比双向握手还少", r.Bytes)
 			}
 		})
 	}

@@ -23,7 +23,6 @@ const (
 // TestAPI_getSnap_rtmpSource 服务自己当来源：往 RTMP 端口推一路流，getSnap 的 url 写成这个服务自己的 RTMP 地址，
 // ffmpeg 从服务拉到画面后截图；流不存在时 ffmpeg 失败，回默认截图。
 func TestAPI_getSnap_rtmpSource(t *testing.T) {
-	harness.PendingGo(t, "ZLM-45", "实现 RTMP 服务端，ffmpeg 能从服务拉到推流画面后删除本行")
 	snapSelfSource(t, "TestAPI_getSnap_rtmpSource", "rtmp")
 }
 

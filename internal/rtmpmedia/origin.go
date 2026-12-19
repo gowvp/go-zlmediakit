@@ -1,0 +1,165 @@
+package rtmpmedia
+
+import (
+	"log/slog"
+	"net"
+	"slices"
+	"strconv"
+	"sync"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/rtmp"
+)
+
+// 让 Stream 同时是全局媒体源表里这一路 rtmp 流的来源：getMediaList、getMediaInfo 看到的来源类型、
+// 连接地址、轨道和录制状态，以及 close_streams 的关闭，都通过下面这些方法取。
+var (
+	_ media.Origin        = (*Stream)(nil)
+	_ media.TrackProvider = (*Stream)(nil)
+	_ media.RecordState   = (*Stream)(nil)
+)
+
+// sockInfo 把推流或播放连接的两端地址转成 media.SockInfo；地址缺失或写法不对时返回 nil。
+// 端口解析不出来时取 0，和没有端口信息一样处理。
+func sockInfo(p rtmp.Peer) *media.SockInfo {
+	if p.Remote == nil || p.Local == nil {
+		return nil
+	}
+	peerIP, peerPort, err := net.SplitHostPort(p.Remote.String())
+	if err != nil {
+		return nil
+	}
+	localIP, localPort, err := net.SplitHostPort(p.Local.String())
+	if err != nil {
+		return nil
+	}
+	return &media.SockInfo{
+		PeerIP: peerIP, PeerPort: parsePort(peerPort),
+		LocalIP: localIP, LocalPort: parsePort(localPort),
+		Identifier: p.ID,
+	}
+}
+
+// parsePort 把端口文字转成数字，不是合法端口时返回 0。
+func parsePort(s string) uint16 {
+	n, err := strconv.ParseUint(s, 10, 16)
+	if err != nil {
+		return 0
+	}
+	return uint16(n)
+}
+
+// convertsToOtherProtocols 判断这一路推流的选项是否开了转成别的协议（HLS、MP4、RTSP、TS、fMP4 任意一种）。
+// 开了的话，即使轨道已经识别完、播放端走原包直通，也要继续解复用：轨道的帧数、码率、GOP 统计和后面的转协议输出
+// 都靠它，官方版在 MultiMediaSourceMuxer 启用时同样继续解复用。RTMP 自己不算，它就是这一路推流本身。
+func convertsToOtherProtocols(o media.ProtocolOption) bool {
+	return o.EnableHLS || o.EnableHLSFMP4 || o.EnableMP4 || o.EnableRTSP || o.EnableTS || o.EnableFMP4
+}
+
+// Type 实现 media.Origin：这一路流来自 RTMP 推流。
+func (s *Stream) Type() media.OriginType { return media.OriginRTMPPush }
+
+// URL 实现 media.Origin：返回空串，表示来源地址就用流自己的地址（rtmp://vhost/app/stream）。
+func (s *Stream) URL() string { return "" }
+
+// Sock 实现 media.Origin：返回当前推流连接的两端地址；流在等待续推、没有连接时返回上一个连接的地址。
+func (s *Stream) Sock() *media.SockInfo {
+	s.reg.mu.Lock()
+	defer s.reg.mu.Unlock()
+	return s.sock
+}
+
+// Close 实现 media.Origin：关闭这一路流。先让推流连接以「主动关闭」结束（不触发断线续推），再把流注销，
+// 这样连接已经断开、流正在等续推的时候也能被立即关掉。重复调用没有副作用。
+func (s *Stream) Close() bool {
+	s.reg.mu.Lock()
+	closeConn := s.peerClose
+	s.reg.mu.Unlock()
+	if closeConn != nil {
+		closeConn()
+	}
+	s.reg.drop(s)
+	return true
+}
+
+// IsRecording 实现 media.RecordState：RTMP 推流的流是否在做某种录制。
+// HLS 切片跟着这一路推流的 enable_hls 选项走，和官方版 getMediaInfo 的 isRecordingHLS 一致；MP4 录制现在不做，恒为假。
+func (s *Stream) IsRecording(kind media.RecordKind) bool {
+	return kind == media.RecordHLS && s.option.EnableHLS
+}
+
+// streamTrack 让 API 持有的轨道始终能读到当前统计。编码类型创建时就已确定，其他操作与本流的解包互斥。
+type streamTrack struct {
+	media.Track
+	mu *sync.Mutex
+}
+
+// Ready 在配置写入完成后再检查就绪状态，避免读取不完整的参数。
+func (t streamTrack) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.Track.Ready()
+}
+
+// Info 读取同一次写入后的帧数和轨道参数，查询时不用持有登记表的锁。
+func (t streamTrack) Info() media.TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.Track.Info()
+}
+
+// Input 保留轨道的写入行为，防止调用方绕过推流端的锁更新统计。
+func (t streamTrack) Input(f media.Frame) ([]media.Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.Track.Input(f)
+}
+
+// Tracks 实现 media.TrackProvider：返回这一路流识别出的轨道（含补出来的静音 AAC），音频在前、视频在后
+// （和官方版 getMediaInfo 的顺序一致）。ready 为真时只返回已就绪的轨道。
+func (s *Stream) Tracks(ready bool) []media.Track {
+	s.mu.Lock()
+	tracks := slices.Clone(s.tracks)
+	if s.mute != nil {
+		tracks = append(tracks, s.mute.Track())
+	}
+	s.mu.Unlock()
+	var audio, video []media.Track
+	for _, track := range tracks {
+		t := streamTrack{Track: track, mu: &s.trackMu}
+		if ready && !t.Ready() {
+			continue
+		}
+		if t.Codec().TrackType() == media.TrackAudio {
+			audio = append(audio, t)
+		} else {
+			video = append(video, t)
+		}
+	}
+	return append(audio, video...)
+}
+
+// addMuteAudioLocked 在轨道全部识别完时，给有视频、没有音频的流补一路静音 AAC：推流选项里 enable_audio 和 add_mute_audio
+// 都开着才补，和官方 MediaSink 宣布全部就绪时的做法一致；调用方须持有 s.mu。
+func (s *Stream) addMuteAudioLocked() {
+	if !s.option.EnableAudio || !s.option.AddMuteAudio {
+		return
+	}
+	hasAudio, hasVideo := false, false
+	for _, t := range s.tracks {
+		if t.Codec().TrackType() == media.TrackAudio {
+			hasAudio = true
+		} else {
+			hasVideo = true
+		}
+	}
+	if hasAudio || !hasVideo {
+		return
+	}
+	m, err := media.NewMuteAudio()
+	if err != nil {
+		slog.Warn("创建静音音轨失败", "key", s.key, "err", err)
+		return
+	}
+	s.mute = m
+}

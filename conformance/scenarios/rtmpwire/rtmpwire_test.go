@@ -2,9 +2,12 @@ package rtmpwire
 
 import (
 	"bytes"
+	"crypto/tls"
 	"errors"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
 	"sync"
@@ -670,6 +673,63 @@ func TestSessionHandshakeEdges(t *testing.T) {
 		t.Error("没有收到 S1 时不应该认为握手完成")
 	}
 	if _, err := Dial("127.0.0.1:1"); err == nil {
+		t.Error("连不上的地址应该返回错误")
+	}
+}
+
+// startTLSSink 起一个 TLS 监听（证书用标准库测试服务的自签名证书）：每条连接读 4 个字节，读到就通过返回的通道交出来；
+// 监听在测试结束时关闭。返回监听地址。
+func startTLSSink(t *testing.T) (string, <-chan []byte) {
+	t.Helper()
+	cert := httptest.NewUnstartedServer(http.NotFoundHandler())
+	cert.StartTLS()
+	t.Cleanup(cert.Close)
+	ln, err := tls.Listen("tcp", "127.0.0.1:0", cert.TLS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ln.Close() }) // 尽力清理：测试监听
+	got := make(chan []byte, 1)
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func() {
+				defer func() { _ = c.Close() }() // 尽力清理：测试连接
+				buf := make([]byte, 4)
+				if _, err := io.ReadFull(c, buf); err == nil {
+					got <- buf
+				}
+			}()
+		}
+	}()
+	return ln.Addr().String(), got
+}
+
+// TestDialTLS DialTLS 先完成 TLS 握手再交给会话：写出去的字节服务端按原样收到；
+// 证书不被信任时返回错误；连不上的地址返回错误。
+func TestDialTLS(t *testing.T) {
+	addr, got := startTLSSink(t)
+	s, err := DialTLS(addr, &tls.Config{InsecureSkipVerify: true}) //nolint:gosec // 测试用自签名证书
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	s.Write([]byte("rtmp"))
+	select {
+	case b := <-got:
+		if string(b) != "rtmp" {
+			t.Errorf("服务端收到 %q", b)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("服务端没有收到 TLS 连接上写出的字节")
+	}
+	if _, err := DialTLS(addr, nil); err == nil {
+		t.Error("自签名证书不被信任时应该返回错误")
+	}
+	if _, err := DialTLS("127.0.0.1:1", nil); err == nil {
 		t.Error("连不上的地址应该返回错误")
 	}
 }

@@ -164,3 +164,93 @@ func TestStream_rebuildMetaDefaults(t *testing.T) {
 		}
 	}
 }
+
+// TestDirectProxyTracks 检查纯直通也会处理实际配置，不能把元数据声明当成轨道已经就绪。
+// av01 的序列头取自上游 av1_rtmp_metadata.py 的 AV1 packet prefixes，故意不给元数据宽高。
+func TestDirectProxyTracks(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		id     float64
+		config []byte
+	}{
+		{"H264", 7, w.H264Config()},
+		{"H265", 0x68766331, w.H265ConfigEnhanced()},
+		{"AV1", 0x61763031, []byte("\x90av01\x81\x0c\x0c\x00\x0a\x0c\x00\x00\x00\x62\xea\x7f\xec\xfb\x95\xf2\x00\x80")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := testConfig()
+			s := newStream(NewRegistry(cfg), tc.name, cfg)
+			if err := s.SetMetaData(rtmp.Object{"videocodecid": tc.id, "audiocodecid": 10.0, "framerate": 60.0}); err != nil {
+				t.Fatal(err)
+			}
+			if len(s.Tracks(true)) != 0 {
+				t.Fatal("只有声明时轨道不应就绪")
+			}
+			for _, p := range []*rtmp.Packet{{Type: w.TypeVideo, Payload: tc.config}, {Type: w.TypeAudio, Payload: []byte{0xaf, 0, 0x11, 0x90}}} {
+				if err := s.WritePacket(p); err != nil {
+					t.Fatal(err)
+				}
+			}
+			tracks := s.Tracks(true)
+			if len(tracks) != 2 {
+				t.Fatalf("期望两条就绪轨道，得到 %d", len(tracks))
+			}
+			a, v := tracks[0].Info(), tracks[1].Info()
+			if a.SampleRate != 48000 || a.Channels != 2 || v.CodecName != tc.name || v.Width == 0 || v.Height == 0 {
+				t.Fatalf("实际配置未生效 %+v %+v", a, v)
+			}
+			if tc.name == "AV1" && (v.Width != 2560 || v.Height != 1440 || v.FPS != 60) {
+				t.Fatalf("AV1 轨道不符 %+v", v)
+			}
+		})
+	}
+}
+
+// TestDirectAV1Sequence 只有正确的序列头才可决定画面尺寸，带时间分隔符的帧也能补齐缺省配置。
+func TestDirectAV1Sequence(t *testing.T) {
+	cfg := testConfig()
+	s := newStream(NewRegistry(cfg), "av1", cfg)
+	write := func(payload string) {
+		t.Helper()
+		if err := s.WritePacket(&rtmp.Packet{Type: w.TypeVideo, Payload: []byte(payload)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("\x90av01\x81\x0c\x0c\x00\x0a\x0c\x00")
+	write("\x91av01\x12\x00\x0a\xff")
+	if len(s.Tracks(true)) != 0 {
+		t.Fatal("截断数据不能使轨道就绪")
+	}
+	write("\x91av01\x12\x00\x0a\x0c\x00\x00\x00\x62\xea\x7f\xec\xfb\x95\xf2\x00\x80")
+	write("\x90av01\x80\x0c\x0c\x00")
+	tracks := s.Tracks(true)
+	if len(tracks) != 1 || tracks[0].Info().Width != 2560 || tracks[0].Info().Height != 1440 {
+		t.Fatal("AV1 帧中的序列头应能补齐宽高，异常配置也不应丢失已有参数")
+	}
+}
+
+// TestDirectAV1RejectsCodecChange 已经建好 AV1 轨道后收到其他编码的包，应拒绝而不是当成 AV1 数据读取。
+func TestDirectAV1RejectsCodecChange(t *testing.T) {
+	cfg := testConfig()
+	s := newStream(NewRegistry(cfg), "mixed", cfg)
+	if err := s.SetMetaData(rtmp.Object{"videocodecid": "av01"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WritePacket(&rtmp.Packet{Type: w.TypeVideo, Payload: w.H265ConfigEnhanced()}); err == nil {
+		t.Fatal("AV1 轨道不应接受 H265 配置")
+	}
+}
+
+// TestDirectAV1HeaderOnly 本机 ffmpeg 直接编码 AV1 可能发出只有增强头的包。
+// 官方 VpxRtmpDecoder 即使已有元数据轨道也会检查每个增强包的长度，不能当成有效的配置或帧。
+func TestDirectAV1HeaderOnly(t *testing.T) {
+	s := newStream(NewRegistry(testConfig()), "short", testConfig())
+	if err := s.SetMetaData(rtmp.Object{"videocodecid": "av01"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, data := range []string{"\x90av01", "\x91av01", "\x94av01"} {
+		if err := s.WritePacket(&rtmp.Packet{Type: w.TypeVideo, Payload: []byte(data)}); err != errShortVideoPacket {
+			t.Errorf("增强包 %x 只有头，应报长度错误，得到 %v", data, err)
+		}
+	}
+}

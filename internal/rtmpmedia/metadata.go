@@ -41,6 +41,8 @@ func withTitle(meta any) (any, error) {
 // codecAMFValue 返回写入 onMetaData 的 videocodecid/audiocodecid，受 enhanced 开关影响。
 func codecAMFValue(codec media.CodecID, enhanced bool) any {
 	switch codec {
+	case media.CodecAV1:
+		return float64(fourccAV1)
 	case media.CodecH264:
 		if enhanced {
 			return float64(0x61766331) // avc1
@@ -158,10 +160,15 @@ func videoCodecFromMeta(v any) media.CodecID {
 		switch id {
 		case rtmpCodecH264, 0x61766331:
 			return media.CodecH264
+		case fourccAV1:
+			return media.CodecAV1
 		case rtmpCodecH265, fourccHEVC:
 			return media.CodecH265
 		}
 	case string:
+		if x == "av01" {
+			return media.CodecAV1
+		}
 		if x == "hvc1" || x == "hvcC" {
 			return media.CodecH265
 		}

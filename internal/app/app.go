@@ -165,6 +165,10 @@ func run(opts cli.Options, exe string) int {
 	if err == nil {
 		err = startShell(cfg, shellSrv)
 	}
+	var rtmpSvc *rtmpService
+	if err == nil {
+		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hooks: hc, media: reg, sessions: sessions, pool: eventPool})
+	}
 	if err != nil {
 		slog.Error("Start server failed", "err", err)
 		stopKeepalive()
@@ -173,6 +177,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	waitAndReload(ctx, cfg, store, opts)
 	_ = shellSrv.Close() // 尽力清理：关闭 Shell 服务
+	_ = rtmpSvc.Close()  // 尽力清理：退出时关闭 RTMP 监听和连接
 	rtpMgr.CloseAll()
 	stopBind()
 	shutdown(hs, hc, stopKeepalive)

@@ -544,7 +544,7 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 | 上游门禁用例 `tests/test_amf.cpp`（TEST-002） | 输入数据和期望结果改写成 `internal/rtmp/amf_gate_test.go`；黑盒里对应 `AM/depth_*`、`AM/data_leading_numbers_*`、`AM/amf3_*` | 单元测试加金样回放 |
 | 内部逻辑的单元测试：AMF、握手、分块、地址解析、信箱、会话收尾 | `internal/rtmp/*_test.go` | 同上 |
 
-**一份用例两处使用**：用例代码只写一遍（`conformance/scenarios`）。`conformance/rtmp_test.go` 里每组调 `scenarios.RunRTMP`，对整个 MediaServer 跑（官方版录制，Go 版比对）；`internal/rtmp/replay_test.go` 用 `scenarios.ReplayRTMP` 和 `harness.NewInProcessServerWithPorts` 对进程内的 RTMP 服务回放同一批金样，读的是同一份金样。MediaServer 启动 RTMP 服务（ZLM-45 接入 `internal/rtmp`）之前，黑盒的 Go 版标记为 `PendingGo`（卡号 ZLM-45），进程内回放就是 Go 版的证据。
+**一份用例两处使用**：用例代码只写一遍（`conformance/scenarios`）。`conformance/rtmp_test.go` 里每组调 `scenarios.RunRTMP`，对整个 MediaServer 跑（官方版录制，Go 版比对）；`internal/rtmp/replay_test.go` 用 `scenarios.ReplayRTMP` 和 `harness.NewInProcessServerWithPorts` 对进程内的 RTMP 服务回放同一批金样，读的是同一份金样。MediaServer 启动 RTMP 服务（ZLM-45 接入 `internal/rtmp` 与 `internal/rtmpmedia`）之后，黑盒的 Go 版全部通过。
 
 - 客户端库 `conformance/scenarios/rtmpwire`：能发任意字节的 RTMP 客户端，握手（简单、复杂、坏摘要）、块头四种格式、1 到 3 字节的块流 ID、AMF0 与 AMF3 的各种写法和畸形写法都能手工构造，并把服务端的每条消息整理成金样里的观测。它自己有单元测试（`rtmpwire_test.go`），编码和解码各自按规范独立写，互相印证。
 - 观测写法：每个用例是一份 `Case.Doc`，会话按阶段（`Drain` 一次一个阶段）记录服务端发来的消息和是否被断开；音视频只记头部和摘要，不把大块数据写进金样。服务端“应该保持连接”和“应该断开”都是断言的一部分。
@@ -553,6 +553,14 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 - 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestRTMP_(handshake|chunk|control|amf|session|auth|timeout|concurrent)$' -timeout 60m`，每一组都要连录 3 次一致才能提交；鉴权组需要官方版容器能连回测试机上的 Hook 接收器（对官方版测试台会让接收器监听全部网卡）。
 - 会话行为的补充单元测试在 `internal/rtmp/session_test.go`：同一连接重复 `publish`、推流权的保留与归还（异常断开保留、主动结束不保留）、默认元数据、推流前配置帧的补写顺序、播放连接发音视频包、流量统计的上报阈值、RTMPS 的会话类型。
 - 覆盖率：`go test -race -count=1 -coverpkg=./internal/rtmp,./conformance/scenarios/rtmpwire -coverprofile=tmp/rtmp.cover ./internal/rtmp` 之后用 `go tool cover -func=tmp/rtmp.cover` 看逐函数覆盖率。回放 8 组加单元测试大约需要 90 秒（-race）。
+
+## RTMP 服务端的进程和黑盒验证
+
+- 执行 `ZLM_TARGET=go go test -count=1 -timeout 30m ./conformance -run 'TestRTMP_|TestMedia_|TestAPI_getSnap_rtmpSource'`。对官方版用相同的命令，把 `ZLM_TARGET` 设为 `oracle`，超时用 `40m`。整包实测超过了 Go 默认的 10 分钟，CI 也使用这两个超时。
+- 除上述协议层 8 组外，服务端还跑 5 组桥接、流不存在时的 Hook（`TestRTMP_notFound`）和同名争用（`TestRTMP_publishRace`）。几路先拿到 Publish.Start，再按指定顺序推送媒体，只有先登记的一路保留。重录争用用例用 `ZLM_TARGET=oracle ZLM_RECORD=1 go test -count=1 ./conformance -run '^TestRTMP_publishRace$'`，连续 3 次文件相同才能提交。
+- `go test -race -count=1 ./internal/app -run 'TestRTMP|TestUpstreamStartupScript'` 对 Go 版进程验证端口占用和 TLS 推流，依次用明文和 TLS 订阅，再逐个退出，核对人数 0、1、2、1、0，以及有观众时非强制关流失败。上游启动脚本只测试启动辅助逻辑，缺少 python3 会跳过该项。
+- `go test -race -count=1 ./internal/rtmpmedia -run 'TestDirect|TestRegistry'` 检查实际轨道、首帧就绪、争用和退订。`go test -race -count=1 ./internal/rtmp ./internal/hook -run 'TestFlowReportThreshold|TestNonObject|TestNotificationCalls|TestWaitingCalls'` 检查双向流量阈值，以及通知和鉴权对非对象响应的不同处理。
+- 原版 `tests/integration/rtmp_setdataframe.py`、`tests/integration/av1_rtmp_metadata.py` 都用 `python3 脚本路径 --server MediaServer路径` 运行。前者需要 librtmp，两者都依赖 HTTP-FLV，单独验证 RTMP 播放和 API 轨道不能代替原脚本验收。AV1 这里只验证 Enhanced RTMP 直通的序列头、帧和播放，其他协议转 RTMP、MP4 录制另测。
 
 ## RTSP 协议层（`internal/rtsp`）的对照
 
@@ -585,5 +593,5 @@ getSnap（实时截图）和 deleteSnapDirectory（删除截图目录）涉及�
 - 观测写法：响应整理成文档（`snapDoc`：状态码、确定的几个响应头、图片格式和宽高、是否逐字节等于默认截图、来源有没有收到请求）；截图目录整理成 `<地址标签>/<ts>.jpeg` 的列表（`snapTree`：目录名是 URL 的 md5，换成用例里起的标签；时间戳换成 `<ts>`；0 字节的文件写成「（空）」）；子进程日志整理成头部各行加输出类型（`snapLogDoc`：pid、工作目录、地址、md5、时间戳换成占位符，头部的空行也保留）。
 - 不放宽的：失败回的默认截图逐字节（47255 字节）相同；占位文件、缓存命中与过期、日志头每一行、日志文件名；响应里的 `Content-Type`（成功是 `image/jpeg`，默认截图是 `image/png`，排队超时文本是 `text/plain`，不带字符集）。
 - 放宽的（原因写在用例里）：JPEG 字节（ffmpeg 版本不同）；`timeout_sec` 为 0 时回超时文本还是默认截图（取决于排队用了几毫秒）；同时发起的多个相同请求里几个回 JPEG、几个回默认截图（官方版没有互斥，取决于调度，只比对「每个响应都合法、至少一个是 JPEG」）；ffmpeg 对非 ASCII 地址会不会先转成 `%XX` 再发出（来源收到的查询串先解码再比较）。
-- 用自己的流当来源：`TestAPI_getSnap_rtmpSource`、`TestAPI_getSnap_rtspSource` 对 Go 版用 `PendingGo` 跳过（卡号分别是 ZLM-45、ZLM-31，服务端实现后由对应的卡去掉）。
+- 用自己的流当来源：`TestAPI_getSnap_rtmpSource` 已在 ZLM-45 实现后通过；`TestAPI_getSnap_rtspSource` 对 Go 版用 `PendingGo` 跳过（卡号 ZLM-31，服务端实现后由对应的卡去掉）。
 - 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^(TestAPI_getSnap_.*|TestAPI_deleteSnapDirectory_.*)$' -count=1 -timeout 60m`，约 2 分钟；要连录 3 次，金样不变才能提交。

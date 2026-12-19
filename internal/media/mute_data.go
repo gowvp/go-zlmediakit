@@ -40,3 +40,38 @@ var muteAudioConfig = []byte{0x15, 0x88}
 
 // muteFrameMS 是一帧静音 AAC 覆盖的时长（毫秒）。
 const muteFrameMS = 128
+
+// MuteAudio 是给只有视频的流补的静音 AAC 音轨：随着视频时间推进，每 128 毫秒补一帧静音，
+// 官方版在流里有视频、没有音频、protocol.add_mute_audio 开着时这样补，getMediaInfo 里能看到这条音轨在持续走帧。
+// 不是并发安全的：调用方负责让 Feed 串行。
+type MuteAudio struct {
+	track Track
+	idx   uint64 // 上一次补帧的序号
+}
+
+// NewMuteAudio 创建静音音轨，音轨参数固定为官方的 AudioSpecificConfig。
+func NewMuteAudio() (*MuteAudio, error) {
+	t, err := NewAACTrack(muteAudioConfig, nil)
+	if err != nil {
+		return nil, err
+	}
+	return &MuteAudio{track: t}, nil
+}
+
+// Track 返回静音音轨本身，供轨道列表展示和下游订阅。
+func (m *MuteAudio) Track() Track { return m.track }
+
+// Feed 在每收到一帧视频时调用：按这一帧的 dts 算出静音帧的序号，序号变了才补一帧（时间戳是序号乘 128 毫秒）。
+// 补出的帧已经送进静音音轨，音轨的帧数、时长统计随之更新；返回音轨产出的帧，没补帧或补帧失败时返回 nil。
+func (m *MuteAudio) Feed(videoDTS uint64) []Frame {
+	idx := videoDTS / muteFrameMS
+	if idx == m.idx {
+		return nil
+	}
+	m.idx = idx
+	out, err := m.track.Input(Frame{Codec: CodecAAC, DTS: idx * muteFrameMS, Data: muteADTS, Prefix: 7})
+	if err != nil {
+		return nil // 静音帧是固定内容，输入失败说明轨道被改坏，丢弃即可
+	}
+	return out
+}

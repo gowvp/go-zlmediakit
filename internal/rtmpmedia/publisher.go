@@ -9,10 +9,13 @@ import (
 // Publisher 是推流端写入权，包装 Stream 并实现 rtmp.Publisher。
 type Publisher struct {
 	stream *Stream
+	// continuePush 是这一次推流连接异常断开后保留流的时长：取自这次连接鉴权时拿到的选项（protocol.continue_push_ms
+	// 被 on_publish 应答覆盖后的值），所以接管同一路流的新连接按它自己的选项算，和官方版一致。
+	continuePush time.Duration
 }
 
 // ContinuePush 返回异常断开后的保留时长。
-func (p *Publisher) ContinuePush() time.Duration { return p.stream.ContinuePush() }
+func (p *Publisher) ContinuePush() time.Duration { return p.continuePush }
 
 // Stop 结束推流。
 func (p *Publisher) Stop(hold time.Duration) { p.stream.Stop(hold) }

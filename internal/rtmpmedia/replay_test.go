@@ -2,6 +2,7 @@ package rtmpmedia
 
 import (
 	"net"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -12,12 +13,12 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
 
-// TestReplayBridgeGoldens 用官方版录下的桥接金样回放进程内的 RTMP 服务（Registry 作媒体源），
-// 与同一份 conformance 黑盒金样比对，作为 Go 版桥接行为的证据。
+// TestReplayBridgeGoldens 用官方版录下的桥接金样和同名推流争用金样回放进程内的 RTMP 服务（Registry 作媒体源），
+// 与同一份 conformance 黑盒金样比对，作为 Go 版桥接和登记冲突行为的证据。
 // 各用例组各启一个本机随机端口的服务、互不依赖，所以子测试并行跑；环境变量只在父测试里设，并行的子测试只读。
 func TestReplayBridgeGoldens(t *testing.T) {
 	t.Setenv("ZLM_TARGET", "go")
-	for _, g := range scenarios.BridgeGroups() {
+	for _, g := range slices.Concat(scenarios.BridgeGroups(), scenarios.PublishRaceGroups()) {
 		t.Run(g.Name, func(t *testing.T) {
 			t.Parallel()
 			replayBridgeGroup(t, g)

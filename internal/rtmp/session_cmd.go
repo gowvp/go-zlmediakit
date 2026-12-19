@@ -138,7 +138,7 @@ func (s *session) onConnect(dec *amfDecoder) error {
 	} else if i := strings.LastIndexByte(tcURL, '?'); i >= 0 {
 		tcURL = tcURL[:i]
 	}
-	if err := s.info.Parse(tcURL, s.srv.cfg.EnableVhost); err != nil {
+	if err := s.info.Parse(tcURL, s.cfg.EnableVhost); err != nil {
 		return err
 	}
 	s.info.Schema = schemaRTMP
@@ -209,7 +209,7 @@ func (s *session) parseStream(dec *amfDecoder) error {
 		return err
 	}
 	s.info.Stream = getStreamID(name)
-	return s.info.Parse(s.info.URL(), s.srv.cfg.EnableVhost)
+	return s.info.Parse(s.info.URL(), s.cfg.EnableVhost)
 }
 
 // onPublish 处理 publish：应用或流为空直接按鉴权失败回复，否则在后台调用 Handler 完成鉴权和流注册。

@@ -83,12 +83,12 @@ type Handler interface {
 type FlowReport struct {
 	Info     MediaInfo     // 这个连接最后使用的流标识
 	Peer     Peer          // 对端信息
-	Bytes    uint64        // 连接上收到的总字节数
+	Bytes    uint64        // 连接上收发的总字节数
 	Duration time.Duration // 连接持续时间（向下取整到秒）
 	IsPlayer bool          // 这个连接没有取得过推流权就算播放器
 }
 
-// FlowReporter 是 Handler 可以额外实现的接口：连接结束且收到的数据量达到阈值时收到流量统计。
+// FlowReporter 是 Handler 可以额外实现的接口：连接结束且收发总量达到阈值时收到流量统计。
 type FlowReporter interface {
 	FlowReport(report FlowReport)
 }

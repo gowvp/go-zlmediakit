@@ -67,9 +67,8 @@ type Sink struct {
 	haveVideo             bool
 	// muteAudio 为真（默认）时，全部就绪后如果有视频、没有音频，补一路静音 AAC。
 	muteAudio bool
-	// mute 是补出来的静音音轨，没有补时为 nil；muteIdx 是上一次补帧的序号。
-	mute    Track
-	muteIdx uint64
+	// mute 是补出来的静音音轨，没有补时为 nil。
+	mute *MuteAudio
 }
 
 // NewSink 创建等待器。clock 为 nil 时用系统时钟；测试传入可控的时钟，避免固定 sleep。
@@ -170,7 +169,7 @@ func (s *Sink) ResetTracks() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.audioAdded, s.haveVideo, s.allReady = false, false, false
-	s.mute, s.muteIdx = nil, 0
+	s.mute = nil
 	s.started = s.clock()
 	s.tracks = nil
 	s.unread = map[TrackType][]Frame{}
@@ -232,6 +231,20 @@ func (s *Sink) InputFrame(f Frame) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.input(f)
+}
+
+// InputDecodedFrame 接收已经通过对应轨道 Input 的帧。首次接收只缓存和检查就绪，避免重复解码和计数；
+// 当所有轨道齐备时，仍由 emit 把缓存逐帧回放给轨道，和普通输入走同一个就绪流程。
+func (s *Sink) InputDecodedFrame(f Frame) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st := s.find(f.Codec.TrackType())
+	if st == nil {
+		return nil
+	}
+	st.got = true
+	s.forward(st.typ, f)
+	return s.check()
 }
 
 // input 是 InputFrame 的内部版本：标记轨道收到过数据，交给轨道处理，转发或缓存产出的帧，再检查是否就绪。
@@ -370,29 +383,21 @@ func (s *Sink) addMuteTrack() {
 	if !s.cfg.EnableAudio || s.find(TrackAudio) != nil {
 		return
 	}
-	t, err := NewAACTrack(muteAudioConfig, nil)
+	m, err := NewMuteAudio()
 	if err != nil {
 		return // 固定配置不会失败，防御性处理
 	}
-	s.mute = t
+	s.mute = m
+	t := m.Track()
 	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true})
 	if s.h.OnTrackReady != nil {
 		s.h.OnTrackReady(t)
 	}
 }
 
-// feedMute 每收到一帧视频，就按它的 dts 补静音：每 128 毫秒一帧，序号变了才补，时间戳是序号乘 128。
+// feedMute 每收到一帧视频，就让静音音轨按它的 dts 补静音，补出的帧像普通音频帧一样往下游发。
 func (s *Sink) feedMute(v Frame) {
-	idx := v.DTS / muteFrameMS
-	if idx == s.muteIdx {
-		return
-	}
-	s.muteIdx = idx
-	out, err := s.mute.Input(Frame{Codec: CodecAAC, DTS: idx * muteFrameMS, Data: muteADTS, Prefix: 7})
-	if err != nil {
-		return // 静音帧是固定内容，输入失败说明轨道被改坏，丢弃即可
-	}
-	for _, o := range out {
+	for _, o := range s.mute.Feed(v.DTS) {
 		s.forward(TrackAudio, o)
 	}
 }

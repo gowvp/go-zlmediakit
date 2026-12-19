@@ -1,7 +1,9 @@
 package rtmpmedia
 
 import (
+	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -31,12 +33,28 @@ type Stream struct {
 
 	proxyRing *ring.Ring[*rtmp.Packet]
 	demux     *Demuxer
+	probe     *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
 	mux       *Muxer
 	allReady  bool
 
+	// 下面这组登记状态由 Registry.mu 保护（不是 s.mu），见 Registry 的锁规则。
 	registered bool
 	owned      bool
+	dead       bool // 已经被注销，之后不会再登记
 	release    *time.Timer
+	tuple      media.MediaTuple     // 流在全局媒体源表里的名字，来自第一个推流连接的地址；创建时设好，之后只读
+	option     media.ProtocolOption // 第一个推流连接鉴权后拿到的转协议选项；创建时设好，之后只读
+	sock       *media.SockInfo      // 当前推流连接的两端地址
+	peerClose  func()               // 让当前推流连接以「主动关闭」结束
+	mediaSrc   *media.Source        // 创建推流时绑定，登记前和关流后也用同一对象统计订阅变化，没有全局表时为空
+
+	announcePending atomic.Bool // 刚登记过、还没登记到全局媒体源表和唤醒播放连接
+	lost            atomic.Bool // 登记时发现同名流已被别的推流连接抢先登记，这一路被淘汰；之后的写入都返回 errSourceExists，推流连接随之断开
+
+	// trackMu 保护轨道内容；写入时先拿它再拿 mu，登记回调前必须释放，允许回调立即读轨道。
+	trackMu sync.Mutex
+	tracks  []media.Track    // 解复用识别出的轨道，按出现顺序，由 s.mu 保护
+	mute    *media.MuteAudio // 没有音频、开着 add_mute_audio 时补的静音 AAC，没补时为 nil；只在推流 goroutine 里写（OnTracksDone），读 Tracks 时由 s.mu 保护
 
 	pendingMetaRing bool // 元数据已重建但环尚未建立，待首个关键帧入环后补写 onMetaData
 
@@ -67,11 +85,28 @@ func (s *Stream) OnTrack(t media.Track) {
 		s.stamps[typ] = media.NewStamp()
 		s.stampOrder = append(s.stampOrder, typ)
 	}
+	if s.cfg.DirectProxy && !s.cfg.ProtocolDemux && !convertsToOtherProtocols(s.option) && s.reg.svc.Media != nil {
+		if s.probe == nil {
+			cfg := s.cfg.Sink
+			cfg.EnableAudio = s.option.EnableAudio
+			s.probe = media.NewSink(cfg, media.SinkHandler{}, nil)
+			s.probe.SetMuteAudio(false) // Stream 统一补静音，这里只等待原始轨道。
+		}
+		if !s.probe.AddTrack(t) {
+			return
+		}
+	}
+	s.mu.Lock()
+	s.tracks = append(s.tracks, t)
+	s.mu.Unlock()
 	s.mux.OnTrack(t)
 }
 
 // OnFrame 实现 FrameSink，在重封装模式下按相对增量修正时间戳后送入复用器。
 func (s *Stream) OnFrame(f media.Frame) error {
+	if s.probe != nil {
+		return s.probe.InputDecodedFrame(f)
+	}
 	if !s.cfg.DirectProxy {
 		if st := s.stamps[f.Codec.TrackType()]; st != nil {
 			pts := int64(f.PTS)
@@ -82,7 +117,11 @@ func (s *Stream) OnFrame(f media.Frame) error {
 			f.DTS, f.PTS = uint64(dts), uint64(ptsOut)
 		}
 	}
-	return s.mux.OnFrame(f)
+	err := s.mux.OnFrame(f)
+	if s.mute != nil && f.Codec.TrackType() == media.TrackVideo {
+		s.mute.Feed(f.DTS) // 静音音轨随视频时间推进补帧，帧数、时长统计才会走
+	}
+	return err
 }
 
 // OnTracksDone 实现 FrameSink；须先标记轨道就绪再让复用器发配置包，避免 onMuxPacket 持锁时回调 markAllTrackReady 死锁。
@@ -96,6 +135,7 @@ func (s *Stream) OnTracksDone() {
 	s.mu.Lock()
 	if !s.allReady {
 		s.allReady = true
+		s.addMuteAudioLocked()
 		if s.recreateMeta || !s.cfg.DirectProxy {
 			s.rebuildMetaLocked()
 		}
@@ -124,7 +164,30 @@ func (s *Stream) setMetaLocked(meta any) {
 }
 
 // SetMetaData 保存元数据；环已建立时重新登记并下发 onMetaData，与官方 RtmpMediaSource 一致。
+// 这次调用让流刚好登记的话，在释放锁之后接着登记到全局媒体源表并唤醒等流的播放连接；
+// 登记时发现同名流已被别的推流连接抢先登记的话，返回 errSourceExists，让推流连接断开。
 func (s *Stream) SetMetaData(meta any) error {
+	err := s.setMetaData(meta)
+	s.reg.announce(s)
+	if err == nil {
+		err = s.lostErr()
+	}
+	return err
+}
+
+// lostErr 返回这一路推流登记失败（同名流已被别的推流连接抢先登记）的错误，没有失败时为空。
+// 用原子标记判断，因为每个媒体包写入之后都要查一次，不能每次都去抢登记表的锁。
+func (s *Stream) lostErr() error {
+	if !s.lost.Load() {
+		return nil
+	}
+	return fmt.Errorf("%w: rtmp://%s", errSourceExists, s.key)
+}
+
+// setMetaData 是 SetMetaData 持锁部分的实现。
+func (s *Stream) setMetaData(meta any) error {
+	s.trackMu.Lock()
+	defer s.trackMu.Unlock()
 	titled, err := withTitle(meta)
 	if err != nil {
 		return err
@@ -136,6 +199,10 @@ func (s *Stream) SetMetaData(meta any) error {
 		s.mu.Lock()
 		s.recreateMeta = true
 		s.mu.Unlock()
+	} else if s.probe != nil {
+		if err := s.probe.AddTrackCompleted(); err != nil {
+			return err
+		}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -152,8 +219,22 @@ func (s *Stream) SetMetaData(meta any) error {
 }
 
 // WritePacket 写入推流端音视频包；直通模式写环，非直通走解复用再经复用器回到环。
-// 允许超长：需要分支处理音视频门控、直通代理与转协议解复用及配置包重发流程。
+// 这次调用让流刚好登记的话，在释放锁之后接着登记到全局媒体源表并唤醒等流的播放连接；
+// 登记时发现同名流已被别的推流连接抢先登记的话，返回 errSourceExists，让推流连接断开。
 func (s *Stream) WritePacket(pkt *rtmp.Packet) error {
+	err := s.writePacket(pkt)
+	s.reg.announce(s)
+	if err == nil {
+		err = s.lostErr()
+	}
+	return err
+}
+
+// writePacket 是 WritePacket 的实现。
+// 允许超长：需要分支处理音视频门控、直通代理与转协议解复用及配置包重发流程。
+func (s *Stream) writePacket(pkt *rtmp.Packet) error {
+	s.trackMu.Lock()
+	defer s.trackMu.Unlock()
 	s.mu.Lock()
 	if pkt.Type == rtmp.TypeVideo {
 		s.haveVideo = true
@@ -162,8 +243,11 @@ func (s *Stream) WritePacket(pkt *rtmp.Packet) error {
 		s.addConfig(pkt)
 	}
 	skipProxy := pkt.IsConfigFrame() && s.proxyRing == nil && s.cfg.DirectProxy
-	needDemux := !s.allReady || !s.cfg.DirectProxy
-	if s.cfg.DirectProxy && pkt.Type == rtmp.TypeVideo && len(pkt.Payload) > 0 && pkt.Payload[0]&0x80 != 0 {
+	// 元数据只声明了有哪些轨道，纯直通也要继续解析配置帧才能得到实际宽高和采样率。
+	needDemux := pkt.IsConfigFrame() || !s.allReady || !s.cfg.DirectProxy || s.cfg.ProtocolDemux || convertsToOtherProtocols(s.option)
+	if s.probe != nil {
+		needDemux = !s.probe.AllTrackReady()
+	} else if s.cfg.DirectProxy && pkt.Type == rtmp.TypeVideo && len(pkt.Payload) > 0 && pkt.Payload[0]&0x80 != 0 {
 		needDemux = true
 	}
 	directProxy := s.cfg.DirectProxy
@@ -303,7 +387,7 @@ func (s *Stream) writeBatchToRingLocked(pkts []*rtmp.Packet, keyPos bool) {
 		return
 	}
 	if s.proxyRing == nil {
-		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, nil)
+		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
 		if s.hasMeta {
 			s.reg.register(s)
 		}
@@ -378,40 +462,54 @@ func (s *Stream) ConfigFrames(fn func(*rtmp.Packet)) {
 	}
 }
 
+// onReaders 按环的事件顺序同步观看人数。初始回调为零，之后每次订阅、退出、慢客户端被摘掉或关环都只变动一人。
+func (s *Stream) onReaders(n int) {
+	src := s.mediaSrc
+	if src == nil {
+		return
+	}
+	switch current := src.ReaderCount(); {
+	case n > current:
+		src.AddReader()
+	case n < current:
+		src.RemoveReader()
+	}
+}
+
 // Subscribe 实现 rtmp.Source。
 func (s *Stream) Subscribe() rtmp.Subscription {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.proxyRing == nil {
-		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, nil)
+		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
 	}
 	return s.proxyRing.Subscribe(ring.SubOptions{})
 }
 
-// ContinuePush 返回续推保留时长。
-func (s *Stream) ContinuePush() time.Duration {
-	return time.Duration(s.cfg.ContinuePushMS) * time.Millisecond
-}
-
-// Stop 结束推流，hold>0 时保留流等待续推。
+// Stop 结束推流连接。hold 大于 0 且流已经登记时，流再保留这么长时间等待同一个推流器接管，到时没人接管就注销；
+// hold 为 0 时立即注销。从没登记过的流没人看得到、也没人能接管，不需要保留。
 func (s *Stream) Stop(hold time.Duration) {
-	s.mu.Lock()
-	reg := s.reg
+	r := s.reg
+	r.mu.Lock()
 	s.owned = false
-	s.mu.Unlock()
-	reg.mu.Lock()
-	defer reg.mu.Unlock()
-	if hold <= 0 {
-		reg.dropLocked(s)
+	if hold > 0 && s.registered {
+		s.release = time.AfterFunc(hold, func() { r.dropIfIdle(s) })
+		r.mu.Unlock()
 		return
 	}
-	s.release = time.AfterFunc(hold, func() {
-		reg.mu.Lock()
-		defer reg.mu.Unlock()
-		if !s.owned {
-			reg.dropLocked(s)
-		}
-	})
+	ms := r.dropLocked(s)
+	r.mu.Unlock()
+	r.finishDrop(s, ms)
+}
+
+// closeRing 关闭 GOP 环，订阅它的播放连接随之结束；环还没建立时什么也不做。
+func (s *Stream) closeRing() {
+	s.mu.Lock()
+	r := s.proxyRing
+	s.mu.Unlock()
+	if r != nil {
+		r.Close()
+	}
 }
 
 // rebuildMetaLocked 用当前轨道参数重建 onMetaData；调用方须持有 s.mu。
