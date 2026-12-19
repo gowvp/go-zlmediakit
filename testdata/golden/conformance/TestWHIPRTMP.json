@@ -1,0 +1,31 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": [
+				"fmp4/8/H264",
+				"fmp4/8/opus",
+				"hls/8/H264",
+				"hls/8/opus",
+				"rtmp/8/H264",
+				"rtmp/8/opus",
+				"rtsp/8/H264",
+				"rtsp/8/opus",
+				"ts/8/H264",
+				"ts/8/opus"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "video",
+			"value": "h264,320,240,12"
+		},
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": null
+		}
+	]
+}

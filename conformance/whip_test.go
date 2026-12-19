@@ -307,3 +307,35 @@ func whipCheckHooks(t *testing.T, c *harness.Case, h *harness.HookServer) {
 	slices.Sort(events)
 	whipDoc(c, "hooks", events)
 }
+
+// TestWHIPRTMP 从同名 RTMP 流无损取出 H264，再解码核对帧数和尺寸，避免只登记流名也算通过。
+func TestWHIPRTMP(t *testing.T) {
+	if out, err := exec.Command("ffmpeg", "-hide_banner", "-muxers").CombinedOutput(); err != nil || !bytes.Contains(out, []byte(" whip ")) {
+		t.Skip("需要支持 WHIP 的 ffmpeg")
+	}
+	c, h := whipCase(t)
+	stop := whipStart(t, c, "rtmp")
+	whipWait(t, c, "rtmp", 5)
+	srv := c.Server()
+	addr := "rtmp://" + harness.ServerAddr(srv, srv.Ports().RTMP) + "/live/rtmp"
+	ctx, cancel := context.WithTimeout(t.Context(), rtcDeadline)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-nostdin", "-v", "error", "-analyzeduration", "1200000", "-i", addr,
+		"-map", "0:v:0", "-c:v", "copy", "-frames:v", "12", "-f", "h264", "-")
+	var log bytes.Buffer
+	cmd.Stderr = &log
+	video, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("RTMP 取流失败 %v %s", err, log.String())
+	}
+	probe := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-count_frames", "-show_entries", "stream=codec_name,width,height,nb_read_frames", "-of", "csv=p=0", "-f", "h264", "-")
+	probe.Stdin = bytes.NewReader(video)
+	out, err := probe.CombinedOutput()
+	if err != nil || strings.TrimSpace(string(out)) != "h264,320,240,12" {
+		t.Fatalf("H264 解码失败 %v %s", err, out)
+	}
+	whipDoc(c, "video", strings.TrimSpace(string(out)))
+	stop()
+	whipWait(t, c, "rtmp", 0)
+	hlsMustRecords(t, h, whipPublish, 1)
+}

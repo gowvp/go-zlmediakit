@@ -175,7 +175,7 @@ func run(opts cli.Options, exe string) int {
 		FFmpeg:     sources,
 		PushCtx:    ctx,
 		Rooms:      rooms,
-		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
+		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputRTMP: streams.RTCOutput, media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
 		Config:     cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})

@@ -34,6 +34,7 @@ type Stream struct {
 	configs []*rtmp.Packet
 	players []media.Player
 
+	demand        *media.Demand // 只有帧转 RTMP 时按订阅人数决定是否继续封包。
 	proxyRing     *ring.Ring[*rtmp.Packet]
 	demux         *Demuxer
 	probe         *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
@@ -414,11 +415,15 @@ func (s *Stream) onProxyWrite(pkt *rtmp.Packet) error {
 
 // onMuxPacket 重新封装模式下把复用器输出写入环；由 mux 在推流 goroutine 里回调。
 func (s *Stream) onMuxPacket(pkt *rtmp.Packet) {
+	if !s.cfg.DirectProxy {
+		s.writeMuxPacket(pkt)
+	}
+}
+
+// writeMuxPacket 把已封装的包直接写入播放缓存，避免将转协议产生的包再次解包。
+func (s *Stream) writeMuxPacket(pkt *rtmp.Packet) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.cfg.DirectProxy {
-		return
-	}
 	s.countPacketLocked(pkt)
 	if pkt.IsConfigFrame() {
 		s.addConfig(pkt)
@@ -537,6 +542,9 @@ func (s *Stream) ConfigFrames(fn func(*rtmp.Packet)) {
 
 // onReaders 按环的事件顺序同步观看人数。初始回调为零，之后每次订阅、退出、慢客户端被摘掉或关环都只变动一人。
 func (s *Stream) onReaders(n int) {
+	if s.demand != nil {
+		s.demand.OnReaderChanged(n)
+	}
 	src := s.mediaSrc
 	if src == nil {
 		return

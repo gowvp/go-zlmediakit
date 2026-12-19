@@ -232,14 +232,14 @@ func (pub *publisher) open() error {
 	return source.AddTrackCompleted()
 }
 
-// register 先登记 RTSP 作为推流所有权的判定点，同名竞争失败就关闭当前会话，HLS 由切片器自行登记。
+// register 先登记 RTSP 作为推流所有权的判定点，同名竞争失败就关闭当前会话，RTMP 和 HLS 由各自的输出登记。
 func (pub *publisher) register(_ []media.Track) {
 	o := pub.Option
 	for _, v := range []struct {
 		enabled bool
 		schema  string
 	}{
-		{o.EnableRTSP, "rtsp"}, {o.EnableRTMP, "rtmp"}, {o.EnableTS, "ts"}, {o.EnableFMP4, "fmp4"},
+		{o.EnableRTSP, "rtsp"}, {o.EnableTS, "ts"}, {o.EnableFMP4, "fmp4"},
 	} {
 		if !v.enabled {
 			continue
