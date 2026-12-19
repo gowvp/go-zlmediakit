@@ -82,6 +82,10 @@ func (h *fakeHooks) FlowReport(_ context.Context, _ media.MediaInfo, _ hook.Sess
 	h.flows = append(h.flows, total)
 }
 
+// SendRtpStopped 满足 Hooks 接口；测试里不记录。
+func (h *fakeHooks) SendRtpStopped(context.Context, media.MediaTuple, string, media.OriginType, string, string, int) {
+}
+
 // RtpServerTimeout 记录超时回调。
 func (h *fakeHooks) RtpServerTimeout(_ context.Context, port uint16, t media.MediaTuple, mode int, reuse bool, ssrc uint32) {
 	h.mu.Lock()

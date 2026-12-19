@@ -142,8 +142,7 @@
 			"pending": "ZLM-10 在 Go 版里实现 listFFmpegSource，并且本接口的差分用例全部与官方版一致"
 		},
 		"listRtpSender": {
-			"card": "ZLM-36",
-			"pending": "ZLM-36 在 Go 版里实现 listRtpSender，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-36"
 		},
 		"listRtpServer": {
 			"card": "ZLM-37"
@@ -224,24 +223,20 @@
 			"pending": "ZLM-23 在 Go 版里实现 startRecordTask，并且本接口的差分用例全部与官方版一致"
 		},
 		"startSendRtp": {
-			"card": "ZLM-36",
-			"pending": "ZLM-36 在 Go 版里实现 startSendRtp，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-36"
 		},
 		"startSendRtpPassive": {
-			"card": "ZLM-36",
-			"pending": "ZLM-36 在 Go 版里实现 startSendRtpPassive，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-36"
 		},
 		"startSendRtpTalk": {
-			"card": "ZLM-36",
-			"pending": "ZLM-36 在 Go 版里实现 startSendRtpTalk，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-36"
 		},
 		"stopRecord": {
 			"card": "ZLM-23",
 			"pending": "ZLM-23 在 Go 版里实现 stopRecord，并且本接口的差分用例全部与官方版一致"
 		},
 		"stopSendRtp": {
-			"card": "ZLM-36",
-			"pending": "ZLM-36 在 Go 版里实现 stopSendRtp，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-36"
 		},
 		"updateRtpServerSSRC": {
 			"card": "ZLM-37"

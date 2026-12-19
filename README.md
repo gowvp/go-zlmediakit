@@ -149,7 +149,7 @@ for cat in sorted(by):
 - [x] API-038 踢掉单个会话 (/index/api/kick_session)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-039 批量踢会话 (/index/api/kick_sessions)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)
-- [ ] API-041 列出 RTP 发送端 (/index/api/listRtpSender)
+- [x] API-041 列出 RTP 发送端 (/index/api/listRtpSender)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-043 列出拉流代理 (/index/api/listStreamProxy)
 - [ ] API-044 列出推流代理 (/index/api/listStreamPusherProxy)
@@ -171,11 +171,11 @@ for cat in sorted(by):
 - [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
 - [ ] API-061 开始录制 (/index/api/startRecord) ★
 - [ ] API-062 开始录制任务 (/index/api/startRecordTask)
-- [ ] API-063 开始主动发送 RTP (/index/api/startSendRtp)
-- [ ] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)
-- [ ] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)
+- [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
+- [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
+- [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 - [ ] API-066 停止录制 (/index/api/stopRecord) ★
-- [ ] API-067 停止发送 RTP (/index/api/stopSendRtp)
+- [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
 - [ ] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★
@@ -193,7 +193,7 @@ for cat in sorted(by):
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
 - [x] HOOK-008 on_rtsp_auth：RTSP 专属鉴权（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [x] HOOK-009 on_rtsp_realm：RTSP Realm（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
-- [ ] HOOK-010 on_send_rtp_stopped：RTP 发送停止
+- [x] HOOK-010 on_send_rtp_stopped：RTP 发送停止（测试：`conformance/rtp_sender_test.go`、`internal/hook/send_rtp_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 - [x] HOOK-011 on_server_exited：进程退出（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
@@ -348,16 +348,16 @@ for cat in sorted(by):
 - [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-012 listRtpServer 列表（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-013 connectRtpServer 连远端（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [ ] RTP-014 startSendRtp 主动发送
-- [ ] RTP-015 startSendRtpPassive 被动发送
-- [ ] RTP-016 startSendRtpTalk 语音对讲
-- [ ] RTP-017 stopSendRtp 停止发送
-- [ ] RTP-018 listRtpSender 列表
+- [x] RTP-014 startSendRtp 主动发送（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
+- [x] RTP-015 startSendRtpPassive 被动发送（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`）
+- [x] RTP-016 startSendRtpTalk 语音对讲（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_talk_close_test.go`）
+- [x] RTP-017 stopSendRtp 停止发送（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
+- [x] RTP-018 listRtpSender 列表（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
 - [x] RTP-019 getRtpInfo 查询（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-020 updateRtpServerSSRC 更新 SSRC（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-021 pauseRtpCheck/resumeRtpCheck（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [ ] RTP-022 RTP 组播发送
-- [ ] RTP-023 双向语音对讲
+- [x] RTP-023 双向语音对讲（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_return_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 
 ### RTC WebRTC
 

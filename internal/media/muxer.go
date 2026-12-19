@@ -30,6 +30,8 @@ type MuxerConfig struct {
 	RecordApp string
 	// BroadcastPlayerCount 对应 general.broadcast_player_count_changed。
 	BroadcastPlayerCount bool
+	// PortRange 对应 rtp_proxy.port_range，RTP 外发分配本地端口时用。
+	PortRange string
 	// Clock、AfterFunc、Ticker 是时间相关的环境，为空时用真实时间；测试里替换成假的，免得靠 sleep 等结果。
 	Clock     func() time.Time
 	AfterFunc func(d time.Duration, f func()) (stop func() bool)
@@ -46,7 +48,19 @@ type MuxerEvents struct {
 	CloseSource func() bool
 	// AllTrackReady 在全部轨道就绪时触发。
 	AllTrackReady func(tracks []Track)
+	// OnSendRtpStopped 在某路 RTP 外发停止时触发，参数是流标识和 ssrc。
+	OnSendRtpStopped func(tuple MediaTuple, ssrc, msg string, code int)
 }
+
+// EmitSendRtpStopped 通知外发停止事件，由 rtpsender 包在发送器关闭时调用。
+func (m *Muxer) EmitSendRtpStopped(ssrc, msg string, code int) {
+	if m.ev.OnSendRtpStopped != nil {
+		m.ev.OnSendRtpStopped(m.tuple, ssrc, msg, code)
+	}
+}
+
+// EnsureFrameRing 确保 GOP 帧环已创建，RTP 外开前需要先有环才能订阅。
+func (m *Muxer) EnsureFrameRing() { m.ensureRing() }
 
 // MuxerDelegate 是流的来源侧监听者（推流会话、拉流代理等），按顺序收到轨道、全部就绪和每一帧。
 // 它还可以实现 TotalReaderCounter，用来接管总观看人数的统计。
@@ -72,6 +86,7 @@ type Muxer struct {
 	delegate MuxerDelegate
 	origin   Origin
 	closed   bool
+	sender   SenderController
 
 	stampMu sync.Mutex
 	stamps  map[TrackType]*Stamp
@@ -403,4 +418,31 @@ func (m *Muxer) ResetTracks() {
 	for _, o := range m.snapshot(trackReadyOrder) {
 		o.ResetTracks()
 	}
+}
+
+// SenderController 由外发模块实现，媒体源只负责在关闭前停止它，避免互相导入。
+type SenderController interface {
+	Close()
+	WaitWritable(cancel <-chan struct{}) bool
+}
+
+// WaitSender 只等待显式要求限速的外发，等网络时不占用媒体源的锁，让停止请求可以唤醒收流。
+func (m *Muxer) WaitSender(cancel <-chan struct{}) bool {
+	m.mu.Lock()
+	sender := m.sender
+	m.mu.Unlock()
+	return sender == nil || sender.WaitWritable(cancel)
+}
+
+// SenderController 让同一媒体源复用一个控制器，已关闭的源不再接受新连接。
+func (m *Muxer) SenderController(create func() SenderController) SenderController {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.sender == nil {
+		m.sender = create()
+		if m.closed {
+			m.sender.Close()
+		}
+	}
+	return m.sender
 }

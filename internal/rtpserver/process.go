@@ -52,9 +52,11 @@ type Process struct {
 	dumpVideo  *os.File
 	closed     bool
 
-	srcMu   sync.Mutex
-	sources []*media.Source
-	stop    chan struct{}
+	srcMu    sync.Mutex
+	sources  []*media.Source
+	stop     chan struct{}
+	stopOnce sync.Once
+	talk     *talkTransport
 }
 
 // newProcess 创建收流处理对象并启动超时检测，创建后调用者要在不再使用时调用 Close。
@@ -168,16 +170,31 @@ func isRTP(data []byte) bool {
 	return (pt < 64 || pt >= 96) && data[0]>>6 == 2
 }
 
+// waitSender 等慢读目标释放积压时不持有收流锁，允许关源或停止发送唤醒当前协程。
+func (p *Process) waitSender() bool {
+	p.mu.Lock()
+	mux := p.muxer
+	p.mu.Unlock()
+	return mux == nil || mux.WaitSender(p.stop)
+}
+
 // InputRTP 输入一个 RTP 包（不含 TCP 的长度前缀）。udp 表示传输方式，sock 是这个连接的两端地址。
 // 返回的错误表示连接应该断开：推流鉴权被拒绝时，之后每个包都返回鉴权错误。
 // 不是 RTP 包时丢弃，返回 errNotRTP 但不应断开。
+// 允许超长：解除限速后必须在同一把锁内核对连接、更新包统计并送交解码，防止关源插到中间。
 func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 	if !isRTP(data) {
 		slog.Warn("Not rtp packet", "stream", p.info.Stream)
 		return errNotRTP
 	}
+	if !p.waitSender() {
+		return ErrShutdown
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.closed {
+		return ErrShutdown
+	}
 	if p.authErr != "" {
 		return errors.New(p.authErr)
 	}
@@ -278,6 +295,12 @@ func (p *Process) muxerEvents(opt media.ProtocolOption) media.MuxerEvents {
 		AllTrackReady: func([]media.Track) { p.registerSources(opt) },
 		NoneReader:    func() { p.onNoneReader(opt.AutoClose) },
 		CloseSource:   func() bool { p.detach(ErrShutdown); return true },
+		OnSendRtpStopped: func(t media.MediaTuple, ssrc, msg string, code int) {
+			if p.env.Hooks == nil {
+				return
+			}
+			p.env.Hooks.SendRtpStopped(context.Background(), t, ssrc, media.OriginRTPPush, p.info.URL(), msg, code)
+		},
 	}
 }
 
@@ -414,6 +437,11 @@ func (p *Process) SockInfo() *media.SockInfo {
 	return &s
 }
 
+// cancelInput 在等待网络协程前解除收流暂停。服务关闭和单独释放处理对象都可能调用它。
+func (p *Process) cancelInput() {
+	p.stopOnce.Do(func() { close(p.stop) })
+}
+
 // Close 结束收流：停止超时检测，注销登记的流，关闭 Muxer 和 dump 文件，
 // 流量达到 general.flowThreshold 时发 on_flow_report。可以重复调用。
 func (p *Process) Close() {
@@ -423,7 +451,7 @@ func (p *Process) Close() {
 		return
 	}
 	p.closed = true
-	close(p.stop)
+	p.cancelInput()
 	muxer, gb := p.muxer, p.gb
 	total, sock := p.totalBytes, p.sock
 	duration := uint64(max(p.env.now().Sub(p.created)-p.env.now().Sub(p.lastFrame), 0) / time.Second)
@@ -506,6 +534,9 @@ func (o *origin) Close() bool {
 
 // LossRate 返回丢包率，实现 media.LossRater。
 func (o *origin) LossRate(media.TrackType) float32 { return o.p.LossRate() }
+
+// Muxer 返回收流对应的 Muxer，实现 media.MuxerHost。
+func (o *origin) Muxer() *media.Muxer { return o.muxer() }
 
 // Tracks 返回这路流的轨道，实现 media.TrackProvider；鉴权放行之前还没有。
 func (o *origin) Tracks(ready bool) []media.Track {

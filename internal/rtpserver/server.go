@@ -262,6 +262,7 @@ func (s *Server) udpLoop(pc net.PacketConn) {
 // onSingleRTP 把一个合格的 UDP 包交给共享的 Process，出错（鉴权被拒、报文非法）时移除整个服务，
 // 否则按 5 秒一次的节奏回 RTCP RR。
 func (s *Server) onSingleRTP(pc net.PacketConn, addr net.Addr, data []byte, rtpSSRC uint32) {
+	s.process.BindTalkUDP(pc, addr)
 	err := s.process.InputRTP(true, sockInfoOf(pc.LocalAddr(), addr, s.p.Tuple.Stream), data)
 	if err != nil && !errors.Is(err, errNotRTP) {
 		s.process.detach(fmt.Errorf("%w: %s", ErrShutdown, err))
@@ -337,6 +338,9 @@ func (s *Server) startTCP(ctx context.Context, host string) error {
 func (s *Server) serveTCP(c *netx.Conn) {
 	sess := newSession(s.env, false, sockInfoOf(c.LocalAddr(), c.RemoteAddr(), c.ID), s.p.Tuple,
 		s.tcpSSRC.Load(), OnlyTrack(s.p.OnlyTrack), s.process)
+	if s.process != nil {
+		s.process.BindTalkTCP(c)
+	}
 	sess.closeFn = func() { closeQuiet(c) }
 	runConn(c, sess)
 }
@@ -399,6 +403,9 @@ func (s *Server) Connect(ctx context.Context, host string, port uint16) error {
 func (s *Server) serveActive(conn net.Conn) {
 	sess := newSession(s.env, false, sockInfoOf(conn.LocalAddr(), conn.RemoteAddr(), s.p.Tuple.Stream), s.p.Tuple,
 		s.tcpSSRC.Load(), OnlyTrack(s.p.OnlyTrack), s.process)
+	if s.process != nil {
+		s.process.BindTalkTCP(conn)
+	}
 	sess.closeFn = func() { closeQuiet(conn) }
 	runConn(conn, sess)
 	s.mu.Lock()
@@ -456,6 +463,9 @@ func (s *Server) Close() {
 	conns := s.conns
 	s.conns = map[net.Conn]struct{}{}
 	s.mu.Unlock()
+	if proc != nil {
+		proc.cancelInput()
+	}
 	if tcpSrv != nil {
 		closeQuiet(tcpSrv)
 	}
@@ -465,7 +475,7 @@ func (s *Server) Close() {
 	for c := range conns {
 		closeQuiet(c)
 	}
-	if pair != nil {
+	if pair != nil && (proc == nil || !proc.keepTalkUDP(pair)) {
 		pair.release()
 	}
 	if proc != nil {

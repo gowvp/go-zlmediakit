@@ -110,6 +110,22 @@ func (m *Manager) remove(key string, srv *Server) bool {
 	return true
 }
 
+// TalkProcess 按收流标识查找对讲用的 RtpProcess；找不到返回 nil。
+func (m *Manager) TalkProcess(vhost, app, streamID string) *Process {
+	t := media.MediaTuple{Vhost: vhost, App: app, Stream: streamID}
+	if app == "" {
+		t.App = defaultApp
+	}
+	if vhost == "" {
+		t.Vhost = media.DefaultVhost
+	}
+	srv := m.find(t)
+	if srv == nil {
+		return nil
+	}
+	return srv.Process()
+}
+
 // find 按标识找服务。
 func (m *Manager) find(t media.MediaTuple) *Server {
 	m.mu.Lock()

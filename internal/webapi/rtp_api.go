@@ -21,8 +21,9 @@ const (
 	msgMultiplexDefault  = "::"
 )
 
-// registerRtpAPIs 登记 RTP 收流类接口。
+// registerRtpAPIs 登记 RTP 收流与外发类接口。
 func (a *API) registerRtpAPIs() {
+	a.registerSendRtpAPIs()
 	a.register("/index/api/getRtpInfo", (*call).getRtpInfo)
 	a.register("/index/api/openRtpServer", (*call).openRtpServer)
 	a.register("/index/api/openRtpServerMultiplex", (*call).openRtpServerMultiplex)

@@ -66,6 +66,7 @@ type Hooks interface {
 	FlowThresholdReached(totalBytes uint64) bool
 	FlowReport(ctx context.Context, info media.MediaInfo, s hook.Session, totalBytes, duration uint64, isPlayer bool)
 	RtpServerTimeout(ctx context.Context, localPort uint16, t media.MediaTuple, tcpMode int, reusePort bool, ssrc uint32)
+	SendRtpStopped(ctx context.Context, t media.MediaTuple, ssrc string, origin media.OriginType, originURL, msg string, errCode int)
 }
 
 // Env 是收流服务用到的外部对象，由 main（或测试）创建后传入。
@@ -121,6 +122,7 @@ func (e *Env) muxerConfig() media.MuxerConfig {
 		GopCache:             snap.Int("rtp_proxy.gop_cache"),
 		RecordApp:            snap.Get("record.appName"),
 		BroadcastPlayerCount: snap.Bool("general.broadcast_player_count_changed"),
+		PortRange:            snap.Get("rtp_proxy.port_range"),
 		Clock:                e.Clock,
 	}
 }

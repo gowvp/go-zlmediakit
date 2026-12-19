@@ -232,7 +232,11 @@ func (m *Muxer) Close() {
 	outs := m.outputs
 	m.outputs = map[OutputKind]Output{}
 	stop := m.stopTicker
+	sender := m.sender
 	m.mu.Unlock()
+	if sender != nil {
+		sender.Close()
+	}
 	m.timerMu.Lock()
 	m.cancelTimerLocked()
 	m.timerMu.Unlock()
