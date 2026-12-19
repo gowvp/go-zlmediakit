@@ -150,6 +150,11 @@ func run(opts cli.Options, exe string) int {
 		return exitFailure
 	}
 	defer rtc.Close()
+	rooms := webrtc.NewRoomManager(ctx, cfg)
+	if err := rooms.Listen(store.ServerConfig()); err != nil {
+		slog.Error("启动 WebRTC 信令监听失败", "err", err)
+		return exitFailure
+	}
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
@@ -157,6 +162,7 @@ func run(opts cli.Options, exe string) int {
 	defer sources.Close()
 	_, err = webapi.New(hs, webapi.Options{
 		FFmpeg:     sources,
+		Rooms:      rooms,
 		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
 		Config:     cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,

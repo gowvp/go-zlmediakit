@@ -1,0 +1,78 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "add",
+			"value": {
+				"code": 0,
+				"data": {
+					"room_key": "127.0.0.1:<port>"
+				},
+				"msg": "success"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "again",
+			"value": {
+				"code": 0,
+				"data": {
+					"room_key": "127.0.0.1:<port>"
+				},
+				"msg": "success"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "keepers",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "room15",
+						"room_key": "127.0.0.1:<port>",
+						"tours": []
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "rooms",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "room15",
+						"tours": []
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": {
+				"code": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "missing",
+			"value": {
+				"code": -1,
+				"msg": "room_key not exist"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "empty",
+			"value": {
+				"code": 0
+			}
+		}
+	]
+}

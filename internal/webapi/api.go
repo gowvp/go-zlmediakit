@@ -7,6 +7,7 @@
 package webapi
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"maps"
@@ -74,6 +75,8 @@ type Options struct {
 
 	// RTC 是进程共享的播放管理器，独立的 HTTP 测试可以不启动监听。
 	RTC *webrtc.Manager
+	// Rooms 与进程的信令监听共享房间状态。
+	Rooms *webrtc.RoomManager
 
 	// RTCOutputs 复用进程里的切片和录制工厂，让推流数据进入同一套媒体输出。
 	RTCOutputs map[media.OutputKind]media.OutputFactory
@@ -112,6 +115,9 @@ type route struct {
 func New(hs *httpx.Server, opts Options) (*API, error) {
 	if opts.Config == nil {
 		return nil, errors.New("webapi: 缺少 Config")
+	}
+	if opts.Rooms == nil {
+		opts.Rooms = webrtc.NewRoomManager(context.Background(), opts.Config)
 	}
 	if opts.Cookies == nil {
 		opts.Cookies = httpcookie.New(nil)

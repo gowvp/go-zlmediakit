@@ -48,6 +48,13 @@ func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip s
 		formats, attributes := tr.formats(md, cfg)
 		fmt.Fprintf(&b, "m=%s %d %s %s\r\nc=IN %s %s\r\na=rtcp:%s\r\n", md.MediaName.Media, port, strings.Join(md.MediaName.Protos, "/"), formats, family, ip, addr)
 		tr.describe(&b, md, local.MediaDescriptions[i], fingerprint)
+		if md.MediaName.Media == "application" {
+			if sctp, ok := local.MediaDescriptions[i].Attribute("sctp-port"); ok {
+				fmt.Fprintf(&b, "a=sctp-port:%s\r\n", sctp)
+			}
+			candidates(&b, ip, cfg)
+			continue
+		}
 		b.WriteString(attributes)
 		if !tr.inbound {
 			tr.identifiers(&b, i)
@@ -73,6 +80,9 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 		return
 	}
 	fmt.Fprintf(b, "a=fingerprint:%s\r\na=setup:%s\r\na=mid:%s\r\na=ice-lite\r\n", fingerprint, setup, mid)
+	if md.MediaName.Media == "application" {
+		return
+	}
 	for _, a := range md.Attributes {
 		if a.Key != "extmap" {
 			continue

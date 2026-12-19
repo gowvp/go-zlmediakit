@@ -1,0 +1,19 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "offline",
+			"value": {
+				"code": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "empty",
+			"value": {
+				"code": 0
+			}
+		}
+	]
+}

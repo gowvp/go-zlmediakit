@@ -36,6 +36,7 @@ type Manager struct {
 	sessions sync.WaitGroup
 	writers  sync.Map // 只记录已收到首帧、正在创建或使用输出的推流。
 	active   map[string]*player
+	channels sync.Map // 保存零号数据通道和实际订阅源，连接关闭时摘除。
 }
 
 // Listen 只为开启的端口建立监听；后续端口冲突时同步释放已经取得的资源。
@@ -161,6 +162,7 @@ func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
 	if p.timeout == 0 {
 		p.timeout = idleFallback
 	}
+	m.bindDataChannels(p)
 	pc.OnConnectionStateChange(p.state)
 	id, answer, err := p.negotiate(raw, ip, cfg, snap)
 	if err != nil {

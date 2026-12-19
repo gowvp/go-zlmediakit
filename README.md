@@ -143,19 +143,19 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-004 添加拉流代理 (/index/api/addStreamProxy) ★
 - [ ] API-005 添加推流代理 (/index/api/addStreamPusherProxy)
-- [ ] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)
-- [ ] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)
+- [x] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）
+- [x] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-008 关闭单路流 (/index/api/close_stream)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-009 批量关闭流 (/index/api/close_streams) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
-- [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
+- [x] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）
 - [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`）
 - [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
 - [x] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
 - [ ] API-017 删除推流代理 (/index/api/delStreamPusherProxy)
-- [ ] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)
+- [x] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-019 下载服务器可执行文件 (/index/api/downloadBin)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-020 下载文件 (/index/api/downloadFile)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-021 获取全部会话 (/index/api/getAllSession)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
@@ -182,8 +182,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-043 列出拉流代理 (/index/api/listStreamProxy)
 - [ ] API-044 列出推流代理 (/index/api/listStreamPusherProxy)
-- [ ] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)
-- [ ] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)
+- [x] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)（测试：`conformance/webrtc_room_test.go`）
+- [x] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)（测试：`conformance/webrtc_room_test.go`）
 - [ ] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)
 - [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
@@ -400,16 +400,16 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] RTC-008 NACK/RTX 丢包重传
 - [ ] RTC-009 TWCC 拥塞控制
 - [ ] RTC-010 REMB/PLI/SR/RR RTCP
-- [ ] RTC-011 DataChannel
-- [ ] RTC-012 WebRTC 房间与 broadcastMessage
-- [ ] RTC-013 WebrtcRoomKeeper 保活
+- [x] RTC-011 DataChannel（测试：`conformance/webrtc_room_test.go`）
+- [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_room_test.go`）
+- [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
 - [ ] RTC-014 Simulcast 推流
 - [ ] RTC-015 WebRTC GOP 缓冲秒开 ★
 - [ ] RTC-016 ICE-full 客户端拉流/推流/P2P
 - [ ] RTC-017 TURN 穿透(与官方行为一致)
 - [ ] RTC-018 WebRTC 单端口多线程
-- [ ] RTC-019 delete_webrtc 清理会话
-- [ ] RTC-020 listWebrtcRooms/listWebrtcRoomKeepers
+- [x] RTC-019 delete_webrtc 清理会话（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）
+- [x] RTC-020 listWebrtcRooms/listWebrtcRoomKeepers（测试：`conformance/webrtc_room_test.go`）
 
 ### SYS 系统能力
 

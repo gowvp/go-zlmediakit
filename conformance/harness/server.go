@@ -56,6 +56,8 @@ type StartOptions struct {
 	EnableShell bool
 	// EnableRTMPS 在不用 Shell 时复用已映射的端口，避免改变所有测试的默认配置。
 	EnableRTMPS bool
+	// EnableSignaling 复用已映射的 Shell 端口，让两种目标都能接收信令连接。
+	EnableSignaling bool
 }
 
 // threadsOrDefault 返回实际传给 -t 的线程数：没指定（0 或负数）就用固定的 ConformanceThreadCount。
@@ -169,6 +171,12 @@ func buildMergedConfig(base string, opt StartOptions, p Ports, target Target) (s
 // buildOverlays 组装端口、Shell 端口（按需）、额外覆盖与 Hook 回调地址。
 func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]ConfigOverlay, error) {
 	overlays := DefaultPortOverlays(p)
+	if opt.EnableSignaling {
+		if opt.EnableShell || opt.EnableRTMPS {
+			return nil, errors.New("信令测试不能和 Shell、RTMPS 共用端口")
+		}
+		overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: "signalingPort", Value: strconv.Itoa(p.Shell)})
+	}
 	if opt.EnableRTMPS {
 		if opt.EnableShell {
 			return nil, errors.New("RTMPS 和 Shell 测试不能共用同一个监听端口")

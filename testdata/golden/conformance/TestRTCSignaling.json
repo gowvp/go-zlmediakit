@@ -1,0 +1,47 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "register",
+			"value": {
+				"class": "accept",
+				"ice_servers": [
+					{
+						"pwd": "ZLMediaKit",
+						"ufrag": "ZLMediaKit",
+						"url": "turn:127.0.0.1:0?transport=udp"
+					}
+				],
+				"method": "register",
+				"room_id": "alpha",
+				"transaction_id": "tx15"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "conflict",
+			"value": {
+				"class": "reject",
+				"method": "register",
+				"reason": "room id conflict",
+				"room_id": "alpha",
+				"transaction_id": "tx15"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "active",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "alpha",
+						"tours": []
+					}
+				]
+			}
+		}
+	]
+}

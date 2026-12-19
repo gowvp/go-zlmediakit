@@ -16,12 +16,10 @@
 			"pending": "ZLM-9 在 Go 版里实现 addStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
 		},
 		"addWebrtcRoomKeeper": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 addWebrtcRoomKeeper，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"broadcastMessage": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 broadcastMessage，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"closeRtpServer": {
 			"card": "ZLM-37"
@@ -47,8 +45,7 @@
 			"pending": "ZLM-9 在 Go 版里实现 delStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
 		},
 		"delWebrtcRoomKeeper": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 delWebrtcRoomKeeper，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"deleteRecordDirectory": {
 			"card": "ZLM-23"
@@ -150,12 +147,10 @@
 			"pending": "ZLM-9 在 Go 版里实现 listStreamPusherProxy，并且本接口的差分用例全部与官方版一致"
 		},
 		"listWebrtcRoomKeepers": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 listWebrtcRoomKeepers，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"listWebrtcRooms": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 listWebrtcRooms，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"loadMP4File": {
 			"card": "ZLM-22",

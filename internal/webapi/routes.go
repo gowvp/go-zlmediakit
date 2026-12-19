@@ -107,6 +107,7 @@ func (a *API) registerImplemented() {
 	a.register(whipPath, (*call).whipWhep)
 	a.register(whepPath, (*call).whipWhep)
 	a.register(deleteRTCPath, (*call).deleteRTC)
+	a.registerRoomAPIs()
 	a.registerMediaAPIs()
 	a.registerRtpAPIs()
 	a.registerSnapAPIs()

@@ -1,0 +1,91 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "call",
+			"value": {
+				"app": "live",
+				"class": "request",
+				"guest_id": "guest",
+				"method": "call",
+				"room_id": "host",
+				"sdp": "offer",
+				"stream": "test",
+				"transaction_id": "tx15",
+				"type": "play",
+				"vhost": "v"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "answer",
+			"value": {
+				"app": "live",
+				"class": "accept",
+				"guest_id": "guest",
+				"method": "call",
+				"room_id": "host",
+				"sdp": "answer",
+				"stream": "test",
+				"transaction_id": "tx15",
+				"type": "play",
+				"vhost": "v"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "joined",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "visitor",
+						"tours": [
+							{
+								"guest_id": "guest",
+								"room_id": "host"
+							}
+						]
+					},
+					{
+						"guests": [
+							{
+								"guest_id": "guest"
+							}
+						],
+						"room_id": "host",
+						"tours": []
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "bye",
+			"value": {
+				"class": "indication",
+				"guest_id": "guest",
+				"method": "bye",
+				"reason": "peer unregister",
+				"room_id": "host",
+				"transaction_id": "<id>"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "left",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "host",
+						"tours": []
+					}
+				]
+			}
+		}
+	]
+}

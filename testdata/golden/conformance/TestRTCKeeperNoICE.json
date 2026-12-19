@@ -1,0 +1,21 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "missing",
+			"value": {
+				"code": -1,
+				"msg": "illegal \"ice_servers\" point"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "empty",
+			"value": {
+				"code": -1,
+				"msg": "no ice server found in \"ice_servers\" point"
+			}
+		}
+	]
+}
