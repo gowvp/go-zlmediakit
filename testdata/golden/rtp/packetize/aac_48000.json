@@ -1,0 +1,173 @@
+{
+  "sdp": "v=0\r\no=- 0 0 IN IP4 0.0.0.0\r\ns=Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=range:npt=now-\r\na=control:*\r\nm=audio 0 RTP/AVP 96\r\nb=AS:71\r\na=fmtp:96 streamtype=5;profile-level-id=1;mode=AAC-hbr;sizelength=13;indexlength=3;indexdeltalength=3;config=1188\r\na=rtpmap:96 mpeg4-generic/48000/1\r\na=control:trackID=0\r\n",
+  "tracks": [
+    {
+      "control": "trackID=0",
+      "codec": "mpeg4-generic",
+      "first_ts": 24576,
+      "packets": [
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 0,
+          "ts_diff": 0,
+          "payload": "0010054800de3528ed1d0b0b42a2d230748a2d0bf8d7fdbffc3ff2ff7f8a79cbabf1e5796cd4032b29426fa66ea0e1bcb5cacb5eb1165e5f977f5bc3f20bf48d12d157aff1d5a74699ea9f56cce7966aa7a9a541419a28e13d503404674719b832e4e14be74c902629b9359c894512ef7e023ab2cee5ac382f12fa2b7e5040295a2f774b4383a5870be9ae46afc2d84717ca57c23962f7cc2a69cc10e17e948b9838b8570290177c39ac0e4938"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 1,
+          "ts_diff": 1056,
+          "payload": "001004f800e8352cf0565e8983a361ea0c3a17a7f6ffd3fdffdbcf4e2a9cf0e266ab1fdaadda2b30e18dc16ce2cd2ea8ae146f24c16b026083c91a8955f14d9d3676b75db5b6c99ccceed99e891a59859d1d9e67d0ebe49a4a0b2932ddf0b56b89a24ef92eb364935ad27a0be6fc5f8f22f66bed896dd1497dcd012d226e65dd43da9e87a575568a925bc6026be78a8ccb98d8820241bca5db44ce7fe3d9a23f9bb380"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 2,
+          "ts_diff": 2064,
+          "payload": "0010067800e2352cd12d0c0742c1d0b074703d1a8b42f7afe9ffedfe7feff595f5b92aa5dc523fb371ba24695c838dbb762522d2d9e5978d475f4b93ccafecb44a2922923b2d8e56c5293291499689a50d922922d22904489de393802a452094e1de4d9908e24942d633e94f94b41c7b12a214f2e385fdf82df0abc62ab966299a8870efb4706946fa9cc3a6b4f69e939309ded370aaf0f6225a3ba8b4edb681a9ce330a794e9e6af5c461f02d52af016407bf84f15cfc06a8489539f78952f67c4db9df1d5cfb2db4d2d3cf3e6b10bf8257c0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 3,
+          "ts_diff": 3072,
+          "payload": "0010067000e0352ced1d0b0b42a8d228742f9afefff8fc7ff69aceb769cddc9273c3ff051494ac98172eba6fc9147e5867baf33e422f952ff5c77a9efdb759f3ecf47615f75976db8edb116db2b52323296d5b96022f212d3c8e7b2b02fd14b74c8b92cf5eceb17b58c290e251d9753bd791ef09b92917dc8c02859ef2b4a60e2c340f05fc78cdb35eddc6e9c5c394df2f8f0e2e17c399ce29c39e79b6df1c755d251f2479bae21cadcaf95aef351a9aa83a2acefd7c5cb8cddf28e4abc7e3d71c2f2743a29df10bfdf1bae7599a2874a4e0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 4,
+          "ts_diff": 4128,
+          "payload": "0010064000e6352ced1d0b0505a153e84c3a47ceff4ffe9fefff7e2575377bbb5dee2df7955812a95880aaff38b6b0eb13c51d95886e9155be66e09e259e59fa75699fb32e93ad12c2c590a810b0b165d5c550b0a92cd65724f54fa3297cb54ee8012c2951bc68ad2f1eedf793754baab1967d69c396973fc9098491da43e6f867b63a3dec597b8cd0471bf741d3e75779df0db1ce93cae71109e3388ba53e3acf74c4eeb94c70ae57149a8e6c213ca3853d35df5cb53558e7ca51cfd999dd93cb59a6d48e5c34bde947aea7"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 5,
+          "ts_diff": 5136,
+          "payload": "0010059800e2352ced4d130746a3d1a8742217db3fa7ff1ff5ff4f638997bebbbd55ef57cc4022aa2aaeb298347736ad385c51a86a2714ae5b3c1fefd02f353cd24d268d5a356cd5c64985066926a9058524a151201851c1d24a61919cdc309e58aa0504068541baab9fadf4ad1db35d74b4ae0202801515487397054eb3101a446c4b127b4ed16325bc734331a6a509553284765d53a31f771c792eb5d524f3f0ea6936ec9e54ccdabf646ce6ec72a405a703a325e2e0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 6,
+          "ts_diff": 6144,
+          "payload": "0010067000e6352ced1d0aaf4662d0bc78fd3ffa7fa7fe5c6717aa499355229f9842a645332a0cc3a4a231930bb99f70c07ef93e05b1a192a1bb614e14d74f931c3191a4679859dab6919d2b6adad32470299f4593567200ed08795da467be7f018b65dcddd7fb6f0eb79ad5b8263aaf1a9fad075355199ddf4e23bee111308e6c23897d3c6097844e53c67e1b9e37ebe5758eb8c279f23a6af7195719d4ca2e7a6a73cb6cf193d0e1498cb86666c61277bd5c6f114e1e51757cf86355536f9d5d39a19fab9696faedca104fd6e48f3cb380"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 7,
+          "ts_diff": 7200,
+          "payload": "0010062800e4352ced1d0b0b42a8d08874461d0be67f6fff0f6fff3f6f97dd32e95350c7ecccab52d97bc40c4b44b7a135f7bf65e01e12750f210afdea2d3232e7bf9d7b6ebedb395e465795f6d246460720c2919281b925e560516ad0a8722c3131cdc8102ab27ebbe0c2d0a885ca5090f810f59a002c31a5a10720a5e12aba8179b5a38e3cae2b5e5155d1c5c58e7d26ab8715a78cf7a116e088e5133576e9bcd3294691727c2b49f4e7e5c638e6eddfc29c3cbb38d73ab4773854ed27572dab59c194f69a037367"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 8,
+          "ts_diff": 8208,
+          "payload": "001004b800e0352ced1d0a074681d1a8f4861d0bedbfd3ffecffbffe5c6279da5cabad6e5bff7bbaba8c9918c81bf6031bb1df1823fbfb9fbcaa213eb882dd470b0b0b0b3e73d903030a8b0a4b0b02951322929191dd2b4b028055c54d51a90058962084a6b81ec32cd9ee94cf20ff713ff0dece61ddc6c36755bff0dba4a4ef41d18eeae1dd34e58e109f2eccce514e7754ca2de51a68690f5ece"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 9,
+          "ts_diff": 9216,
+          "payload": "0010067800e4352cec980b1f42c1d0a8f44e5d108742217bbfedff8ffaffb799dfe39bbeefdab7acb98fd9b77c5099deaaa8299bc9b37f8f3258558a94287ae7de741bc50954e29e9f5fa764895515502d2f1950501050598d1b15f84e3470c8416a11aa3d3152a50b060692eb0e32cf6480fe6dfe140ce3c484df34cfdc451fb88ba569c2e3b27b2f3e6aac6a4dd40722d3c67dfbbbecfd31bbdf19adb4eb1cc8d46d6ddd9675071ae91c99f42e7e5ecbad1d4e756afafa5c78d1bdb4e256ca8df748d9cf8058422886595584ae69557841c0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 10,
+          "ts_diff": 10272,
+          "payload": "001004a000e6352ced1d0a0b4481d1a8f4cf1bfedffc7f9ffaf5a5cca965e443ef1850a9184198b46c1a2b06a64cd6d12b1c769863fda2ad53e387861e1863db361e124c333b0b3b39bccece89491bb083cd14e11232c11de7534209005e15a1d325a385b290c912955685c5db765f81c1f229d5c5ef9c2f76a6ed6eba47ef54aa1cd29e35e8be1cd551c608e6988b1d55a4ee30dfec8d38"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 11,
+          "ts_diff": 11280,
+          "payload": "0010055800e2352cf11d0c0750c1d128742a2d0bddfd3ffecffbfff379c7195277e6e5483fe65e50775d66ef7071af4944646be7793dfcec27864a0639eb4ed1248a52656975573644d2a294329141140282304912d4b549a00136823291c10d0571f8d29228e70b64970c6c2a5405ea89d21c8c066636721cd443a604dc31097e92adb7bd3a48ff641f58aadea08a6e60443ef3e61510de6a32ca2df32d1d9cbdbe554eeac5ad3c638a042ba2a4e0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 12,
+          "ts_diff": 12288,
+          "payload": "0010058000e4352cd0765e8583a25168983a651685ef3fbfff1fcffb7d5eb8a648ae17591f958a654a3acaadc112e42dc81d29bad9748658cea4934aab8e01ad04e437b0d3e92eec25c89741b60bb2eb096ebeeb22fbacc3690c1a2a67de3eb7d9b6ef1ba5ee999f60cef75f4e9ea976738da1f8a64b4fd07b0aae61aa3497d3297f80a0e2a431d38e08a7866655c797e9473e5f83a1e1ae4541277dba2d0a4e72a151e51e8e7eaa9ef6adb70e3d11320beea938"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 13,
+          "ts_diff": 13344,
+          "payload": "0010055000dc352cecc82e8603a97168946f7effb7ff5ff1ffdbce7128ae1245d480ef9b6f46d5cf197542cae8087d510fb20de269faca6e799704ffd2b3cbf1d3f1e9b34f974cf2c55154eb44b0a4319cf9cc58e9a55339de33efb11a7b14497690a265b0752441a445dab75129f9c474a473c31f68dd06eb27bda242ad1efc25ed96a139a35b835a28d09cd7ee73d04d37044d2226dd3af8bc6e78a2d0dd7a3d68450f1a9b7622949b8ee702f8"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 14,
+          "ts_diff": 14352,
+          "payload": "001005c800e4352cf11d0b0b44c1d1b0742c1d228742f0fefffd7fdffebe78e7ea6645711bb87ed5564a2ab3861068dd9d0d98b2ef1217d956654079c6d9d1caaf8a2ce24aed75da1cef079d8b8d6b1e2d51253c278a5be4944be18c0742225a08ccdb332a23442a796f71bc504003a2224ae2de02d0af966d0b75c23d791142f513d60afdfa0cfff92a86e294a8c8762eaaa8a48e73d5fc5107c3e5c671e1c86094c360c841949e9b786f04c4e00691634ab8ce4f0c7092a6ebe55270"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 15,
+          "ts_diff": 15360,
+          "payload": "0010071000e2352cf0465c0587a1643874861d0bddfd7ffaff9ffdbcc6b9d2af25cb1cea03544ac93558e60ecaf39834db94b7ea9642051dfeba8cedbea96a791a546933959395475d74be3dd8eea70a7067bdceb69105a412616165bf57379aba6d3f3b6a6d54c9604d769c96814744befd8c80376e3d49c36a6c242014a02820edf7d37a7f96398ed3a8d29194c9aabc280a00a5b50004b838183355ec43bc7dcb55f5da1602df419e16ade0a0978ed430434e6715f1a416d107db7c8a907048f0a02015341060d91555a11c5d5183f2d378de694ea73d2b8d78c597713a0f6fec6279f51c"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 16,
+          "ts_diff": 16416,
+          "payload": "0010068000dc352ced1d0b050ea3d098b4261d0bf8bfdbffaff3ffcd49c65ef3e39972f0801495552b59ce540eddf26519c57f9927351934bd4439d8836fc7389db7db7efe76df165b7dcb758464a46476adcc52928191c1901832d67203e73a0556ac0414924294c67c038585495252b0a84f6ca63da880138f67fbc4fe09cf10b7971bf757ec589f19e9685a633c0ff376dc7fa9f3fbb49db6dd1799517cf25933cbdda7bfc35b3f18b618d7cad26516e2eeae5b8a4731ae7cae708a7bdd373ca219faba7a16a562ef09af6d2ac34f983cc51c"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 17,
+          "ts_diff": 17424,
+          "payload": "0010052000e0352ced1d0b0746c1d1a8f4261d0a8b42f5ebf3fff67fe7ff6ebb49c534956a5bfeb76ac942f9c9b81629b689eda20e83ef0e4f61b4471efb3b83642c2c2c2c0c2c2a2ceb0a4b068b0a565ae450b07028b39bd8c50b8ca7643c2c0dd2de70f45e139c86bbc64192d0ae33b74da1e0280124191d5ba10e37889312552d8bda3a27db5cb8cddb9c2eb9f8f7c66c7362e78b68fbf97229483be38b83853682d76b01561c"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 18,
+          "ts_diff": 18432,
+          "payload": "0010056000e63528cd2d0c074701d13074501d228742f7bffc7ffd9ffe7ebfdfd3f19af797d56a423eeb994a552b86370655aeae85d2bbac5e39fc9f9df87c1383a0a0fabdbeae13d53c9a3a71e082828202828134f954028343d1865365c327f53a7bc30a620364a5e70de4dbdbab57f7cfe263fd63747e1e3ccf243de64fe0a6019a520e7c5c590519d1f4b1ca86206f87053f3db318d676db46f159a80a3acc9996b5f54b2ddcf7df1b2cbf6517c0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 19,
+          "ts_diff": 19488,
+          "payload": "0010068000e4352cd4765e8602c3d0a9342c1d2a85deffa7ffb7fcffbfdfd7c718e6ae4d22a3f66eaf9654a9d555306c5eca9e6daa773121f9988fef2e84d59db96ae18109aaac4d8a76c529b1934a59296cece6ec4c4ce75cd5b1b3a11963ba9dcd5270492a8c4740b54d6ef79207736e6f2a7d124d8fe012d87da93a568502fc231013cb7516a3c4d6ada939b985c34135e06697881d76ca4036e8a407a37abf0a74bc3aa6dd9e73dd309b7c6af8f0ea5d723bafa53b45c4c65077d691e77f6f1d7910644c4324310f0e3517694966a3baf88e"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 20,
+          "ts_diff": 20496,
+          "payload": "0010067000e0352cf0645e8585a154e84c8f7cfdbffafdfffd34ae266eb884de91fea54152b2a95a1cc5e9b02a368ed63389f89a5a7f1f8197ba5bc1860930232a4ca977546045085046e89bb74a8bf347dfbad09f341da27ce04e3915e7bae85d603ffe25748fbdc0a5e9a5bea35ed3700525b4cce40a9d0524e17239d10972f2babaf366b5518d66f843a2e2e29be33d52a23a11c6263358b77b95cea66e38a5071423a37df5188cd6baf855e5e3ce66a4e972b714b7fb2212602d292d0867d3d1c50c92d24469506e68eecb66d4c785c0"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 21,
+          "ts_diff": 21504,
+          "payload": "001005700100352d9094269c45a133af3dfffafdfff9d77c717ea278f8549b87b24abad51c4e678d0ecdacc04005aecdf7ea1098bf9dd2fff2cccbc818383864e2fef737e29c3ee6ed8fb3f686bdef7fc4789eeaadc7b8a35d89772a2cfa12634ca7018605c6994e0267b109511b4892d0844427004b421d31cdb4b914858791485a52350b4a0270b70bfda56d9a5148bc7b38ab9ce641fb460edbb268e28eacfc3d352305a9566cbeda10e292c1720288b8"
+        },
+        {
+          "marker": true,
+          "pt": 96,
+          "seq_diff": 22,
+          "ts_diff": 22560,
+          "payload": "001004b80122352dd4662ec4beffb7ebe786b5cdeb9d6f8a9b8b3e24924488841934b500e831e3d3922c2bae1510324b0679f5de117e1d9345c79418ec51ff0ba1e64054c1cea593054182a50ee2b8ea8c75b86e0aaf1cf6f6b3c71b2acb507facf0583ac5ca46f95bee4b4ef95ab2e995bec95fa87e91be56fb253659b0be7931b659b0be7931b566c2f8931b659b0be24c6d59b0be24a6d59b80"
+        }
+      ]
+    }
+  ]
+}

@@ -274,16 +274,16 @@ for cat in sorted(by):
 ### CODEC 编解码与封装
 
 - [ ] CODEC-001 H264 RTMP/FLV 封装 ★
-- [ ] CODEC-002 H264 RTP 打包 ★
+- [x] CODEC-002 H264 RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-003 H264 RTSP/fMP4/TS 轨道 ★
 - [ ] CODEC-004 H265 RTMP enhanced 封装 ★
-- [ ] CODEC-005 H265 RTP 打包 ★
+- [x] CODEC-005 H265 RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-006 H265 RTSP/fMP4/TS 轨道 ★
 - [ ] CODEC-007 AAC RTMP/FLV 封装 ★
-- [ ] CODEC-008 AAC RTP 打包 ★
+- [x] CODEC-008 AAC RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-009 AAC RTSP/fMP4/TS 轨道 ★
-- [ ] CODEC-010 G711A RTP 打包 ★
-- [ ] CODEC-011 G711U RTP 打包 ★
+- [x] CODEC-010 G711A RTP 打包 ★（测试：`internal/rtp`）
+- [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
 - [ ] CODEC-012 Opus RTMP 封装
 - [ ] CODEC-013 Opus RTP 打包
 - [ ] CODEC-014 AV1 RTMP enhanced 封装

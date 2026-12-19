@@ -36,3 +36,20 @@ for r in 44100 48000 8000; do
   ffmpeg -y -f lavfi -i sine=frequency=440:duration=1:sample_rate=$r -ac 1 -c:a aac -f adts aac_$r.aac
 done
 ```
+
+## RTP 打包抓包用的样片
+
+ZLM-33 用这些样片经 RTMP 推给官方版，抓 RTSP 的 RTP 包记成金样（`testdata/golden/rtp/packetize`）。生成命令（在 `testdata/media` 下执行）：
+
+```bash
+# 一帧四个 slice 的 H.264，用来覆盖「一帧多个 NAL」和 lowLatency
+ffmpeg -y -f lavfi -i testsrc=duration=2:size=320x240:rate=15 -c:v libx264 -pix_fmt yuv420p \
+  -x264-params keyint=15:scenecut=0:bframes=0:slices=4 -bsf:v h264_mp4toannexb -f h264 h264_slices_320x240_15.h264
+# 加噪点的 H.264 / H.265：关键帧和大部分 P 帧超过 1400 字节，覆盖 FU-A / FU 分片；没有 B 帧，ffmpeg 才能直接复制进 FLV
+ffmpeg -y -f lavfi -i testsrc2=duration=1:size=320x240:rate=15 -vf noise=alls=8:allf=t -c:v libx264 -crf 32 \
+  -pix_fmt yuv420p -x264-params keyint=15:scenecut=0:bframes=0 -bsf:v h264_mp4toannexb -f h264 h264_noisy_320x240_15.h264
+ffmpeg -y -f lavfi -i testsrc2=duration=1:size=320x240:rate=15 -vf noise=alls=8:allf=t -c:v libx265 -crf 32 \
+  -pix_fmt yuv420p -x265-params keyint=15:scenecut=0:bframes=0:log-level=error -f hevc h265_noisy_320x240_15.h265
+# G.711 u-law
+ffmpeg -y -f lavfi -i sine=frequency=800:duration=2 -ac 1 -ar 8000 -c:a pcm_mulaw g711_ulaw.wav
+```

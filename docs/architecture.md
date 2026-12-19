@@ -25,6 +25,7 @@
 | ADR-021 | RTMP 协议层 | 握手、分块、AMF、会话状态机自己用 Go 写在 `internal/rtmp`，不用 gortmplib 的服务端；协议层只管协议，鉴权、媒体源通过 `Handler` 接口交给上层；行为以 362 个对官方版录制的金样用例（8 组）为准 |
 | ADR-022 | RTSP 协议层 | SDP 解析、SDP 到轨道的映射、请求分帧自己用 Go 写在 `internal/rtsp`，不用 gortsplib 的 `pkg/sdp`、`pkg/description`、`pkg/conn`；官方行为以 97 个 SDP 样本和 63 个分帧用例的官方版金样为准；RTP 与帧的互转、UDP 端口与组播另评估 |
 | ADR-023 | WebRTC 底座 | STUN、SDP 会话描述、ICE、DTLS-SRTP、DataChannel、TURN 用 pion 全家桶（webrtc/v4、ice/v4、dtls/v3、srtp/v3、stun/v3、sdp/v3、turn/v4）；`[rtc]` 配置映射到 SettingEngine 与 `internal/webrtc`；官方 ZLM 特有的 SDP 调整与 STUN 边界校验在库外做薄封装 |
+| ADR-024 | RTP 打包与解包 | H264、H265、AAC、G711 的 RTP 打包解包自己用 Go 写在 `internal/rtp`，不用 gortsplib 的 `rtph264` 等；官方行为以 16 个打包金样和畸形输入金样为准 |
 
 ---
 
@@ -349,3 +350,43 @@ A 级和 B 级的差异都算「调用结果不一致」，不能因为「只是
 - `iceTransportPolicy`、`max_stun_retry` 等在官方版作用于候选对检查与重传状态机，完整对外效果由 ICE 传输卡与黑盒用例录制后对齐；底座阶段只保证配置键与默认值在 `getServerConfig`/`setServerConfig` 中存在。
 - 新增 WebRTC 行为先对官方版录金样，再改 Go 实现。
 
+
+
+---
+
+## ADR-024 RTP 打包与解包
+
+### 决定
+
+**RTP 包与帧的互转（H264、H265、AAC、G711）自己用 Go 实现，放在 `internal/rtp`，不用 gortsplib 的 `rtph264`、`rtph265`、`rtpmpeg4audio` 编码器和解码器。**
+
+评估对象是 `github.com/bluenviron/gortsplib/v5` v5.7.1 的 `pkg/format/rtph264`。评估方式：对照官方版抓包金样（`testdata/golden/rtp/packetize`，16 个用例）和官方版的真实行为，读该库编码器的源码核对；没有把该库的输出逐包跑一遍金样，所以下表是源码层面的判断，不是跑数据得出的结论。
+
+| 项 | 官方版（金样） | gortsplib 编码器 | 影响 |
+|---|---|---|---|
+| 小 NAL | 默认打成只含一个 NAL 的 STAP-A（`rtp.h264_stap_a` 开启时），关闭时才是单 NAL 包 | 一个 NAL 只能打成单 NAL 包；STAP-A 只在多个 NAL 聚合时出现 | 每个小帧的首字节和长度都不同，客户端看到的包不一样 |
+| SPS、PPS | 每个关键帧前自动补发 | 不补发，由调用方把它们放进一帧里 | 包序列不同 |
+| marker | 同一时间戳的最后一个包置位，但要等到下一帧时间戳不同才确定，延迟一帧（`low_latency` 开启才立即置位） | 一帧（AU）结束时立即置位 | marker 位置不同 |
+| 分片 | FU-A 每片 `MTU-12-2`，不足一片再多 1 到 2 字节时合并，所以包可能比 MTU 大 1 到 2 字节 | 按 `PayloadMaxSize-2` 分片 | 切分点不同 |
+| AAC、G711 | AAC 一包一个 AU；G711 固定 20 毫秒一包，时间戳向上取整到 20 毫秒的倍数 | 另有规则 | 未逐项比对 |
+
+解包方向同理：官方版的丢包状态机（序号断档后丢帧到下一个关键帧、FU-A 缺片丢弃、坏长度的 STAP-A 或不支持的类型包标记丢帧、丢帧期间只放行配置帧）和 AAC 的时间戳滞后一个包，都是官方版对外可见的行为，库没有对应开关。
+
+**实现方式**
+
+- `maker.go`：`Maker` 负责 RTP 头（序号、时间戳、SSRC、负载类型）和 MTU 限制（32 到 65000）。
+- `h264enc.go`、`h265enc.go`、`audioenc.go`：打包器，按官方版的字节逐个对上。
+- `h264dec.go`、`h265dec.go`、`audiodec.go`：解包器，丢包状态机与官方版一致。
+- 同一个编码器或解码器对象只能由一个 goroutine 使用；不同对象之间没有共享状态，可以并发（`TestConcurrentReplay` 在 `-race` 下验证）。
+
+### 理由
+
+- 对外效果以官方版为准（ADR-016）。上面表里的差异客户端能直接看到（包的数量、marker、首字节），库没有开关，薄封装也只能自己重做一遍编码，不如直接自己写。
+- 代码量小（打包加解包不到 1000 行），并且金样很密：16 个打包金样、畸形输入金样都能直接复用。
+
+### 对各卡的约束
+
+- 打包和解包的所有改动，先在 `conformance/rtp_packetize_test.go`、`conformance/rtp_loss_test.go` 增加用例并对官方版录制，再改 `internal/rtp`。
+- 畸形输入的金样用 HTTP-FLV 记录（解包之后的结果）。没有 RTCP SR 时官方版按包到达时间算时间戳，所以 Go 侧测试不比较标签时间戳和 cts。
+- 两类用例没有放进金样或 Go 侧比对：官方版里结果取决于拉流端接入时机的（STAP-A 坏长度、不支持类型）；属于 AAC 轨道层的（`aac_adts_in_payload`，金样已录，等实现 AAC 轨道的卡去掉 `depDeferred` 里的跳过项）。
+- Go 版的黑盒用例（`conformance/rtp_loss_test.go`）标记为「Go 版待实现」，负责卡 ZLM-31，实现 RTSP 服务端与 FLV 输出后去掉标记。

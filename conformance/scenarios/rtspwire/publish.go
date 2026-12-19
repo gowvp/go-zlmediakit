@@ -124,6 +124,14 @@ func (p *Publisher) SendProbeRTP() error {
 	return p.c.Write(pkt)
 }
 
+// SendInterleaved 在 TCP 交织通道 ch 上原样发一个 RTP 包（rtp 不含 4 字节交织前缀），
+// 用来向服务端送构造好的、带丢包或畸形内容的 RTP 流。
+func (p *Publisher) SendInterleaved(ch int, rtp []byte) error {
+	pkt := make([]byte, 0, 4+len(rtp))
+	pkt = append(pkt, '$', byte(ch), byte(len(rtp)>>8), byte(len(rtp)))
+	return p.c.Write(append(pkt, rtp...))
+}
+
 // media 是 SDP 里的一个 m 段中本测试关心的部分。
 type media struct {
 	control string
