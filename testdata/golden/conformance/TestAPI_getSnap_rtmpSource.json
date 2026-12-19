@@ -1,0 +1,48 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "从服务自己的流截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "流不存在回默认截图",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "目录",
+			"value": {
+				"entries": [
+					"live/",
+					"live/<ts>.jpeg",
+					"missing/",
+					"missing/<ts>.jpeg（空）"
+				],
+				"exists": true
+			}
+		}
+	]
+}

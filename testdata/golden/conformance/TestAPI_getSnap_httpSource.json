@@ -1,0 +1,215 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "首次截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "同参数再取命中缓存",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"same_bytes_as_previous": true,
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "换一个 expire_sec 也命中缓存",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"same_bytes_as_previous": true,
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "Range 取前 10 字节",
+			"value": {
+				"body_len": 10,
+				"headers": {
+					"Content-Length": "10",
+					"Content-Range": "bytes 0-9/<size>",
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"is_a_slice": true,
+				"status": 206
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "Range 取最后 5 字节",
+			"value": {
+				"body_len": 6,
+				"headers": {
+					"Content-Length": "6",
+					"Content-Range": "bytes 0-5/<size>",
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"is_a_slice": true,
+				"status": 206
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "Range 起点越界",
+			"value": {
+				"body_len": 0,
+				"headers": {
+					"Content-Length": "0",
+					"Content-Range": "bytes */<size>",
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"is_a_slice": false,
+				"status": 416
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "async=1 照样启动 ffmpeg",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "带查询串的地址是另一个目录",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "截图目录",
+			"value": {
+				"entries": [
+					"async/",
+					"async/<ts>.jpeg",
+					"ok/",
+					"ok/<ts>.jpeg",
+					"query/",
+					"query/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "ffmpeg 日志",
+			"value": {
+				"exists": true,
+				"logs": [
+					{
+						"header": [
+							"",
+							"#### pid=<pid>,cmd=<bin> -i <url:async> -y -f mjpeg -frames:v 1 -an <work>/www/snap/<md5:async>/<ts>.jpeg.tmp #####",
+							"",
+							"#### args #####",
+							"arg[0]: <bin>",
+							"arg[1]: -i",
+							"arg[2]: <url:async>",
+							"arg[3]: -y",
+							"arg[4]: -f",
+							"arg[5]: mjpeg",
+							"arg[6]: -frames:v",
+							"arg[7]: 1",
+							"arg[8]: -an",
+							"arg[9]: <work>/www/snap/<md5:async>/<ts>.jpeg.tmp",
+							"arg[10]: null",
+							"",
+							""
+						],
+						"name": "ffmpeg.log.<pid>",
+						"output": "ffmpeg"
+					},
+					{
+						"header": [
+							"",
+							"#### pid=<pid>,cmd=<bin> -i <url:ok> -y -f mjpeg -frames:v 1 -an <work>/www/snap/<md5:ok>/<ts>.jpeg.tmp #####",
+							"",
+							"#### args #####",
+							"arg[0]: <bin>",
+							"arg[1]: -i",
+							"arg[2]: <url:ok>",
+							"arg[3]: -y",
+							"arg[4]: -f",
+							"arg[5]: mjpeg",
+							"arg[6]: -frames:v",
+							"arg[7]: 1",
+							"arg[8]: -an",
+							"arg[9]: <work>/www/snap/<md5:ok>/<ts>.jpeg.tmp",
+							"arg[10]: null",
+							"",
+							""
+						],
+						"name": "ffmpeg.log.<pid>",
+						"output": "ffmpeg"
+					},
+					{
+						"header": [
+							"",
+							"#### pid=<pid>,cmd=<bin> -i <url:query> -y -f mjpeg -frames:v 1 -an <work>/www/snap/<md5:query>/<ts>.jpeg.tmp #####",
+							"",
+							"#### args #####",
+							"arg[0]: <bin>",
+							"arg[1]: -i",
+							"arg[2]: <url:query>",
+							"arg[3]: -y",
+							"arg[4]: -f",
+							"arg[5]: mjpeg",
+							"arg[6]: -frames:v",
+							"arg[7]: 1",
+							"arg[8]: -an",
+							"arg[9]: <work>/www/snap/<md5:query>/<ts>.jpeg.tmp",
+							"arg[10]: null",
+							"",
+							""
+						],
+						"name": "ffmpeg.log.<pid>",
+						"output": "ffmpeg"
+					}
+				]
+			}
+		}
+	]
+}

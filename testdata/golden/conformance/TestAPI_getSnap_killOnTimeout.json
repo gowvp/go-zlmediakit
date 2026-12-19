@@ -1,0 +1,57 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "来源挂起，超时后回默认截图",
+			"value": {
+				"default_snap": true,
+				"ffmpeg_disconnected": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"returned_soon_after": true,
+				"source_requested": true,
+				"status": 200,
+				"waited_for_timeout": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "同一个地址在有效期内不再启动 ffmpeg",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "timeout_sec 可以是小数",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"returned_soon_after": true,
+				"status": 200,
+				"waited_at_least_1_5s": true
+			}
+		}
+	]
+}

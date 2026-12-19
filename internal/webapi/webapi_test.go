@@ -126,8 +126,8 @@ func TestRoutesAndPlaceholders(t *testing.T) {
 		t.Fatalf("路径个数 %d，期望 74", len(list))
 	}
 	m := e.apiJSON(t, "/INDEX/API/GETSNAP")
-	if m["code"] != float64(-1) || m["msg"] != notImplementedPrefix+"/index/api/getSnap" {
-		t.Errorf("占位响应不对: %v", m)
+	if m["code"] != float64(-300) {
+		t.Errorf("getSnap 已实现的缺参响应不对: %v", m)
 	}
 	if code := e.status(t, "/index/api/noSuchApi"); code != http.StatusNotFound {
 		t.Errorf("未登记的路径应交给后面的阶段: %d", code)

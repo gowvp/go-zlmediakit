@@ -1,0 +1,124 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "首次截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "首次之后的目录",
+			"value": {
+				"entries": [
+					"ok/",
+					"ok/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 为负数每次都重新截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"same_bytes_as_previous": true,
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 为负数再来一次",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"same_bytes_as_previous": true,
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "重新截图之后的目录",
+			"value": {
+				"entries": [
+					"ok/",
+					"ok/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 为 0 等到下一秒重新截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"regenerated": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 不是数字按 0 处理",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"regenerated": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 写成 1e2 只取前面的整数 1",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"regenerated": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "最终目录",
+			"value": {
+				"entries": [
+					"ok/",
+					"ok/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		}
+	]
+}

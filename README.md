@@ -72,7 +72,7 @@ for cat in sorted(by):
 
 - [x] CFG-001 [api] 章节：HTTP API 相关配置（测试：`internal/config/config_test.go`）
 - [ ] CFG-002 [cluster] 章节：集群溯源配置
-- [ ] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置
+- [x] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置（测试：`internal/config/config_test.go`、`internal/ffmpeg/process_test.go`、`conformance/snap_config_test.go`）
 - [ ] CFG-004 [general] 章节：全局通用配置
 - [x] CFG-005 [hls] 章节：HLS 切片与缓存配置（测试：`internal/hls/env_test.go`、`conformance/hls_test.go`）
 - [x] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）（测试：`internal/config/config_test.go`）
@@ -122,7 +122,7 @@ for cat in sorted(by):
 - [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
 - [ ] API-013 删除录制目录 (/index/api/deleteRecordDirectory)
-- [ ] API-014 删除截图目录 (/index/api/deleteSnapDirectory)
+- [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
 - [ ] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)
 - [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
 - [ ] API-017 删除推流代理 (/index/api/delStreamPusherProxy)
@@ -139,7 +139,7 @@ for cat in sorted(by):
 - [ ] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-031 获取实时截图 (/index/api/getSnap) ★
+- [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`）
 - [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
@@ -330,8 +330,8 @@ for cat in sorted(by):
 - [ ] PROXY-011 删除 FFmpeg 源 delFFmpegSource
 - [ ] PROXY-012 列出 FFmpeg 源 listFFmpegSource
 - [ ] PROXY-013 FFmpeg 拉流任意容器/协议
-- [ ] PROXY-014 FFmpeg 实时截图 getSnap ★
-- [ ] PROXY-015 默认截图占位图 api.defaultSnap(www/logo.png 47255 字节) ★
+- [x] PROXY-014 FFmpeg 实时截图 getSnap ★（测试：`conformance/snap_test.go`、`internal/snap/snap_test.go`）
+- [x] PROXY-015 默认截图占位图 api.defaultSnap(www/logo.png 47255 字节) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`）
 
 ### RTP 与 GB28181
 

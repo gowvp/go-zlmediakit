@@ -1,0 +1,129 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "来源 404",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "占位文件挡住重复请求",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "失败留下的占位文件",
+			"value": {
+				"entries": [
+					"none/",
+					"none/<ts>.jpeg（空）"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "expire_sec 为负数再试一次",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "连接被拒绝",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "不认识的协议",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "不是地址",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "最终目录",
+			"value": {
+				"entries": [
+					"garbage/",
+					"garbage/<ts>.jpeg（空）",
+					"none/",
+					"none/<ts>.jpeg（空）",
+					"refused/",
+					"refused/<ts>.jpeg（空）",
+					"scheme/",
+					"scheme/<ts>.jpeg（空）"
+				],
+				"exists": true
+			}
+		}
+	]
+}

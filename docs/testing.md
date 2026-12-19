@@ -569,3 +569,21 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 - 官方版自身不稳定的用例不收：`header_value_300k`（头恰好在 256KB 附近，结果取决于 TCP 读分段，同样的输入有时回 200、有时断开）、`unterminated_300k_then_request`（超限丢弃之后剩下多少没丢的数据取决于读分段，后面的请求有时 200、有时因前面残留的垃圾被回 403 并断开）、`bad_aac_config_not_hex`（用了没初始化的值）。256KB 以内的头（`header_value_200k`）和确定超限的输入（`unterminated_*`）是稳定的。
 - 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run 'TestRTSP_(sdpTracks|framing)' -count=1`，分帧大约 50 秒；要连录 3 次金样一致才能提交。
 - 评估 gortsplib 用的是一次性的差分程序（不进仓库），输入就是上面两批样本和金样，结论和数字写在 `docs/architecture.md` 的 ADR-022。
+
+## 子进程与 getSnap 截图（`internal/ffmpeg`、`internal/snap`）的对照
+
+getSnap（实时截图）和 deleteSnapDirectory（删除截图目录）涉及：截图缓存目录与 0 字节占位文件、过期和重新截图、失败一律回默认截图、超时终止子进程、命令行切分、子进程日志文件。官方版证据有三类：
+
+| 证据 | 位置 | Go 测试 |
+|------|------|---------|
+| 模块探针金样：`parse_shell_like` 对 111 条命令行语料的切分结果和报错位置 | `tools/probes/process/native/shellparse.cpp` → `testdata/golden/probes/process_shellparse.json` | `internal/ffmpeg/shellparse_golden_test.go` 逐条回放 |
+| 黑盒金样：官方版对 getSnap、deleteSnapDirectory 的完整表现（响应、截图目录、子进程日志、来源地址收到的请求），共 20 份 | `conformance/snap_*_test.go` → `testdata/golden/conformance/TestAPI_getSnap_*.json`、`TestAPI_deleteSnapDirectory_*.json` | 同一批用例对 Go 版运行，需要本机有 `ffmpeg` |
+| 内部逻辑的单元测试 | `internal/ffmpeg/*_test.go`、`internal/snap/*_test.go`、`internal/webapi/snap_api_test.go`；测试台辅助的单元测试在 `conformance/snap_helpers_unit_test.go`、`conformance/harness/ffmpeg_overlay_test.go`、`conformance/scenarios/mediahost/host_test.go` | 单元测试 |
+
+- 截图来源：`conformance/scenarios/mediahost` 是测试台自己的 HTTP 媒体源，官方版容器通过 `host.docker.internal` 访问，Go 版通过 `127.0.0.1`（`URL(target, path)` 按目标生成地址）。它能让某个路径正常回 MP4、被 `Break` 之后回 404（模拟来源失效）、慢速（`Release` 之前一直不回）、挂起（永不回），没登记的路径回 404；并记录每个路径被请求的次数、查询串、有几个请求已经结束（用来证明 ffmpeg 被终止、连接断开）。
+- ffmpeg 的位置：官方版固定用镜像里的 `/usr/bin/ffmpeg`；Go 版用本机 `PATH` 里的 `ffmpeg`，`harness.FFmpegOverlays(t)` 给 Go 版生成覆盖 `ffmpeg.bin` 的配置，本机没有 `ffmpeg` 时用例跳过。两边的 ffmpeg 版本不同，所以 JPEG 的字节不比对，只比对格式、宽高、响应头和目录结构。
+- 观测写法：响应整理成文档（`snapDoc`：状态码、确定的几个响应头、图片格式和宽高、是否逐字节等于默认截图、来源有没有收到请求）；截图目录整理成 `<地址标签>/<ts>.jpeg` 的列表（`snapTree`：目录名是 URL 的 md5，换成用例里起的标签；时间戳换成 `<ts>`；0 字节的文件写成「（空）」）；子进程日志整理成头部各行加输出类型（`snapLogDoc`：pid、工作目录、地址、md5、时间戳换成占位符，头部的空行也保留）。
+- 不放宽的：失败回的默认截图逐字节（47255 字节）相同；占位文件、缓存命中与过期、日志头每一行、日志文件名；响应里的 `Content-Type`（成功是 `image/jpeg`，默认截图是 `image/png`，排队超时文本是 `text/plain`，不带字符集）。
+- 放宽的（原因写在用例里）：JPEG 字节（ffmpeg 版本不同）；`timeout_sec` 为 0 时回超时文本还是默认截图（取决于排队用了几毫秒）；同时发起的多个相同请求里几个回 JPEG、几个回默认截图（官方版没有互斥，取决于调度，只比对「每个响应都合法、至少一个是 JPEG」）；ffmpeg 对非 ASCII 地址会不会先转成 `%XX` 再发出（来源收到的查询串先解码再比较）。
+- 用自己的流当来源：`TestAPI_getSnap_rtmpSource`、`TestAPI_getSnap_rtspSource` 对 Go 版用 `PendingGo` 跳过（卡号分别是 ZLM-45、ZLM-31，服务端实现后由对应的卡去掉）。
+- 重新录制：`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^(TestAPI_getSnap_.*|TestAPI_deleteSnapDirectory_.*)$' -count=1 -timeout 60m`，约 2 分钟；要连录 3 次，金样不变才能提交。

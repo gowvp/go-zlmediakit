@@ -1,0 +1,52 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "截图 a",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "只有一个目录",
+			"value": {
+				"entries": [
+					"a/",
+					"a/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "删除目录 a",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "目录删掉之后截图根目录也没了",
+			"value": {
+				"entries": null,
+				"exists": false
+			}
+		}
+	]
+}

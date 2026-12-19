@@ -1,0 +1,217 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "截图 a",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "截图 b",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "两个目录",
+			"value": {
+				"entries": [
+					"a/",
+					"a/<ts>.jpeg",
+					"b/",
+					"b/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "删除不存在的路径",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "不存在的路径没有影响",
+			"value": {
+				"entries": [
+					"a/",
+					"a/<ts>.jpeg",
+					"b/",
+					"b/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "删除目录 a",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "重复删除目录 a",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "只剩目录 b",
+			"value": {
+				"entries": [
+					"b/",
+					"b/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "删除 b 里唯一的文件",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "空目录一路向上删到截图根目录",
+			"value": {
+				"entries": null,
+				"exists": false
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "删完之后再截图会重新建出目录",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "重新建出的目录",
+			"value": {
+				"entries": [
+					"a/",
+					"a/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "vhost 写成 .. 越界",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "越界之后整个截图根目录没了",
+			"value": {
+				"entries": null,
+				"exists": false
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "再截图一次",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "用斜杠开头的参数",
+			"value": {
+				"body": "{\n\t\"code\" : 0\n}\n",
+				"headers": {
+					"Content-Length": "16",
+					"Content-Type": "application/json; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+					"Set-Cookie": "ZLM_UNLOGIN=<cookie>;expires=<date>;path=/"
+				},
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "斜杠开头的参数删到了什么",
+			"value": {
+				"entries": null,
+				"exists": false
+			}
+		}
+	]
+}

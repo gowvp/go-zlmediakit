@@ -34,11 +34,14 @@ type fileReply struct {
 // 请求带 Range 时回 206（范围非法回 416）。响应体整体读进内存再发，因为核心的响应只支持字节切片。
 func (c *call) sendFile(f fileReply) {
 	snap := c.api.cfg.Snapshot()
-	ctype := "; charset=" + snap.Get(keyCharSet)
-	headers := append(slices.Clone(f.extra), httpx.Header{Name: "Content-Type", Value: httpx.FileContentType(f.path) + ctype})
+	charset := "; charset=" + snap.Get(keyCharSet)
+	headers := slices.Clone(f.extra)
+	if !hasHeader(headers, "Content-Type") {
+		headers = append(headers, httpx.Header{Name: "Content-Type", Value: httpx.FileContentType(f.path) + charset})
+	}
 	data, size, err := readRegularFile(f.path)
 	if err != nil {
-		headers = []httpx.Header{{Name: "Content-Type", Value: "text/html" + ctype}}
+		headers = []httpx.Header{{Name: "Content-Type", Value: "text/html" + charset}}
 		c.replyRaw(http.StatusNotFound, headers, []byte(snap.Get(keyNotFound)))
 		return
 	}
@@ -55,6 +58,17 @@ func (c *call) sendFile(f fileReply) {
 		data = data[start : end+1]
 	}
 	c.replyRaw(status, headers, data)
+}
+
+// hasHeader 判断已组装的头里是否含有指定名字（大小写不敏感）。
+func hasHeader(headers []httpx.Header, name string) bool {
+	low := strings.ToLower(name)
+	for _, h := range headers {
+		if strings.EqualFold(h.Name, low) {
+			return true
+		}
+	}
+	return false
 }
 
 // readRegularFile 读出普通文件的全部内容；不存在、是目录或读失败都返回错误。

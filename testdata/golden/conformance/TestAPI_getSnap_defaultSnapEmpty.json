@@ -1,0 +1,64 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "截图失败又没有默认图",
+			"value": {
+				"headers": {
+					"Content-Length": "259",
+					"Content-Type": "text/html; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"kind": "text",
+				"source_requested": true,
+				"status": 404,
+				"text": "<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "负数超时（还没成功过）",
+			"value": {
+				"headers": {
+					"Content-Length": "43",
+					"Content-Type": "text/plain",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"kind": "text",
+				"source_requested": false,
+				"status": 200,
+				"text": "wait work poller schedule snap task timeout"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "成功的截图不受影响",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "成功之后失败仍然没有默认图",
+			"value": {
+				"headers": {
+					"Content-Length": "259",
+					"Content-Type": "text/html; charset=utf-8",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"kind": "text",
+				"source_requested": true,
+				"status": 404,
+				"text": "<html><head><title>404 Not Found</title></head><body bgcolor=\"white\"><center><h1>您访问的资源不存在！</h1></center><hr><center>ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)</center></body></html>"
+			}
+		}
+	]
+}

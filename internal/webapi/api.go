@@ -23,6 +23,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
+	"github.com/gowvp/go-zlmediakit/internal/snap"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
@@ -83,6 +84,7 @@ type API struct {
 	cfg     *config.Config
 	cookies *httpcookie.Manager
 	hs      *httpx.Server
+	snap    *snap.Service
 	routes  map[string]route
 	paths   []string // 全部已登记路径，登记完成后按不区分大小写的字典序排列，getApiList 直接输出
 }
@@ -116,7 +118,14 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	if err := fillExePaths(&opts); err != nil {
 		return nil, err
 	}
-	a := &API{opts: opts, cfg: opts.Config, cookies: opts.Cookies, hs: hs, routes: map[string]route{}}
+	a := &API{
+		opts:    opts,
+		cfg:     opts.Config,
+		cookies: opts.Cookies,
+		hs:      hs,
+		snap:    snap.New(opts.Config, opts.ExeDir, nil),
+		routes:  map[string]route{},
+	}
 	a.registerAll()
 	hs.Handle(httpx.StageEvent, a.handle)
 	return a, nil

@@ -1,0 +1,72 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "自定义命令模板截出 320x180",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "320x180",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "自定义截图根目录",
+			"value": {
+				"entries": [
+					"ok/",
+					"ok/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "默认截图根目录没有被创建",
+			"value": {
+				"entries": null,
+				"exists": false
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "自定义日志路径",
+			"value": {
+				"exists": true,
+				"logs": [
+					{
+						"header": [
+							"",
+							"#### pid=<pid>,cmd=<bin> -i <url:ok> -y -f mjpeg -frames:v 1 -vf scale=320:180 -an <work>/www/mysnap/<md5:ok>/<ts>.jpeg.tmp #####",
+							"",
+							"#### args #####",
+							"arg[0]: <bin>",
+							"arg[1]: -i",
+							"arg[2]: <url:ok>",
+							"arg[3]: -y",
+							"arg[4]: -f",
+							"arg[5]: mjpeg",
+							"arg[6]: -frames:v",
+							"arg[7]: 1",
+							"arg[8]: -vf",
+							"arg[9]: scale=320:180",
+							"arg[10]: -an",
+							"arg[11]: <work>/www/mysnap/<md5:ok>/<ts>.jpeg.tmp",
+							"arg[12]: null",
+							"",
+							""
+						],
+						"name": "custom.log.<pid>",
+						"output": "ffmpeg"
+					}
+				]
+			}
+		}
+	]
+}

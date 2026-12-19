@@ -1,0 +1,182 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "多出来的 -vf 参数生效",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "320x180",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "双引号包住地址",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "160x90",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "单引号包住地址",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "引号不配对",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "shell 特殊字符不被解释",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "反斜杠转义（十六进制和八进制）",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "地址里有中文",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "查询串里的加号表示空格",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "80x45",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "来源收到的查询串",
+			"value": {
+				"distinct": [
+					"",
+					"a=1&b=$(id);c",
+					"v=A102",
+					"名=中文"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "超长地址被截断后失败",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "超长命令行的日志头",
+			"value": {
+				"args": 3,
+				"cmd_len": 2047,
+				"truncated": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "目录",
+			"value": {
+				"entries": [
+					"chinese/",
+					"chinese/<ts>.jpeg",
+					"escape/",
+					"escape/<ts>.jpeg",
+					"long/",
+					"long/<ts>.jpeg（空）",
+					"meta/",
+					"meta/<ts>.jpeg",
+					"plus/",
+					"plus/<ts>.jpeg",
+					"quoted/",
+					"quoted/<ts>.jpeg",
+					"scale/",
+					"scale/<ts>.jpeg",
+					"single/",
+					"single/<ts>.jpeg",
+					"unbalanced/",
+					"unbalanced/<ts>.jpeg（空）"
+				],
+				"exists": true
+			}
+		}
+	]
+}

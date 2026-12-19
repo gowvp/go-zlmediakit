@@ -1,0 +1,69 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "慢来源上的两个并发请求",
+			"value": {
+				"first": {
+					"headers": {
+						"Content-Type": "image/jpeg",
+						"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					"image": "640x360",
+					"kind": "jpeg",
+					"status": 200
+				},
+				"second_while_first_running": {
+					"default_snap": true,
+					"headers": {
+						"Content-Length": "47255",
+						"Content-Type": "image/png",
+						"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+					},
+					"image": "1024x512",
+					"kind": "png",
+					"replied_without_waiting": true,
+					"source_requested": false,
+					"status": 200
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "第一个请求完成之后命中缓存",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"same_bytes_as_previous": true,
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "同时发起多个相同请求",
+			"value": {
+				"all_replies_valid": true,
+				"at_least_one_jpeg": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "目录",
+			"value": {
+				"entries": [
+					"burst/",
+					"burst/<ts>.jpeg",
+					"slow/",
+					"slow/<ts>.jpeg"
+				],
+				"exists": true
+			}
+		}
+	]
+}

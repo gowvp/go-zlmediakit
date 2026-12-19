@@ -1,0 +1,74 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "还没成功过：负数超时回文本",
+			"value": {
+				"headers": {
+					"Content-Length": "43",
+					"Content-Type": "text/plain",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"kind": "text",
+				"source_requested": false,
+				"status": 200,
+				"text": "wait work poller schedule snap task timeout"
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "同一个地址再请求回默认截图",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "超时 0 秒",
+			"value": {
+				"status": 200,
+				"text_or_default_snap": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "第一次成功截图",
+			"value": {
+				"headers": {
+					"Content-Type": "image/jpeg",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "640x360",
+				"kind": "jpeg",
+				"source_requested": true,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "成功过之后：负数超时回默认截图",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		}
+	]
+}

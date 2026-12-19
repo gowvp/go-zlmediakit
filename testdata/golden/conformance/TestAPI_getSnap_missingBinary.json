@@ -1,0 +1,64 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "找不到 ffmpeg 回默认截图",
+			"value": {
+				"default_snap": true,
+				"headers": {
+					"Content-Length": "47255",
+					"Content-Type": "image/png",
+					"Server": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)"
+				},
+				"image": "1024x512",
+				"kind": "png",
+				"source_requested": false,
+				"status": 200
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "占位文件",
+			"value": {
+				"entries": [
+					"ok/",
+					"ok/<ts>.jpeg（空）"
+				],
+				"exists": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "日志里写着失败原因",
+			"value": {
+				"exists": true,
+				"logs": [
+					{
+						"header": [
+							"",
+							"#### pid=<pid>,cmd=<bin> -i <url:ok> -y -f mjpeg -frames:v 1 -an <work>/www/snap/<md5:ok>/<ts>.jpeg.tmp #####",
+							"",
+							"#### args #####",
+							"arg[0]: <bin>",
+							"arg[1]: -i",
+							"arg[2]: <url:ok>",
+							"arg[3]: -y",
+							"arg[4]: -f",
+							"arg[5]: mjpeg",
+							"arg[6]: -frames:v",
+							"arg[7]: 1",
+							"arg[8]: -an",
+							"arg[9]: <work>/www/snap/<md5:ok>/<ts>.jpeg.tmp",
+							"arg[10]: null",
+							"",
+							""
+						],
+						"name": "ffmpeg.log.<pid>",
+						"output": "execv process failed:-2(no such file or directory)\r\n"
+					}
+				]
+			}
+		}
+	]
+}
