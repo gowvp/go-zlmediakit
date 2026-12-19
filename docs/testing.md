@@ -558,6 +558,8 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 
 - 执行 `ZLM_TARGET=go go test -count=1 -timeout 30m ./conformance -run 'TestRTMP_|TestMedia_|TestAPI_getSnap_rtmpSource'`。对官方版用相同的命令，把 `ZLM_TARGET` 设为 `oracle`，超时用 `40m`。整包实测超过了 Go 默认的 10 分钟，CI 也使用这两个超时。
 - 除上述协议层 8 组外，服务端还跑 5 组桥接、流不存在时的 Hook（`TestRTMP_notFound`）和同名争用（`TestRTMP_publishRace`）。几路先拿到 Publish.Start，再按指定顺序推送媒体，只有先登记的一路保留。重录争用用例用 `ZLM_TARGET=oracle ZLM_RECORD=1 go test -count=1 ./conformance -run '^TestRTMP_publishRace$'`，连续 3 次文件相同才能提交。
+- `conformance/rtmp_runtime_test.go` 还有 5 组。用 `ZLM_TARGET=oracle go test -p 2 -count=1 -timeout 5m ./conformance -run '^TestRTMP_(sourceBytes|metadataFallback|hotFlow|hotTimeout|flowRetry)$'` 对照，Go 版把目标改成 `go`。前两组核对首批载荷、元数据重发和缺省元数据的字节数。后三组在真实连接上热改流量阈值、握手和保活时限，验证连接结束后 HTTP 500 仍能按 11 秒间隔重试。
+- `TestRTMPSIdentity` 在进程里把 `getAllSession` 的类型和标识与 `getMediaInfo` 来源对应起来。只检查动态描述符的格式，`internal/netx` 的 `TestRawFDTLS` 另核对系统套接字、已关闭连接和内存管道。
 - `go test -race -count=1 ./internal/app -run 'TestRTMP|TestUpstreamStartupScript'` 对 Go 版进程验证端口占用和 TLS 推流，依次用明文和 TLS 订阅，再逐个退出，核对人数 0、1、2、1、0，以及有观众时非强制关流失败。上游启动脚本只测试启动辅助逻辑，缺少 python3 会跳过该项。
 - `go test -race -count=1 ./internal/rtmpmedia -run 'TestDirect|TestRegistry'` 检查实际轨道、首帧就绪、争用和退订。`go test -race -count=1 ./internal/rtmp ./internal/hook -run 'TestFlowReportThreshold|TestNonObject|TestNotificationCalls|TestWaitingCalls'` 检查双向流量阈值，以及通知和鉴权对非对象响应的不同处理。
 - 原版 `tests/integration/rtmp_setdataframe.py`、`tests/integration/av1_rtmp_metadata.py` 都用 `python3 脚本路径 --server MediaServer路径` 运行。前者需要 librtmp，两者都依赖 HTTP-FLV，单独验证 RTMP 播放和 API 轨道不能代替原脚本验收。AV1 这里只验证 Enhanced RTMP 直通的序列头、帧和播放，其他协议转 RTMP、MP4 录制另测。

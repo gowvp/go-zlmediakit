@@ -11,9 +11,6 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
 
-// flowReportTimeout 是后台发送 on_flow_report 最长等多久：应答不影响推流和播放，超时就放弃。
-const flowReportTimeout = 10 * time.Second
-
 // Services 是登记表依赖的外部服务，两项都可以为空：
 // Hooks 为空时不做推流、播放鉴权，也不上报流量；
 // Media 为空时这一路流不登记到全局媒体源表（getMediaList 看不到），主要给单元测试用。
@@ -90,6 +87,8 @@ func (r *Registry) Publish(ctx context.Context, info rtmp.MediaInfo, peer rtmp.P
 		if r.svc.Media != nil {
 			s.mediaSrc = media.NewSource(media.SchemaRTMP, s.tuple, cfg.EnableVhost, nil)
 			s.mediaSrc.SetOrigin(s)
+			// 此时还没发布给其他协程，首个配置包就要进入这个源的累计值，续推沿用同一计数。
+			s.counter = s.mediaSrc
 		}
 	} else if s.release != nil {
 		s.release.Stop()
@@ -179,11 +178,8 @@ func (r *Registry) FlowReport(report rtmp.FlowReport) {
 		return
 	}
 	session := hook.SessionFrom(sockInfo(report.Peer))
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), flowReportTimeout)
-		defer cancel()
-		hooks.FlowReport(ctx, report.Info, session, report.Bytes, uint64(report.Duration/time.Second), report.IsPlayer)
-	}()
+	// 每次请求的超时与重试间隔由 Hook 客户端控制，不能用会话的结束或额外的总时限截断。
+	go hooks.FlowReport(context.Background(), report.Info, session, report.Bytes, uint64(report.Duration/time.Second), report.IsPlayer)
 }
 
 // register 让一路流对播放端可见、对同名推流算冲突；由流自己在元数据和媒体包都到齐时调用，调用方已持有 s.mu。
@@ -233,9 +229,7 @@ func (r *Registry) publishMedia(s *Stream) {
 	r.mu.Unlock()
 	if !alive {
 		r.svc.Media.Unregister(src)
-		return
 	}
-	s.SetByteCounter(src)
 }
 
 // drop 注销一路流：从登记表去掉、关闭它的 GOP 环、从全局媒体源表注销。可以重复调用。

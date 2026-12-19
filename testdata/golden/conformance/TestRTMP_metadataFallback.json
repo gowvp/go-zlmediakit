@@ -1,0 +1,41 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "缺省元数据重建时的源字节",
+			"value": [
+				[
+					"config",
+					-500,
+					null
+				],
+				[
+					"key",
+					0,
+					75
+				],
+				[
+					"audio",
+					0,
+					565
+				],
+				[
+					"config",
+					0,
+					613
+				],
+				[
+					"audio",
+					0,
+					766
+				],
+				[
+					"key",
+					0,
+					793
+				]
+			]
+		}
+	]
+}

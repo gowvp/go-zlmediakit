@@ -17,7 +17,7 @@ const (
 	SessionKind = "mediakit::RtmpSession"
 
 	// SecureSessionKind 是 RTMPS 连接登记的类型名。
-	SecureSessionKind = "mediakit::SessionWithSSL<mediakit::RtmpSession>"
+	SecureSessionKind = "toolkit::SessionWithSSL<mediakit::RtmpSession>"
 
 	// schemaRTMP 是 RTMP 媒体源的协议名。
 	schemaRTMP = "rtmp"
@@ -79,8 +79,8 @@ func NewServer(cfg Config, handler Handler) *Server {
 	return NewServerFunc(func() Config { return cfg }, handler)
 }
 
-// NewServerFunc 创建 RTMP 服务。cfg 在每条新连接开始时调用一次，所以配置热加载之后新连接立即按新值工作
-// （官方版也是每条连接建立时才读 rtmp.handshakeSecond 这些配置）；日志取第一次调用时返回的 Logger。
+// NewServerFunc 创建 RTMP 服务。新连接读取协议配置，存量连接每个管理周期重新读取握手和保活时限，
+// 退出时再取流量阈值，保证热更新能影响已建立的连接。日志取第一次调用时返回的 Logger。
 func NewServerFunc(cfg func() Config, handler Handler) *Server {
 	log := cfg().Logger
 	if log == nil {

@@ -92,3 +92,43 @@ func TestStream_byteCounterRemux(t *testing.T) {
 	plain := newStream(NewRegistry(cfg), "live/count_none", cfg)
 	writeH264AAC(t, plain)
 }
+
+// TestSourceByteLifetime 用动态载荷核对首次登记、续推与重新建流，防止把一次输入的字节数当作固定补偿。
+func TestSourceByteLifetime(t *testing.T) {
+	reg, mr := newMediaRegistry(testConfig())
+	observe := func() *media.Source { return mr.Find(media.SchemaRTMP, testVhost, "live", "size") }
+	pub := publishN(t, reg, "size", 1)[0]
+	video, audio := writeH264AAC(t, pub.(*Publisher).stream)
+	first := video + audio
+	src := observe()
+	if src == nil {
+		t.Fatal("首次登记失败")
+	}
+	if got := src.TotalBytes(media.TrackInvalid); got != first {
+		t.Errorf("首次登记后累计 %d，期望 %d", got, first)
+	}
+	pub.Stop(testConfig().MaxStreamWait)
+	next := publishN(t, reg, "size", 1)[0]
+	meta := wireMeta()
+	meta["extra"] = "续推-附加字段"
+	if err := next.SetMetaData(meta); err != nil {
+		t.Fatal(err)
+	}
+	titled, err := withTitle(meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := first + uint64(len(rtmp.EncodeAMF0("onMetaData", titled)))
+	if observe() != src || src.TotalBytes(media.TrackInvalid) != want {
+		t.Errorf("接管后累计 %d，期望 %d", src.TotalBytes(media.TrackInvalid), want)
+	}
+	if !src.Close(true) {
+		t.Fatal("强制关闭失败")
+	}
+	fresh := publishN(t, reg, "size", 1)[0]
+	defer fresh.Stop(0)
+	feed(t, fresh)
+	if got := observe(); got == nil || got == src || got.TotalBytes(media.TrackInvalid) != first {
+		t.Fatal("重新发布应独立计数")
+	}
+}

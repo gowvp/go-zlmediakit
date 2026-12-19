@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "长间隔重试",
+			"value": [
+				"retry",
+				"retry"
+			]
+		}
+	]
+}

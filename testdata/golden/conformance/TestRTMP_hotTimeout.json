@@ -1,0 +1,15 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "存量连接跟踪超时配置",
+			"value": [
+				true,
+				true,
+				false,
+				false
+			]
+		}
+	]
+}

@@ -47,7 +47,7 @@ type readResult struct {
 // 其他 goroutine 通过信箱把要做的事交给主循环，所以不需要加锁。
 type session struct {
 	srv  *Server
-	cfg  Config // 连接建立时读到的配置，整条连接用同一份
+	cfg  Config // 连接建立时的协议配置；管理时限与流量阈值按事件读取
 	conn *netx.Conn
 	peer Peer
 	log  *slog.Logger
@@ -256,8 +256,9 @@ func (s *session) flush() {
 // onManager 是每隔 manageInterval 执行一次的超时检查：
 // 超过握手时限仍然既没推流也没播放的连接，以及推流后太久没收到任何数据的连接，都被断开。
 func (s *session) onManager() {
-	hs := time.Duration(s.cfg.HandshakeSeconds) * time.Second
-	ka := time.Duration(s.cfg.KeepAliveSeconds) * time.Second
+	cfg := s.srv.cfg() // 同一次检查用同一份配置，避免热更新时混用两套时限。
+	hs := time.Duration(cfg.HandshakeSeconds) * time.Second
+	ka := time.Duration(cfg.KeepAliveSeconds) * time.Second
 	if time.Since(s.created) > hs && s.sub == nil && s.publisher == nil {
 		s.shutdown(endTimeout, errors.New("rtmp: 非法连接，握手后长时间没有推流或播放"))
 	}
@@ -310,10 +311,10 @@ func (s *session) stopPublisher() {
 	s.publisher = nil
 }
 
-// reportFlow 在收发总量达到阈值时，把流量统计交给 Handler（Handler 没实现 FlowReporter 就跳过）。
+// reportFlow 在断开时只按当时生效的阈值判断一次，收发总量达标后，把流量统计交给 Handler（Handler 没实现 FlowReporter 就跳过）。
 func (s *session) reportFlow(duration time.Duration) {
 	r, ok := s.srv.handler.(FlowReporter)
-	if !ok || s.totalBytes < uint64(max(s.cfg.FlowThresholdKB, 0))*1024 {
+	if !ok || s.totalBytes < uint64(max(s.srv.cfg().FlowThresholdKB, 0))*1024 {
 		return
 	}
 	r.FlowReport(FlowReport{

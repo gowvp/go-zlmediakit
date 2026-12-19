@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "退出时的流量阈值",
+			"value": {
+				"Player": false,
+				"Stream": "lowered"
+			}
+		}
+	]
+}

@@ -56,7 +56,7 @@ type Stream struct {
 	tracks  []media.Track    // 解复用识别出的轨道，按出现顺序，由 s.mu 保护
 	mute    *media.MuteAudio // 没有音频、开着 add_mute_audio 时补的静音 AAC，没补时为 nil；只在推流 goroutine 里写（OnTracksDone），读 Tracks 时由 s.mu 保护
 
-	pendingMetaRing bool // 元数据已重建但环尚未建立，待首个关键帧入环后补写 onMetaData
+	pendingMetaRing bool // 缺省元数据已重建，待音视频首帧齐备后补写 onMetaData
 
 	pktCache rtmpPacketCache // 入环前的合并写缓冲，与官方 PacketCache 一致
 	counter  ByteCounter     // 写入字节数的统计出口，没接线时为 nil
@@ -213,7 +213,8 @@ func (s *Stream) setMetaData(meta any) error {
 	}
 	if s.proxyRing != nil {
 		s.reg.register(s)
-		s.cachePacketLocked(rtmp.NewDataPacket(rtmp.EncodeAMF0("onMetaData", titled)))
+		s.pendingMetaRing = false
+		s.writeMetaToRingLocked(titled)
 	}
 	return nil
 }
@@ -321,6 +322,17 @@ func (s *Stream) afterDemux() {
 	if s.recreateMeta && s.allReady {
 		s.rebuildMetaLocked()
 	}
+	if !s.cfg.DirectProxy || !s.pendingMetaRing || s.proxyRing == nil {
+		return
+	}
+	// 官方在音视频首帧都到齐后才广播重建的元数据。这里只检查尚未补发的流，最多两条轨道。
+	for _, track := range s.tracks {
+		if track.Info().Frames == 0 {
+			return
+		}
+	}
+	s.pendingMetaRing = false
+	s.writeMetaToRingLocked(metaForRing(s))
 }
 
 // onProxyWrite 直通模式下把原始 RTMP 包写入 GOP 环；调用方不得持有 s.mu。
@@ -332,10 +344,6 @@ func (s *Stream) onProxyWrite(pkt *rtmp.Packet) error {
 		return nil
 	}
 	s.cachePacketLocked(pkt)
-	if pkt.IsVideoKeyFrame() && s.pendingMetaRing {
-		s.pendingMetaRing = false
-		s.writeMetaToRingLocked()
-	}
 	return nil
 }
 
@@ -354,7 +362,7 @@ func (s *Stream) onMuxPacket(pkt *rtmp.Packet) {
 	s.cachePacketLocked(pkt)
 }
 
-// SetByteCounter 接上写入字节数的统计出口（传 nil 表示不统计）。之后每个进入这一路流的音视频包都会按载荷长度计数，
+// SetByteCounter 接上写入字节数的统计出口（传 nil 表示不统计）。之后写入这一路流的音视频包和实际广播的元数据都按载荷长度计数，
 // 直通模式数推流端的原始包，重新封装模式数复用器的输出，和官方 RtmpMediaSource::onWrite 累计流量的位置一致。
 func (s *Stream) SetByteCounter(c ByteCounter) {
 	s.mu.Lock()
@@ -362,8 +370,8 @@ func (s *Stream) SetByteCounter(c ByteCounter) {
 	s.counter = c
 }
 
-// countPacketLocked 把一个音视频包的载荷长度记进统计出口；调用方须持有 s.mu。
-// 官方按「视频、其余算音频」统计，这里同样，数据包（onMetaData 等）不是媒体包，不在此路径上。
+// countPacketLocked 把一个写入包的载荷长度记进统计出口；调用方须持有 s.mu。
+// 官方按「视频、其余算音频」统计，这里同样，因此实际写入的 onMetaData 计入音频一侧。
 func (s *Stream) countPacketLocked(pkt *rtmp.Packet) {
 	if s.counter == nil {
 		return
@@ -538,17 +546,19 @@ func (s *Stream) rebuildMetaLocked() {
 	}
 	s.setMetaLocked(titled)
 	s.recreateMeta = false
-	if s.proxyRing != nil {
-		s.writeMetaToRingLocked()
-	} else {
+	if s.cfg.DirectProxy {
 		s.pendingMetaRing = true
+	} else if s.proxyRing != nil {
+		s.writeMetaToRingLocked(metaForRing(s))
 	}
 }
 
-// writeMetaToRingLocked 把合并轨道后的 onMetaData 写入环；调用方须持有 s.mu。
-func (s *Stream) writeMetaToRingLocked() {
+// writeMetaToRingLocked 仅对已经有环、需要广播的元数据计数，初始缓存不算一次写入。调用方须持有 s.mu。
+func (s *Stream) writeMetaToRingLocked(meta any) {
 	if s.proxyRing == nil || !s.hasMeta {
 		return
 	}
-	s.cachePacketLocked(rtmp.NewDataPacket(rtmp.EncodeAMF0("onMetaData", metaForRing(s))))
+	pkt := rtmp.NewDataPacket(rtmp.EncodeAMF0("onMetaData", meta))
+	s.countPacketLocked(pkt)
+	s.cachePacketLocked(pkt)
 }

@@ -2,6 +2,7 @@ package netx
 
 import (
 	"cmp"
+	"crypto/tls"
 	"slices"
 	"strconv"
 	"sync"
@@ -111,6 +112,10 @@ func (r *Registry) Kick(id string) bool {
 
 // rawFD 取连接底层套接字的 fd（Windows 上是句柄值）；取不到（已关闭或不是系统套接字）返回 -1，和官方版 rawFD 一致。
 func rawFD(c any) int {
+	// TLS 连接本身不提供 SyscallConn。只在读取描述符时看底层连接，业务读写仍使用 TLS。
+	if secure, ok := c.(*tls.Conn); ok {
+		c = secure.NetConn()
+	}
 	sc, ok := c.(syscall.Conn)
 	if !ok {
 		return -1
