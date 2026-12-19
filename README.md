@@ -120,13 +120,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-019 setServerConfig：接受修改并持久化写入 config.ini（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界（测试：`internal/webapi/webapi_test.go`）
 - [ ] CFG-021 cluster.origin_url：非空时禁用 on_stream_not_found 与 on_stream_none_reader
-- [ ] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待
-- [ ] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长
+- [x] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待（测试：`conformance/muxer_test.go`）
+- [x] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长（测试：`conformance/rtmp_test.go`）
 - [ ] CFG-024 general.flowThreshold：on_flow_report 流量阈值(KB)
 - [x] CFG-025 general.mediaServerId：Hook 与集群中的服务器标识（测试：`internal/config/config_test.go`）
 - [ ] CFG-026 protocol.modify_stamp：时间戳修正策略
 - [ ] CFG-027 protocol.enable_audio：默认是否开启音频转协议
-- [ ] CFG-028 protocol.auto_close：无人观看是否直接关流（绕过 hook）
+- [x] CFG-028 protocol.auto_close：无人观看是否直接关流（仍通知 Hook，忽略关流回复）（测试：`conformance/muxer_test.go`）
 - [ ] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
 - [x] CFG-031 http.allow_ip_range：HTTP 接口与文件访问允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
@@ -215,8 +215,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 - [ ] HOOK-001 on_flow_report：流量统计上报
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
-- [ ] HOOK-003 on_play：播放鉴权与业务 ★
-- [ ] HOOK-004 on_publish：推流鉴权与业务 ★
+- [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
+- [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
 - [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
 - [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
@@ -227,13 +227,13 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
-- [ ] HOOK-015 on_stream_changed：流注册/注销 ★
-- [ ] HOOK-016 on_stream_none_reader：流无人观看 ★
-- [ ] HOOK-017 on_stream_not_found：播放流不存在 ★
+- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`）
+- [x] HOOK-016 on_stream_none_reader：流无人观看 ★（测试：`conformance/muxer_test.go`）
+- [x] HOOK-017 on_stream_not_found：播放流不存在 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-018 hook.enable：Webhook 总开关（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-019 hook.timeoutSec：Webhook HTTP 超时(秒)（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-020 hook.alive_interval：on_server_keepalive 触发间隔（测试：`internal/hook/hook_test.go`）
-- [ ] HOOK-021 hook.stream_changed_schemas：on_stream_changed 协议过滤
+- [x] HOOK-021 hook.stream_changed_schemas：on_stream_changed 协议过滤（测试：`conformance/rtmp_muxer_test.go`）
 - [x] HOOK-022 hook.retry：Webhook 失败重试次数（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-023 hook.retry_delay：Webhook 重试间隔(秒)（测试：`internal/hook/hook_test.go`）
 
@@ -428,7 +428,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] SYS-013 cluster 溯源回源
 - [ ] SYS-014 multicast 组播 RTP
 - [x] SYS-015 Shell Telnet 调试服务（测试：`conformance/shell_test.go`、`internal/shell/session_test.go`、`internal/shell/commands_test.go`、`internal/shell/options_test.go`）
-- [ ] SYS-016 无人观看自动关流策略
+- [x] SYS-016 无人观看自动关流策略（测试：`conformance/muxer_test.go`）
 - [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）
 - [x] SYS-018 EventPoller 线程池与任务队列（负载统计分组，不实现线程池类）（测试：`internal/loadgroup/loadgroup_test.go`、`internal/netx/groups_test.go`）
 - [x] SYS-019 MediaServer 命令行入口 cmd/MediaServer（测试：`internal/app/process_test.go`）

@@ -89,7 +89,6 @@ func noneReaderHookRules() []harness.Rule {
 // TestMuxer_noneReaderEvent 直播无人观看超过 general.streamNoneReaderDelayMS 后触发一次 on_stream_none_reader，
 // auto_close 为 0 时流继续存在。
 func TestMuxer_noneReaderEvent(t *testing.T) {
-	harness.PendingGo(t, "ZLM-44", "RTMP 推流、on_stream_none_reader Hook 和 Muxer 接上后删除本行")
 	harness.RequireFFmpeg(t)
 	c := harness.NewCase(t, muxerNoneReaderOptions("0"))
 	srv := pushNoneReader(t, c)
@@ -101,7 +100,6 @@ func TestMuxer_noneReaderEvent(t *testing.T) {
 
 // TestMuxer_autoClose protocol.auto_close 为 1 时，无人观看超过延迟后流被直接关闭，同时仍触发无人观看事件。
 func TestMuxer_autoClose(t *testing.T) {
-	harness.PendingGo(t, "ZLM-44", "RTMP 推流、on_stream_none_reader Hook 和 Muxer 接上后删除本行")
 	harness.RequireFFmpeg(t)
 	c := harness.NewCase(t, muxerNoneReaderOptions("1"))
 	srv := pushNoneReader(t, c)

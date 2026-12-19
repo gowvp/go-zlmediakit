@@ -169,7 +169,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	var rtmpSvc *rtmpService
 	if err == nil {
-		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hooks: hc, media: reg, sessions: sessions, pool: eventPool})
+		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hooks: hc, media: reg, sessions: sessions, pool: eventPool})
 	}
 	if err != nil {
 		slog.Error("Start server failed", "err", err)

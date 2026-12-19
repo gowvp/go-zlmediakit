@@ -1,0 +1,47 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "RTMP 推流的直通源和 RTSP 源",
+			"value": {
+				"rtmp": [
+					1,
+					"rtmp_push",
+					[
+						"mpeg4-generic",
+						true,
+						null,
+						null,
+						44100
+					],
+					[
+						"H264",
+						true,
+						320,
+						240,
+						null
+					]
+				],
+				"rtsp": [
+					1,
+					"rtmp_push",
+					[
+						"mpeg4-generic",
+						true,
+						null,
+						null,
+						44100
+					],
+					[
+						"H264",
+						true,
+						320,
+						240,
+						null
+					]
+				]
+			}
+		}
+	]
+}

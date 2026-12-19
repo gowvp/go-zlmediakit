@@ -16,6 +16,9 @@ var (
 // ownReaders 统计各输出和帧分发环自己的观看人数。MP4 录制默认不算观众，开了 mp4_as_player 才算一个。
 func (m *Muxer) ownReaders() int {
 	total := 0
+	if m.cfg.DirectReaders != nil {
+		total += m.cfg.DirectReaders()
+	}
 	for _, o := range m.snapshot(trackReadyOrder) {
 		total += o.ReaderCount()
 	}
@@ -49,7 +52,10 @@ func (m *Muxer) OnReaderChanged(_ *Source, size int) {
 	m.timerMu.Lock()
 	defer m.timerMu.Unlock()
 	m.cancelTimerLocked()
-	if size > 0 || total > 0 {
+	m.mu.RLock()
+	closed := m.closed
+	m.mu.RUnlock()
+	if closed || size > 0 || total > 0 {
 		return
 	}
 	m.stopTimer = m.cfg.AfterFunc(m.cfg.NoneReaderDelay, m.onNoneReaderTimeout)

@@ -31,13 +31,16 @@ type Stream struct {
 
 	configs []*rtmp.Packet
 
-	proxyRing  *ring.Ring[*rtmp.Packet]
-	demux      *Demuxer
-	probe      *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
-	startup    *media.Sink // VPx 双轨重封装必须先等两路首帧，再按轨道回放
-	startupErr error       // Sink 同步回调产生的写入错误由 OnFrame 交回推流端
-	mux        *Muxer
-	allReady   bool
+	proxyRing   *ring.Ring[*rtmp.Packet]
+	demux       *Demuxer
+	probe       *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
+	startup     *media.Sink // VPx 双轨重封装必须先等两路首帧，再按轨道回放
+	startupErr  error       // Sink 同步回调产生的写入错误由 OnFrame 交回推流端
+	mux         *Muxer
+	outputs     *media.Muxer // 转协议复用器与 RTMP 直通共用一次解包。
+	rtspSrc     *media.Source
+	outputReady atomic.Bool // Sink 回调时还持有轨道锁，释放后再登记。
+	allReady    bool
 
 	// 下面这组登记状态由 Registry.mu 保护（不是 s.mu），见 Registry 的锁规则。
 	registered bool
@@ -87,7 +90,10 @@ func (s *Stream) OnTrack(t media.Track) {
 		s.stamps[typ] = media.NewStamp()
 		s.stampOrder = append(s.stampOrder, typ)
 	}
-	if s.cfg.DirectProxy && !s.cfg.ProtocolDemux && !convertsToOtherProtocols(s.option) && s.reg.svc.Media != nil {
+	if s.outputs != nil && !s.outputs.Sink().AddTrack(t) {
+		return
+	}
+	if s.outputs == nil && s.cfg.DirectProxy && !s.cfg.ProtocolDemux && !convertsToOtherProtocols(s.option) && s.reg.svc.Media != nil {
 		if s.probe == nil {
 			cfg := s.cfg.Sink
 			cfg.EnableAudio = s.option.EnableAudio
@@ -106,6 +112,11 @@ func (s *Stream) OnTrack(t media.Track) {
 
 // OnFrame 实现 FrameSink，在重封装模式下按相对增量修正时间戳后送入复用器。
 func (s *Stream) OnFrame(f media.Frame) error {
+	if s.outputs != nil {
+		if err := s.outputs.Sink().InputDecodedFrame(f); err != nil {
+			return err
+		}
+	}
 	if s.probe != nil {
 		return s.probe.InputDecodedFrame(f)
 	}
@@ -244,6 +255,10 @@ func (s *Stream) setMetaData(meta any) error {
 		s.mu.Lock()
 		s.recreateMeta = true
 		s.mu.Unlock()
+	} else if s.outputs != nil {
+		if err := s.outputs.Sink().AddTrackCompleted(); err != nil {
+			return err
+		}
 	} else if s.probe != nil {
 		if err := s.probe.AddTrackCompleted(); err != nil {
 			return err
@@ -293,6 +308,8 @@ func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 	needDemux := pkt.IsConfigFrame() || !s.allReady || !s.cfg.DirectProxy || s.cfg.ProtocolDemux || convertsToOtherProtocols(s.option)
 	if s.probe != nil {
 		needDemux = !s.probe.AllTrackReady()
+	} else if s.outputs != nil && s.cfg.DirectProxy && !s.cfg.ProtocolDemux && !convertsToOtherProtocols(s.option) {
+		needDemux = !s.outputs.Sink().AllTrackReady()
 	} else if s.cfg.DirectProxy && pkt.Type == rtmp.TypeVideo && len(pkt.Payload) > 0 && pkt.Payload[0]&0x80 != 0 {
 		needDemux = true
 	}

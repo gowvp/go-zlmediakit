@@ -20,6 +20,8 @@ const (
 type MuxerConfig struct {
 	// Sink 是轨道等待配置（general.wait_*、unready_frame_cache），EnableAudio 由 Muxer 按转协议选项覆盖。
 	Sink SinkConfig
+	// DirectReaders 统计不经过输出工厂的直通读者，避免转协议无人观看时误关原始流。
+	DirectReaders func() int
 	// NoneReaderDelay 对应 general.streamNoneReaderDelayMS。
 	NoneReaderDelay time.Duration
 	// GopCache 对应 rtp_proxy.gop_cache：帧分发环缓存的 GOP 个数，小于 1 按 1 算。

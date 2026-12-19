@@ -11,12 +11,13 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
 
-// Services 是登记表依赖的外部服务，两项都可以为空：
+// Services 是登记表依赖的外部服务，各项都可以为空。HLS 为空时不生成切片。
 // Hooks 为空时不做推流、播放鉴权，也不上报流量；
 // Media 为空时这一路流不登记到全局媒体源表（getMediaList 看不到），主要给单元测试用。
 type Services struct {
 	Hooks *hook.Client
 	Media *media.Registry
+	HLS   media.OutputFactory
 }
 
 // Registry 实现 rtmp.Handler 和 rtmp.FlowReporter：登记流、鉴权、续推、播放等待和流量上报，
@@ -90,6 +91,7 @@ func (r *Registry) Publish(ctx context.Context, info rtmp.MediaInfo, peer rtmp.P
 			s.mediaSrc.SetAttachment(s) // FLV 播放端从全局媒体源取得这一路 RTMP 的元数据、配置帧和订阅。
 			// 此时还没发布给其他协程，首个配置包就要进入这个源的累计值，续推沿用同一计数。
 			s.counter = s.mediaSrc
+			s.initOutputs()
 		}
 	} else if s.release != nil {
 		s.release.Stop()
@@ -204,6 +206,9 @@ func (r *Registry) register(s *Stream) {
 // announce 在流刚登记之后由推流 goroutine 调用（此时不持有任何锁）：先登记到全局媒体源表，再唤醒等这一路流出现的播放连接，
 // 这样播放连接拿到流的时候，getMediaList 已经能看到它。流没有刚登记过时什么也不做，所以每个包之后调用都很便宜。
 func (r *Registry) announce(s *Stream) {
+	if s.outputReady.Load() {
+		defer s.announceOutputs()
+	}
 	if !s.announcePending.CompareAndSwap(true, false) {
 		return
 	}
@@ -275,6 +280,7 @@ func (r *Registry) dropLocked(s *Stream) *media.Source {
 // finishDrop 做注销的后半段：关闭 GOP 环（播放连接随之结束），再从全局媒体源表注销。
 func (r *Registry) finishDrop(s *Stream, ms *media.Source) {
 	s.closeRing()
+	s.closeOutputs()
 	if ms != nil && r.svc.Media != nil {
 		r.svc.Media.Unregister(ms)
 	}

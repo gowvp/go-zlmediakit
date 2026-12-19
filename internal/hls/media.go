@@ -213,6 +213,10 @@ func (o *mediaOrigin) LossRate(t media.TrackType) float32 {
 
 // Tracks 返回这路流的轨道。
 func (o *mediaOrigin) Tracks(ready bool) []media.Track {
+	// RTMP 解包会在 Sink 外更新轨道，读取时复用来源的轨道锁。
+	if up, ok := o.upstream().(media.TrackProvider); ok && o.Type() == media.OriginRTMPPush {
+		return up.Tracks(ready)
+	}
 	if mx := o.m.rec.muxer.Load(); mx != nil {
 		return mx.Tracks(ready)
 	}

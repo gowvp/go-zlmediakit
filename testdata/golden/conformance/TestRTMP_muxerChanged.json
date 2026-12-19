@@ -1,0 +1,30 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "RTSP 输出的注册与注销通知",
+			"value": [
+				[
+					true,
+					"rtsp",
+					"live",
+					"changed",
+					1,
+					[
+						"mpeg4-generic",
+						"H264"
+					]
+				],
+				[
+					false,
+					"rtsp",
+					"live",
+					"changed",
+					null,
+					null
+				]
+			]
+		}
+	]
+}

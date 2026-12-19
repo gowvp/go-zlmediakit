@@ -35,7 +35,9 @@ type Config struct {
 	// ProtocolDemux 为真时即便 directProxy 也会在 allTrackReady 之后继续解复用，
 	// 与官方在 MultiMediaSourceMuxer 仍启用时的行为一致（用于校验非法 Enhanced 包等）。
 	ProtocolDemux bool
-	// Sink 是纯直通识别首帧时的轨道等待和缓存设置。
+	// Muxer 保存本次推流使用的多协议输出配置。
+	Muxer media.MuxerConfig
+	// Sink 是首帧识别和转协议共用的轨道等待和缓存设置。
 	Sink media.SinkConfig
 }
 
@@ -49,6 +51,12 @@ func ConfigFrom(snap *config.Snapshot) Config {
 		ContinuePushMS: snap.Int("protocol.continue_push_ms"),
 		MaxStreamWait:  snap.Duration("general.maxStreamWaitMS", time.Millisecond),
 		EnableVhost:    snap.Bool("general.enableVhost"),
+		Muxer: media.MuxerConfig{
+			NoneReaderDelay: snap.Duration("general.streamNoneReaderDelayMS", time.Millisecond),
+			GopCache:        snap.Int("rtp_proxy.gop_cache"),
+			RecordApp:       snap.Get("record.appName"),
+			PortRange:       snap.Get("rtp_proxy.port_range"),
+		},
 		Sink: media.SinkConfig{
 			WaitTrackReady:    snap.Duration("general.wait_track_ready_ms", time.Millisecond),
 			WaitAddTrack:      snap.Duration("general.wait_add_track_ms", time.Millisecond),
