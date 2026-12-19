@@ -24,6 +24,7 @@
 | ADR-020 | 配置、时间、平台与统计 | 配置进程内缓存且改后效果一致；超时用单调时间；平台差异按官方版；`getStatistic`、`getThreadsLoad` 的取值规则 |
 | ADR-021 | RTMP 协议层 | 握手、分块、AMF、会话状态机自己用 Go 写在 `internal/rtmp`，不用 gortmplib 的服务端；协议层只管协议，鉴权、媒体源通过 `Handler` 接口交给上层；行为以 362 个对官方版录制的金样用例（8 组）为准 |
 | ADR-022 | RTSP 协议层 | SDP 解析、SDP 到轨道的映射、请求分帧自己用 Go 写在 `internal/rtsp`，不用 gortsplib 的 `pkg/sdp`、`pkg/description`、`pkg/conn`；官方行为以 97 个 SDP 样本和 63 个分帧用例的官方版金样为准；RTP 与帧的互转、UDP 端口与组播另评估 |
+| ADR-023 | WebRTC 底座 | STUN、SDP 会话描述、ICE、DTLS-SRTP、DataChannel、TURN 用 pion 全家桶（webrtc/v4、ice/v4、dtls/v3、srtp/v3、stun/v3、sdp/v3、turn/v4）；`[rtc]` 配置映射到 SettingEngine 与 `internal/webrtc`；官方 ZLM 特有的 SDP 调整与 STUN 边界校验在库外做薄封装 |
 
 ---
 
@@ -309,4 +310,42 @@ A 级和 B 级的差异都算「调用结果不一致」，不能因为「只是
 - 还没有评估的两块：RTP 包与帧的互转（H264 的 FU-A、STAP-A，H265，AAC 的 AU header，G711，Opus），以及 UDP 端口对与组播地址分配。评估对象是 `gortsplib/pkg/format/rtph264`、`rtph265`、`rtpmpeg4audio` 和 `pkg/multicast`，评估方法同上：先用官方版录制，再比较。这两块由后续卡负责，不在本期结论内。
 - 之后新增或改动 RTSP 行为，先在 `testdata/rtsp` 加样本，对官方版录制，再改实现；不要只改 Go 版。
 - Go 版的服务端黑盒用例（`conformance/rtsp_sdp_test.go`、`conformance/rtsp_framing_test.go`）现在标记为「Go 版待实现」（负责卡 ZLM-31），实现 RTSP 服务端后去掉标记。
+
+---
+
+## ADR-023 WebRTC 底座（pion 选型）
+
+### 决定
+
+**WebRTC 协议栈采用 pion 全家桶，不在 Go 里复刻上游 `StunPacket`、`Sdp`、`RtpExt` 的类结构。**
+
+| 库 | 版本（选型时） | 用途 |
+|---|---|---|
+| `github.com/pion/webrtc/v4` | v4.2.30 | `PeerConnection`、`SettingEngine`、`MediaEngine` |
+| `github.com/pion/ice/v4` | v4.4.10 | ICE 代理、UDP/TCP mux、`SetNAT1To1IPs`、`SetLite` |
+| `github.com/pion/dtls/v3` | v3.1.16 | DTLS 握手与角色 |
+| `github.com/pion/srtp/v3` | v3.1.3 | SRTP/SRTCP 加解密 |
+| `github.com/pion/stun/v3` | v3.1.7 | STUN 编解码（入口 `internal/webrtc.ParsePacket`） |
+| `github.com/pion/sdp/v3` | v3.0.20 | SDP 解析与序列化 |
+| `github.com/pion/turn/v4` | v4.1.4 | TURN 服务（`rtc.enableTurn` 后续卡接入） |
+
+许可证均为 MIT；`CGO_ENABLED=0` 下 Linux、Windows、macOS 均可构建。依赖数量多于纯标准库方案，但覆盖 ICE/DTLS/SRTP/ DataChannel 全链路，维护活跃（2025–2026 持续发版）。
+
+**实现方式**
+
+- 包 `internal/webrtc`：`LoadSettings` 读取 `[rtc]` 全部 36 键；`ApplySettingEngine` 把网络/NAT/ICE 凭证等映射到 pion；NACK/jitter 等内部队列键保留在 `Settings` 字段，供后续 RTP 层消费（见 `docs/deviations.md` C 级登记）。
+- STUN：在调用 `pion/stun` 前做与官方 `StunPacket::loadAttrMessage` 同款的 32 位对齐长度校验与属性最小长度校验；门禁用例 `tests/test_stun_attribute_bounds.cpp` 改写为 `internal/webrtc/stun_bounds_test.go`。
+- SDP：`Negotiator` 在 pion 生成的会话描述上按官方 `RtcConfigure` 规则插入 `a=ice-lite`、按 `preferredCodecA`/`preferredCodecV` 重排负载类型、写入 `x-google-*-bitrate` fmtp。
+- 随机字段（ufrag、pwd、指纹、SSRC、端口）不比逐字节；编解码选择与 `a=ice-lite` 行的有无按官方语义比对。
+
+### 理由
+
+- AGENTS.md 第 6 条：WebRTC 用 pion；自写完整 ICE/DTLS/SRTP 成本高且易与浏览器互操作出现细微偏差。
+- 上游 `StunPacket` 长度回绕（CWE-190）已有专门门禁用例；pion 自带校验，再叠官方同款边界判断，保证恶意 STUN 不导致进程崩溃。
+
+### 对各卡的约束
+
+- WebRTC 传输、WHIP/WHEP、`/index/api/webrtc` 等后续卡共用 `internal/webrtc.NewAPI` 与 `Negotiator`；不要另引第二套 WebRTC 栈。
+- `iceTransportPolicy`、`max_stun_retry` 等在官方版作用于候选对检查与重传状态机，完整对外效果由 ICE 传输卡与黑盒用例录制后对齐；底座阶段只保证配置键与默认值在 `getServerConfig`/`setServerConfig` 中存在。
+- 新增 WebRTC 行为先对官方版录金样，再改 Go 实现。
 

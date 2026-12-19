@@ -80,7 +80,7 @@ for cat in sorted(by):
 - [ ] CFG-008 [multicast] 章节：组播地址配置
 - [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
 - [ ] CFG-010 [record] 章节：录制路径与 MP4 选项
-- [ ] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置
+- [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）
 - [ ] CFG-012 [rtmp] 章节：RTMP 服务配置
 - [ ] CFG-013 [rtp] 章节：RTP 全局配置
 - [x] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置（测试：`internal/rtpserver/server_test.go`）
@@ -416,7 +416,7 @@ for cat in sorted(by):
 - [ ] TEST-007 门禁用例 test_rtmp_audio_bounds
 - [x] TEST-008 门禁用例 test_rtp_session_bounds（测试：`internal/rtpserver/splitter_test.go`）
 - [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
-- [ ] TEST-010 门禁用例 test_stun_attribute_bounds
+- [x] TEST-010 门禁用例 test_stun_attribute_bounds（测试：`internal/webrtc/stun_bounds_test.go`）
 - [ ] TEST-011 门禁用例 test_webrtc_regression
 - [ ] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py
 - [ ] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py
