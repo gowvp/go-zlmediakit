@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "expired",
+			"value": [
+				404,
+				"id not found"
+			]
+		}
+	]
+}

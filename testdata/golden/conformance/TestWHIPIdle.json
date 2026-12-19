@@ -1,0 +1,69 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "candidates",
+			"value": [
+				"a=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host",
+				"a=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				401,
+				"token incorrect"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				200,
+				""
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				404,
+				"id not found"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "candidates",
+			"value": [
+				"a=candidate:a5a82204 1 udp 110 127.0.0.1 <port> typ host",
+				"a=candidate:30f55f5a 1 tcp 105 127.0.0.1 <port> typ host tcptype passive"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				401,
+				"token incorrect"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				200,
+				""
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				404,
+				"id not found"
+			]
+		}
+	]
+}

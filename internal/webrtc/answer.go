@@ -49,7 +49,9 @@ func renderAnswer(offer, local *sdp.SessionDescription, plans []*playTrack, ip s
 		fmt.Fprintf(&b, "m=%s %d %s %s\r\nc=IN %s %s\r\na=rtcp:%s\r\n", md.MediaName.Media, port, strings.Join(md.MediaName.Protos, "/"), formats, family, ip, addr)
 		tr.describe(&b, md, local.MediaDescriptions[i], fingerprint)
 		b.WriteString(attributes)
-		tr.identifiers(&b, i)
+		if !tr.inbound {
+			tr.identifiers(&b, i)
+		}
 		candidates(&b, ip, cfg)
 	}
 	return id, b.String(), nil
@@ -81,7 +83,9 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 		}
 		fmt.Fprintf(b, "a=%s\r\n", a.String())
 	}
-	if tr.active {
+	if tr.active && tr.inbound {
+		b.WriteString("a=recvonly\r\n")
+	} else if tr.active {
 		b.WriteString("a=sendonly\r\n")
 	} else {
 		b.WriteString("a=inactive\r\n")

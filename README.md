@@ -208,8 +208,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
 - [x] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`）
-- [ ] API-071 WHEP 播放 (/index/api/whep)
-- [ ] API-072 WHIP 推流 (/index/api/whip)
+- [x] API-071 WHEP 播放 (/index/api/whep)（测试：`conformance/whip_test.go`）
+- [x] API-072 WHIP 推流 (/index/api/whip)（测试：`conformance/whip_test.go`）
 
 ### HOOK 回调
 
@@ -391,9 +391,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 ### RTC WebRTC
 
 - [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★（测试：`conformance/webrtc_media_test.go`）
-- [ ] RTC-002 WebRTC 推流
-- [ ] RTC-003 WHIP 推流端点
-- [ ] RTC-004 WHEP 播放端点
+- [x] RTC-002 WebRTC 推流（测试：`conformance/whip_test.go`）
+- [x] RTC-003 WHIP 推流端点（测试：`conformance/whip_test.go`）
+- [x] RTC-004 WHEP 播放端点（测试：`conformance/whip_test.go`）
 - [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
 - [ ] RTC-006 ICE TCP 模式
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）

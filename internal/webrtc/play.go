@@ -25,6 +25,7 @@ const (
 
 	// invalidOrigin 和 noActiveMedia 是官方版返回给客户端的 SDP 校验结果。
 	invalidOrigin = "Assertion failed: (!origin.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1373."
+	missingMedia  = "Assertion failed: (!media.empty()), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1376."
 	noActiveMedia = "Assertion failed: (have_active_media, 必须确保最少有一个活跃的track), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1393."
 	// streamID 和 trackPrefix 是官方浏览器侧可见的媒体标识。
 	streamID    = "zlmediakit-stream"
@@ -46,6 +47,7 @@ type playTrack struct {
 	codec                  media.CodecID
 	plan                   sdp.Codec
 	active                 bool
+	inbound                bool
 	aac                    []byte
 	sender                 *pion.RTPSender
 	local                  *pion.TrackLocalStaticRTP
@@ -54,10 +56,21 @@ type playTrack struct {
 
 // negotiate 保留 pion 的 ICE 凭据、证书和 SSRC，响应只调整官方版对外公布的描述。
 func (p *player) negotiate(raw, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
+	if p.push != nil && strings.Contains(raw, "\no=") && !strings.Contains(raw, "\nm=") {
+		return "", "", errors.New(missingMedia)
+	}
 	offer, err := NormalizeOffer(raw)
 	if err != nil {
 		return "", "", errors.New(invalidOrigin)
 	}
+	if p.push != nil {
+		return p.negotiatePush(offer, ip, cfg, snap)
+	}
+	return p.negotiatePlay(offer, ip, cfg, snap)
+}
+
+// negotiatePlay 只将来源中已就绪的轨道绑定到发送端，避免请求不存在的媒体。
+func (p *player) negotiatePlay(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
 	plans := make([]*playTrack, len(offer.MediaDescriptions))
 	tracks := p.src.Tracks(true)
 	for i, md := range offer.MediaDescriptions {

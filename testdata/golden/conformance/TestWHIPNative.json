@@ -1,0 +1,14 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "native",
+			"value": [
+				200,
+				"answer",
+				true
+			]
+		}
+	]
+}

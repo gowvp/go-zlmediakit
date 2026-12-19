@@ -2,23 +2,31 @@ package webapi
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
 
 const (
-	// rtcPath 使用原始 SDP 请求体，独立于其他接口的表单解析。
-	rtcPath = "/index/api/webrtc"
-	// rtcEmpty 是 WebApi.cpp 空正文的固定断言文本，调用方可以直接看到。
-	rtcEmpty = "Assertion failed: (!offer.empty(), http body(webrtc offer sdp) is empty), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2214."
+	// RTC 信令使用原始 SDP 请求体，独立于表单解析。
+	rtcPath       = "/index/api/webrtc"
+	whipPath      = "/index/api/whip"
+	whepPath      = "/index/api/whep"
+	deleteRTCPath = "/index/api/delete_webrtc"
+	// 官方版通过 HTTP 暴露这些断言的完整文本和源文件行号。
+	rtcEmpty  = "Assertion failed: (!offer.empty(), http body(webrtc offer sdp) is empty), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2214."
+	whipEmpty = "Assertion failed: (!offer.empty(), http body(webrtc offer sdp) is empty), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2236."
+	rtcMethod = "Assertion failed: (allArgs.parser.method() == \"DELETE\", http method is not DELETE: %s), function operator(), file /opt/media/ZLMediaKit/server/WebApi.cpp, line 2265."
 )
 
-// playWebRTC 按官方顺序先检验类型和正文，再鉴权、等待 RTSP 源。此入口不调用密钥和 IP 检查。
+// playWebRTC 按原生接口的校验顺序处理推拉流，失败时由 API 框架返回 JSON。
 func (c *call) playWebRTC() error {
 	if err := c.require(`"type"`); err != nil {
 		return err
@@ -37,17 +45,10 @@ func (c *call) playWebRTC() error {
 	if err := c.require(`"app", "stream"`); err != nil {
 		return err
 	}
-	if kind != "play" {
+	if kind == "talk" {
 		return errors.New("the type can not supported")
 	}
-	src, ip, err := c.rtcSource()
-	if err != nil {
-		return err
-	}
-	if src == nil || c.api.opts.RTC == nil {
-		return errors.New("stream not found")
-	}
-	id, answer, err := c.api.opts.RTC.Play(src, ip, string(body))
+	id, answer, err := c.exchangeRTC(kind == "push", string(body))
 	if err != nil {
 		return err
 	}
@@ -55,8 +56,67 @@ func (c *call) playWebRTC() error {
 	return nil
 }
 
-// rtcSource 让播放鉴权拿到完整的 RTC URL，查流时才切到 RTSP，缺流事件也按这个协议发出。
-func (c *call) rtcSource() (*media.Source, string, error) {
+// whipWhep 将同一套协商结果封装成原始 SDP 或错误文本，地址里的令牌只允许删除本次会话。
+func (c *call) whipWhep() error {
+	if err := c.require(`"app", "stream"`); err != nil {
+		return err
+	}
+	body, err := io.ReadAll(c.r.Body)
+	if err != nil {
+		return err
+	}
+	if len(body) == 0 {
+		return errors.New(whipEmpty)
+	}
+	id, answer, err := c.exchangeRTC(c.path == whipPath, string(body))
+	status, content, token := http.StatusCreated, "application/sdp", ""
+	if err != nil {
+		status, content, answer = http.StatusNotAcceptable, "text/plain", err.Error()
+	} else {
+		token = c.api.opts.RTC.DeleteToken(id)
+	}
+	scheme := "http"
+	if c.r.TLS != nil {
+		scheme = "https"
+	}
+	q := url.Values{"id": {id}, "token": {token}}
+	c.setHeader("Location", scheme+"://"+c.r.Host+deleteRTCPath+"?"+q.Encode())
+	c.setHeader("Content-Type", content)
+	c.rtcReply(status, answer)
+	return nil
+}
+
+// deleteRTC 只核对会话令牌，和官方版一样不使用 API 密钥。
+func (c *call) deleteRTC() error {
+	if err := c.require(`"id", "token"`); err != nil {
+		return err
+	}
+	if c.r.Method != http.MethodDelete {
+		return fmt.Errorf(rtcMethod, c.r.Method)
+	}
+	var found, authorized bool
+	if m := c.api.opts.RTC; m != nil {
+		found, authorized = m.Delete(c.Value("id"), c.Value("token"))
+	}
+	switch {
+	case !found:
+		c.rtcReply(http.StatusNotFound, "id not found")
+	case !authorized:
+		c.rtcReply(http.StatusUnauthorized, "token incorrect")
+	default:
+		c.rtcReply(http.StatusOK, "")
+	}
+	return nil
+}
+
+// rtcReply 交给 HTTP 核心统一处理连接与写错误，保留接口指定的原始 Content-Type。
+func (c *call) rtcReply(status int, body string) {
+	c.replied = true
+	c.api.hs.Respond(c.w, c.r.Request, httpx.Reply{Status: status, Headers: c.headers, ContentType: "application/json", Body: []byte(body)})
+}
+
+// exchangeRTC 让鉴权拿到带会话标识的 RTC 地址，只有播放查流时才切换成 RTSP。
+func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
 	req := c.r.Request
 	sock := media.SockInfo{PeerIP: httpx.ConnIP(req), PeerPort: uint16(httpx.PeerPort(req)), Identifier: c.api.hs.SessionID(req)}
 	if a, ok := req.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok {
@@ -66,13 +126,31 @@ func (c *call) rtcSource() (*media.Source, string, error) {
 	raw := "rtc://" + req.Host + "/" + c.Value("app") + "/" + c.Value("stream") + "?" + req.URL.RawQuery + "&session=" + sock.Identifier
 	info, err := media.ParseMediaInfo(raw, c.api.cfg.Snapshot().Bool("general.enableVhost"))
 	if err != nil {
-		return nil, "", err
+		return "", "", err
 	}
-	if h := c.api.opts.Hooks; h != nil {
-		if err := h.Play(req.Context(), info, hook.SessionFrom(&sock)); err != nil {
-			return nil, "", err
+	opts := c.api.opts
+	if push {
+		opt := media.NewProtocolOption(c.api.cfg.Snapshot())
+		if opts.Hooks != nil {
+			opt, err = opts.Hooks.Publish(req.Context(), info, media.OriginRTCPush, hook.SessionFrom(&sock))
+			if err != nil {
+				return "", "", err
+			}
+		}
+		if opts.RTC == nil {
+			return "", "", errors.New("stream not found")
+		}
+		return opts.RTC.Push(webrtc.PublishRequest{Info: info, Sock: sock, Option: opt, Registry: opts.Media, Outputs: opts.RTCOutputs}, offer)
+	}
+	if opts.Hooks != nil {
+		if err := opts.Hooks.Play(req.Context(), info, hook.SessionFrom(&sock)); err != nil {
+			return "", "", err
 		}
 	}
 	info.Schema = "rtsp"
-	return c.api.opts.Media.FindWait(req.Context(), info, &sock), sock.LocalIP, nil
+	src := opts.Media.FindWait(req.Context(), info, &sock)
+	if src == nil || opts.RTC == nil {
+		return "", "", errors.New("stream not found")
+	}
+	return opts.RTC.Play(src, sock.LocalIP, offer)
 }

@@ -75,6 +75,9 @@ type Options struct {
 	// RTC 是进程共享的播放管理器，独立的 HTTP 测试可以不启动监听。
 	RTC *webrtc.Manager
 
+	// RTCOutputs 复用进程里的切片和录制工厂，让推流数据进入同一套媒体输出。
+	RTCOutputs map[media.OutputKind]media.OutputFactory
+
 	// ExePath 是 MediaServer 可执行文件路径，downloadBin 下载它；ExeDir 是它所在目录，
 	// 相对路径形式的 api.downloadRoot 以它为基准。为空时取当前进程的可执行文件。
 	ExePath, ExeDir string
@@ -160,7 +163,7 @@ func (a *API) handle(w http.ResponseWriter, r *httpx.Request) bool {
 func (a *API) run(w http.ResponseWriter, r *httpx.Request, rt route) {
 	c := &call{api: a, w: w, r: r, path: rt.path, val: map[string]any{"code": codeSuccess}}
 	// WebRTC 把正文原样当作 SDP，按 Content-Type 解表单会提前读完正文。
-	if rt.path != rtcPath {
+	if rt.path != rtcPath && rt.path != whipPath && rt.path != whepPath {
 		c.args = collectArgs(r)
 	}
 	err := rt.fn(c)

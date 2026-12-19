@@ -34,12 +34,14 @@ type Manager struct {
 	stop     context.CancelFunc
 	mu       sync.Mutex
 	sessions sync.WaitGroup
+	writers  sync.Map // 只记录已收到首帧、正在创建或使用输出的推流。
+	active   map[string]*player
 }
 
 // Listen 只为开启的端口建立监听；后续端口冲突时同步释放已经取得的资源。
 func Listen(cfg *config.Config, stats *stat.Registry) (*Manager, error) {
 	ctx, stop := context.WithCancel(context.Background())
-	m := &Manager{cfg: cfg, ctx: ctx, stop: stop}
+	m := &Manager{cfg: cfg, ctx: ctx, stop: stop, active: make(map[string]*player)}
 	snap := cfg.Snapshot()
 	host := snap.Get("general.listen_ip")
 	if port := snap.Uint16(KeyPort); port != 0 {
@@ -90,7 +92,7 @@ func (m *Manager) Close() {
 }
 
 // peer 按会话生成独立凭证。公网候选只在信令中公布，避免把多个公网地址当成本机网卡交给 pion。
-func (m *Manager) peer(cfg Settings) (*pion.PeerConnection, error) {
+func (m *Manager) peer(cfg Settings, push bool) (*pion.PeerConnection, error) {
 	cfg.ExternIP = ""
 	cfg.IceUfrag = rand.Text()[:12]
 	cfg.IcePwd = rand.Text()[:icePasswordLength]
@@ -112,14 +114,32 @@ func (m *Manager) peer(cfg Settings) (*pion.PeerConnection, error) {
 		return nil, errors.New("WebRTC 监听未开启")
 	}
 	se.SetNetworkTypes(nets)
-	if err := se.SetAnsweringDTLSRole(pion.DTLSRoleServer); err != nil {
-		return nil, err
+	// FFmpeg 推流指定 passive，推流时让 pion 选择互补角色。
+	if !push {
+		if err := se.SetAnsweringDTLSRole(pion.DTLSRoleServer); err != nil {
+			return nil, err
+		}
 	}
 	return pion.NewAPI(pion.WithSettingEngine(se)).NewPeerConnection(pion.Configuration{})
 }
 
 // Play 注册协商中的会话，返回后由播放协程接管连接，HTTP 请求结束不会终止播放。
 func (m *Manager) Play(src *media.Source, ip, raw string) (string, string, error) {
+	return m.start(&player{src: src}, ip, raw)
+}
+
+// Push 在两种信令入口共用推流会话，拒绝已经登记的同名源，避免抢占正在推送的流。
+func (m *Manager) Push(req PublishRequest, raw string) (string, string, error) {
+	info := req.outputTuple()
+	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
+		return "", "", errors.New("already publishing")
+	}
+	p := &player{push: &publisher{manager: m, PublishRequest: req, frames: make(chan media.Frame)}}
+	return m.start(p, req.Sock.LocalIP, raw)
+}
+
+// start 只在协商成功后公布可删除的会话，和关闭共享端口的流程共用一个计数器。
+func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
 	m.mu.Lock()
 	if m.ctx.Err() != nil {
 		m.mu.Unlock()
@@ -129,13 +149,15 @@ func (m *Manager) Play(src *media.Source, ip, raw string) (string, string, error
 	m.mu.Unlock()
 	snap := m.cfg.Snapshot()
 	cfg := LoadSettings(snap)
-	pc, err := m.peer(cfg)
+	pc, err := m.peer(cfg, p.push != nil)
 	if err != nil {
 		m.sessions.Done()
 		return "", "", err
 	}
-	ctx, cancel := context.WithCancel(m.ctx)
-	p := &player{pc: pc, ctx: ctx, cancel: cancel, src: src, ready: make(chan struct{}, 1), alive: make(chan struct{}, 1), timeout: time.Duration(cfg.TimeoutSec) * time.Second}
+	p.pc = pc
+	p.ctx, p.cancel = context.WithCancel(m.ctx)
+	p.ready, p.alive = make(chan struct{}, 1), make(chan struct{}, 1)
+	p.timeout = time.Duration(cfg.TimeoutSec) * time.Second
 	if p.timeout == 0 {
 		p.timeout = idleFallback
 	}
@@ -146,8 +168,48 @@ func (m *Manager) Play(src *media.Source, ip, raw string) (string, string, error
 		m.sessions.Done()
 		return "", "", err
 	}
-	go func() { defer m.sessions.Done(); defer p.close(); p.run() }()
+	p.token = rand.Text()
+	m.mu.Lock()
+	m.active[id] = p
+	m.mu.Unlock()
+	go m.serve(id, p)
 	return id, answer, nil
+}
+
+// serve 统一回收超时、失败和主动关闭的会话，退出后才释放共享端口的引用。
+func (m *Manager) serve(id string, p *player) {
+	defer m.sessions.Done()
+	p.run()
+	p.close()
+	m.mu.Lock()
+	delete(m.active, id)
+	m.mu.Unlock()
+}
+
+// DeleteToken 返回该会话独立生成的删除凭据，避免和 ICE 密码混用。
+func (m *Manager) DeleteToken(id string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if p := m.active[id]; p != nil {
+		return p.token
+	}
+	return ""
+}
+
+// Delete 校验成功后立即摘除会话，防止重复请求再次命中已关闭的连接。
+func (m *Manager) Delete(id, token string) (bool, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p := m.active[id]
+	if p == nil {
+		return false, false
+	}
+	if p.token != token {
+		return true, false
+	}
+	delete(m.active, id)
+	p.cancel()
+	return true, true
 }
 
 // player 独占 PeerConnection 与打包器，避免不同播放端争用 RTP 序号和订阅状态。
@@ -159,6 +221,8 @@ type player struct {
 	ready, alive chan struct{}
 	timeout      time.Duration
 	outputs      []*playTrack
+	token        string
+	push         *publisher
 }
 
 // state 只在 DTLS 建立后开始消费 GOP，避免在握手期间丢掉首个关键帧。
@@ -193,6 +257,15 @@ func (p *player) run() {
 	case <-timer.C:
 		return
 	}
+	if p.push != nil {
+		p.push.run(p)
+		return
+	}
+	p.play(timer)
+}
+
+// play 在握手完成后订阅媒体，使用播放端的反馈检查会话存活。
+func (p *player) play(timer *time.Timer) {
 	sub := p.src.SubscribeRTP()
 	if sub == nil {
 		return

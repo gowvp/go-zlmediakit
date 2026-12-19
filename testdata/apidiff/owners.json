@@ -57,8 +57,7 @@
 			"card": "ZLM-21"
 		},
 		"delete_webrtc": {
-			"card": "ZLM-15",
-			"pending": "ZLM-15 在 Go 版里实现 delete_webrtc，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-15"
 		},
 		"downloadBin": {
 			"card": "ZLM-57"
@@ -240,12 +239,10 @@
 			"card": "ZLM-18"
 		},
 		"whep": {
-			"card": "ZLM-17",
-			"pending": "ZLM-17 在 Go 版里实现 whep，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-17"
 		},
 		"whip": {
-			"card": "ZLM-17",
-			"pending": "ZLM-17 在 Go 版里实现 whip，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-17"
 		}
 	}
 }

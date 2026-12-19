@@ -156,8 +156,9 @@ func run(opts cli.Options, exe string) int {
 	sources := ffmpeg.NewSourceManager(cfg)
 	defer sources.Close()
 	_, err = webapi.New(hs, webapi.Options{
-		FFmpeg: sources,
-		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
+		FFmpeg:     sources,
+		RTCOutputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: hlsSvc.OutputFactory(), media.OutputHLSFMP4: hlsSvc.FMP4Factory(), media.OutputMP4: mp4},
+		Config:     cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})
 	if err != nil {

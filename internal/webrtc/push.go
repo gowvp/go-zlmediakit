@@ -1,0 +1,272 @@
+package webrtc
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
+	"github.com/pion/sdp/v3"
+	pion "github.com/pion/webrtc/v4"
+)
+
+// PublishRequest 只在推流鉴权通过后创建，保留原始查询串供流状态回调使用。
+type PublishRequest struct {
+	Info     media.MediaInfo
+	Sock     media.SockInfo
+	Option   media.ProtocolOption
+	Registry *media.Registry
+	Outputs  map[media.OutputKind]media.OutputFactory
+}
+
+// outputTuple 使用 Hook 指定的实际输出名作为唯一键，忽略各会话不同的查询参数。
+func (req PublishRequest) outputTuple() media.MediaTuple {
+	t := req.Info.MediaTuple
+	t.Params = ""
+	if req.Option.StreamReplace != "" {
+		t.Stream = req.Option.StreamReplace
+	}
+	return t
+}
+
+// claim 在首帧和轨道就绪之间独占输出目录，防止两个同名推流都去初始化切片器。
+func (m *Manager) claim(req PublishRequest) bool {
+	t := req.outputTuple()
+	if req.Registry.Find("rtsp", t.Vhost, t.App, t.Stream) != nil {
+		return false
+	}
+	_, loaded := m.writers.LoadOrStore(t, struct{}{})
+	return !loaded
+}
+
+// releasePush 等各个输出关闭完毕再允许下一路推流使用同名目录。
+func (m *Manager) releasePush(req PublishRequest) {
+	m.writers.Delete(req.outputTuple())
+}
+
+// publisher 在会话协程串行处理音视频帧，轨道读取协程不直接操作注册表。
+type publisher struct {
+	manager *Manager
+	PublishRequest
+	snap    *config.Snapshot
+	plans   []*playTrack
+	frames  chan media.Frame
+	mux     *media.Muxer
+	sources []*media.Source
+	cancel  context.CancelFunc
+}
+
+// negotiatePush 只接受可以解包的媒体，复用播放端的单端口 ICE 和候选生成逻辑。
+func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
+	pub := p.push
+	pub.snap, pub.cancel = snap, p.cancel
+	raw, err := offer.Marshal()
+	if err != nil {
+		return "", "", errors.New(invalidOrigin)
+	}
+	if err = p.pc.SetRemoteDescription(pion.SessionDescription{Type: pion.SDPTypeOffer, SDP: string(raw)}); err != nil {
+		return "", "", errors.New(invalidOrigin)
+	}
+	p.pc.OnTrack(p.receiveTrack)
+	local, err := p.localAnswer()
+	if err != nil {
+		return "", "", err
+	}
+	active := false
+	for _, md := range offer.MediaDescriptions {
+		tr := pushTrack(offer, md, cfg)
+		active = active || tr.active
+		pub.plans = append(pub.plans, tr)
+	}
+	if !active {
+		return "", "", errors.New(noActiveMedia)
+	}
+	return renderAnswer(offer, local, pub.plans, ip, cfg)
+}
+
+// pushTrack 按输入方向和编码选择实际接收的轨道，保留未启用的媒体段编号。
+func pushTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, cfg Settings) *playTrack {
+	tr := &playTrack{inbound: true}
+	switch md.MediaName.Media {
+	case "video":
+		tr.codec = media.CodecH264
+	case "audio":
+		tr.codec = media.CodecOpus
+	default:
+		return tr
+	}
+	pt, ok := pickPayloadType(md, []string{tr.codec.Name()})
+	if !ok {
+		tr.plan = inactiveCodec(offer, md, cfg, false)
+		return tr
+	}
+	plan, err := offer.GetCodecForPayloadType(pt)
+	if err != nil || plan.ClockRate == 0 {
+		return tr
+	}
+	tr.plan = plan
+	tr.active = md.MediaName.Port.Value != 0 && !hasAttr(md.Attributes, "inactive") && !hasAttr(md.Attributes, "recvonly")
+	return tr
+}
+
+// receiveTrack 由 pion 解密，复用 RTP 收流的排序和解包逻辑，每条轨道维护独立序号和时钟。
+func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
+	codec := remote.Codec()
+	input := rtp.NewTrack(p.push.snap.Uint32("rtp.rtpMaxSize"), nil)
+	var kind media.TrackType
+	switch strings.ToLower(codec.MimeType) {
+	case "video/h264":
+		kind = media.TrackVideo
+		dec := rtp.NewH264Decoder()
+		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(dec.Input(pkt)) }
+	case "audio/opus":
+		kind = media.TrackAudio
+		dec := rtp.NewOpusDecoder()
+		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(dec.Input(pkt), false) }
+	default:
+		return
+	}
+	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
+	for p.ctx.Err() == nil {
+		n, _, err := remote.Read(buf)
+		if err != nil {
+			slog.Debug("WebRTC 推流读取结束", "err", err)
+			p.cancel()
+			return
+		}
+		if _, err := input.Input(kind, int(codec.ClockRate), buf[:n]); err != nil {
+			slog.Debug("WebRTC 推流报文无效", "err", err)
+			p.cancel()
+			return
+		}
+	}
+}
+
+// sendFrames 只在会话仍有效时向复用器交帧，避免关闭后读协程堵在通道里。
+// GOP 边界由复用器根据帧内容判断，不需要解包器的 GOP 标识。
+func (p *player) sendFrames(frames []media.Frame, _ bool) {
+	for _, f := range frames {
+		select {
+		case p.push.frames <- f:
+		case <-p.ctx.Done():
+			return
+		}
+	}
+}
+
+// run 收到首帧才创建切片和录制输出，未接通或空闲的协商不会产生流和磁盘文件。
+func (pub *publisher) run(p *player) {
+	timer := time.NewTimer(p.timeout)
+	defer timer.Stop()
+
+	for {
+		select {
+		case <-p.ctx.Done():
+			return
+		case <-timer.C:
+			return
+		case f := <-pub.frames:
+			if pub.mux == nil {
+				if !pub.manager.claim(pub.PublishRequest) {
+					return
+				}
+				defer pub.manager.releasePush(pub.PublishRequest)
+				defer pub.shutdown()
+				if err := pub.open(); err != nil {
+					slog.Warn("创建 WebRTC 推流输出失败", "err", err)
+					return
+				}
+			}
+			if _, err := pub.mux.Sink().InputFrame(f); err != nil {
+				slog.Warn("WebRTC 推流写帧失败", "err", err)
+				return
+			}
+			timer.Reset(p.timeout)
+		}
+	}
+}
+
+// open 让复用器在轨道参数齐备时登记流，使用与 RTP 推流一致的等待和缓存配置。
+func (pub *publisher) open() error {
+	snap := pub.snap
+	cfg := media.MuxerConfig{RTCAudio: true, GopCache: snap.Int("rtp_proxy.gop_cache"), Sink: media.SinkConfig{
+		WaitTrackReady:    snap.Duration("general.wait_track_ready_ms", time.Millisecond),
+		WaitAddTrack:      snap.Duration("general.wait_add_track_ms", time.Millisecond),
+		WaitAudioData:     snap.Duration("general.wait_audio_track_data_ms", time.Millisecond),
+		UnreadyFrameCache: snap.Int("general.unready_frame_cache"),
+	}}
+	pub.mux = media.NewMuxer(pub.Info.MediaTuple, pub.Option, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
+	pub.mux.SetOrigin(pub)
+	source := media.NewPublisher(pub.mux.Sink(), nil, nil)
+	for _, tr := range pub.plans {
+		if !tr.active {
+			continue
+		}
+		var err error
+		switch tr.codec {
+		case media.CodecH264:
+			_, err = source.InitVideo(media.PublisherVideo{Codec: tr.codec})
+		case media.CodecOpus:
+			_, err = source.InitAudio(media.PublisherAudio{Codec: tr.codec, SampleRate: int(tr.plan.ClockRate), Channels: 2, SampleBit: 16})
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return source.AddTrackCompleted()
+}
+
+// register 先登记 RTSP 作为推流所有权的判定点，同名竞争失败就关闭当前会话，HLS 由切片器自行登记。
+func (pub *publisher) register(_ []media.Track) {
+	o := pub.Option
+	for _, v := range []struct {
+		enabled bool
+		schema  string
+	}{
+		{o.EnableRTSP, "rtsp"}, {o.EnableRTMP, "rtmp"}, {o.EnableTS, "ts"}, {o.EnableFMP4, "fmp4"},
+	} {
+		if !v.enabled {
+			continue
+		}
+		src := media.NewSource(v.schema, pub.mux.Tuple(), pub.snap.Bool("general.enableVhost"), nil)
+		src.SetOrigin(pub)
+		if err := pub.Registry.Register(src); err != nil {
+			slog.Warn("登记 WebRTC 推流失败", "err", err)
+			pub.cancel()
+			return
+		}
+		pub.sources = append(pub.sources, src)
+	}
+}
+
+// shutdown 仅注销本次会话登记的源，避免同名推流互相清理。
+func (pub *publisher) shutdown() {
+	for _, s := range pub.sources {
+		s.Unregister()
+	}
+	if pub.mux != nil {
+		pub.mux.Close()
+	}
+}
+
+// Type 返回推流来源，供媒体列表和状态回调识别。
+func (pub *publisher) Type() media.OriginType { return media.OriginRTCPush }
+
+// URL 沿用协商时的媒体地址，便于回调关联推流来源。
+func (pub *publisher) URL() string { return pub.Info.URL() }
+
+// Sock 返回连接快照，避免外部修改授权时的地址。
+func (pub *publisher) Sock() *media.SockInfo { s := pub.PublishRequest.Sock; return &s }
+
+// Close 通知会话协程统一注销各协议的流。
+func (pub *publisher) Close() bool { pub.cancel(); return true }
+
+// Muxer 让播放端订阅来自同一次推流的真实媒体帧。
+func (pub *publisher) Muxer() *media.Muxer { return pub.mux }
+
+// Tracks 交给复用器统一返回当前已识别的轨道信息。
+func (pub *publisher) Tracks(ready bool) []media.Track { return pub.mux.Tracks(ready) }

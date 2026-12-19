@@ -14,7 +14,7 @@ var officialPaths = []string{
 	"/index/api/close_streams",
 	"/index/api/closeRtpServer",
 	"/index/api/connectRtpServer",
-	"/index/api/delete_webrtc",
+	deleteRTCPath,
 	"/index/api/deleteRecordDirectory",
 	"/index/api/deleteSnapDirectory",
 	"/index/api/delFFmpegSource",
@@ -75,8 +75,8 @@ var officialPaths = []string{
 	"/index/api/updateRtpServerSSRC",
 	"/index/api/version",
 	rtcPath,
-	"/index/api/whep",
-	"/index/api/whip",
+	whepPath,
+	whipPath,
 }
 
 // registerAll 登记全部路由：先登记已实现的接口，再给剩余的官方路径补占位，最后整理 getApiList 的输出顺序。
@@ -104,6 +104,9 @@ func (a *API) registerImplemented() {
 	a.register("/index/api/login", (*call).login)
 	a.register("/index/api/logout", (*call).logout)
 	a.register(rtcPath, (*call).playWebRTC)
+	a.register(whipPath, (*call).whipWhep)
+	a.register(whepPath, (*call).whipWhep)
+	a.register(deleteRTCPath, (*call).deleteRTC)
 	a.registerMediaAPIs()
 	a.registerRtpAPIs()
 	a.registerSnapAPIs()

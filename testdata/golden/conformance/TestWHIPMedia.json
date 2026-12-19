@@ -1,0 +1,84 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": [
+				"fmp4/8/H264",
+				"fmp4/8/opus",
+				"hls/8/H264",
+				"hls/8/opus",
+				"rtmp/8/H264",
+				"rtmp/8/opus",
+				"rtsp/8/H264",
+				"rtsp/8/opus",
+				"ts/8/H264",
+				"ts/8/opus"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": [
+				"fmp4/8/H264",
+				"fmp4/8/opus",
+				"hls/8/H264",
+				"hls/8/opus",
+				"rtmp/8/H264",
+				"rtmp/8/opus",
+				"rtsp/8/H264",
+				"rtsp/8/opus",
+				"ts/8/H264",
+				"ts/8/opus"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "duplicate",
+			"value": [
+				406,
+				"already publishing"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": null
+		},
+		{
+			"kind": "doc",
+			"name": "sources",
+			"value": null
+		},
+		{
+			"kind": "doc",
+			"name": "hooks",
+			"value": [
+				"a/fmp4/false",
+				"a/fmp4/true",
+				"a/hls/false",
+				"a/hls/true",
+				"a/rtc/8",
+				"a/rtc/8",
+				"a/rtmp/false",
+				"a/rtmp/true",
+				"a/rtsp/false",
+				"a/rtsp/true",
+				"a/ts/false",
+				"a/ts/true",
+				"b/fmp4/false",
+				"b/fmp4/true",
+				"b/hls/false",
+				"b/hls/true",
+				"b/rtc/8",
+				"b/rtmp/false",
+				"b/rtmp/true",
+				"b/rtsp/false",
+				"b/rtsp/true",
+				"b/ts/false",
+				"b/ts/true"
+			]
+		}
+	]
+}

@@ -1,0 +1,21 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "reject",
+			"value": [
+				406,
+				"[auth failed]: code:-1 msg:\"denied\""
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "reject",
+			"value": [
+				200,
+				"{\n\t\"code\" : -400,\n\t\"msg\" : \"[auth failed]: code:-1 msg:\\\"denied\\\"\"\n}\n"
+			]
+		}
+	]
+}
