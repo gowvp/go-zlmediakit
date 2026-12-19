@@ -1,0 +1,19 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"a b@c\\u4e2d\\u6587\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"pw\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\na b@c中文@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "steps": [],
+  "extra": {
+    "client_sees_close": true,
+    "id_shape_ok": true,
+    "identifier_is_id": true,
+    "kick_again_response": {
+      "code": -1,
+      "msg": "can not find the target"
+    },
+    "kick_response": {
+      "code": 0
+    },
+    "local_port_ok": true,
+    "sessions_after_kick": 0,
+    "type": "tcp",
+    "typeid": "mediakit::ShellSession"
+  }
+}

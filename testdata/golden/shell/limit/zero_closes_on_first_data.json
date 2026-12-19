@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"a\\r\\n\"",
+      "recv": "",
+      "closed": true
+    }
+  ]
+}

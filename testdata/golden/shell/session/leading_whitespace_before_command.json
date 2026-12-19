@@ -1,0 +1,34 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"   help\\r\\n\"",
+      "recv": "  clear  清空屏幕输出\n  exit   退出shell\n  help   打印帮助信息\n  media  媒体源相关操作.\n  quit   退出shell\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"\\thelp\\r\\n\"",
+      "recv": "  clear  清空屏幕输出\n  exit   退出shell\n  help   打印帮助信息\n  media  媒体源相关操作.\n  quit   退出shell\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"help   \\r\\n\"",
+      "recv": "  clear  清空屏幕输出\n  exit   退出shell\n  help   打印帮助信息\n  media  媒体源相关操作.\n  quit   退出shell\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

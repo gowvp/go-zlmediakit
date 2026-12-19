@@ -656,6 +656,52 @@ func TestSSLPortInUseExits255(t *testing.T) {
 	}
 }
 
+// shellConf 写一份把 shell.port 指到 shellPort、HTTP 监听在 httpPort 上的配置，返回路径。
+func shellConf(t *testing.T, httpPort, shellPort int) string {
+	t.Helper()
+	return writeConf(t, t.TempDir(), map[string]string{"[shell]": "port=" + strconv.Itoa(shellPort)}, httpPort, 0)
+}
+
+// TestShellPortInUseExits255 Shell 端口被占用时启动失败，退出码 255，和 HTTP 端口被占用一样。
+func TestShellPortInUseExits255(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := ln.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	hp := freePort(t)
+	p := startProc(t, shellConf(t, hp, ln.Addr().(*net.TCPAddr).Port), hp, 0)
+	if code := p.exitCode(); code != 255 {
+		t.Errorf("退出码 = %d，期望 255\n%s", code, p.out.String())
+	}
+}
+
+// shellBannerReady 连一次 Shell 端口，读到登录横幅的结尾「login: 」才算成功；连不上或读不到都返回 false。
+func shellBannerReady(port int) bool {
+	conn, err := net.DialTimeout("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), time.Second)
+	if err != nil {
+		return false
+	}
+	defer conn.Close() //nolint:errcheck // 尽力清理：探测用的连接
+	if err := conn.SetReadDeadline(time.Now().Add(time.Second)); err != nil {
+		return false
+	}
+	buf := make([]byte, 512)
+	n, err := conn.Read(buf)
+	return err == nil && strings.HasSuffix(string(buf[:n]), "login: ")
+}
+
+// TestShellPortListens shell.port 设成空闲端口时进程监听它，连上就能收到登录横幅。
+func TestShellPortListens(t *testing.T) {
+	sp, hp := freePort(t), freePort(t)
+	p := startProc(t, shellConf(t, hp, sp), hp, 0)
+	p.eventually("Shell 端口给出登录横幅", func() bool { return shellBannerReady(sp) })
+}
+
 // TestDaemonFirstStartFailureStopsParent -d 模式下第一次启动就失败（端口被占），工作子进程通知守护进程一起退出，
 // 守护进程以 0 退出，而不是无限重试。
 func TestDaemonFirstStartFailureStopsParent(t *testing.T) {

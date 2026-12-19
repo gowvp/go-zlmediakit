@@ -1,0 +1,20 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0mAuth failed([network err]:3(connection refused)), please try again.\r\nadmin@{{server}}'s password: \u001b[8m",
+      "closed": false
+    }
+  ],
+  "hooks": []
+}

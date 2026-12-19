@@ -1,0 +1,54 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0mAuth failed([auth failed]: code:-1 msg:\"denied\"), please try again.\r\nadmin@{{server}}'s password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"again\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ],
+  "hooks": [
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": 0,
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "secret",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": 1,
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "again",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    }
+  ]
+}

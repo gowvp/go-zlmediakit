@@ -147,7 +147,7 @@ func parseResponse(resp *httpclient.Response) (map[string]any, error) {
 	obj, _ := v.(map[string]any)
 	code, ok := jsonInt(obj["code"])
 	if !ok {
-		return nil, &Error{Msg: fmt.Sprintf("[json code]:code not int:%v", obj["code"]), Retryable: true}
+		return nil, &Error{Msg: "[json code]:code not int:" + jsonText(obj["code"]), Retryable: true}
 	}
 	if code != 0 {
 		return nil, &Error{Msg: fmt.Sprintf("[auth failed]: code:%d msg:%s", code, jsonText(obj["msg"]))}

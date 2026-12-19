@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0mAuth failed([parse json failed]:* Line 1, Column 1\n  Syntax error: value, object or array expected.\n), please try again.\r\nadmin@{{server}}'s password: \u001b[8m",
+      "closed": false
+    }
+  ],
+  "hooks": [
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": 0,
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "secret",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": 1,
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "secret",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    }
+  ]
+}

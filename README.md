@@ -85,7 +85,7 @@ for cat in sorted(by):
 - [ ] CFG-013 [rtp] 章节：RTP 全局配置
 - [x] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置（测试：`internal/rtpserver/server_test.go`）
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
-- [ ] CFG-016 [shell] 章节：Shell 调试服务配置
+- [x] CFG-016 [shell] 章节：Shell 调试服务配置（测试：`conformance/shell_test.go`、`internal/shell/server_test.go`、`internal/app/process_test.go`）
 - [x] CFG-017 api.secret：默认值启动时替换为随机 32 位串并写回 config.ini（共 184 键）（测试：`internal/config/config_test.go`）
 - [x] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-019 setServerConfig：接受修改并持久化写入 config.ini（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
@@ -197,7 +197,7 @@ for cat in sorted(by):
 - [x] HOOK-011 on_server_exited：进程退出（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
-- [ ] HOOK-014 on_shell_login：Shell 登录鉴权
+- [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
 - [ ] HOOK-015 on_stream_changed：流注册/注销 ★
 - [ ] HOOK-016 on_stream_none_reader：流无人观看 ★
 - [ ] HOOK-017 on_stream_not_found：播放流不存在 ★
@@ -398,7 +398,7 @@ for cat in sorted(by):
 - [x] SYS-012 http.allow_ip_range 访问控制（HTTP 接口与文件访问）（测试：`conformance/static_test.go`、`conformance/api_ip_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] SYS-013 cluster 溯源回源
 - [ ] SYS-014 multicast 组播 RTP
-- [ ] SYS-015 Shell Telnet 调试服务
+- [x] SYS-015 Shell Telnet 调试服务（测试：`conformance/shell_test.go`、`internal/shell/session_test.go`、`internal/shell/commands_test.go`、`internal/shell/options_test.go`）
 - [ ] SYS-016 无人观看自动关流策略
 - [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）
 - [x] SYS-018 EventPoller 线程池与任务队列（负载统计分组，不实现线程池类）（测试：`internal/loadgroup/loadgroup_test.go`、`internal/netx/groups_test.go`）

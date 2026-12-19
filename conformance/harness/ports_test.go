@@ -20,22 +20,22 @@ func TestBlockAt_layout(t *testing.T) {
 	if p0.HTTP != PortRangeStart || p0.SRT != PortRangeStart+100 {
 		t.Fatalf("offset0=%+v", p0)
 	}
-	assertAll79Sorted(t, p0)
+	assertAllSorted(t, p0)
 
 	p5 := blockAt(5)
 	base := PortRangeStart + 5*PortBlockSize
 	if p5.HTTP != base || p5.RTPProxyRangeStart != base+10 {
 		t.Fatalf("offset5=%+v", p5)
 	}
-	assertAll79Sorted(t, p5)
+	assertAllSorted(t, p5)
 }
 
-// assertAll79Sorted 断言端口列表长度为 79、严格升序且无重复。
-func assertAll79Sorted(t *testing.T, p Ports) {
+// assertAllSorted 断言端口列表长度为 80（含 Shell 端口）、严格升序且无重复。
+func assertAllSorted(t *testing.T, p Ports) {
 	t.Helper()
 	all := p.All()
-	if len(all) != 79 {
-		t.Fatalf("All() 长度=%d want 79 ports=%+v", len(all), p)
+	if len(all) != 80 {
+		t.Fatalf("All() 长度=%d want 80 ports=%+v", len(all), p)
 	}
 	for i := 1; i < len(all); i++ {
 		if all[i] <= all[i-1] {

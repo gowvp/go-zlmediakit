@@ -1,0 +1,49 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"foo\\r\\n\"",
+      "recv": "  未识别的命令\"foo\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"FOO bar\\r\\n\"",
+      "recv": "  未识别的命令\"FOO\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"Help\\r\\n\"",
+      "recv": "  未识别的命令\"Help\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"-l\\r\\n\"",
+      "recv": "  未识别的命令\"-l\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media2\\r\\n\"",
+      "recv": "  未识别的命令\"media2\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"\\u4e2d\\u6587\\u547d\\u4ee4\\r\\n\"",
+      "recv": "  未识别的命令\"中文命令\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

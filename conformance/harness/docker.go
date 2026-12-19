@@ -123,6 +123,7 @@ func dockerPortPublishArgs(p Ports) []string {
 		"-p", fmt.Sprintf("%d:%d", p.RTSP, p.RTSP),
 		"-p", fmt.Sprintf("%d:%d", p.RTPProxy, p.RTPProxy),
 		"-p", fmt.Sprintf("%d:%d/udp", p.RTPProxy, p.RTPProxy),
+		"-p", fmt.Sprintf("%d:%d", p.Shell, p.Shell),
 		"-p", fmt.Sprintf("%d:%d/udp", p.RTCUDP, p.RTCUDP),
 		"-p", fmt.Sprintf("%d:%d", p.RTCTCP, p.RTCTCP),
 		"-p", fmt.Sprintf("%d:%d/udp", p.SRT, p.SRT),

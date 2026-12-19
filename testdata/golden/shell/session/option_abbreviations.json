@@ -1,0 +1,59 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --h\\r\\n\"",
+      "recv": "  -h  --help    无参  默认:null  选填  打印此信息\n  -k  --kick    无参  默认:null  选填  踢出媒体源\n  -l  --list    无参  默认:null  选填  列出媒体源\n  -S  --schema  有参  默认:null  选填  协议筛选\n  -v  --vhost   有参  默认:null  选填  虚拟主机筛选\n  -a  --app     有参  默认:null  选填  应用名筛选\n  -s  --stream  有参  默认:null  选填  流id筛选\n\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --he\\r\\n\"",
+      "recv": "  -h  --help    无参  默认:null  选填  打印此信息\n  -k  --kick    无参  默认:null  选填  踢出媒体源\n  -l  --list    无参  默认:null  选填  列出媒体源\n  -S  --schema  有参  默认:null  选填  协议筛选\n  -v  --vhost   有参  默认:null  选填  虚拟主机筛选\n  -a  --app     有参  默认:null  选填  应用名筛选\n  -s  --stream  有参  默认:null  选填  流id筛选\n\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --k\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --l\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --sc x\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --st x\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --v x\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --a x\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

@@ -1,0 +1,296 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\npw00\\r\\npw01\\r\\npw02\\r\\npw03\\r\\npw04\\r\\npw05\\r\\npw06\\r\\npw07\\r\\npw08\\r\\npw09\\r\\npw10\\r\\npw11\\r\\npw12\\r\\npw13\\r\\npw14\\r\\npw15\\r\\npw16\\r\\npw17\\r\\npw18\\r\\npw19\\r\\n\"",
+      "recv": "Password: \u001b[8m\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# \u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ],
+  "hooks": [
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw00",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw01",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw02",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw03",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw04",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw05",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw06",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw07",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw08",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw09",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw10",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw11",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw12",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw13",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw14",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw15",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw16",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw17",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw18",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/index/hook/on_shell_login",
+      "content_type": "application/json",
+      "body": {
+        "hook_index": "{{index}}",
+        "id": "{{id}}",
+        "ip": "{{ip}}",
+        "mediaServerId": "conformance-test",
+        "passwd": "pw19",
+        "port": "{{port}}",
+        "user_name": "admin"
+      }
+    }
+  ]
+}

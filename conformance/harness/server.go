@@ -48,6 +48,9 @@ type StartOptions struct {
 	HookNames     []string
 	// Threads 是 MediaServer -t 的值；0 表示用 ConformanceThreadCount。
 	Threads int
+	// EnableShell 为真时把 shell.port 设成端口块里的 Ports.Shell，让 Shell 调试服务监听；
+	// 默认保持配置里的 0（不监听）。要改 shell.maxReqSize 等其他项，仍用 ExtraOverlays。
+	EnableShell bool
 }
 
 // threadsOrDefault 返回实际传给 -t 的线程数：没指定（0 或负数）就用固定的 ConformanceThreadCount。
@@ -156,9 +159,12 @@ func buildMergedConfig(base string, opt StartOptions, p Ports, target Target) (s
 	return ApplyConfigOverlays(base, overlays)
 }
 
-// buildOverlays 组装端口、额外覆盖与 Hook 回调地址。
+// buildOverlays 组装端口、Shell 端口（按需）、额外覆盖与 Hook 回调地址。
 func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]ConfigOverlay, error) {
 	overlays := DefaultPortOverlays(p)
+	if opt.EnableShell {
+		overlays = append(overlays, ConfigOverlay{Section: "shell", Key: "port", Value: fmt.Sprintf("%d", p.Shell)})
+	}
 	overlays = append(overlays, opt.ExtraOverlays...)
 	if opt.Hook == nil {
 		return overlays, nil

@@ -31,6 +31,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
+	"github.com/gowvp/go-zlmediakit/internal/shell"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
 	"github.com/gowvp/go-zlmediakit/internal/version"
@@ -123,6 +124,7 @@ func prepare(opts cli.Options) (*config.Config, *tlsconf.Store) {
 }
 
 // run 完成启动、等待退出信号、有序关闭的全过程，返回退出码。
+// 允许超长：需要串行完成各模块初始化、Hook启动与服务监听。
 func run(opts cli.Options, exe string) int {
 	slog.Info(version.ServerName())
 	cfg, store := prepare(opts)
@@ -151,13 +153,26 @@ func run(opts cli.Options, exe string) int {
 	go hc.ServerStarted(ctx)
 	stopKeepalive := hc.StartKeepalive(ctx, func() map[string]any { return statsData(stats) })
 
-	if err := startListeners(cfg, store, hs, eventPool, rtpMgr); err != nil {
+	shellSrv := shell.NewServer(ctx, shell.Options{
+		Config:   cfg,
+		Auth:     hc,
+		Media:    reg,
+		Sessions: sessions,
+		Groups:   eventPool,
+	})
+
+	err = startListeners(cfg, store, hs, eventPool, rtpMgr)
+	if err == nil {
+		err = startShell(cfg, shellSrv)
+	}
+	if err != nil {
 		slog.Error("Start server failed", "err", err)
 		stopKeepalive()
 		time.Sleep(failedStartPause)
 		return exitFailure
 	}
 	waitAndReload(ctx, cfg, store, opts)
+	_ = shellSrv.Close() // 尽力清理：关闭 Shell 服务
 	rtpMgr.CloseAll()
 	stopBind()
 	shutdown(hs, hc, stopKeepalive)
@@ -196,16 +211,30 @@ func statsData(stats *stat.Registry) map[string]any {
 	return data
 }
 
-// startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 rtp_proxy.port 的常驻 RTP 收流服务。
+// startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 RTP。
 func startListeners(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, rtpMgr *rtpserver.Manager) error {
 	if err := listenHTTP(cfg, store, hs, pool); err != nil {
 		return err
 	}
 	snap := cfg.Snapshot()
+	ip := snap.Get("general.listen_ip")
 	if port := snap.Uint16("rtp_proxy.port"); port != 0 {
-		return rtpMgr.StartDefault(snap.Get("general.listen_ip"), port)
+		if err := rtpMgr.StartDefault(ip, port); err != nil {
+			return err
+		}
 	}
 	return nil
+}
+
+// startShell 按 shell.port 启动 Shell 调试服务；端口是 0（默认）表示不监听。
+// 端口读成无符号 16 位整数，和官方版一致：超过 65535 当 0 处理，负数按补码回绕。
+func startShell(cfg *config.Config, shellSrv *shell.Server) error {
+	snap := cfg.Snapshot()
+	port := snap.Uint16("shell.port")
+	if port == 0 {
+		return nil
+	}
+	return shellSrv.Start(snap.Get("general.listen_ip"), int(port))
 }
 
 // listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。

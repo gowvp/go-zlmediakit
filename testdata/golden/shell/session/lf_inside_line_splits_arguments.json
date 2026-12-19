@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"foo\\nbar\\r\\n\"",
+      "recv": "  未识别的命令\"foo\",输入 \"help\" 获取帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"help\\n-h\\r\\n\"",
+      "recv": "  -h  --help  无参  默认:null  选填  打印此信息\n\r\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

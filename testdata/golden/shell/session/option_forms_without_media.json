@@ -1,0 +1,64 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\n-----------------------------------------\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -l\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media --li\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -lk\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -- -l\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media foo -l\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -S rtmp -S rtsp\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -a -l\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -vSa x y\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media  -l   -k\\r\\n\"",
+      "recv": "admin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}

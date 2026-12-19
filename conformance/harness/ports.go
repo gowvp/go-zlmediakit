@@ -10,13 +10,16 @@ import (
 // ErrPortUnavailable 表示当前端口块无法绑定或 docker 映射失败，ReservePorts 应换块重试。
 var ErrPortUnavailable = errors.New("端口被占用")
 
-// Ports 描述一次对照测试实例占用的宿主机端口布局，与 config.ini 覆盖项一一对应。
+// Ports 描述一次对照测试实例占用的宿主机端口布局，与 config.ini 覆盖项一一对应；
+// 只有 Shell 例外：它在 Docker 里总是被映射，但只有用例要求（StartOptions.EnableShell）时才写进 config.ini，
+// 其余用例里 shell.port 保持默认的 0，已有金样不受影响。
 type Ports struct {
 	HTTP               int
 	HTTPS              int
 	RTMP               int
 	RTSP               int
 	RTPProxy           int
+	Shell              int
 	RTPProxyRangeStart int
 	RTPProxyRangeEnd   int
 	RTCUDP             int
@@ -36,6 +39,7 @@ func (p Ports) All() []int {
 	add(p.RTMP)
 	add(p.RTSP)
 	add(p.RTPProxy)
+	add(p.Shell)
 	for i := p.RTPProxyRangeStart; i <= p.RTPProxyRangeEnd; i++ {
 		add(i)
 	}
@@ -64,6 +68,7 @@ func blockAt(offset int) Ports {
 		RTMP:               base + 2,
 		RTSP:               base + 3,
 		RTPProxy:           base + 4,
+		Shell:              base + 5,
 		RTPProxyRangeStart: rtpProxyStart,
 		RTPProxyRangeEnd:   rtpProxyStart + RtpProxyPortSpan - 1,
 		RTCUDP:             base + 50,

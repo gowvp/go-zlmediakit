@@ -1,0 +1,29 @@
+{
+  "steps": [
+    {
+      "send": "\"\"",
+      "recv": "\u001b[0m{{server}} login: ",
+      "closed": false
+    },
+    {
+      "send": "\"admin\\r\\n\"",
+      "recv": "Password: \u001b[8m",
+      "closed": false
+    },
+    {
+      "send": "\"secret\\r\\n\"",
+      "recv": "\u001b[0m-----------------------------------------\r\n-----------------------------------------\r\n欢迎来到{{server}}, 你可输入\"help\"查看帮助.\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -l -s shellx -s shelly\\r\\n\"",
+      "recv": "\tfmp4://__defaultVhost__/rtp/shellx\r\n\trtmp://__defaultVhost__/rtp/shellx\r\n\trtsp://__defaultVhost__/rtp/shellx\r\n\tts://__defaultVhost__/rtp/shellx\r\nadmin@{{server}}# ",
+      "closed": false
+    },
+    {
+      "send": "\"media -l -s shelly -s shellx\\r\\n\"",
+      "recv": "\tfmp4://__defaultVhost__/rtp/shelly\r\n\trtmp://__defaultVhost__/rtp/shelly\r\n\trtsp://__defaultVhost__/rtp/shelly\r\n\tts://__defaultVhost__/rtp/shelly\r\nadmin@{{server}}# ",
+      "closed": false
+    }
+  ]
+}
