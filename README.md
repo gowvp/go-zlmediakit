@@ -49,6 +49,35 @@ for cat in sorted(by):
 - 里程碑：[docs/roadmap.md](docs/roadmap.md)
 - 功能与上游源码对照：[docs/source-map.md](docs/source-map.md)
 
+## 测试素材
+
+`testdata/media/ext-*` 中的八份基础素材是用固定官方镜像中的 ffmpeg 合成的测试图和 440 Hz 正弦波。重制时请指定 `--platform=linux/amd64`，使用 `conformance/harness/constants.go` 中的 `oracleImageAMD64`。进入镜像后在空目录运行下列命令，生成的八份素材均小于 200 KB。Ogg 的流序号由编码器随机生成，页校验值也随之变化，比较时只取音频帧。
+
+```sh
+set -e
+for c in libaom-av1 libvpx libvpx-vp9; do
+  ffmpeg -loglevel error -f lavfi -i testsrc2=s=96x64:r=25 -frames:v 1 -threads 1 -c:v "$c" -f ivf "ext-$c.ivf"
+done
+ffmpeg -loglevel error -f lavfi -i testsrc2=s=96x64:r=25 -frames:v 1 -threads 1 -c:v mjpeg -huffman default -pix_fmt yuvj420p -f mjpeg ext-jpeg.jpg
+for c in libmp3lame mp2 libopus pcm_s16be; do
+  case "$c" in
+    libmp3lame) fmt='-write_xing 0 -id3v2_version 0 -f mp3';;
+    mp2) fmt='-f mp2';;
+    libopus) fmt='-f opus';;
+    pcm_s16be) fmt='-f s16be';;
+  esac
+  ffmpeg -loglevel error -f lavfi -i sine=f=440:r=48000 -frames:a 4 -ac 2 -c:a "$c" -b:a 128k $fmt "ext-$c.audio"
+done
+```
+
+另有一张双量化表图片 `ext-jpeg-restart.jpg`，由 `ext-jpeg.jpg` 生成。每四个 MCU 插入一个重启标记，包含 RST0 到 RST4。以下命令在素材目录执行，测试直接使用已入库的样片。
+
+```sh
+ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg -quality 80 -sample 2x2 -restart 4B > ext-jpeg-restart.jpg
+```
+
+`ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run '^TestRTPExtGolden$' -count=1` 关闭 RTSP 直通，用 TCP 交织推送首帧及异常包，抓取重封装后的 RTP。重录三次需核对全部 45 个 JSON 的摘要，含 AV1 内外层长度和跨包恢复、VP9 高层号、截断恢复及 JPEG 零宽高。去掉 `ZLM_RECORD` 对官方版复验，换成 `ZLM_TARGET=go` 则在 Go 编解码器上重放相同输入。Go 版 RTSP 进程的推拉由 ZLM-31 负责。`go test ./internal/rtp -run TestRTPExtConcurrent -count=1` 另用官方输出包校验还原的帧。网络解包会先过滤异常长度，用[AV1 原始帧探针](docs/probes.md#av1-原始帧打包)独立验证打包器。RTP/JPEG 不传输霍夫曼表，拆表、段前填充及零间隔重启标记用[官方编码器探针](docs/probes.md#jpeg-原图编码)单独校验。
+
 ## 功能清单
 
 每一项对应可独立编写测试、独立验收的行为。带 **★** 为 owl 当前依赖，优先实现。
@@ -285,18 +314,18 @@ for cat in sorted(by):
 - [x] CODEC-010 G711A RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-012 Opus RTMP 封装（测试：`internal/rtmpmedia/replay_test.go`）
-- [ ] CODEC-013 Opus RTP 打包
+- [x] CODEC-013 Opus RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [ ] CODEC-014 AV1 RTMP enhanced 封装
-- [ ] CODEC-015 AV1 RTP 打包
+- [x] CODEC-015 AV1 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/av1_leb_test.go`）
 - [ ] CODEC-016 VP8 RTMP enhanced 封装
-- [ ] CODEC-017 VP8 RTP 打包
+- [x] CODEC-017 VP8 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [ ] CODEC-018 VP9 RTMP enhanced 封装
-- [ ] CODEC-019 VP9 RTP 打包
+- [x] CODEC-019 VP9 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [ ] CODEC-020 MP3 RTMP/FLV 封装
-- [ ] CODEC-021 MP3 RTP 打包
-- [ ] CODEC-022 JPEG RTP 打包
-- [ ] CODEC-023 MP2 音频 RTP 打包
-- [ ] CODEC-024 L16 音频 RTP 打包
+- [x] CODEC-021 MP3 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
+- [x] CODEC-022 JPEG RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/jpeg_dht_test.go`）
+- [x] CODEC-023 MP2 音频 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
+- [x] CODEC-024 L16 音频 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [x] CODEC-025 仅转发不转协议的编码（测试：`internal/media/factory_test.go`）
 - [x] CODEC-026 多编码间轨道 Factory 注册（测试：`internal/media/factory_test.go`）
 

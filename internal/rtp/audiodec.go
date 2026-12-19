@@ -87,6 +87,12 @@ type CommonDecoder struct {
 // NewCommonDecoder 创建解包器，codec 是输出帧的编码。
 func NewCommonDecoder(codec media.CodecID) *CommonDecoder { return &CommonDecoder{codec: codec} }
 
+// NewOpusDecoder 创建 Opus RTP 解包器。
+func NewOpusDecoder() *CommonDecoder { return NewCommonDecoder(media.CodecOpus) }
+
+// NewL16Decoder 创建 L16 RTP 解包器。
+func NewL16Decoder() *CommonDecoder { return NewCommonDecoder(media.CodecL16) }
+
 // Input 输入一个 RTP 包；时间戳变化或当前帧超过 commonMaxFrameSize 时返回攒好的上一帧。
 func (d *CommonDecoder) Input(p *Packet) []media.Frame {
 	payload := p.Payload()

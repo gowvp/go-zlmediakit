@@ -60,6 +60,9 @@ func (p *Packet) Seq() uint16 { return binary.BigEndian.Uint16(p.Data[tcpHeaderS
 // Stamp 返回 RTP 时间戳。
 func (p *Packet) Stamp() uint32 { return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+4:]) }
 
+// SSRC 返回同步源标识。
+func (p *Packet) SSRC() uint32 { return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+8:]) }
+
 // Mark 返回 RTP 头里的 marker 位。
 func (p *Packet) Mark() bool { return p.Data[tcpHeaderSize+1]&0x80 != 0 }
 

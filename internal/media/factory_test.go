@@ -9,7 +9,7 @@ import (
 // TestFactoryBuiltinCodecs 内置编码都能创建出空轨道，类型与编码对得上；其余编码返回 ErrUnsupportedCodec。
 func TestFactoryBuiltinCodecs(t *testing.T) {
 	f := NewFactory()
-	for _, c := range []CodecID{CodecH264, CodecH265, CodecAAC, CodecG711A, CodecG711U, CodecOpus} {
+	for _, c := range []CodecID{CodecH264, CodecH265, CodecAAC, CodecG711A, CodecG711U, CodecOpus, CodecJPEG, CodecL16, CodecMP2A} {
 		if !f.Registered(c) {
 			t.Fatalf("%s 应已登记", c.Name())
 		}
@@ -18,7 +18,7 @@ func TestFactoryBuiltinCodecs(t *testing.T) {
 			t.Fatalf("%s: tr=%v err=%v", c.Name(), tr, err)
 		}
 	}
-	for _, c := range []CodecID{CodecJPEG, CodecInvalid, CodecID(99)} {
+	for _, c := range []CodecID{CodecInvalid, CodecID(99)} {
 		if f.Registered(c) {
 			t.Fatalf("%d 不应登记", c)
 		}

@@ -79,13 +79,21 @@ func (f Frame) Decodable() bool {
 	}
 }
 
-// IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；非 H.264、H.265 的帧官方默认不是关键帧。
+// IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；VP8 和 VP9 还要验证帧同步字。
 func (f Frame) IsKey() bool {
 	if f.forceKey {
 		return true
 	}
 	t := f.nalType()
 	switch f.Codec {
+	case CodecJPEG:
+		return true
+	case CodecVP8:
+		data := f.Payload()
+		return len(data) >= 10 && data[0]&1 == 0 && data[3] == 0x9d && data[4] == 1 && data[5] == 0x2a
+	case CodecVP9:
+		data := f.Payload()
+		return len(data) >= 4 && data[0]&0xcc == 0x80 && data[1] == 0x49 && data[2] == 0x83 && data[3] == 0x42
 	case CodecH264:
 		return t == h264NALIDR && f.Decodable()
 	case CodecH265:

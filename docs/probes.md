@@ -68,6 +68,28 @@ tools/probes/run.sh tools/probes/example/native/probe.cpp > testdata/golden/prob
 
 4. 提交顺序：先 `test:` 金样与测试，再 `feat:` Go 实现（其他模块适用）。
 
+### AV1 原始帧打包
+
+推拉时解包器会先丢弃超长的 OBU 长度字段，无法借此观察打包器收到同一帧会怎样处理。`tools/probes/rtp/native/av1.cpp` 直接将 `testdata/media/ext-libaom-av1.ivf` 跳过 44 字节容器头的首帧交给官方 `AV1RtpEncoder`。八组输入包括原帧、长度值仍为 10 的 7 到 10 字节 LEB128、缺少长度、未终止和声明长度过大。
+
+每组用独立编码器，固定 PT 96、SSRC 1234、MTU 200、时钟 90000 Hz，先发 40 ms 的测试帧，再发 80 ms 的正常帧。金样记录两帧输入与全部带头 RTP 报文，用于比较拒绝、恢复和连续序号。
+
+```sh
+tools/probes/record.sh rtp av1
+go test -count=1 ./internal/rtp -run '^TestAV1LEB(Golden|Limits)$'
+```
+
+### JPEG 原图编码
+
+网络推拉会丢失 JPEG 的霍夫曼表、标记前的填充字节，重建 JPEG 时也可能省略间隔为 0 的 DRI 段。探针 `tools/probes/rtp/native/jpeg.cpp` 直接调用官方 `JPEGRtpEncoder`，内嵌 `testdata/media/ext-jpeg.jpg` 和带真实重启标记的 `ext-jpeg-restart.jpg`。两张图的生成方法见 [README](../README.md#测试素材)。
+
+34 组向量覆盖霍夫曼表分段、表号与内容、SOF0 缺失、段前填充、单个和多个 DRI、双量化表及 RST0 到 RST4。固定 PT 26、MTU 200、SSRC 1234、时钟 90000 Hz、时间戳 40 ms。金样保存输入图片和完整 RTP 包，拒绝时包数组为空。Go 比较每个包的全部字节，分别重组两端报文，检查帧数和可显示图片的像素。另用单元测试验证全 FF 结尾、短段、越界及恢复。
+
+```sh
+tools/probes/record.sh rtp jpeg
+go test -count=1 ./internal/rtp -run '^TestJPEG(DHTGolden|MarkerBounds)$'
+```
+
 ## Go 测试如何读金样
 
 见 `tools/probes/example/example_test.go`：读取 `testdata/golden/probes/example.json`。金样被误删时测试必须**失败**并提示重新运行 `run.sh` 的命令，不能用 `Skip` 糊弄过去。

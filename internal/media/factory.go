@@ -27,7 +27,7 @@ type Factory struct {
 // ErrUnsupportedCodec 表示这个编码没有登记轨道工厂。
 var ErrUnsupportedCodec = errors.New("media: 编码没有登记轨道工厂")
 
-// NewFactory 创建注册表，并登记本包实现的编码：H264、H265、AAC、G711A、G711U、Opus。
+// NewFactory 创建注册表，并登记本包实现的编码：H264、H265、AAC、G711A、G711U、Opus、JPEG、MP2 音频和 L16。
 func NewFactory() *Factory {
 	f := &Factory{factories: map[CodecID]TrackFactory{}}
 	f.Register(CodecH264, func(_ TrackParams, now func() time.Time) (Track, error) {
@@ -47,6 +47,14 @@ func NewFactory() *Factory {
 	f.Register(CodecOpus, func(_ TrackParams, now func() time.Time) (Track, error) {
 		return NewOpusTrack(now), nil
 	})
+	f.Register(CodecJPEG, func(_ TrackParams, now func() time.Time) (Track, error) {
+		return &jpegTrack{videoTrack: videoTrack{trackBase: newTrackBase(CodecJPEG, now)}}, nil
+	})
+	for _, id := range []CodecID{CodecL16, CodecMP2A} {
+		f.Register(id, func(p TrackParams, now func() time.Time) (Track, error) {
+			return &rtpAudioTrack{audioTrack: audioTrack{trackBase: newTrackBase(id, now), sampleRate: p.SampleRate, channels: p.Channels, sampleBit: audioSampleBit}}, nil
+		})
+	}
 	return f
 }
 
