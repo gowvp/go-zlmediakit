@@ -268,6 +268,14 @@ A 级和 B 级的差异都算「调用结果不一致」，不能因为「只是
 - 之后新增或改动 RTMP 行为，先在 `conformance/scenarios/rtmp_*.go` 加用例并对官方版录制，再改实现；不要只改 Go 版。
 - RTMPS 复用同一个协议层，只在 `Config.Secure` 上区别；TLS 由上层接入。
 
+### RTMP 客户端
+
+客户端复用同一套分块、握手和 AMF 编解码。评估过 gortmplib v1.0.7 的客户端。它在 `Client.initialize3` 里固定生成 `connect` 和 `play`，播放时声明九种 fourCC，缺少官方 `play` 的起始参数 `-2000`，拒绝时返回格式为 `bad result` 的文本。库外封装无法替换这些内部命令。它的 `Reader` 和 `Writer` 按编码轨道拆装媒体，代理则需要直接传递原始 RTMP 包、时间戳和元数据。为保留这些行为，客户端使用仓库已有协议层，连接和 TLS 用 Go 标准库。
+
+`rtmp.NewPuller(url).PullTo(ctx, publisher)` 把远端流写入本地媒体源，退出时释放写入权。`rtmp.NewPusher(url).PushFrom(ctx, source)` 发送元数据、配置帧、缓存和实时数据，退出时退订。两者也实现 `proxy.Puller` 和 `proxy.Pusher` 的 `Run` 方法。重试由调用方安排。
+
+查询串原样发给服务器鉴权。地址中的用户名和口令只做解析，未实现 Adobe challenge 鉴权。RTMPS 沿用上游 SSLBox 默认设置，接受自签名证书，无法验证对端身份。双协议推拉的对照用例见 `conformance/rtmp_client_test.go`。
+
 ---
 
 ## ADR-022 RTSP 协议层

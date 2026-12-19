@@ -1,0 +1,27 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "rtmp",
+			"value": {
+				"aac": true,
+				"asc": true,
+				"avcC": true,
+				"h264": true,
+				"metadata": true
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "rtmps",
+			"value": {
+				"aac": true,
+				"asc": true,
+				"avcC": true,
+				"h264": true,
+				"metadata": true
+			}
+		}
+	]
+}

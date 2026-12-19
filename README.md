@@ -253,8 +253,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
 - [x] PROTO-013 RTMP 播放服务器（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
 - [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
-- [ ] PROTO-015 RTMP 播放器客户端
-- [ ] PROTO-016 RTMP 推流客户端
+- [x] PROTO-015 RTMP 播放器客户端（测试：`conformance/rtmp_client_test.go`）
+- [x] PROTO-016 RTMP 推流客户端（测试：`conformance/rtmp_client_test.go`）
 - [x] PROTO-017 RTMP/RTMPS 直播输出 ★（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`internal/app/rtmp_identity_test.go`）
 - [x] PROTO-018 HTTP-FLV 直播服务 ★（测试：`conformance/flv_test.go`）
 - [x] PROTO-019 HTTPS-FLV 直播服务（测试：`conformance/flv_test.go`）

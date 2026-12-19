@@ -114,3 +114,21 @@ func TestDockerPortPublishArgs_shell(t *testing.T) {
 		t.Fatalf("docker 参数里没有 %q: %v", want, args)
 	}
 }
+
+// TestBuildOverlays_rtmps 确认只有显式开启 RTMPS 时才复用闲置端口，避免影响 Shell 及默认配置。
+func TestBuildOverlays_rtmps(t *testing.T) {
+	p := blockAt(2)
+	for _, opt := range []StartOptions{{}, {EnableShell: true}, {EnableRTMPS: true}} {
+		got, err := buildOverlays("", opt, p, TargetOracle)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := ConfigOverlay{Section: "rtmp", Key: "sslport", Value: fmt.Sprint(p.Shell)}
+		if slices.Contains(got, want) != opt.EnableRTMPS || (len(shellOverlays(got)) > 0) != opt.EnableShell {
+			t.Fatalf("端口覆盖项错误：%+v", got)
+		}
+	}
+	if _, err := buildOverlays("", StartOptions{EnableRTMPS: true, EnableShell: true}, p, TargetGo); err == nil {
+		t.Fatal("允许同一端口同时用于 RTMPS 和 Shell")
+	}
+}
