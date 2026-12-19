@@ -1,0 +1,50 @@
+{
+  "Responses": [
+    {
+      "Status": 401,
+      "Reason": "Unauthorized",
+      "CSeq": "1",
+      "Challenge": "Basic realm=\"zlm_realm\""
+    }
+  ],
+  "Closed": true,
+  "Hooks": [
+    {
+      "Method": "POST",
+      "Path": "/index/hook/on_rtsp_realm",
+      "Body": {
+        "app": "live",
+        "hook_index": 0,
+        "id": "<session>",
+        "ip": "<ip>",
+        "mediaServerId": "conformance-test",
+        "params": "",
+        "port": 0,
+        "protocol": "rtsp",
+        "schema": "rtsp",
+        "stream": "chk30",
+        "vhost": "__defaultVhost__"
+      }
+    },
+    {
+      "Method": "POST",
+      "Path": "/index/hook/on_rtsp_auth",
+      "Body": {
+        "app": "live",
+        "hook_index": 1,
+        "id": "<session>",
+        "ip": "<ip>",
+        "mediaServerId": "conformance-test",
+        "must_no_encrypt": true,
+        "params": "",
+        "port": 0,
+        "protocol": "rtsp",
+        "realm": "zlm_realm",
+        "schema": "rtsp",
+        "stream": "chk30",
+        "user_name": "user",
+        "vhost": "__defaultVhost__"
+      }
+    }
+  ]
+}

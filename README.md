@@ -191,8 +191,8 @@ for cat in sorted(by):
 - [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
 - [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
-- [ ] HOOK-008 on_rtsp_auth：RTSP 专属鉴权
-- [ ] HOOK-009 on_rtsp_realm：RTSP Realm
+- [x] HOOK-008 on_rtsp_auth：RTSP 专属鉴权（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
+- [x] HOOK-009 on_rtsp_realm：RTSP Realm（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [ ] HOOK-010 on_send_rtp_stopped：RTP 发送停止
 - [x] HOOK-011 on_server_exited：进程退出（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
@@ -217,8 +217,8 @@ for cat in sorted(by):
 - [ ] PROTO-005 RTSP 服务器端推流(rtp over udp/tcp)
 - [ ] PROTO-006 RTSP 播放客户端
 - [ ] PROTO-007 RTSP 推流客户端
-- [ ] PROTO-008 RTSP Digest 鉴权
-- [ ] PROTO-009 RTSP Basic 鉴权
+- [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
+- [x] PROTO-009 RTSP Basic 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [ ] PROTO-010 RTSP 异步可配置鉴权
 - [ ] PROTO-011 RTSP/RTSPS 直播输出 ★
 - [ ] PROTO-012 RTSP 拉流代理与静音音频

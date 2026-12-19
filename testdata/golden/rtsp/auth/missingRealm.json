@@ -1,0 +1,47 @@
+{
+  "Responses": [
+    {
+      "Status": 404,
+      "Reason": "Stream Not Found",
+      "CSeq": "1",
+      "Challenge": ""
+    }
+  ],
+  "Closed": true,
+  "Hooks": [
+    {
+      "Method": "POST",
+      "Path": "/index/hook/on_rtsp_realm",
+      "Body": {
+        "app": "live",
+        "hook_index": 0,
+        "id": "<session>",
+        "ip": "<ip>",
+        "mediaServerId": "conformance-test",
+        "params": "",
+        "port": 0,
+        "protocol": "rtsp",
+        "schema": "rtsp",
+        "stream": "chk30",
+        "vhost": "__defaultVhost__"
+      }
+    },
+    {
+      "Method": "POST",
+      "Path": "/index/hook/on_play",
+      "Body": {
+        "app": "live",
+        "hook_index": 1,
+        "id": "<session>",
+        "ip": "<ip>",
+        "mediaServerId": "conformance-test",
+        "params": "",
+        "port": 0,
+        "protocol": "rtsp",
+        "schema": "rtsp",
+        "stream": "chk30",
+        "vhost": "__defaultVhost__"
+      }
+    }
+  ]
+}

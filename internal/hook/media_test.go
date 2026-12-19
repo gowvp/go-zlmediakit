@@ -459,3 +459,66 @@ func TestRtpServerTimeout(t *testing.T) {
 		t.Fatalf("体不对：%#v", got)
 	}
 }
+
+// TestRtspRealmAndAuth 核对取域和取密的实际请求与回复，避免只比字段名而漏掉错误值。
+func TestRtspRealmAndAuth(t *testing.T) {
+	replyFunc := func(w http.ResponseWriter) {
+		if _, err := w.Write([]byte(`{"code":0,"realm":"testrealm","encrypted":true,"passwd":"mypassword"}`)); err != nil {
+			t.Logf("Write: %v", err)
+		}
+	}
+	r := newReceiver(t, replyFunc, replyFunc)
+	conf := map[string]string{
+		"hook.enable":        "1",
+		"hook.retry":         "0",
+		"hook.timeoutSec":    "1",
+		"hook.on_rtsp_realm": r.srv.URL + "/on_rtsp_realm",
+		"hook.on_rtsp_auth":  r.srv.URL + "/on_rtsp_auth",
+	}
+	cli := New(newConfig(t, conf), nil)
+	sess := Session{IP: "127.0.0.1", Port: 554, ID: "sess1"}
+	realm := cli.RtspRealm(t.Context(), testInfo(), sess)
+	if realm != "testrealm" {
+		t.Fatalf("realm 期望 testrealm，实际 %s", realm)
+	}
+	wantRealmKeys := []string{"app", "id", "ip", "params", "port", "protocol", "schema", "stream", "vhost"}
+	wantKeys(t, "on_rtsp_realm", r.at(0).body, wantRealmKeys...)
+
+	authRes, err := cli.RtspAuth(t.Context(), testInfo(), sess, realm, "admin", false)
+	if err != nil || !authRes.Encrypted || authRes.Passwd != "mypassword" {
+		t.Fatalf("authRes 解析不对: %+v, err: %v", authRes, err)
+	}
+	wantKeys(t, "on_rtsp_auth", r.at(1).body, append(wantRealmKeys, "user_name", "must_no_encrypt", "realm")...)
+	if body := r.at(1).body; body["must_no_encrypt"] != false || body["user_name"] != "admin" || body["realm"] != realm {
+		t.Fatalf("Digest 请求的明文标志或身份字段错误：%v", body)
+	}
+
+	failRes, err := cli.RtspAuth(t.Context(), testInfo(), sess, UnAuthedRealm, "admin", false)
+	if err == nil {
+		t.Fatal("UnAuthedRealm 应直接失败")
+	}
+	if len(failRes.Passwd) != 12 || failRes.Encrypted {
+		t.Fatalf("失败时期望返回 12 位未加密随机错误密码: %+v", failRes)
+	}
+}
+
+// TestRtspAuthFallback 确认未启用和地址为空时都返回错误并生成随机错密码，避免复用上一次凭据。
+func TestRtspAuthFallback(t *testing.T) {
+	for _, enabled := range []string{"0", "1"} {
+		t.Run("enabled="+enabled, func(t *testing.T) {
+			t.Parallel()
+			cli := New(newConfig(t, map[string]string{"hook.enable": enabled, "hook.on_rtsp_auth": "", "hook.on_rtsp_realm": ""}), nil)
+			if realm := cli.RtspRealm(t.Context(), testInfo(), Session{}); realm != "" {
+				t.Fatalf("预期空域，得到 %q", realm)
+			}
+			var previous string
+			for range 2 {
+				res, err := cli.RtspAuth(t.Context(), testInfo(), Session{}, "testrealm", "admin", true)
+				if err == nil || res.Encrypted || len(res.Passwd) != 12 || res.Passwd == previous {
+					t.Fatalf("未按预期生成随机错密码，错误为 %v", err)
+				}
+				previous = res.Passwd
+			}
+		})
+	}
+}

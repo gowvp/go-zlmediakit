@@ -2,7 +2,9 @@ package hook
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strconv"
 	"strings"
@@ -19,6 +21,11 @@ const (
 	keyOnStreamChanged    = "hook.on_stream_changed"
 	keyOnStreamNoneRead   = "hook.on_stream_none_reader"
 	keyOnStreamNotFound   = "hook.on_stream_not_found"
+	keyOnRtspRealm        = "hook.on_rtsp_realm"
+	keyOnRtspAuth         = "hook.on_rtsp_auth"
+
+	// UnAuthedRealm 是 on_rtsp_realm 失败时官方返回的固定占位符。
+	UnAuthedRealm = "unAuthedRealm"
 
 	// keyStreamChangedSchemas 是 on_stream_changed 只关心哪些协议的过滤配置，用 / 分隔。
 	keyStreamChangedSchemas = "hook.stream_changed_schemas"
@@ -276,4 +283,65 @@ func asBool(v any) bool {
 		return err == nil && f != 0
 	}
 	return false
+}
+
+// RtspRealm 发送 on_rtsp_realm 请求。未启用返回空串；请求失败返回 UnAuthedRealm；成功返回 realm 字符串。
+func (c *Client) RtspRealm(ctx context.Context, info media.MediaInfo, s Session) string {
+	if !c.Enabled(keyOnRtspRealm) {
+		return ""
+	}
+	url := c.cfg.Snapshot().Get(keyOnRtspRealm)
+	body := sessionBody(info, s)
+	obj, err := c.Post(ctx, url, body)
+	if err != nil {
+		return UnAuthedRealm
+	}
+	if r, ok := jsonString(obj["realm"]); ok {
+		return r
+	}
+	return ""
+}
+
+// RtspAuthResult 是 on_rtsp_auth 的响应结果。
+type RtspAuthResult struct {
+	Encrypted bool
+	Passwd    string
+}
+
+// makeRandStr 生成随机字母数字串，取密码失败时让校验走密码不匹配的路径。
+// crypto/rand.Read 保证填满缓冲区，无法获取随机数时进程会终止。
+func makeRandStr(n int) string {
+	const letters = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	b := make([]byte, n)
+	rand.Read(b)
+	for i := range b {
+		b[i] = letters[int(b[i])%len(letters)]
+	}
+	return string(b)
+}
+
+// RtspAuth 发送 on_rtsp_auth 请求。若 realm 为 UnAuthedRealm 或未启用或请求失败，对齐官方版返回 12 位随机错误密码；成功返回密码与是否加密。
+// 允许超长参数：包含 RTSP 鉴权必需的流信息、会话标识、领域、用户名及是否必须明文密码标识。
+func (c *Client) RtspAuth(ctx context.Context, info media.MediaInfo, s Session, realm, username string, mustNoEncrypt bool) (RtspAuthResult, error) {
+	failRes := RtspAuthResult{Encrypted: false, Passwd: makeRandStr(12)}
+	if realm == UnAuthedRealm || !c.Enabled(keyOnRtspAuth) {
+		return failRes, errors.New("rtsp: 鉴权失败")
+	}
+	url := c.cfg.Snapshot().Get(keyOnRtspAuth)
+	body := sessionBody(info, s)
+	body["user_name"] = username
+	body["must_no_encrypt"] = mustNoEncrypt
+	body["realm"] = realm
+	obj, err := c.Post(ctx, url, body)
+	if err != nil {
+		return failRes, err
+	}
+	pwd, ok := jsonString(obj["passwd"])
+	if !ok {
+		pwd = ""
+	}
+	return RtspAuthResult{
+		Encrypted: asBool(obj["encrypted"]),
+		Passwd:    pwd,
+	}, nil
 }
