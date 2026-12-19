@@ -32,6 +32,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/logx"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/record"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/shell"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
@@ -140,7 +141,7 @@ func run(opts cli.Options, exe string) int {
 	hc := hook.New(cfg, httpclient.New())
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
 	sessions := netx.NewRegistry()
-	hlsSvc, rtpMgr := newMediaPlane(cfg, reg, hc, sessions, exe)
+	hlsSvc, rtpMgr, mp4 := newMediaPlane(cfg, reg, hc, sessions, exe)
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
@@ -173,7 +174,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	var rtmpSvc *rtmpService
 	if err == nil {
-		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), hooks: hc, media: reg, sessions: sessions, pool: eventPool})
+		rtmpSvc, err = startRTMP(rtmpEnv{cfg: cfg, store: store, hls: hlsSvc.OutputFactory(), hlsFMP4: hlsSvc.FMP4Factory(), mp4: mp4, hooks: hc, media: reg, sessions: sessions, pool: eventPool})
 	}
 	if err != nil {
 		slog.Error("Start server failed", "err", err)
@@ -198,19 +199,21 @@ func startCookies(ctx context.Context) *httpcookie.Manager {
 	return cookies
 }
 
-// newMediaPlane 创建 HLS 服务和 RTP 收流管理器：RTP 推流登记的流按 protocol.enable_hls 生成 HLS 切片，
+// newMediaPlane 让 RTP 和 RTMP 共用同一个录像工厂，保证两端的目录和回调规则一致。
+// RTP 推流登记的流按 protocol.enable_hls 生成 HLS 切片，
 // HTTP 文件服务用同一个 HLS 环境处理播放（Cookie 会话、统计、内存里的 m3u8）。
-func newMediaPlane(cfg *config.Config, reg *media.Registry, hc *hook.Client, sessions *netx.Registry, exe string) (*hls.Service, *rtpserver.Manager) {
+func newMediaPlane(cfg *config.Config, reg *media.Registry, hc *hook.Client, sessions *netx.Registry, exe string) (*hls.Service, *rtpserver.Manager, media.OutputFactory) {
 	exeDir := filepath.ToSlash(filepath.Dir(exe))
 	env := &hls.Env{
 		Config: cfg, Registry: reg, Hooks: hc,
 		AbsolutePath: func(rel, root string) string { return httpfile.AbsolutePath(rel, root, exeDir) },
 	}
+	mp4 := (&record.Env{Config: cfg, Hooks: hc, AbsolutePath: env.AbsolutePath}).Factory()
 	rtpMgr := rtpserver.NewManager(&rtpserver.Env{
 		Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions,
-		Outputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: env.Factory()},
+		Outputs: map[media.OutputKind]media.OutputFactory{media.OutputHLS: env.Factory(), media.OutputMP4: mp4},
 	})
-	return hls.NewService(env), rtpMgr
+	return hls.NewService(env), rtpMgr, mp4
 }
 
 // statsData 把对象计数整理成 keepalive 的 data 字段。

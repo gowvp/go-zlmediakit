@@ -108,7 +108,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-007 [http] 章节：HTTP 服务与访问控制（测试：`internal/config/config_test.go`）
 - [ ] CFG-008 [multicast] 章节：组播地址配置
 - [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
-- [ ] CFG-010 [record] 章节：录制路径与 MP4 选项
+- [x] CFG-010 [record] 章节：录制路径与 MP4 选项（测试：`internal/record/recorder_test.go`、`conformance/record_mp4_test.go`）
 - [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）
 - [x] CFG-012 [rtmp] 章节：RTMP 服务配置（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
 - [ ] CFG-013 [rtp] 章节：RTP 全局配置
@@ -127,7 +127,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] CFG-026 protocol.modify_stamp：时间戳修正策略
 - [ ] CFG-027 protocol.enable_audio：默认是否开启音频转协议
 - [x] CFG-028 protocol.auto_close：无人观看是否直接关流（仍通知 Hook，忽略关流回复）（测试：`conformance/muxer_test.go`）
-- [ ] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★
+- [x] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★（测试：`internal/record/recorder_test.go`）
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
 - [x] CFG-031 http.allow_ip_range：HTTP 接口与文件访问允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
@@ -150,7 +150,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
-- [ ] API-013 删除录制目录 (/index/api/deleteRecordDirectory)
+- [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`）
 - [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
 - [x] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
@@ -174,7 +174,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
 - [x] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-036 查询流是否在线 (/index/api/isMediaOnline)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [ ] API-037 查询是否正在录制 (/index/api/isRecording)
+- [x] API-037 查询是否正在录制 (/index/api/isRecording)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
 - [x] API-038 踢掉单个会话 (/index/api/kick_session)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-039 批量踢会话 (/index/api/kick_sessions)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
@@ -198,12 +198,12 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)
 - [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
-- [ ] API-061 开始录制 (/index/api/startRecord) ★
-- [ ] API-062 开始录制任务 (/index/api/startRecordTask)
+- [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
+- [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
 - [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
 - [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
 - [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
-- [ ] API-066 停止录制 (/index/api/stopRecord) ★
+- [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
@@ -217,7 +217,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
-- [ ] HOOK-005 on_record_mp4：MP4 录制完成 ★
+- [x] HOOK-005 on_record_mp4：MP4 录制完成 ★（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`）
 - [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
 - [x] HOOK-008 on_rtsp_auth：RTSP 专属鉴权（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
@@ -331,7 +331,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### REC 录制与点播
 
-- [ ] REC-001 MP4 录制 ★
+- [x] REC-001 MP4 录制 ★（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`）
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）
@@ -341,7 +341,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] REC-008 WS-FLV 点播 MP4
 - [ ] REC-009 RTSP 点播 MP4
 - [ ] REC-010 RTMP 点播 MP4
-- [ ] REC-011 on_record_mp4 回调负载 ★
+- [x] REC-011 on_record_mp4 回调负载 ★（测试：`conformance/record_mp4_test.go`、`internal/hook/record_test.go`）
 - [x] REC-012 on_record_ts 切片通知（测试：`internal/hls/recorder_test.go`、`conformance/hls_test.go`）
 
 ### PROXY 拉流、推流代理与转发

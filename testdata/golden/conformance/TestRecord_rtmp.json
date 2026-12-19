@@ -1,0 +1,47 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "RTMP 录制和回溯",
+			"value": [
+				[
+					{
+						"code": 0,
+						"status": false
+					},
+					{
+						"code": -1,
+						"msg": "start record failed",
+						"result": false
+					},
+					{
+						"code": 0,
+						"msg": "success",
+						"result": true
+					},
+					{
+						"code": 0,
+						"status": true
+					},
+					{
+						"code": 0,
+						"msg": "success",
+						"result": true
+					},
+					{
+						"code": 0,
+						"status": false
+					}
+				],
+				{
+					"code": 0,
+					"data": {
+						"path": "mp4_root/record/live/rtmp_record/clip.mp4"
+					},
+					"msg": ""
+				}
+			]
+		}
+	]
+}

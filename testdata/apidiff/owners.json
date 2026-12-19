@@ -51,8 +51,7 @@
 			"pending": "ZLM-15 在 Go 版里实现 delWebrtcRoomKeeper，并且本接口的差分用例全部与官方版一致"
 		},
 		"deleteRecordDirectory": {
-			"card": "ZLM-23",
-			"pending": "ZLM-23 在 Go 版里实现 deleteRecordDirectory，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-23"
 		},
 		"deleteSnapDirectory": {
 			"card": "ZLM-21"
@@ -126,8 +125,7 @@
 			"card": "ZLM-48"
 		},
 		"isRecording": {
-			"card": "ZLM-23",
-			"pending": "ZLM-23 在 Go 版里实现 isRecording，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-23"
 		},
 		"kick_session": {
 			"card": "ZLM-48"
@@ -212,12 +210,10 @@
 			"pending": "ZLM-28 在 Go 版里实现 setStreamSpeed，并且本接口的差分用例全部与官方版一致"
 		},
 		"startRecord": {
-			"card": "ZLM-23",
-			"pending": "ZLM-23 在 Go 版里实现 startRecord，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-23"
 		},
 		"startRecordTask": {
-			"card": "ZLM-23",
-			"pending": "ZLM-23 在 Go 版里实现 startRecordTask，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-23"
 		},
 		"startSendRtp": {
 			"card": "ZLM-36"
@@ -229,8 +225,7 @@
 			"card": "ZLM-36"
 		},
 		"stopRecord": {
-			"card": "ZLM-23",
-			"pending": "ZLM-23 在 Go 版里实现 stopRecord，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-23"
 		},
 		"stopSendRtp": {
 			"card": "ZLM-36"

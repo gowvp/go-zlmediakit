@@ -360,6 +360,9 @@ func (m *Muxer) startPacedTicker() {
 
 // dispatch 把一帧按固定顺序交给各输出和来源侧监听者，再写进 GOP 缓存环。
 func (m *Muxer) dispatch(f Frame) {
+	// 缓存重放与挂接录像必须落在两帧之间，否则一个视频帧的多个切片可能只写入后半段。
+	m.frameMu.Lock()
+	defer m.frameMu.Unlock()
 	for _, o := range m.snapshot(frameOrder) {
 		o.InputFrame(f)
 	}
@@ -376,8 +379,6 @@ func (m *Muxer) writeRing(f Frame) {
 	if r == nil {
 		return
 	}
-	m.frameMu.Lock()
-	defer m.frameMu.Unlock()
 	if f.Codec.TrackType() != TrackVideo {
 		r.Write(f, !m.haveVideo.Load())
 		return

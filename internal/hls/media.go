@@ -227,6 +227,9 @@ func (o *mediaOrigin) Tracks(ready bool) []media.Track {
 	return nil
 }
 
+// Muxer 返回这路流背后的 Muxer，实现 media.MuxerProvider，录制的开关都落在它上面；还没建好时为 nil。
+func (o *mediaOrigin) Muxer() *media.Muxer { return o.m.rec.muxer.Load() }
+
 // IsRecording 返回某种录制是否在进行：HLS 切片是否在生成、MP4 是否在录。
 func (o *mediaOrigin) IsRecording(kind media.RecordKind) bool {
 	mx := o.m.rec.muxer.Load()

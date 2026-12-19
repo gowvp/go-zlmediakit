@@ -10,13 +10,13 @@ import (
 // initOutputs 把推流器接到统一帧环上，RTMP 直通仍用原来的包环，避免重复封装。
 func (s *Stream) initOutputs() {
 	svc := s.reg.svc
-	if svc.Hooks == nil && svc.HLS == nil && svc.HLSFMP4 == nil && !s.option.EnableRTSP && !s.option.EnableTS && !s.option.EnableFMP4 {
+	if svc.Hooks == nil && svc.HLS == nil && svc.HLSFMP4 == nil && svc.MP4 == nil && !s.option.EnableRTSP && !s.option.EnableTS && !s.option.EnableFMP4 {
 		return
 	}
 	cfg := s.cfg.Muxer
 	cfg.Sink = s.cfg.Sink
 	cfg.DirectReaders = s.mediaSrc.ReaderCount
-	factories := map[media.OutputKind]media.OutputFactory{media.OutputHLS: svc.HLS, media.OutputHLSFMP4: svc.HLSFMP4}
+	factories := map[media.OutputKind]media.OutputFactory{media.OutputHLS: svc.HLS, media.OutputHLSFMP4: svc.HLSFMP4, media.OutputMP4: svc.MP4}
 	events := media.MuxerEvents{
 		AllTrackReady: func([]media.Track) { s.outputReady.Store(true) },
 		NoneReader:    s.onNoneReader,

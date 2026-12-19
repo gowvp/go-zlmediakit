@@ -192,7 +192,17 @@ func (m *Muxer) startOutput(k OutputKind, customPath string, maxSecond uint64) {
 	if out == nil {
 		return
 	}
-	m.feedExisting(out)
+	// Sink 分发时也持有轨道锁，所以先取轨道，再锁住录像从缓存切到实时帧的窗口。
+	tracks := m.sink.Tracks(true)
+	if k == OutputMP4 {
+		m.frameMu.Lock()
+		defer m.frameMu.Unlock()
+		if m.IsRecording(k) {
+			out.Close()
+			return
+		}
+	}
+	m.feedExisting(out, tracks)
 	m.mu.Lock()
 	if m.closed || m.outputs[k] != nil {
 		m.mu.Unlock()
@@ -204,8 +214,8 @@ func (m *Muxer) startOutput(k OutputKind, customPath string, maxSecond uint64) {
 }
 
 // feedExisting 给新建的输出补上已就绪的轨道、完成通知和缓存的 GOP 帧。
-func (m *Muxer) feedExisting(out Output) {
-	for _, t := range m.sink.Tracks(true) {
+func (m *Muxer) feedExisting(out Output, tracks []Track) {
+	for _, t := range tracks {
 		out.AddTrack(t)
 	}
 	out.AddTrackCompleted()

@@ -66,3 +66,27 @@ func TestRecordTsDisabled(t *testing.T) {
 		t.Fatalf("不该发请求：%d", r.count())
 	}
 }
+
+// TestRecordMp4Body on_record_mp4 的请求体字段和 on_record_ts 一致，发往 hook.on_record_mp4 配置的地址。
+func TestRecordMp4Body(t *testing.T) {
+	r := newReceiver(t)
+	cfg := newConfig(t, map[string]string{"hook.enable": "1", "hook.on_record_mp4": r.srv.URL + "/mp4", "hook.retry": "0"})
+	New(cfg, nil).RecordMp4(context.Background(), recordSample())
+	r.waitN(t, 1)
+	got := r.at(0)
+	if got.body["file_name"] != "2026-12-18/23/28-06_0.ts" || got.body["stream"] != "s" || number(got.body["file_size"]) != "20680" {
+		t.Errorf("请求体不对：%v", got.body)
+	}
+}
+
+// TestRecordMp4Disabled 总开关关闭或地址为空时不发请求。
+func TestRecordMp4Disabled(t *testing.T) {
+	r := newReceiver(t)
+	off := newConfig(t, map[string]string{"hook.enable": "0", "hook.on_record_mp4": r.srv.URL + "/mp4"})
+	New(off, nil).RecordMp4(context.Background(), recordSample())
+	empty := newConfig(t, map[string]string{"hook.enable": "1", "hook.on_record_mp4": ""})
+	New(empty, nil).RecordMp4(context.Background(), recordSample())
+	if r.count() != 0 {
+		t.Fatalf("不该发请求：%d", r.count())
+	}
+}

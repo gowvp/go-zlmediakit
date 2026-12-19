@@ -25,6 +25,7 @@ type rtmpEnv struct {
 	media    *media.Registry
 	hls      media.OutputFactory
 	hlsFMP4  media.OutputFactory
+	mp4      media.OutputFactory
 	sessions *netx.Registry
 	pool     *loadgroup.Pool
 }
@@ -42,7 +43,7 @@ type rtmpService struct {
 func startRTMP(env rtmpEnv) (*rtmpService, error) {
 	reg := rtmpmedia.NewServiceRegistry(
 		func() rtmpmedia.Config { return rtmpmedia.ConfigFrom(env.cfg.Snapshot()) },
-		rtmpmedia.Services{Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4},
+		rtmpmedia.Services{Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4, MP4: env.mp4},
 	)
 	svc := &rtmpService{}
 	snap := env.cfg.Snapshot()

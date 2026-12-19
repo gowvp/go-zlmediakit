@@ -433,6 +433,12 @@ func (s *Source) SetupRecord(k OutputKind, start bool, customPath string, maxSec
 	return false
 }
 
+// IsOutputRecording 返回这路流的某种录制/输出是否存在；和 IsRecording 的区别是认得全部五种录制类型。
+func (s *Source) IsOutputRecording(k OutputKind) bool {
+	m := s.muxer()
+	return m != nil && m.IsRecording(k)
+}
+
 // muxer 取流背后的 Muxer，来源不提供时返回 nil。
 func (s *Source) muxer() *Muxer {
 	if p, ok := s.getOrigin().(MuxerProvider); ok {

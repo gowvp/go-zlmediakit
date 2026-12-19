@@ -19,6 +19,7 @@ type Services struct {
 	Media   *media.Registry
 	HLS     media.OutputFactory
 	HLSFMP4 media.OutputFactory
+	MP4     media.OutputFactory // 供推流时自动录制和 API 动态开启录像共用。
 }
 
 // Registry 实现 rtmp.Handler 和 rtmp.FlowReporter：登记流、鉴权、续推、播放等待和流量上报，
