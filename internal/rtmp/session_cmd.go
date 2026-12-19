@@ -383,10 +383,27 @@ func (s *session) startPlaying(src Source) error {
 	if sendErr != nil {
 		return sendErr
 	}
+	s.stopPlaying()
 	s.sub = src.Subscribe()
+	if tracker, ok := src.(interface{ TrackPlayer(Peer, string) func() }); ok {
+		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
+	}
 	s.subC = s.sub.C()
 	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
 	return nil
+}
+
+// stopPlaying 在重新播放或会话结束时一并移除播放器信息和订阅，避免旧流仍然显示这条连接。
+func (s *session) stopPlaying() {
+	if s.untrackPlayer != nil {
+		s.untrackPlayer()
+		s.untrackPlayer = nil
+	}
+	if s.sub != nil {
+		s.sub.Close()
+		s.sub = nil
+		s.subC = nil
+	}
 }
 
 // sendMedia 把一个包转发给播放器：音视频用固定的消息流和块流，数据消息沿用包里记录的。

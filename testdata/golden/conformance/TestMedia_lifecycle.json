@@ -1,0 +1,77 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "媒体管理操作与推拉连接",
+			"value": {
+				"app": "live",
+				"close": {
+					"code": 0,
+					"count_closed": 1,
+					"count_hit": 1
+				},
+				"close_again": {
+					"code": 0,
+					"count_closed": 0,
+					"count_hit": 0
+				},
+				"close_busy": {
+					"code": -1,
+					"msg": "close failed",
+					"result": -1
+				},
+				"empty": {
+					"code": 0,
+					"data": []
+				},
+				"kick": {
+					"code": 0
+				},
+				"kick_again": {
+					"code": -1,
+					"msg": "can not find the target"
+				},
+				"kick_all": {
+					"code": 0,
+					"count_hit": 1
+				},
+				"kick_remaining": {
+					"code": 0,
+					"count_hit": 0
+				},
+				"offline": {
+					"code": 0,
+					"online": false
+				},
+				"online": {
+					"code": 0,
+					"online": true
+				},
+				"originType": 1,
+				"originTypeStr": "rtmp_push",
+				"player_type": "mediakit::RtmpSession",
+				"readerCount": 1,
+				"schema": "rtmp",
+				"session_type": "tcp",
+				"stream": "manage",
+				"totalBytes": 228,
+				"totalReaderCount": 1,
+				"track0": [
+					"mpeg4-generic",
+					true,
+					2
+				],
+				"track1": [
+					"H264",
+					true,
+					2
+				],
+				"vhost": "__defaultVhost__",
+				"wrong_app": {
+					"code": 0
+				}
+			}
+		}
+	]
+}

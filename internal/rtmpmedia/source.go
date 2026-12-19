@@ -30,6 +30,7 @@ type Stream struct {
 	recreateMeta bool
 
 	configs []*rtmp.Packet
+	players []media.Player
 
 	proxyRing     *ring.Ring[*rtmp.Packet]
 	demux         *Demuxer

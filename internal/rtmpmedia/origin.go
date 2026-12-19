@@ -15,6 +15,7 @@ import (
 // 连接地址、轨道和录制状态，以及 close_streams 的关闭，都通过下面这些方法取。
 var (
 	_ media.Origin        = (*Stream)(nil)
+	_ media.PlayerLister  = (*Stream)(nil)
 	_ media.TrackProvider = (*Stream)(nil)
 	_ media.RecordState   = (*Stream)(nil)
 )
@@ -67,6 +68,31 @@ func (s *Stream) Sock() *media.SockInfo {
 	s.reg.mu.Lock()
 	defer s.reg.mu.Unlock()
 	return s.sock
+}
+
+// TrackPlayer 只登记实际播放的网络会话，内部订阅没有连接信息。退订按连接标识移除，耗时与这路流的读者数成正比。
+func (s *Stream) TrackPlayer(peer rtmp.Peer, kind string) func() {
+	sock := sockInfo(peer)
+	if sock == nil {
+		return nil
+	}
+	s.mu.Lock()
+	s.players = append(s.players, media.Player{Sock: *sock, TypeID: kind})
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.players = slices.DeleteFunc(s.players, func(p media.Player) bool {
+			return p.Sock.Identifier == sock.Identifier
+		})
+	}
+}
+
+// Players 按连接登记顺序复制快照，让 API 在锁外编码时不受其他连接退出的影响。
+func (s *Stream) Players() []media.Player {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.players)
 }
 
 // Close 实现 media.Origin：关闭这一路流。先让推流连接以「主动关闭」结束（不触发断线续推），再把流注销，

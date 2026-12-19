@@ -81,16 +81,17 @@ type session struct {
 	dead          bool
 
 	// 会话状态。
-	info         MediaInfo
-	reqID        float64
-	publisher    Publisher
-	owner        bool
-	continuePush time.Duration
-	pushMeta     any
-	metaSent     bool
-	preConfig    []*Packet
-	sub          Subscription
-	subC         <-chan packetItem
+	info          MediaInfo
+	reqID         float64
+	publisher     Publisher
+	owner         bool
+	continuePush  time.Duration
+	pushMeta      any
+	metaSent      bool
+	preConfig     []*Packet
+	untrackPlayer func()
+	sub           Subscription
+	subC          <-chan packetItem
 }
 
 // newSession 为一条已接受的连接创建会话。
@@ -292,9 +293,7 @@ func (s *session) cleanup() {
 	if s.publisher != nil {
 		s.stopPublisher()
 	}
-	if s.sub != nil {
-		s.sub.Close()
-	}
+	s.stopPlaying()
 	for _, fn := range s.mail.close() {
 		fn(false)
 	}

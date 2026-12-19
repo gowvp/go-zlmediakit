@@ -254,3 +254,26 @@ func TestDirectAV1HeaderOnly(t *testing.T) {
 		}
 	}
 }
+
+// TestStreamPlayers 验证返回列表是独立快照，退订一条连接不会影响另一条 RTMPS 播放连接。
+func TestStreamPlayers(t *testing.T) {
+	s := new(Stream)
+	peer := testPeer(nil)
+	stop := s.TrackPlayer(peer, rtmp.SessionKind)
+	peer.ID = "8-24"
+	stopTLS := s.TrackPlayer(peer, rtmp.SecureSessionKind)
+	got := s.Players()
+	if len(got) != 2 || got[0].Sock.Identifier != "7-23" || got[1].Sock.Identifier != peer.ID {
+		t.Fatalf("播放器信息不完整 %v", got)
+	}
+	got[1].TypeID = ""
+	stop()
+	stop()
+	if live := s.Players(); len(live) != 1 || live[0].TypeID != rtmp.SecureSessionKind {
+		t.Fatalf("重复退订影响了其他连接 %v", live)
+	}
+	stopTLS()
+	if live := s.Players(); len(live) != 0 {
+		t.Fatalf("退订后还存在播放器 %v", live)
+	}
+}
