@@ -5,6 +5,7 @@ import (
 	"errors"
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
+	"github.com/gowvp/go-zlmediakit/internal/hlsplayer"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
@@ -38,11 +39,10 @@ func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 		case "rtmp", "rtmps":
 			puller = rtmp.NewPuller(opt.URL)
 		case "http", "https":
-			path := strings.ToLower(u.Path)
-			if !strings.HasSuffix(path, ".flv") && !strings.HasSuffix(path, ".m3u8") && !strings.HasSuffix(path, ".ts") {
+			puller = newHTTPPuller(u, opt.URL)
+			if puller == nil {
 				return nil, nil, errors.New("not supported play schema:" + opt.URL)
 			}
-			puller = httpPull(opt.URL)
 		default:
 			return nil, nil, errors.New("not supported play schema:" + opt.URL)
 		}
@@ -55,6 +55,21 @@ func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 		}
 		return puller, proxyOutput{pub}, nil
 	})
+}
+
+// newHTTPPuller 只用路径识别协议，拉流时仍传递带签名和参数的完整地址。
+func newHTTPPuller(u *url.URL, raw string) proxy.Puller {
+	path := strings.ToLower(u.Path)
+	switch {
+	case strings.HasSuffix(path, ".m3u8"):
+		return hlsplayer.NewHLSPuller(raw, nil)
+	case strings.HasSuffix(path, ".ts"):
+		return hlsplayer.NewHTTPPuller(raw, nil)
+	case strings.HasSuffix(path, ".flv"):
+		return httpPull(raw)
+	default:
+		return nil
+	}
 }
 
 type proxyOutput struct{ *rtmpmedia.Publisher }

@@ -1,0 +1,71 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "live.m3u8",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relaylive"
+					}
+				},
+				"codecs": {
+					"H264": true,
+					"mpeg4-generic": true
+				},
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "vod.m3u8",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relayvod"
+					}
+				},
+				"codecs": {
+					"H264": true,
+					"mpeg4-generic": true
+				},
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "input.ts",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relayinput"
+					}
+				},
+				"codecs": {
+					"H264": true,
+					"mpeg4-generic": true
+				},
+				"del": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				}
+			}
+		}
+	]
+}

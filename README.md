@@ -268,7 +268,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [x] PROTO-028 HLS fMP4 切片生成 ★（测试：`conformance/live_containers_test.go`）
 - [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
-- [ ] PROTO-030 HLS 播放器拉流转协议
+- [x] PROTO-030 HLS 播放器拉流转协议（测试：`conformance/protocol_convert_test.go`、`internal/hlsplayer/coverage_live_test.go`）
 - [x] PROTO-031 HLS programDateTime 标签（测试：`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [x] PROTO-032 HTTP-TS 直播（测试：`conformance/live_containers_test.go`）
 - [x] PROTO-033 HTTPS-TS 直播（测试：`conformance/live_containers_test.go`）
@@ -285,14 +285,14 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-044 HTTP 跨域访问（测试：`conformance/static_test.go`、`internal/httpx/server_test.go`）
 - [x] PROTO-045 HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] PROTO-046 WebSocket 服务器（测试：`internal/wsx/handshake_test.go`、`internal/wsx/frame_test.go`、`internal/wsx/conn_test.go`、`conformance/ws_test.go`）
-- [ ] PROTO-047 WebSocket 客户端
-- [ ] PROTO-048 HTTP 客户端下载(断点续传)
-- [ ] PROTO-049 HTTP 客户端 API 请求器
-- [ ] PROTO-050 HTTP 客户端文件上传
+- [x] PROTO-047 WebSocket 客户端（测试：`internal/wsclient/client_test.go`、`conformance/protocol_convert_test.go`）
+- [x] PROTO-048 HTTP 客户端下载(断点续传)（测试：`internal/httpclient/download_test.go`）
+- [x] PROTO-049 HTTP 客户端 API 请求器（测试：`internal/httpclient/requester_test.go`）
+- [x] PROTO-050 HTTP 客户端文件上传（测试：`internal/httpclient/upload_test.go`）
 - [ ] PROTO-051 虚拟主机(域名隔离)
 - [ ] PROTO-052 按需转协议(有人观看才转)
-- [ ] PROTO-053 RTMP/MP4/HLS 转 RTSP
-- [ ] PROTO-054 RTSP/MP4/HLS 转 RTMP
+- [x] PROTO-053 RTMP/MP4/HLS 转 RTSP（测试：`conformance/rtsp_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
+- [x] PROTO-054 RTSP/MP4/HLS 转 RTMP（测试：`conformance/stream_proxy_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [ ] PROTO-055 单流多轨道(多视频/多音频)
 - [ ] PROTO-056 先播后推
 - [ ] PROTO-057 推流异常断开超时重连
