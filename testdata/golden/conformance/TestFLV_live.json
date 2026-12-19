@@ -1,0 +1,111 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "RTMP 推流后的四种 FLV 播放",
+			"value": {
+				"http": {
+					"header": "464c56010500000009",
+					"tracks": [
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						},
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						}
+					]
+				},
+				"https": {
+					"header": "464c56010500000009",
+					"tracks": [
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						},
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						}
+					]
+				},
+				"ws": {
+					"header": "464c56010500000009",
+					"tracks": [
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						},
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						}
+					]
+				},
+				"wss": {
+					"header": "464c56010500000009",
+					"tracks": [
+						{
+							"Channels": 1,
+							"CodecName": "aac",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "audio",
+							"Height": 0,
+							"PixFmt": "",
+							"SampleRate": 44100,
+							"Width": 0
+						},
+						{
+							"Channels": 0,
+							"CodecName": "h264",
+							"CodecTag": "[0][0][0][0]",
+							"CodecType": "video",
+							"Height": 240,
+							"PixFmt": "yuv420p",
+							"SampleRate": 0,
+							"Width": 320
+						}
+					]
+				}
+			}
+		}
+	]
+}

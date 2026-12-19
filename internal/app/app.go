@@ -25,6 +25,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/httpclient"
 	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
 	"github.com/gowvp/go-zlmediakit/internal/httpfile"
+	"github.com/gowvp/go-zlmediakit/internal/httplive"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
 	"github.com/gowvp/go-zlmediakit/internal/logx"
@@ -141,6 +142,7 @@ func run(opts cli.Options, exe string) int {
 	hlsSvc, rtpMgr := newMediaPlane(cfg, reg, hc, sessions, exe)
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
+	httplive.New(hs, cfg, hc, reg)
 	_, err := webapi.New(hs, webapi.Options{
 		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,

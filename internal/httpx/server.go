@@ -268,6 +268,33 @@ func webSocketHeaders(hs wsx.Handshake) []Header {
 	return hdr
 }
 
+// Upgrade 发送 101 Switching Protocols 并返回 WebSocket 连接；extra 是除握手头外的附加响应头。
+func (s *Server) Upgrade(w http.ResponseWriter, r *http.Request, hs wsx.Handshake, extra []Header) (*wsx.Conn, bool) {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		return nil, false
+	}
+	conn, br, err := hj.Hijack()
+	if err != nil {
+		s.logWriteError(r, err)
+		return nil, false
+	}
+	rep := Reply{Status: http.StatusSwitchingProtocols, Headers: append(webSocketHeaders(hs), extra...), NoContentLength: true}
+	hsOut := s.buildHeaders(r, rep)
+	var buf bytes.Buffer
+	buf.WriteString("HTTP/1.1 101 Switching Protocol\r\n")
+	for _, kv := range hsOut.sorted() {
+		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
+	}
+	buf.WriteString("\r\n")
+	if _, err := conn.Write(buf.Bytes()); err != nil {
+		s.logWriteError(r, err)
+		_ = conn.Close() // 尽力清理：握手响应写失败
+		return nil, false
+	}
+	return wsx.NewConn(conn, br), true
+}
+
 // Drop 不回任何响应直接断开连接，给处理器在遇到官方版会抛异常关会话的请求时用。
 func (s *Server) Drop(w http.ResponseWriter, r *http.Request) { s.dropConnection(w, r) }
 

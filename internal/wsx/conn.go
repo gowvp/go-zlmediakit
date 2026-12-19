@@ -24,10 +24,13 @@ type Conn struct {
 	closed bool // 受 wmu 保护
 }
 
-// newConn 创建连接。r 是读数据的来源（Hijack 得到的缓冲读取器里可能已经有握手之后的字节，所以不直接读 nc）。
-func newConn(nc net.Conn, r io.Reader) *Conn {
+// NewConn 从已完成的 HTTP 升级连接创建 WebSocket；r 里可能含有握手后已读到的后续字节。
+func NewConn(nc net.Conn, r io.Reader) *Conn {
 	return &Conn{nc: nc, r: r}
 }
+
+// newConn 是 NewConn 的别名，包内测试沿用旧名字。
+func newConn(nc net.Conn, r io.Reader) *Conn { return NewConn(nc, r) }
 
 // WriteBinary 发送一个二进制帧：FIN=1、RSV=0、不掩码。空负载只发帧头。
 func (c *Conn) WriteBinary(p []byte) error {

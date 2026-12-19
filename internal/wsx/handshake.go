@@ -87,7 +87,7 @@ func Upgrade(w http.ResponseWriter, hs Handshake, extra http.Header) (*Conn, err
 // writeSwitching 把 101 响应行和全部头一次写给对端。
 func writeSwitching(conn net.Conn, headers ...http.Header) error {
 	var sb strings.Builder
-	sb.WriteString("HTTP/1.1 101 Switching Protocols\r\n")
+	sb.WriteString("HTTP/1.1 101 Switching Protocol\r\n")
 	for _, h := range headers {
 		if err := h.Write(&sb); err != nil {
 			return err

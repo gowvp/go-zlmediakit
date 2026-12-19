@@ -256,11 +256,11 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] PROTO-015 RTMP 播放器客户端
 - [ ] PROTO-016 RTMP 推流客户端
 - [x] PROTO-017 RTMP/RTMPS 直播输出 ★（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`internal/app/rtmp_identity_test.go`）
-- [ ] PROTO-018 HTTP-FLV 直播服务 ★
-- [ ] PROTO-019 HTTPS-FLV 直播服务
-- [ ] PROTO-020 HTTP-FLV 播放器
-- [ ] PROTO-021 WebSocket-FLV 直播 ★
-- [ ] PROTO-022 WSS-FLV 直播
+- [x] PROTO-018 HTTP-FLV 直播服务 ★（测试：`conformance/flv_test.go`）
+- [x] PROTO-019 HTTPS-FLV 直播服务（测试：`conformance/flv_test.go`）
+- [x] PROTO-020 HTTP-FLV 播放器（测试：`conformance/flv_test.go`、`internal/flv/player_http_test.go`）
+- [x] PROTO-021 WebSocket-FLV 直播 ★（测试：`conformance/flv_test.go`）
+- [x] PROTO-022 WSS-FLV 直播（测试：`conformance/flv_test.go`）
 - [x] PROTO-023 enhanced RTMP H265 推流与播放 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [ ] PROTO-024 enhanced RTMP AV1
 - [ ] PROTO-025 enhanced RTMP VP8/VP9
@@ -449,7 +449,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] TEST-011 门禁用例 test_webrtc_regression
 - [x] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py（测试：`tests/integration/test_av1_rtmp_startup.py`、`internal/app/upstream_script_test.go`）
 - [ ] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py
-- [ ] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py
+- [x] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py（测试：`tests/integration/av1_rtmp_metadata.py`）
 
 
 ## 不做的功能

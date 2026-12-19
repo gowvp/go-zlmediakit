@@ -63,6 +63,9 @@ type Reply struct {
 	// Shutdown 为真表示回完就断开连接，但响应头照常写 Connection: keep-alive：
 	// 官方版 API 在业务异常（鉴权失败、参数错误等）后会异步关闭会话，响应里却没有 close 的声明。
 	Shutdown bool
+
+	// NoContentLength 为真时不写 Content-Length，响应用于 HTTP-FLV 等长连接直播；此时 BodyReader 会一直读到 EOF。
+	NoContentLength bool
 }
 
 // headerSet 是按“先到先得”规则累积的响应头，名字不区分大小写，对应官方版 StrCaseMap 的 emplace。
@@ -130,8 +133,10 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 		hs.emplace("Keep-Alive", "timeout="+strconv.Itoa(snap.Int("http.keepAliveSecond"))+", max="+strconv.Itoa(keepAliveMax))
 	}
 	size := rep.size()
-	hs.set("Content-Length", strconv.FormatInt(size, 10))
-	if size > 0 {
+	if !rep.NoContentLength {
+		hs.set("Content-Length", strconv.FormatInt(size, 10))
+	}
+	if rep.Status != http.StatusSwitchingProtocols && (rep.NoContentLength || size > 0) {
 		ct := rep.ContentType
 		if ct == "" {
 			ct = defaultContentType
@@ -149,6 +154,11 @@ func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
 		defer rep.BodyReader.Close() //nolint:errcheck // 尽力清理：文件已读完或发送失败
 	}
 	hs := s.buildHeaders(r, rep)
+	if rep.NoContentLength && rep.BodyReader != nil {
+		if s.streamBody(w, r, rep, hs) {
+			return
+		}
+	}
 	if rep.Close || rep.Shutdown || r.Close || (r.ProtoMajor == 1 && r.ProtoMinor == 0) {
 		if s.writeAndClose(w, r, rep, hs) {
 			return
@@ -161,20 +171,55 @@ func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
 	w.WriteHeader(rep.Status)
 	if r.Method != http.MethodHead {
 		// 写失败说明对端已断开，没有补救办法，连接会由标准库关掉。
-		if err := rep.writeBody(w); err != nil {
+		if err := rep.writeBody(w, rep.NoContentLength); err != nil {
 			s.logWriteError(r, err)
 		}
 	}
 }
 
-// writeBody 把响应体写给 w：有 BodyReader 就按 BodySize 流式复制，否则写 Body。
-func (rep Reply) writeBody(w io.Writer) error {
+// writeBody 把响应体写给 w：有 BodyReader 就流式复制（NoContentLength 时读到 EOF），否则写 Body。
+func (rep Reply) writeBody(w io.Writer, unbounded bool) error {
 	if rep.BodyReader != nil {
+		if unbounded {
+			_, err := io.Copy(w, rep.BodyReader)
+			return err
+		}
 		_, err := io.CopyN(w, rep.BodyReader, rep.BodySize)
 		return err
 	}
 	_, err := w.Write(rep.Body)
 	return err
+}
+
+// streamBody 接管连接写出无 Content-Length 的直播响应，正文读完前保持连接；和官方 http-flv 一样。
+func (s *Server) streamBody(w http.ResponseWriter, r *http.Request, rep Reply, hs headerSet) bool {
+	hj, ok := w.(http.Hijacker)
+	if !ok {
+		return false
+	}
+	conn, _, err := hj.Hijack()
+	if err != nil {
+		s.logWriteError(r, err)
+		return false
+	}
+	var buf bytes.Buffer
+	buf.WriteString("HTTP/1.1 " + strconv.Itoa(rep.Status) + " " + StatusMessage(rep.Status) + "\r\n")
+	for _, kv := range hs.sorted() {
+		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
+	}
+	buf.WriteString("\r\n")
+	if _, err := conn.Write(buf.Bytes()); err != nil {
+		s.logWriteError(r, err)
+		_ = conn.Close() // 尽力清理：头没写完
+		return true
+	}
+	if r.Method != http.MethodHead {
+		if err := rep.writeBody(conn, true); err != nil {
+			s.logWriteError(r, err)
+		}
+	}
+	lingerClose(conn, bufio.NewReader(conn))
+	return true
 }
 
 // writeAndClose 接管连接，写出完整响应后关闭连接；响应写不出去时也关闭。
@@ -202,7 +247,7 @@ func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply
 		if _, err := conn.Write(buf.Bytes()); err != nil {
 			s.logWriteError(r, err)
 		} else if r.Method != http.MethodHead && rep.BodyReader != nil {
-			if err := rep.writeBody(conn); err != nil {
+			if err := rep.writeBody(conn, rep.NoContentLength); err != nil {
 				s.logWriteError(r, err)
 			}
 		}

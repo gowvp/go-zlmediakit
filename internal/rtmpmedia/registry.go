@@ -87,6 +87,7 @@ func (r *Registry) Publish(ctx context.Context, info rtmp.MediaInfo, peer rtmp.P
 		if r.svc.Media != nil {
 			s.mediaSrc = media.NewSource(media.SchemaRTMP, s.tuple, cfg.EnableVhost, nil)
 			s.mediaSrc.SetOrigin(s)
+			s.mediaSrc.SetAttachment(s) // FLV 播放端从全局媒体源取得这一路 RTMP 的元数据、配置帧和订阅。
 			// 此时还没发布给其他协程，首个配置包就要进入这个源的累计值，续推沿用同一计数。
 			s.counter = s.mediaSrc
 		}
