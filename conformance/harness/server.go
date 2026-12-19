@@ -43,6 +43,9 @@ func serverHostPort(srv Server) string {
 
 // StartOptions 控制启动时的配置覆盖、Hook 注入与线程数。
 type StartOptions struct {
+	// LinuxFFmpeg 让 Go 版也使用官方镜像里的 FFmpeg，供断言 Linux 退出码的用例使用。
+	LinuxFFmpeg bool
+
 	ExtraOverlays []ConfigOverlay
 	Hook          *HookServer
 	HookNames     []string
@@ -84,7 +87,7 @@ func StartServer(t *testing.T, opt StartOptions) Server {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if target == TargetOracle {
+	if target == TargetOracle || opt.LinuxFFmpeg {
 		prepareOracle(t)
 	}
 	var srv Server
@@ -131,7 +134,7 @@ func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt S
 		return overlaysErr
 	}
 	cfgPath := writeTempConfig(t, moduleRoot, merged)
-	started, startErr := startServerByTarget(t, target, moduleRoot, p, cfgPath, opt.threadsOrDefault())
+	started, startErr := startServerByTarget(t, target, moduleRoot, p, cfgPath, opt)
 	if startErr != nil {
 		if o, ok := started.(*oracleServer); ok && len(o.cid) > 0 {
 			if rmErr := dockerRemove(o.cid); rmErr != nil {
@@ -144,10 +147,12 @@ func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt S
 	return nil
 }
 
-// startServerByTarget 按目标类型调用对应启动函数，部分失败时可能返回半成品 oracle。
-func startServerByTarget(t *testing.T, target Target, moduleRoot string, p Ports, cfgPath string, threads int) (Server, error) {
-	if target == TargetOracle {
-		return startOracleServer(t, p, cfgPath, threads)
+// startServerByTarget 按目标和环境需求选择启动方式，容器启动失败时交给上层清理。
+// 允许超长：保留原有启动参数，让两种服务使用同一份端口与配置。
+func startServerByTarget(t *testing.T, target Target, moduleRoot string, p Ports, cfgPath string, opt StartOptions) (Server, error) {
+	threads := opt.threadsOrDefault()
+	if target == TargetOracle || opt.LinuxFFmpeg {
+		return startImageServer(t, p, cfgPath, threads, target)
 	}
 	return startGoServer(t, moduleRoot, p, cfgPath, threads)
 }

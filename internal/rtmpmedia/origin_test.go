@@ -1,8 +1,12 @@
 package rtmpmedia
 
 import (
+	"path/filepath"
 	"testing"
+	"time"
 
+	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hls"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
@@ -80,7 +84,7 @@ func TestConvertsToOtherProtocols(t *testing.T) {
 	}
 }
 
-// TestStreamIsRecording 推流的 HLS 录制状态跟着 enable_hls 选项走；MP4 录制现在不做，恒为假。
+// TestStreamIsRecording 没接转协议器的直通流沿用初始 HLS 选项，未接入的 MP4 录制仍为假。
 func TestStreamIsRecording(t *testing.T) {
 	t.Parallel()
 	on := &Stream{option: media.ProtocolOption{EnableHLS: true, EnableMP4: true}}
@@ -90,5 +94,35 @@ func TestStreamIsRecording(t *testing.T) {
 	}
 	if on.IsRecording(media.RecordMP4) || off.IsRecording(media.RecordMP4) {
 		t.Error("MP4 录制现在不做，应恒为假")
+	}
+}
+
+// TestStreamDynamicRecording 复现 FFmpeg 拉流在 RTMP 登记后开启 HLS 的顺序，查询应随实际输出启停。
+func TestStreamDynamicRecording(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	env := &hls.Env{
+		Config: config.New(), Registry: media.NewRegistry(nil),
+		AbsolutePath: func(rel, root string) string { return filepath.Join(dir, rel) },
+	}
+	src := media.NewSource(media.SchemaRTMP, media.MediaTuple{App: "live", Stream: "dynamic"}, false, nil)
+	mux := media.NewMuxer(src.Tuple(), media.ProtocolOption{MaxTrack: 2}, map[media.OutputKind]media.OutputFactory{
+		media.OutputHLS: env.Factory(),
+	}, media.MuxerConfig{Sink: media.SinkConfig{WaitTrackReady: time.Second}}, media.MuxerEvents{})
+	defer mux.Close()
+	src.SetOrigin(&Stream{outputs: mux})
+	if src.IsRecording(media.RecordHLS) {
+		t.Fatal("未启用 HLS 却报告录制中")
+	}
+	for _, start := range []bool{true, false} {
+		if !src.SetupRecord(media.OutputHLS, start, "", 0) || mux.IsRecording(media.OutputHLS) != start {
+			t.Fatalf("HLS 输出没有按要求切换到 %v", start)
+		}
+		if got := src.IsRecording(media.RecordHLS); got != start {
+			t.Fatalf("实际 HLS 输出=%v，RTMP 登记返回=%v", start, got)
+		}
+		if src.IsRecording(media.RecordMP4) {
+			t.Fatal("没有 MP4 工厂，不应报告 MP4 录制中")
+		}
 	}
 }

@@ -486,6 +486,103 @@ docker ps -a --filter label=go-zlm-conformance=1
 
 手工单独跑 lint：`go run ./tools/lintfuncs/cmd/lintfuncs <目录或文件>`，输出 `文件:行 规则 说明`，有违规时退出码为 1。这些检查只报告，不自动修复。
 
+### FFmpeg 拉流接口的退出码对照
+
+`TestAPIDiff/mutating/addFFmpegSource` 会触发连接被拒绝、文件名过长等系统错误。FFmpeg 把系统错误号带进退出码，macOS 与 Linux 的错误号不同。这个用例在 Go 目标下把当前工作区的 MediaServer 交叉编译成 Linux 程序，复制到固定官方镜像内的独立路径后启动。两端使用同一套 FFmpeg，对比原始退出码。缺少 Docker 时按上面的规则报告跳过，验收请设置 `ZLM_REQUIRE_DOCKER=1`。这一个容器内的进程不写宿主机的覆盖率目录。
+
+`TestFFmpegSource_` 系列用例在 Go 目标下仍启动本机服务。需要真实进程的场景用 PATH 里的 FFmpeg，列表里的命令按实际安装路径校验。成功增查删用例使用合成视频和空输出，验证进程及接口，不证明本机 RTMP 接收或录制。
+
+<details>
+<summary>五组真实转推的复跑步骤（macOS、Bash、Docker、jq、curl、openssl、trash）</summary>
+
+在仓库根目录用 Bash 运行下面的命令。脚本在 Docker 默认桥接网络里启动独立的官方接收端，循环播放本地生成的 MP4 作为 RTSP、HTTP-FLV 和 HLS 输入，依次验证官方和 Go 两个发送端。每端的前四组把 MP4、RTSP、HTTP-FLV、HLS 转到 RTMP，最后一组用自定义命令把 MP4 转到 RTSP。每组都要求接收端注册成功、ffprobe 得到 AAC 44100 Hz 和 H.264 256×144、删除成功、任务表清空、接收端注销。每端应打印五组轨道并以 0 退出。脚本结束时停止测试容器，把本次创建的临时目录移到废纸篓。
+
+这组命令验证外部转推，不覆盖 Go 服务本机的推流入口和录制文件。注册表与录制请求单独运行 `go test -race -count=1 ./internal/webapi -run '^TestSourceRegistry'`，其中 HLS 用例检查实际创建的录制器，缺少 MP4 输出工厂时检查录制状态仍为假。
+
+```bash
+set -eo pipefail
+mkdir -p "$PWD/tmp"
+lab=$(mktemp -d "$PWD/tmp/ffmpeg-receiver.XXXXXX")
+image=zlmediakit/zlmediakit@sha256:40559c9d9c6c46407dab6dca40f5a7bd17a125e3a59e2eef9b991e64a45f47fb
+arch=$(go env GOHOSTARCH)
+token=$(openssl rand -hex 16)
+ids=()
+# 只停止这次启动的容器，避免干扰其他并行测试。
+cleanup_receiver() {
+  for id in "${ids[@]}"; do docker stop -t 2 "$id" >/dev/null; done
+  trash "$lab"
+}
+trap cleanup_receiver EXIT
+CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -o "$lab/GoLinux" ./cmd/MediaServer
+run=(docker run --rm --platform "linux/$arch")
+"${run[@]}" -v "$lab:/lab" "$image" ffmpeg -loglevel error -f lavfi -i testsrc2=size=256x144:rate=25 \
+  -f lavfi -i sine=sample_rate=44100 -t 25 -c:v libx264 -g 25 -c:a aac /lab/source.mp4
+cat > "$lab/config.ini" <<INI
+[api]
+secret=$token
+[http]
+port=8090
+sslport=0
+[rtmp]
+port=1935
+[rtsp]
+port=8554
+[protocol]
+enable_hls=1
+[hls]
+segDur=1
+[ffmpeg]
+bin=/usr/bin/ffmpeg
+rtspcmd=%s -re -i %s -c copy -f rtsp -rtsp_transport tcp %s
+INI
+# 每个实例单独复制配置，防止启动时改写同一个文件。
+start_receiver_test() {
+  id=$("${run[@]}" -d -p 127.0.0.1::8090 -v "$lab:/lab:ro" "$image" sh -c \
+    'cp /lab/config.ini /tmp/receiver.ini && exec "$1" -c /tmp/receiver.ini -t 4 -l 2' sh "$1")
+  ids+=("$id")
+  base="http://$(docker port "$id" 8090/tcp)/index/api"
+  curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$base/listFFmpegSource?secret=$token" | jq -e '.code==0' >/dev/null
+}
+# 等待源流就绪或删除事件，超时直接失败。
+wait_for_source() {
+  for n in {1..60}; do
+    if curl -fsS "$origin/getMediaInfo?secret=$token&schema=$1&vhost=__defaultVhost__&app=live&stream=$2" | jq -e "$3" >/dev/null; then return; fi
+    sleep 0.2
+  done
+  return 1
+}
+start_receiver_test ./MediaServer
+receiver=$id
+origin=$base
+ip=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' "$receiver")
+docker exec -d "$receiver" ffmpeg -re -stream_loop -1 -i /lab/source.mp4 -c copy -f flv rtmp://127.0.0.1/live/feed
+wait_for_source rtmp feed '.isRecordingHLS==true'
+for binary in ./MediaServer /lab/GoLinux; do
+  start_receiver_test "$binary"
+  for name in mp4 rtsp flv hls rtspout; do
+    src=/lab/source.mp4 proto=rtmp cmd=ffmpeg.cmd dst="rtmp://$ip/live/$name" opts=()
+    case "$name" in
+      rtsp) src="rtsp://$ip:8554/live/feed" ;;
+      flv) src="http://$ip:8090/live/feed.live.flv" ;;
+      hls) src="http://$ip:8090/live/feed/hls.m3u8" ;;
+      rtspout) proto=rtsp cmd=ffmpeg.rtspcmd dst="rtsp://$ip:8554/live/$name" opts=(-rtsp_transport tcp) ;;
+    esac
+    key=$(curl -fsSG "$base/addFFmpegSource?secret=$token" --data-urlencode "src_url=$src" \
+      --data-urlencode "dst_url=$dst" -d timeout_ms=2200 -d "ffmpeg_cmd_key=$cmd" | jq -er '.data.key')
+    wait_for_source "$proto" "$name" '.code==0'
+    tracks=$(docker exec "$receiver" ffprobe -v error -analyzeduration 1000000 "${opts[@]}" \
+      -show_entries stream=codec_name,width,height,sample_rate -of csv "$dst" | sort)
+    printf '%s %s\n%s\n' "$binary" "$name" "$tracks"
+    test "$tracks" = $'stream,aac,44100\nstream,h264,256,144'
+    curl -fsS "$base/delFFmpegSource?secret=$token&key=$key" | jq -e '.data.flag==true' >/dev/null
+    curl -fsS "$base/listFFmpegSource?secret=$token" | jq -e '.=={"code":0}' >/dev/null
+    wait_for_source "$proto" "$name" '.code==-500'
+  done
+done
+```
+
+</details>
+
 ### 在 macOS、Windows 上验证 Linux 下的真实行为
 
 交叉编译通过只说明能编译。套接字选项、文件系统这类依赖操作系统的行为，要把某个包的测试编成 Linux 测试二进制，放进 Docker 的 Linux 容器里运行（Apple 芯片的 Docker 里 `linux/arm64` 是原生运行，`linux/amd64` 靠模拟，二进制是静态的，任何 Linux 镜像都能跑）：

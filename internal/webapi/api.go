@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/ffmpeg"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpcookie"
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
@@ -60,6 +61,9 @@ type Options struct {
 	// Media 是流注册表，流与会话管理类接口读它；为空时新建一个空的。
 	Media *media.Registry
 
+	// FFmpeg 是外部拉流源管理器；为空时新建一个。
+	FFmpeg *ffmpeg.SourceManager
+
 	// Sessions 是会话登记表，getAllSession、kick_session(s) 读它；为空时新建一个空的。
 	Sessions *netx.Registry
 
@@ -83,6 +87,7 @@ type API struct {
 	opts    Options
 	cfg     *config.Config
 	cookies *httpcookie.Manager
+	ffmpeg  *ffmpeg.SourceManager
 	hs      *httpx.Server
 	snap    *snap.Service
 	routes  map[string]route
@@ -96,6 +101,7 @@ type route struct {
 }
 
 // New 创建 API 并登记全部路由。
+// 允许超长：需要集中初始化依赖组件并挂载全部功能路由。
 func New(hs *httpx.Server, opts Options) (*API, error) {
 	if opts.Config == nil {
 		return nil, errors.New("webapi: 缺少 Config")
@@ -115,13 +121,18 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	if opts.RTP == nil {
 		opts.RTP = rtpserver.NewManager(&rtpserver.Env{Config: opts.Config, Registry: opts.Media, Sessions: opts.Sessions})
 	}
+	if opts.FFmpeg == nil {
+		opts.FFmpeg = ffmpeg.NewSourceManager(opts.Config)
+	}
 	if err := fillExePaths(&opts); err != nil {
 		return nil, err
 	}
+	opts.FFmpeg.BindRegistry(opts.Media, opts.ExeDir)
 	a := &API{
 		opts:    opts,
 		cfg:     opts.Config,
 		cookies: opts.Cookies,
+		ffmpeg:  opts.FFmpeg,
 		hs:      hs,
 		snap:    snap.New(opts.Config, opts.ExeDir, nil),
 		routes:  map[string]route{},

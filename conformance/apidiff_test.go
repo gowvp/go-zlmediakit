@@ -139,7 +139,10 @@ func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, case
 		r.slots <- struct{}{}
 		defer func() { <-r.slots }()
 	}
-	c := harness.NewCase(t, harness.CaseOptions{Package: apiDiffPackage, Mutates: mutatesText(api, group)})
+	opt := harness.CaseOptions{Package: apiDiffPackage, Mutates: mutatesText(api, group)}
+	// 拒绝连接和文件名过长的 FFmpeg 退出值取决于系统 errno，必须和官方金样使用同一套 Linux 环境。
+	opt.Start.LinuxFFmpeg = r.target == harness.TargetGo && api.Name == "addFFmpegSource" && group == apidiff.GroupMutating
+	c := harness.NewCase(t, opt)
 	for _, tc := range cases {
 		rules, err := apiDiffRules(api, tc)
 		if err != nil {

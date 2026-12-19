@@ -20,6 +20,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/cli"
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/ffmpeg"
 	"github.com/gowvp/go-zlmediakit/internal/hls"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/httpclient"
@@ -143,7 +144,10 @@ func run(opts cli.Options, exe string) int {
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
+	sources := ffmpeg.NewSourceManager(cfg)
+	defer sources.Close()
 	_, err := webapi.New(hs, webapi.Options{
+		FFmpeg: sources,
 		Config: cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
 	})

@@ -82,10 +82,20 @@ func (s *Stream) Close() bool {
 	return true
 }
 
-// IsRecording 实现 media.RecordState：RTMP 推流的流是否在做某种录制。
-// HLS 切片跟着这一路推流的 enable_hls 选项走，和官方版 getMediaInfo 的 isRecordingHLS 一致；MP4 录制现在不做，恒为假。
+// IsRecording 读取共享转协议器当前的输出，FFmpeg 回推可以在流登记后再开启录制。
+// 没有接入转协议器的直通流沿用初始 HLS 选项。
 func (s *Stream) IsRecording(kind media.RecordKind) bool {
-	return kind == media.RecordHLS && s.option.EnableHLS
+	if s.outputs == nil {
+		return kind == media.RecordHLS && s.option.EnableHLS
+	}
+	switch kind {
+	case media.RecordHLS:
+		return s.outputs.IsRecording(media.OutputHLS)
+	case media.RecordMP4:
+		return s.outputs.IsRecording(media.OutputMP4)
+	default:
+		return false
+	}
 }
 
 // streamTrack 让 API 持有的轨道始终能读到当前统计。编码类型创建时就已确定，其他操作与本流的解包互斥。

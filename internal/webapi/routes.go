@@ -106,6 +106,7 @@ func (a *API) registerImplemented() {
 	a.registerMediaAPIs()
 	a.registerRtpAPIs()
 	a.registerSnapAPIs()
+	a.registerFFmpegAPIs()
 }
 
 // placeholder 返回占位处理函数：回 -1 和固定前缀加路径，让对照工具能认出这个接口还没实现。

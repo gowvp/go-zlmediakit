@@ -139,7 +139,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 ### API HTTP 接口
 
 - [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
-- [ ] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)
+- [x] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [ ] API-004 添加拉流代理 (/index/api/addStreamProxy) ★
 - [ ] API-005 添加推流代理 (/index/api/addStreamPusherProxy)
@@ -152,7 +152,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)
 - [ ] API-013 删除录制目录 (/index/api/deleteRecordDirectory)
 - [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
-- [ ] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)
+- [x] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [ ] API-016 删除拉流代理 (/index/api/delStreamProxy)
 - [ ] API-017 删除推流代理 (/index/api/delStreamPusherProxy)
 - [ ] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)
@@ -177,7 +177,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] API-037 查询是否正在录制 (/index/api/isRecording)
 - [x] API-038 踢掉单个会话 (/index/api/kick_session)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-039 批量踢会话 (/index/api/kick_sessions)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [ ] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)
+- [x] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-041 列出 RTP 发送端 (/index/api/listRtpSender)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [ ] API-043 列出拉流代理 (/index/api/listStreamProxy)
@@ -355,9 +355,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] PROXY-007 列出推流代理 listStreamPusherProxy
 - [ ] PROXY-008 推流代理详情 getProxyPusherInfo
 - [ ] PROXY-009 PlayerProxy 先播后推
-- [ ] PROXY-010 FFmpeg 拉流 addFFmpegSource
-- [ ] PROXY-011 删除 FFmpeg 源 delFFmpegSource
-- [ ] PROXY-012 列出 FFmpeg 源 listFFmpegSource
+- [x] PROXY-010 FFmpeg 拉流 addFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
+- [x] PROXY-011 删除 FFmpeg 源 delFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
+- [x] PROXY-012 列出 FFmpeg 源 listFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [ ] PROXY-013 FFmpeg 拉流任意容器/协议
 - [x] PROXY-014 FFmpeg 实时截图 getSnap ★（测试：`conformance/snap_test.go`、`internal/snap/snap_test.go`）
 - [x] PROXY-015 默认截图占位图 api.defaultSnap(www/logo.png 47255 字节) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`）

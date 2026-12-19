@@ -1,6 +1,7 @@
 package ffmpeg
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -38,6 +39,11 @@ type RunResult struct {
 // 命令行切分失败或启动失败（比如找不到可执行文件）不算 Run 出错，而是写日志并返回退出码 255，
 // 只有系统资源不足（创建不了管道）这类情况才返回 error。
 func Run(opt RunOptions) (RunResult, error) {
+	return runProcess(opt, nil)
+}
+
+// runProcess 共用命令解析、启动和日志回收。截图按执行时限结束，持续拉流则等任务主动取消。
+func runProcess(opt RunOptions, stop <-chan struct{}) (RunResult, error) {
 	cmd, args, perr := planCommand(opt.CmdLine)
 	if perr != nil {
 		logParseFailure(opt.LogBase, opt.CmdLine, perr)
@@ -55,16 +61,22 @@ func Run(opt RunOptions) (RunResult, error) {
 		logStartFailure(opt.LogBase, opt.CmdLine, args, startErr)
 		return RunResult{ExitCode: startFailedExit}, nil
 	}
-	return supervise(cmd, args, pipeR, opt), nil
+	return supervise(cmd, args, pipeR, opt, stop), nil
 }
 
 // supervise 看管一个已经启动的子进程：写日志头、拷贝输出、等它结束（超时就终止），收尾后给出退出码。
-func supervise(cmd *exec.Cmd, args []string, pipeR *os.File, opt RunOptions) RunResult {
+func supervise(cmd *exec.Cmd, args []string, pipeR *os.File, opt RunOptions, stop <-chan struct{}) RunResult {
 	pid := cmd.Process.Pid
 	lg := openChildLog(opt.LogBase, pid)
 	lg.writeText(formatLogHeader(isWindows, pid, opt.CmdLine, args))
 	drained := lg.drain(pipeR)
-	killed, waitErr := waitOrKill(cmd, opt.Timeout, killGrace)
+	var killed bool
+	var waitErr error
+	if stop == nil {
+		killed, waitErr = waitOrKill(cmd, opt.Timeout, killGrace)
+	} else {
+		killed, waitErr = waitForStop(cmd, stop, killGrace)
+	}
 	finishLog(lg, pipeR, drained, drainWait)
 	return RunResult{ExitCode: exitCode(waitErr, killed)}
 }
@@ -79,14 +91,19 @@ func finishLog(lg *childLog, pipeR *os.File, drained <-chan struct{}, wait time.
 // waitOrKill 等子进程退出；超过 timeout 还没退出就请它退出，再过 grace 还没退出就强制结束。
 // 返回的 killed 表示子进程是不是被这里终止的，err 是 cmd.Wait 的结果。
 func waitOrKill(cmd *exec.Cmd, timeout, grace time.Duration) (killed bool, err error) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	return waitForStop(cmd, ctx.Done(), grace)
+}
+
+// waitForStop 由唯一协程负责 Wait，取消时先请求退出，超过宽限期再强制终止并回收。
+func waitForStop(cmd *exec.Cmd, stop <-chan struct{}, grace time.Duration) (killed bool, err error) {
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
-	timer := time.NewTimer(timeout)
-	defer timer.Stop()
 	select {
 	case err = <-done:
 		return false, err
-	case <-timer.C:
+	case <-stop:
 	}
 	terminate(cmd)
 	graceTimer := time.NewTimer(grace)

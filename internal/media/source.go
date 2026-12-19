@@ -94,6 +94,10 @@ const (
 // RecordState 返回某种录制是否在进行。
 type RecordState interface{ IsRecording(kind RecordKind) bool }
 
+// MuxerProvider 返回这路流背后的 Muxer：推流进来的各协议流共用同一个 Muxer，录制的开关都落在它上面。
+// Muxer 还没建好（比如鉴权没放行）时返回 nil。
+type MuxerProvider interface{ Muxer() *Muxer }
+
 // RegistObserver 在流注册、注销时被通知（先于全局事件）。
 type RegistObserver interface {
 	OnRegist(src *Source, regist bool)
@@ -173,6 +177,7 @@ type Source struct {
 
 	mu     sync.RWMutex
 	origin Origin
+	pull   *ffmpegBinding
 	reg    *Registry
 	attach any
 }
@@ -289,8 +294,39 @@ func (s *Source) TotalReaderCount() int {
 	return s.ReaderCount()
 }
 
-// OriginType 返回来源类型，没有来源时是 unknown。
+// ffmpegBinding 仅覆盖 FFmpeg 来源信息，轨道、连接、录制和关闭仍由原推流会话提供。
+type ffmpegBinding struct {
+	url       string
+	closeTask func()
+}
+
+// BindFFmpeg 为本机回推流登记拉流来源，返回的解除函数只撤销自己的绑定，避免旧任务影响新任务。
+func (s *Source) BindFFmpeg(url string, closeTask func()) func() {
+	binding := &ffmpegBinding{url: url, closeTask: closeTask}
+	s.mu.Lock()
+	s.pull = binding
+	s.mu.Unlock()
+	return func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.pull == binding {
+			s.pull = nil
+		}
+	}
+}
+
+// ffmpegPull 取当前绑定快照，调用外部关闭逻辑前必须释放流的锁。
+func (s *Source) ffmpegPull() *ffmpegBinding {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.pull
+}
+
+// OriginType 优先返回本机回推的拉流来源，没有来源时是 unknown。
 func (s *Source) OriginType() OriginType {
+	if s.ffmpegPull() != nil {
+		return OriginFFmpegPull
+	}
 	if o := s.getOrigin(); o != nil {
 		return o.Type()
 	}
@@ -299,6 +335,9 @@ func (s *Source) OriginType() OriginType {
 
 // OriginURL 返回来源地址；没有来源或来源返回空串时，用流自己的地址。
 func (s *Source) OriginURL() string {
+	if p := s.ffmpegPull(); p != nil {
+		return p.url
+	}
 	if o := s.getOrigin(); o != nil {
 		if u := o.URL(); u != "" {
 			return u
@@ -342,7 +381,19 @@ func (s *Source) Close(force bool) bool {
 	if !force && s.TotalReaderCount() > 0 {
 		return false
 	}
-	return o.Close()
+	p := s.ffmpegPull()
+	if !o.Close() {
+		return false
+	}
+	if p != nil {
+		s.mu.Lock()
+		if s.pull == p {
+			s.pull = nil
+		}
+		s.mu.Unlock()
+		p.closeTask()
+	}
+	return true
 }
 
 // LossRate 返回某类轨道的丢包率，来源没有统计时是 -1。
@@ -374,6 +425,22 @@ func (s *Source) IsRecording(kind RecordKind) bool {
 	return ok && o.IsRecording(kind)
 }
 
+// SetupRecord 开始或停止这路流的一种录制，规则见 Muxer.SetupRecord；流背后没有 Muxer 时返回 false。
+func (s *Source) SetupRecord(k OutputKind, start bool, customPath string, maxSecond uint64) bool {
+	if m := s.muxer(); m != nil {
+		return m.SetupRecord(k, start, customPath, maxSecond)
+	}
+	return false
+}
+
+// muxer 取流背后的 Muxer，来源不提供时返回 nil。
+func (s *Source) muxer() *Muxer {
+	if p, ok := s.getOrigin().(MuxerProvider); ok {
+		return p.Muxer()
+	}
+	return nil
+}
+
 // Ownership 抢占流的所有权：第一个调用者拿到释放函数，在释放之前其他调用者拿到 nil。
 // 用于保证同一路流同一时刻只有一个推流者。释放函数可重复调用，只有第一次生效。
 func (s *Source) Ownership() (release func()) {
@@ -397,4 +464,7 @@ func (s *Source) setRegistry(r *Registry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reg = r
+	if r == nil {
+		s.pull = nil
+	}
 }

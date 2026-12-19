@@ -2,8 +2,7 @@
 	"version": 1,
 	"apis": {
 		"addFFmpegSource": {
-			"card": "ZLM-10",
-			"pending": "ZLM-10 在 Go 版里实现 addFFmpegSource，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-10"
 		},
 		"addProbe": {
 			"card": "ZLM-48"
@@ -37,8 +36,7 @@
 			"card": "ZLM-37"
 		},
 		"delFFmpegSource": {
-			"card": "ZLM-10",
-			"pending": "ZLM-10 在 Go 版里实现 delFFmpegSource，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-10"
 		},
 		"delStreamProxy": {
 			"card": "ZLM-28",
@@ -138,8 +136,7 @@
 			"card": "ZLM-48"
 		},
 		"listFFmpegSource": {
-			"card": "ZLM-10",
-			"pending": "ZLM-10 在 Go 版里实现 listFFmpegSource，并且本接口的差分用例全部与官方版一致"
+			"card": "ZLM-10"
 		},
 		"listRtpSender": {
 			"card": "ZLM-36"
