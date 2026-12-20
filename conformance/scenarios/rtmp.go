@@ -85,6 +85,10 @@ func RunRTMP(t *testing.T, name string) {
 	if !ok {
 		t.Fatalf("没有名为 %q 的 RTMP 用例组", name)
 	}
+	// 每组单独启动服务与 Hook，组内连接仍按金样顺序执行。大量连接和同名推流争用单独跑，避免互相抢占资源。
+	if name != "TestRTMP_concurrent" && name != "TestRTMP_publishRace" {
+		harness.ParallelGo(t)
+	}
 	opts := harness.CaseOptions{Name: name, Start: g.Start, Mutates: g.Mutates}
 	var hook *harness.HookServer
 	if len(g.Hooks) > 0 {

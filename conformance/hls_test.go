@@ -229,6 +229,7 @@ type hlsPlayCase struct {
 // TestHLS_playHook on_play 的各种应答对 HLS 播放的影响：放行之外，code 非 0 拒绝、应答不是合法 JSON、
 // Hook 超时都是 401；被拒绝的会话带 Cookie 再来不重复回调，换查询串才重新回调；被拒绝时 Cookie 仍然下发。
 func TestHLS_playHook(t *testing.T) {
+	harness.ParallelGo(t)
 	cases := []hlsPlayCase{
 		{"deny", `{"code":-1,"msg":"forbidden"}`, 0},
 		{"denyNoMsg", `{"code":1}`, 0},
@@ -436,6 +437,7 @@ func TestHLS_flowReport(t *testing.T) {
 	if testing.Short() {
 		t.Skip("要等 Cookie 过期，一分多钟")
 	}
+	harness.ParallelGo(t)
 	hs := harness.StartHookServer(t)
 	c := harness.NewCase(t, harness.CaseOptions{NeedsLocal: true, Mutates: "推流 rtp/hlsf 并播放后等 Cookie 过期", Start: harness.StartOptions{
 		Hook: hs, HookNames: []string{"on_flow_report"},

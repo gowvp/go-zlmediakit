@@ -10,6 +10,47 @@
 - **固定线程数**：启动命令使用 `-t 4`（`ConformanceThreadCount`），`getThreadsLoad` 返回 4 条 event poller。
 - **函数注释检查**：交付前用 lintfuncs（审查用的本地小工具，不在仓库里）扫描 `conformance` 下新增和改动的 Go 文件，应当零输出：每个函数有中文注释、不超过 40 行、不用 `_` 丢弃调用的返回值（「尽力清理」类除外）。
 
+## 开发与合入
+
+每卡执行 [AGENTS.md 第 9 节](../AGENTS.md#9-提交与交付) 的检查、变更相关测试和独立审查。按实际调用路径补真实链路，涉及并发就跑对应的 `-race`。同一提交、环境和参数复用已有检查结果，不重复启动。日常 push 和 PR 的 CI 在三平台检查格式、静态分析、构建和以下快速回归，另有交叉编译任务。按卡选择的专项测试仍需单独验证。
+
+```bash
+go test -count=1 -skip '^TestRepo_crossBuild$' ./tools/repoguard ./conformance/harness
+```
+
+## 发布前全量检查
+
+本批次全部合入后，对最终候选提交统一执行一次。CI 通过 `workflow_dispatch` 手动启动三平台全量和 Linux 官方版对照，不执行发布。
+
+手动 CI 仅在官方对照步骤设置 `ZLM_REQUIRE_DOCKER=1`。Docker 不可用时该步骤必须失败。日常 CI 和本地开发默认仍允许跳过依赖 Docker 的用例。发布前在本地复现官方对照时使用相同的严格模式。
+
+```bash
+ZLM_TARGET=oracle ZLM_REQUIRE_DOCKER=1 go test ./conformance/... -count=1 -timeout 40m
+```
+
+以下是单个平台 Go 版的本地复现命令，在仓库根目录用 Bash 执行。保留每个用例的原始事件和最终状态。
+
+```bash
+(
+  set -e
+  mkdir -p tmp
+  report=$(mktemp -d tmp/release.XXXXXX)
+  echo "$report"
+  git rev-parse HEAD > "$report/head"
+  go version > "$report/go-version"
+  status=0
+  GOFLAGS='' ZLM_TARGET=go ZLM_RECORD=0 go test -count=1 -json -p 4 -parallel 4 -timeout 40m ./... \
+    > "$report/full.jsonl" 2> "$report/stderr.log" || status=$?
+  echo "$status" > "$report/exit"
+  exit "$status"
+)
+```
+
+- `-p 4` 限制同时执行的包或构建任务，`-parallel 4` 限制包内并行测试。全量保留所有包、原有断言和等待窗口，包含 `TestRepo_crossBuild`。任一用例失败，命令返回非零。保留失败与跳过明细，按原环境、参数和用例名定向复验，未执行的项目单列。
+- 本地 Go 版的 `RunRTMP` 组（大量连接和同名推流争用除外）、`TestHLS_playHook` 和 `TestHLS_flowReport` 仅在并行度为 2 到 4 时加入并行调度。每组启动服务前让出执行权，复用进程内一次构建，独占端口块、配置、Hook 和运行目录。组内仍按原顺序执行。并行度超过 4、官方版、外部服务和录制都保留这些组原有的调度。串行复现用 `-p 1 -parallel 1`。
+- ZLM-124 的历史全量使用 `-p 1`，耗时 1873 秒，其中 `conformance` 用了 1589.807 秒。ZLM-148 在 macOS arm64 上以 `-run '^Test(RTMP_(handshake|chunk|control)|HLS_playHook)$' ./conformance` 对照，原版串行 87.349 秒，四路并行 33.291 秒，均退出 0。两次各有 4 个顶层用例和 4 个子用例通过。以上是样本的包耗时，全量耗时以发布前报告为准。
+- 普通测试、测试台竞态和 MediaServer 进程竞态分开报告。单独给 `go test` 传 `-race` 只覆盖测试台。需同时验证本地子进程时设置 `GOFLAGS=-race`，核对 `go version -m tmp/conformance-build/MediaServer` 中的 `-race=true`。设置 `ZLM_COVER_DIR` 后检查 `MediaServer-cover` 和实际写出的覆盖文件，Windows 的文件名加 `.exe`。
+
 ## 环境变量
 
 | 变量 | 含义 |
@@ -28,13 +69,13 @@
 
 ```bash
 # 录制（覆盖 testdata/golden/conformance/<用例>.json）
-ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance/... -count=1
+ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance/... -count=1 -timeout 40m
 
 # 比对（默认）
-ZLM_TARGET=oracle go test ./conformance/... -count=1
+ZLM_TARGET=oracle go test ./conformance/... -count=1 -timeout 40m
 
 # Go 版（还没实现的用例会被 PendingGo 跳过）
-ZLM_TARGET=go go test ./conformance/... -v
+ZLM_TARGET=go go test ./conformance/... -count=1 -parallel 4 -timeout 40m -v
 ```
 
 - 金样连录 3 次，`git status --porcelain testdata/golden` 应当在第 2、3 次之后没有变化；再用比对模式跑 3 次应当全部通过。
@@ -653,7 +694,7 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 
 ## RTMP 服务端的进程和黑盒验证
 
-- 执行 `ZLM_TARGET=go go test -count=1 -timeout 30m ./conformance -run 'TestRTMP_|TestMedia_|TestAPI_getSnap_rtmpSource'`。对官方版用相同的命令，把 `ZLM_TARGET` 设为 `oracle`，超时用 `40m`。整包实测超过了 Go 默认的 10 分钟，CI 也使用这两个超时。
+- 执行 `ZLM_TARGET=go go test -count=1 -timeout 30m ./conformance -run 'TestRTMP_|TestMedia_|TestAPI_getSnap_rtmpSource'`。对官方版用相同的命令，把 `ZLM_TARGET` 设为 `oracle`，超时用 `40m`。整包实测超过了 Go 默认的 10 分钟，发布前 CI 的两种目标都使用 40 分钟超时。
 - 除上述协议层 8 组外，服务端还跑 5 组桥接、流不存在时的 Hook（`TestRTMP_notFound`）和同名争用（`TestRTMP_publishRace`）。几路先拿到 Publish.Start，再按指定顺序推送媒体，只有先登记的一路保留。重录争用用例用 `ZLM_TARGET=oracle ZLM_RECORD=1 go test -count=1 ./conformance -run '^TestRTMP_publishRace$'`，连续 3 次文件相同才能提交。
 - `conformance/rtmp_runtime_test.go` 还有 5 组。用 `ZLM_TARGET=oracle go test -p 2 -count=1 -timeout 5m ./conformance -run '^TestRTMP_(sourceBytes|metadataFallback|hotFlow|hotTimeout|flowRetry)$'` 对照，Go 版把目标改成 `go`。前两组核对首批载荷、元数据重发和缺省元数据的字节数。后三组在真实连接上热改流量阈值、握手和保活时限，验证连接结束后 HTTP 500 仍能按 11 秒间隔重试。
 - `TestRTMPSIdentity` 在进程里把 `getAllSession` 的类型和标识与 `getMediaInfo` 来源对应起来。只检查动态描述符的格式，`internal/netx` 的 `TestRawFDTLS` 另核对系统套接字、已关闭连接和内存管道。

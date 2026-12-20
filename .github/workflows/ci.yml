@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   test:
@@ -27,8 +28,15 @@ jobs:
         run: go vet ./...
       - name: go build
         run: go build ./...
-      - name: go test
-        run: go test ./... -timeout 30m
+      - name: Quick regression
+        if: github.event_name != 'workflow_dispatch'
+        run: go test -count=1 -skip '^TestRepo_crossBuild$' ./tools/repoguard ./conformance/harness
+      - name: Pre-release tests
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ZLM_TARGET: go
+          ZLM_RECORD: "0"
+        run: go test -count=1 -p 4 -parallel 4 -timeout 40m ./...
 
   cross:
     name: cross compile (CGO_ENABLED=0)
@@ -52,6 +60,7 @@ jobs:
         run: go build ./...
 
   oracle:
+    if: github.event_name == 'workflow_dispatch'
     name: conformance oracle
     runs-on: ubuntu-latest
     steps:
@@ -62,4 +71,5 @@ jobs:
       - name: conformance vs golden (official image)
         env:
           ZLM_TARGET: oracle
+          ZLM_REQUIRE_DOCKER: "1"
         run: go test ./conformance/... -count=1 -timeout 40m

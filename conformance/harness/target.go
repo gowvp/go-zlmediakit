@@ -1,10 +1,16 @@
 package harness
 
 import (
+	"flag"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
+	"testing"
 )
+
+// maxParallelGoServers 限制新增并行组的资源开销，每台服务还要单独启动工作线程。
+const maxParallelGoServers = 4
 
 // Target 表示当前对照测试要面向的官方版或 Go 版。
 type Target int
@@ -69,4 +75,25 @@ func RecordingEnabled(target Target) (bool, error) {
 // RequireDocker 表示 ZLM_REQUIRE_DOCKER=1 时 Docker 不可用应视为失败而非跳过。
 func RequireDocker() bool {
 	return os.Getenv("ZLM_REQUIRE_DOCKER") == "1"
+}
+
+// ParallelGo 只供每组独占服务、配置和端口的测试调用，必须在分配资源前让出执行权。
+// 沿用 go test 的调度器，避免增加一套并发队列或改变其他测试的并行度。
+func ParallelGo(t *testing.T) {
+	t.Helper()
+	limit, err := strconv.Atoi(flag.Lookup("test.parallel").Value.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parallelGoAllowed(limit) {
+		t.Parallel()
+	}
+}
+
+// parallelGoAllowed 在串行复现、过高的默认并行度和非本地目标下保留原顺序。
+// 配置错误交给原来的启动逻辑报告，不能因为禁止并行就跳过用例。
+func parallelGoAllowed(limit int) bool {
+	target, err := TargetFromEnv()
+	return err == nil && target == TargetGo && os.Getenv("ZLM_RECORD") != "1" &&
+		limit > 1 && limit <= maxParallelGoServers
 }

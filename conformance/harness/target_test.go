@@ -151,3 +151,31 @@ func TestRecordingEnabled_externalTargets(t *testing.T) {
 		}
 	}
 }
+
+// TestParallelGoAllowed 只让本地 Go 对照在受控并行度内重叠，保护外部服务、录制和串行复现。
+func TestParallelGoAllowed(t *testing.T) {
+	for _, tc := range []struct {
+		name, target, record string
+		limit                int
+		want                 bool
+	}{
+		{"未知目标", "bad", "", 4, false},
+		{"非法录制", "go", "1", 4, false},
+		{"官方比对", "oracle", "0", 4, false},
+		{"官方录制", "oracle", "1", 4, false},
+		{"外部服务", "attach", "", 4, false},
+		{"双端服务", "dual", "", 4, false},
+		{"串行复现", "go", "", 1, false},
+		{"超过上限", "go", "", 5, false},
+		{"默认目标", "", "", 2, true},
+		{"达到上限", "go", "0", 4, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("ZLM_TARGET", tc.target)
+			t.Setenv("ZLM_RECORD", tc.record)
+			if got := parallelGoAllowed(tc.limit); got != tc.want {
+				t.Fatalf("并行许可 = %v，期望 %v", got, tc.want)
+			}
+		})
+	}
+}
