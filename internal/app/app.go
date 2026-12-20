@@ -34,6 +34,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/record"
+	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver"
 	"github.com/gowvp/go-zlmediakit/internal/rtspserver"
 	"github.com/gowvp/go-zlmediakit/internal/shell"
@@ -205,7 +206,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	var rtspClosers []io.Closer
 	if err == nil {
-		rtspClosers, err = listenRTSP(cfg, store, sessions, eventPool, reg, hc)
+		rtspClosers, err = listenRTSP(env, streams)
 	}
 	if err != nil {
 		slog.Error("Start server failed", "err", err)
@@ -326,11 +327,12 @@ func closeAll(lns []net.Listener) {
 	}
 }
 
-// listenRTSP 共用进程的会话表和媒体注册表，确保两个监听端口之间也能推拉。
-// 允许超长参数：监听同时使用进程的配置、证书、会话、负载统计、媒体表和 Hook。
-func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registry, pool *loadgroup.Pool, reg *media.Registry, hc *hook.Client) ([]io.Closer, error) {
-	snap := cfg.Snapshot()
-	groups := rtspserver.NewMulticast(cfg)
+// listenRTSP 共用进程的会话表和输出工厂，确保两个监听端口之间也能推拉。
+// 允许超长：两个端口的监听、TLS 和失败清理在同一处配对。
+func listenRTSP(env rtmpEnv, streams *rtmpmedia.Registry) ([]io.Closer, error) {
+	snap := env.cfg.Snapshot()
+	groups := rtspserver.NewMulticast(env.cfg)
+	outputs := map[media.OutputKind]media.OutputFactory{media.OutputRTMP: streams.RTCOutput, media.OutputHLS: env.hls, media.OutputHLSFMP4: env.hlsFMP4, media.OutputMP4: env.mp4}
 	var closers []io.Closer
 	for _, key := range []string{"rtsp.port", "rtsp.sslport"} {
 		port := snap.Uint16(key)
@@ -344,20 +346,25 @@ func listenRTSP(cfg *config.Config, store *tlsconf.Store, sessions *netx.Registr
 		}
 		secure := key == "rtsp.sslport"
 		if secure {
-			ln = tls.NewListener(ln, store.ServerConfig())
+			ln = tls.NewListener(ln, env.store.ServerConfig())
 		}
 		srv := rtspserver.NewServer(rtspserver.ServerConfig{
-			Multicast: groups,
-			Secure:    secure, Media: reg, Hooks: hc, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
+			Multicast: groups, Outputs: outputs,
+			MuxerConfig: func() media.MuxerConfig {
+				c := rtmpmedia.ConfigFrom(env.cfg.Snapshot())
+				c.Muxer.Sink = c.Sink
+				return c.Muxer
+			},
+			Secure: secure, Media: env.media, Hooks: env.hooks, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
 			AuthBasic: snap.Bool("rtsp.authBasic"), EnableVhost: snap.Bool("general.enableVhost"),
 			Transport: snap.Int("rtsp.rtpTransportType"), MaxRTPSize: snap.Uint32("rtp.rtpMaxSize"),
 			VideoMTU: snap.Int("rtp.videoMtuSize"), AudioMTU: snap.Int("rtp.audioMtuSize"),
 			StapA: snap.Bool("rtp.h264_stap_a"), LowLatency: snap.Bool("rtp.lowLatency"),
 		})
 		opt := srv.TCPOptions()
-		opt.Groups = pool
-		tcp := netx.NewTCPServer(sessions, opt, srv.Serve)
-		closers = append(closers, ln, tcp)
+		opt.Groups = env.pool
+		tcp := netx.NewTCPServer(env.sessions, opt, srv.Serve)
+		closers = append(closers, ln, tcp, srv)
 		go func() {
 			if err := tcp.Serve(ln); err != nil && !errors.Is(err, net.ErrClosed) {
 				slog.Error("RTSP 服务异常结束", "err", err)

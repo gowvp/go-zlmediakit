@@ -34,6 +34,8 @@ type ServerConfig struct {
 	Logger                 *slog.Logger
 	Media                  *media.Registry
 	Hooks                  *hook.Client
+	MuxerConfig            func() media.MuxerConfig
+	Outputs                map[media.OutputKind]media.OutputFactory
 }
 
 // Server 是 RTSP 服务端，挂载在 netx.TCPServer 上运行。

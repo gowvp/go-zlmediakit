@@ -41,6 +41,8 @@ type session struct {
 	stream                 *live
 	tracks                 []*transport
 	publisher, recording   bool
+	option                 media.ProtocolOption
+	disconnected           bool
 	writeMu                sync.Mutex
 	workers                sync.WaitGroup
 	stopPlay               context.CancelFunc
@@ -97,12 +99,13 @@ func (s *session) run() {
 			}
 		}
 		if err != nil || splitErr != nil {
+			s.disconnected = err != nil && splitErr == nil
 			return
 		}
 	}
 }
 
-// cleanup 先阻止新的读写，再等正在收发的工作退出，最后将本连接发布的流下线。
+// cleanup 先阻止新的读写，再等正在收发的工作退出，最后按断开原因释放或保留发布源。
 func (s *session) cleanup() {
 	s.Close()
 	if s.group != nil {
@@ -115,11 +118,8 @@ func (s *session) cleanup() {
 		tr.close()
 	}
 	s.workers.Wait()
-	if s.publisher && s.stream != nil {
-		if s.source != nil {
-			s.srv.cfg.Media.Unregister(s.source)
-		}
-		s.stream.packets.Close()
+	if s.publisher && s.stream != nil && s.stream.pub != nil {
+		s.stream.pub.release(s)
 	}
 	if hc := s.srv.cfg.Hooks; hc != nil && s.info.Stream != "" && hc.FlowThresholdReached(s.total.Load()) {
 		hc.FlowReport(context.Background(), s.info, hook.SessionFrom(s.Sock()), s.total.Load(), uint64(time.Since(s.started).Seconds()), !s.publisher)
@@ -223,7 +223,7 @@ func (s *session) authorize(r *rtsp.Request) (bool, error) {
 		s.realm = hc.RtspRealm(ctx, s.info, who)
 	}
 	if s.publisher {
-		_, err = hc.Publish(ctx, s.info, media.OriginRTSPPush, who)
+		s.option, err = hc.Publish(ctx, s.info, media.OriginRTSPPush, who)
 	} else if realm := s.realm; realm != "" {
 		if s.verify(realm, r.Header("Authorization")) {
 			return true, nil
@@ -307,12 +307,6 @@ func (s *session) write(data []byte) error {
 	s.total.Add(uint64(n))
 	return err
 }
-
-// Type 返回推流来源类型，供查询接口区分来源。
-func (s *session) Type() media.OriginType { return media.OriginRTSPPush }
-
-// URL 返回原始发布地址，保留推流者的路径和参数。
-func (s *session) URL() string { return s.base }
 
 // Sock 使用会话登记表的标识，让 Hook 和管理接口能够关联同一连接。
 func (s *session) Sock() *media.SockInfo {

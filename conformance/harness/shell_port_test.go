@@ -132,3 +132,21 @@ func TestBuildOverlays_rtmps(t *testing.T) {
 		t.Fatal("允许同一端口同时用于 RTMPS 和 Shell")
 	}
 }
+
+// TestBuildOverlays_rtsps 先拒绝重复占用同一端口，再确认只有显式启用时才映射加密入口。
+func TestBuildOverlays_rtsps(t *testing.T) {
+	p := blockAt(3)
+	for _, o := range []StartOptions{{EnableShell: true}, {EnableRTMPS: true}, {EnableSignaling: true}} {
+		o.EnableRTSPS = true
+		if _, err := buildOverlays("", o, p, TargetOracle); err == nil {
+			t.Fatalf("没有拒绝端口冲突 %+v", o)
+		}
+	}
+	want := ConfigOverlay{Section: "rtsp", Key: "sslport", Value: fmt.Sprint(p.Shell)}
+	for _, enable := range []bool{false, true} {
+		got, err := buildOverlays("", StartOptions{EnableRTSPS: enable}, p, TargetOracle)
+		if err != nil || slices.Contains(got, want) != enable {
+			t.Fatalf("RTSPS 映射错误 %v %+v", err, got)
+		}
+	}
+}

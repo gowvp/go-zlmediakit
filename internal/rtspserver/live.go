@@ -6,7 +6,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
@@ -16,6 +15,7 @@ import (
 
 // live 保存播放描述。原生推流共享原始 RTP 环，跨协议播放按会话保存打包器。
 type live struct {
+	pub     *publication
 	sdp     string
 	tracks  []*rtsp.SDPTrack
 	packets *ring.Ring[*rtp.Packet]
@@ -26,19 +26,27 @@ type live struct {
 
 // announce 先验证 SDP 并为每个媒体段准备接收轨道，避免重复发布覆盖已有流。
 func (s *session) announce(r *rtsp.Request) error {
-	if s.srv.cfg.Media.Find(media.SchemaRTSP, s.info.Vhost, s.info.App, s.info.Stream) != nil {
-		return s.reject(r, "406 Not Acceptable", "Already publishing.")
+	src := s.srv.cfg.Media.Find(media.SchemaRTSP, s.info.Vhost, s.info.App, s.info.Stream)
+	var previous *live
+	if src != nil {
+		previous, _ = src.Attachment().(*live)
+		if previous == nil || previous.pub == nil || !previous.pub.waiting() {
+			return s.reject(r, "406 Not Acceptable", "Already publishing.")
+		}
 	}
 	tracks := rtsp.ParseSDP(string(r.Body)).AvailableTracks()
 	if len(tracks) == 0 {
 		return s.reject(r, "403 Forbidden", "sdp中无有效track")
 	}
-	s.stream = &live{tracks: tracks, sdp: rtsp.LiveSDP(tracks), packets: ring.New[*rtp.Packet](ring.DefaultMaxSize, ring.DefaultMaxGop, nil)}
+	s.stream = &live{tracks: tracks, sdp: rtsp.LiveSDP(tracks)}
 	s.initTracks()
 	for _, tr := range s.tracks {
 		if err := tr.initReceiver(s); err != nil {
 			return err
 		}
+	}
+	if previous != nil && !previous.pub.resume(s, src, previous) {
+		return s.reject(r, "406 Not Acceptable", "Already publishing.")
 	}
 	return s.ok(r, nil)
 }
@@ -67,14 +75,12 @@ func (s *session) record(r *rtsp.Request) error {
 		}
 		urls = append(urls, "url="+tr.url)
 	}
-	src := media.NewSource(media.SchemaRTSP, s.info.MediaTuple, s.srv.cfg.EnableVhost, time.Now)
-	src.SetOrigin(s)
-	src.SetAttachment(s.stream)
-	if err := s.srv.cfg.Media.Register(src); err != nil {
-		s.srv.log.Debug("RTSP 登记失败", "err", err)
-		return s.reject(r, "406 Not Acceptable", "Already publishing.")
+	if s.source == nil {
+		if err := s.publish(); err != nil {
+			s.srv.log.Debug("RTSP 登记失败", "err", err)
+			return s.reject(r, "406 Not Acceptable", "Already publishing.")
+		}
 	}
-	s.source = src
 	s.recording = true
 	for _, tr := range s.tracks {
 		if tr.udp != nil {
@@ -135,7 +141,7 @@ func (s *session) receive(tr *transport, data []byte) error {
 	return rec.err
 }
 
-// forward 解包用于统计，播放直接订阅经验证的原始包，保持分片和时间戳。
+// forward 解包后分发给转协议和录制，原路播放订阅经验证的包，保持分片和时间戳。
 func (rec *receiver) forward(s *session, p *rtp.Packet) {
 	var frames []media.Frame
 	var key bool
@@ -153,6 +159,12 @@ func (rec *receiver) forward(s *session, p *rtp.Packet) {
 		rec.mu.Lock()
 		rec.info = rec.track.Info()
 		rec.mu.Unlock()
+		if m := s.stream.pub.Muxer(); m != nil {
+			if _, err := m.Sink().InputFrame(f); err != nil {
+				rec.err = err
+				return
+			}
+		}
 	}
 	s.source.AddBytes(p.Type, uint64(len(p.RTP())))
 	s.stream.latest[p.Type].Store(p)

@@ -245,7 +245,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★（测试：`conformance/rtsp_live_test.go`、`internal/rtspserver/timeout_test.go`）
 - [ ] PROTO-003 RTSP 服务器 RTP 组播
 - [ ] PROTO-004 RTSP 服务器 RTP over HTTP
-- [x] PROTO-005 RTSP 服务器端推流(rtp over udp/tcp)（测试：`conformance/rtsp_live_test.go`）
+- [x] PROTO-005 RTSP 服务器端推流（RTP over UDP/TCP），RTSP/RTSPS 直推 H.264 + AAC 转 RTMP、HTTP-FLV、HLS，支持 MP4 录制和断线续推（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_publish_test.go`、`internal/rtspserver/publish_test.go`）
 - [ ] PROTO-006 RTSP 播放客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和取消，UDP 回退与组播待验证
 - [ ] PROTO-007 RTSP 推流客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和断开，UDP 推流待实现
 - [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）

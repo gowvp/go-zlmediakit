@@ -56,6 +56,8 @@ type StartOptions struct {
 	EnableShell bool
 	// EnableRTMPS 在不用 Shell 时复用已映射的端口，避免改变所有测试的默认配置。
 	EnableRTMPS bool
+	// EnableRTSPS 复用映射好的空闲端口，让镜像内外都能做加密直推。
+	EnableRTSPS bool
 	// EnableSignaling 复用已映射的 Shell 端口，让两种目标都能接收信令连接。
 	EnableSignaling bool
 	// EnableTURN 让独立的 TURN 用例复用已映射的 RTC 端口，默认不暴露额外服务。
@@ -176,6 +178,12 @@ func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]Con
 	if opt.EnableTURN {
 		overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: "port", Value: "0"}, ConfigOverlay{Section: "rtc", Key: "tcpPort", Value: "0"},
 			ConfigOverlay{Section: "rtc", Key: "icePort", Value: strconv.Itoa(p.RTCUDP)}, ConfigOverlay{Section: "rtc", Key: "iceTcpPort", Value: strconv.Itoa(p.RTCTCP)})
+	}
+	if opt.EnableRTSPS {
+		if opt.EnableShell || opt.EnableRTMPS || opt.EnableSignaling {
+			return nil, errors.New("RTSPS 不能和 Shell、RTMPS 或信令共用端口")
+		}
+		overlays = append(overlays, ConfigOverlay{Section: "rtsp", Key: "sslport", Value: strconv.Itoa(p.Shell)})
 	}
 	if opt.EnableSignaling {
 		if opt.EnableShell || opt.EnableRTMPS {
