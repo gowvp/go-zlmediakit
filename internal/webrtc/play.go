@@ -51,6 +51,7 @@ type playTrack struct {
 	plan                   sdp.Codec
 	active                 bool
 	inbound                bool
+	duplex                 bool
 	aac                    []byte
 	sender                 *pion.RTPSender
 	local                  *pion.TrackLocalStaticRTP
@@ -76,13 +77,19 @@ func (p *player) negotiate(raw, ip string, cfg Settings, snap *config.Snapshot) 
 func (p *player) negotiatePlay(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
 	plans := make([]*playTrack, len(offer.MediaDescriptions))
 	tracks := p.src.Tracks(true)
+	if p.talk != nil {
+		p.pc.OnTrack(p.receiveVoice)
+	}
 	for i, md := range offer.MediaDescriptions {
 		plans[i] = chooseTrack(offer, md, tracks, cfg)
-		if plans[i].active {
+		if p.talk != nil {
+			p.talk.configure(plans[i], md, tracks)
+		}
+		if plans[i].active && !plans[i].inbound {
 			p.outputs = append(p.outputs, plans[i])
 		}
 	}
-	if len(p.outputs) == 0 {
+	if len(p.outputs) == 0 && (p.talk == nil || p.talk.audio == nil) {
 		return "", "", errors.New(noActiveMedia)
 	}
 	normalized, err := offer.Marshal()
@@ -93,7 +100,7 @@ func (p *player) negotiatePlay(offer *sdp.SessionDescription, ip string, cfg Set
 		return "", "", errors.New(invalidOrigin)
 	}
 	for i, tr := range plans {
-		if !tr.active {
+		if !tr.active || tr.inbound {
 			continue
 		}
 		if err := tr.bind(p.pc, i, snap); err != nil {

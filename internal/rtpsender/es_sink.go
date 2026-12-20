@@ -65,6 +65,15 @@ func (s *esSink) AddTrack(t media.Track) bool {
 			return false
 		}
 		s.video = rtp.NewH265Encoder(m, rtp.VideoOptions{LowLatency: s.args.LowLatency})
+	case media.CodecOpus:
+		m, err := rtp.NewMaker(rtp.MakerConfig{
+			PayloadType: s.args.PayloadType, SSRC: s.ssrc,
+			MTU: s.args.AudioMTU, SampleRate: uint32(t.Info().SampleRate),
+		})
+		if err != nil {
+			return false
+		}
+		s.audio = rtp.NewOpusEncoder(m)
 	case media.CodecAAC:
 		rate := t.Info().SampleRate
 		if rate == 0 {

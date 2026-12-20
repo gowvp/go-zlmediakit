@@ -15,6 +15,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
+	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/ice/v4"
 	"github.com/pion/rtcp"
@@ -253,6 +254,7 @@ type player struct {
 	outputs      []*playTrack
 	token        string
 	push         *publisher
+	talk         *talkSession
 }
 
 // state 只在 DTLS 建立后开始消费 GOP，避免在握手期间丢掉首个关键帧。
@@ -282,7 +284,7 @@ func (p *player) run() {
 	defer timer.Stop()
 	select {
 	case <-p.ready:
-		if p.flow != nil {
+		if p.flow != nil && p.talk == nil {
 			p.flow.rememberPeer(p.pc)
 		}
 	case <-p.ctx.Done():
@@ -300,16 +302,37 @@ func (p *player) run() {
 		}
 		return
 	}
+	if p.talk != nil {
+		if err := p.startTalk(); err != nil {
+			slog.Debug("对讲回传未启动", "err", err)
+			return
+		}
+		defer p.talk.sender.Close()
+	}
 	p.play(timer)
 }
 
-// play 在握手完成后订阅媒体，使用播放端的反馈检查会话存活。
+// play 在握手后按协商方向收发，收到对端反馈或话筒数据才延长会话。
+// 允许超长：同一个循环串行处理两个方向，确保取消或设备下线后统一回收连接。
 func (p *player) play(timer *time.Timer) {
-	sub := p.src.SubscribeRTP()
-	if sub == nil {
-		return
+	var down <-chan ring.Item[media.Frame]
+	if len(p.outputs) > 0 {
+		sub := p.src.SubscribeRTP()
+		if sub == nil {
+			return
+		}
+		defer sub.Close()
+		down = sub.C()
+		// 官方对讲只给下行读者上报。纯话筒和订阅失败的会话不保留上报地址。
+		if p.talk != nil && p.flow != nil {
+			p.flow.rememberPeer(p.pc)
+		}
 	}
-	defer sub.Close()
+	var mic <-chan media.Frame
+	var deviceDone <-chan struct{}
+	if p.talk != nil {
+		mic, deviceDone = p.talk.frames, p.talk.deviceDone
+	}
 	for _, out := range p.outputs {
 		go p.receiveReports(out.sender)
 	}
@@ -322,7 +345,14 @@ func (p *player) play(timer *time.Timer) {
 			return
 		case <-p.alive:
 			timer.Reset(p.timeout)
-		case item, ok := <-sub.C():
+		case <-deviceDone:
+			return
+		case f := <-mic:
+			if !p.talk.sender.InputFrame(f) {
+				return
+			}
+			timer.Reset(p.timeout)
+		case item, ok := <-down:
 			if !ok {
 				return
 			}

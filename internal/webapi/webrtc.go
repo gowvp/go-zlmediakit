@@ -45,9 +45,6 @@ func (c *call) playWebRTC() error {
 	if err := c.require(`"app", "stream"`); err != nil {
 		return err
 	}
-	if kind == "talk" {
-		return errors.New("the type can not supported")
-	}
 	id, answer, err := c.exchangeRTC(kind == "push", string(body))
 	if err != nil {
 		return err
@@ -115,6 +112,7 @@ func (c *call) rtcReply(status int, body string) {
 	c.api.hs.Respond(c.w, c.r.Request, httpx.Reply{Status: status, Headers: c.headers, ContentType: "application/json", Body: []byte(body)})
 }
 
+// 允许超长：同一处按官方顺序构造鉴权地址、查找来源和分发会话，避免对讲漏过播放鉴权。
 // exchangeRTC 让鉴权拿到带会话标识的 RTC 地址，只有播放查流时才切换成 RTSP。
 func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
 	req := c.r.Request
@@ -152,6 +150,9 @@ func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
 	src := opts.Media.FindWait(req.Context(), lookup, &sock)
 	if src == nil || opts.RTC == nil {
 		return "", "", errors.New("stream not found")
+	}
+	if c.path == rtcPath && c.Value("type") == "talk" {
+		return opts.RTC.Talk(src, sock.LocalIP, offer, info, opts.Hooks)
 	}
 	return opts.RTC.Play(src, sock.LocalIP, offer, info, opts.Hooks)
 }

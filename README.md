@@ -207,7 +207,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
-- [x] API-070 WebRTC offer/answer 信令 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`、`conformance/owl_setup_test.go`）
+- [x] API-070 WebRTC offer/answer 信令及双向对讲 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`、`conformance/webrtc_talk_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-071 WHEP 播放 (/index/api/whep)（测试：`conformance/whip_test.go`）
 - [x] API-072 WHIP 推流 (/index/api/whip)（测试：`conformance/whip_test.go`）
 
@@ -215,7 +215,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 原型联验见 `conformance/owl_hook_test.go` 的 `TestOwl_9WebHooks`。业务 Setup 配置八个回调，测试另行启用 `on_rtp_server_timeout`。用例通过隔离进程和模拟接收端核对推播鉴权、先播后推、录像成片、保活和无人关流。
 
-- [x] HOOK-001 on_flow_report：流量统计上报，WebRTC 保留 ICE 对端并在达标断开时上报，固定官方版实测漏报（测试：`conformance/flow_report_test.go`、`conformance/flow_rtc_test.go`、`internal/httplive/flow_test.go`）
+- [x] HOOK-001 on_flow_report：流量统计上报，WebRTC 保留 ICE 对端并在达标断开时上报，对讲须有下行订阅，固定官方版实测漏报（测试：`conformance/flow_report_test.go`、`conformance/flow_rtc_test.go`、`conformance/webrtc_talk_test.go`、`internal/httplive/flow_test.go`）
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`）

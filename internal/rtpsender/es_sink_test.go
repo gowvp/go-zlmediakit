@@ -1,6 +1,7 @@
 package rtpsender
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -54,4 +55,27 @@ func TestESSinkFlush(t *testing.T) {
 	sink.AddTrack(media.NewH264Track(nil, nil, nil))
 	sink.Flush()
 	sink.AddTrackCompleted()
+}
+
+// TestESSinkTalkOpus 用话筒的静音包验证 Opus 音频确实经过外发管线，并按 48 kHz 计时。
+func TestESSinkTalkOpus(t *testing.T) {
+	var out []*rtp.Packet
+	sink, err := newESSink(Args{SSRC: "130", PayloadType: 111, OnlyAudio: true, AudioMTU: 600, VideoMTU: 1400}, func(pkts []*rtp.Packet) {
+		out = append(out, pkts...)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !sink.AddTrack(media.NewOpusTrack(nil)) {
+		t.Fatal("不能登记话筒音轨")
+	}
+	payload := []byte{0xf8, 0xff, 0xfe}
+	for _, dts := range []uint64{20, 40} {
+		if !sink.InputFrame(media.Frame{Codec: media.CodecOpus, DTS: dts, Data: payload}) {
+			t.Fatal("话筒音频未送到设备")
+		}
+	}
+	if len(out) != 2 || out[1].Stamp()-out[0].Stamp() != 960 || !bytes.Equal(out[0].Payload(), payload) {
+		t.Fatal("回传包数量、时钟或内容异常")
+	}
 }

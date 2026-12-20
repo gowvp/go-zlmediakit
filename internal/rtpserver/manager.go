@@ -203,7 +203,11 @@ func (m *Manager) CloseAll() {
 
 // FindProcess 返回产生这路流的收流对象；流不存在或不是 RTP 推流时返回 nil（getRtpInfo、pauseRtpCheck 用）。
 func (m *Manager) FindProcess(vhost, app, stream string) *Process {
-	src := m.env.Registry.FindAny(vhost, app, stream)
+	return ProcessForSource(m.env.Registry.FindAny(vhost, app, stream))
+}
+
+// ProcessForSource 直接从已选定的源取收流进程，避免同名源重建时把话筒发给新连接。
+func ProcessForSource(src *media.Source) *Process {
 	if src == nil || src.OriginType() != media.OriginRTPPush {
 		return nil
 	}

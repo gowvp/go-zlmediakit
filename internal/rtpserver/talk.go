@@ -40,6 +40,9 @@ func (p *Process) BindTalkTCP(c net.Conn) {
 	}
 }
 
+// Done 让没有下行订阅的对讲会话也能在设备下线时及时归还连接。
+func (p *Process) Done() <-chan struct{} { return p.stop }
+
 // TalkTransport 返回对讲传输；还没有收流时为 nil。
 func (p *Process) TalkTransport() *talkTransport {
 	p.mu.Lock()

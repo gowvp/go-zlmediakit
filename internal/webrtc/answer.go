@@ -102,14 +102,22 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 		}
 		fmt.Fprintf(b, "a=%s\r\n", a.String())
 	}
-	if tr.active && tr.inbound {
-		b.WriteString("a=recvonly\r\n")
-	} else if tr.active {
-		b.WriteString("a=sendonly\r\n")
-	} else {
-		b.WriteString("a=inactive\r\n")
-	}
+	fmt.Fprintf(b, "a=%s\r\n", tr.direction())
 	b.WriteString("a=rtcp-mux\r\n")
+}
+
+// direction 按协商结果公布收发方向，只有对讲话筒允许在同一媒体段收发。
+func (tr *playTrack) direction() string {
+	switch {
+	case !tr.active:
+		return "inactive"
+	case tr.duplex:
+		return "sendrecv"
+	case tr.inbound:
+		return "recvonly"
+	default:
+		return "sendonly"
+	}
 }
 
 // formats 只保留选中的主编码及关联的重传或冗余格式，反馈声明按官方顺序排列。
