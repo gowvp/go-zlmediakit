@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -139,10 +140,28 @@ func run(opts cli.Options, exe string) int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if err := runService(ctx, stop, opts, exe, cfg, store, nil); err != nil {
+		slog.Error("Start server failed", "err", err)
+		time.Sleep(failedStartPause)
+		return exitFailure
+	}
+	return 0
+}
+
+// runService 让独立进程和进程内服务共用媒体监听及清理；信号和进程日志仍由 CLI 单独管理。
+// 允许超长：所有协议初始化和回收在同一生命周期配对。
+func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, exe string, cfg *config.Config, store *tlsconf.Store, embedded *EmbeddedRuntime) error {
 	stats := stat.NewRegistry()
 	eventPool := loadgroup.NewPool(opts.Threads, eventPoolPrefix)
 	workPool := loadgroup.NewPool(opts.Threads, workPoolPrefix)
 	hs := httpx.New(cfg)
+	admin := hs
+	if embedded != nil {
+		admin = httpx.New(cfg)
+		defer closeHTTP(admin)
+	}
+	defer closeHTTP(hs)
+	defer stop()
 	client := httpclient.New()
 	client.Stats = stats
 	hc := hook.New(cfg, client)
@@ -152,15 +171,15 @@ func run(opts cli.Options, exe string) int {
 	hlsSvc, mp4 := newMediaPlane(cfg, reg, hc, exe)
 	rtc, err := webrtc.Listen(cfg, stats)
 	if err != nil {
-		slog.Error("启动 WebRTC 监听失败", "err", err)
-		return exitFailure
+		return fmt.Errorf("启动 WebRTC 监听失败: %w", err)
 	}
 	defer rtc.Close()
 	rooms := webrtc.NewRoomManager(ctx, cfg)
-	if err := rooms.Listen(store.ServerConfig(), stats); err != nil {
-		slog.Error("启动 WebRTC 信令监听失败", "err", err)
-		return exitFailure
+	closeSignaling, err := rooms.OpenListeners(store.ServerConfig(), stats)
+	if err != nil {
+		return fmt.Errorf("启动 WebRTC 信令监听失败: %w", err)
 	}
+	defer closeSignaling()
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
@@ -177,13 +196,14 @@ func run(opts cli.Options, exe string) int {
 		Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions, Outputs: outputs,
 		RTC: snap.Uint16(webrtc.KeyPort) != 0 || snap.Uint16(webrtc.KeyTCPPort) != 0,
 	})
+	defer rtpMgr.CloseAll()
 	reg.LoadVOD = vod.Demand(ctx, cfg, streams, filepath.ToSlash(filepath.Dir(exe)))
 	proxies := newProxies(streams, cfg, stats)
 	proxies.Stats = stats
 	defer proxies.Close()
 	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
 	defer stopOrigins()
-	_, err = webapi.New(hs, webapi.Options{
+	apiOptions := webapi.Options{
 		Proxy:      proxies,
 		LoadMP4:    vod.Loader(ctx, streams),
 		FFmpeg:     sources,
@@ -192,14 +212,19 @@ func run(opts cli.Options, exe string) int {
 		RTCOutputs: outputs,
 		Config:     cfg, ConfigPath: opts.Config, Stats: stats, Media: reg, Sessions: sessions, RTP: rtpMgr, RTC: rtc, Cookies: cookies, Hooks: hc,
 		EventPool: eventPool, WorkPool: workPool, ExePath: exe, ExeDir: filepath.Dir(exe), Restart: stop,
-	})
+	}
+	if embedded != nil {
+		apiOptions.MediaHTTP = hs
+		// 进程重启属于宿主；管理 API 不得代替 Owl 停止或重启服务。
+		apiOptions.Restart = nil
+	}
+	_, err = webapi.New(admin, apiOptions)
 	if err != nil {
-		slog.Error("创建 HTTP API 失败", "err", err)
-		return exitFailure
+		return fmt.Errorf("创建 HTTP API 失败: %w", err)
 	}
 	stopBind := hc.BindMedia(ctx, reg)
-	go hc.ServerStarted(ctx)
-	stopKeepalive := hc.StartKeepalive(ctx, func() map[string]any { return statsData(stats) })
+	stopBind = sync.OnceFunc(stopBind)
+	defer stopBind()
 
 	shellSrv := shell.NewServer(ctx, shell.Options{
 		Config:   cfg,
@@ -221,21 +246,52 @@ func run(opts cli.Options, exe string) int {
 	if err == nil {
 		rtspClosers, err = listenRTSP(env, streams)
 	}
-	if err != nil {
-		slog.Error("Start server failed", "err", err)
+	stopMedia := sync.OnceFunc(func() {
 		closeClosers(rtspClosers)
-		stopKeepalive()
-		time.Sleep(failedStartPause)
-		return exitFailure
+		if err := shellSrv.Close(); err != nil {
+			slog.Warn("关闭 Shell 失败", "err", err)
+		}
+		if err := rtmpSvc.Close(); err != nil {
+			slog.Warn("关闭 RTMP 失败", "err", err)
+		}
+	})
+	defer stopMedia()
+	if err != nil {
+		return err
 	}
-	waitAndReload(ctx, cfg, store, opts)
-	closeClosers(rtspClosers)
-	_ = shellSrv.Close() // 尽力清理：关闭 Shell 服务
-	_ = rtmpSvc.Close()  // 尽力清理：退出时关闭 RTMP 监听和连接
+	keepaliveStats := func() map[string]any { return statsData(stats) }
+	var stopKeepalive func()
+	if embedded == nil {
+		stopKeepalive = hc.StartKeepalive(ctx, keepaliveStats)
+	} else {
+		stopKeepalive = hc.StartReloadableKeepalive(ctx, keepaliveStats)
+	}
+	defer stopKeepalive()
+	if embedded != nil {
+		ln, err := net.Listen("tcp4", "127.0.0.1:0")
+		if err != nil {
+			return fmt.Errorf("监听管理 API 失败: %w", err)
+		}
+		defer closeAll([]net.Listener{ln})
+		go serve(admin, ln)
+		embedded.Ready(EmbeddedReady{
+			APIAddr: ln.Addr().String(), Secret: snap.Get("api.secret"),
+			MediaHTTPPort: snap.Int("http.port"), MediaHTTPSPort: snap.Int("http.sslport"),
+		})
+	}
+	go hc.ServerStarted(ctx)
+	if embedded == nil {
+		waitAndReload(ctx, cfg, store, opts)
+	} else {
+		<-ctx.Done()
+	}
+	stopMedia()
+	closeSignaling()
+	closeHTTP(admin)
 	rtpMgr.CloseAll()
 	stopBind()
 	shutdown(hs, hc, stopKeepalive)
-	return 0
+	return nil
 }
 
 // startCookies 创建 Cookie 管理器，并在后台定期清理过期的 Cookie：
@@ -420,11 +476,16 @@ func waitAndReload(ctx context.Context, cfg *config.Config, store *tlsconf.Store
 // 顺序和官方版一致：服务对象先销毁，最后才发退出回调。
 func shutdown(hs *httpx.Server, hc *hook.Client, stopKeepalive func()) {
 	stopKeepalive()
-	if err := hs.Close(); err != nil {
-		slog.Warn("关闭 HTTP 服务出错", "err", err)
-	}
+	closeHTTP(hs)
 	ctx, cancel := context.WithTimeout(context.Background(), exitHookTimeout)
 	defer cancel()
 	hc.ServerExited(ctx)
 	slog.Info("程序退出完毕!")
+}
+
+// closeHTTP 统一记录关闭 HTTP 服务时的错误；多次关闭是安全的。
+func closeHTTP(hs *httpx.Server) {
+	if err := hs.Close(); err != nil {
+		slog.Warn("关闭 HTTP 服务出错", "err", err)
+	}
 }

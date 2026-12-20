@@ -102,6 +102,9 @@ type Options struct {
 
 	// Restart 在 restartServer 响应发出一秒后被调用，由入口负责真正重启进程；为空时只回响应。
 	Restart func()
+
+	// MediaHTTP 可单独挂载公开媒体协商，管理路由仅存在于 New 的私有监听。
+	MediaHTTP *httpx.Server
 }
 
 // API 是接口框架：持有路由表和各接口依赖的对象。创建后不再修改，可被多个 goroutine 同时使用。
@@ -177,6 +180,9 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 	a.pushers = proxy.NewPusherManager(opts.PushCtx, opts.Media, a.pushLocal)
 	a.registerAll()
 	hs.Handle(httpx.StageEvent, a.handle)
+	if opts.MediaHTTP != nil {
+		opts.MediaHTTP.Handle(httpx.StageEvent, a.handleMedia)
+	}
 	return a, nil
 }
 
@@ -188,6 +194,17 @@ func (a *API) handle(w http.ResponseWriter, r *httpx.Request) bool {
 	}
 	a.run(w, r, rt)
 	return true
+}
+
+// handleMedia 只转发公开的 WebRTC 协商路由；管理路由不会落到公开服务。
+func (a *API) handleMedia(w http.ResponseWriter, r *httpx.Request) bool {
+	path := lowerASCII(r.Path)
+	switch path {
+	case rtcPath, whipPath, whepPath, deleteRTCPath:
+		return a.handle(w, r)
+	default:
+		return false
+	}
 }
 
 // run 执行一条路由：合并参数、调用处理函数，再按结果回复。

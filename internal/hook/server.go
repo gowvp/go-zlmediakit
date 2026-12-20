@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"log/slog"
 	"sync"
 	"time"
@@ -102,4 +103,42 @@ func (c *Client) report(ctx context.Context, url string, body map[string]any) {
 	if _, err := c.Post(ctx, url, body); err != nil {
 		slog.Warn("Hook 回调失败", "url", url, "err", err.Error())
 	}
+}
+
+// StartReloadableKeepalive 给进程内宿主使用：启动后用管理 API 下发 Hook，也能启动定时上报。
+// 独立 MediaServer 继续遵循只在进程启动时选定定时器的兼容行为。
+func (c *Client) StartReloadableKeepalive(ctx context.Context, stats func() map[string]any) func() {
+	ctx, cancel := context.WithCancel(ctx)
+	changed := make(chan struct{}, 1)
+	unsubscribe := c.cfg.OnReload(func(old, cur *config.Snapshot) {
+		if old.Get("hook.enable") == cur.Get("hook.enable") &&
+			old.Get(keyOnServerKeepalive) == cur.Get(keyOnServerKeepalive) &&
+			old.Get(keyAliveInterval) == cur.Get(keyAliveInterval) {
+			return
+		}
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	})
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		stop := c.StartKeepalive(ctx, stats)
+		defer func() { stop() }()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-changed:
+				stop()
+				stop = c.StartKeepalive(ctx, stats)
+			}
+		}
+	}()
+	return sync.OnceFunc(func() {
+		unsubscribe()
+		cancel()
+		<-done
+	})
 }

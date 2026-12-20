@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -74,6 +73,8 @@ type Server struct {
 	mu       sync.RWMutex
 	handlers [stageCount][]Handler
 	srvs     []*http.Server
+	closed   bool
+	upgraded map[*upgradedConn]struct{}
 }
 
 // New 创建服务核心，配置每个请求都从 cfg 当前快照里读取，所以配置重载后新请求立即生效。
@@ -114,6 +115,10 @@ func (s *Server) Serve(ln net.Listener) error {
 		TLSNextProto:      map[string]func(*http.Server, *tls.Conn, http.Handler){},
 	}
 	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return ln.Close()
+	}
 	s.srvs = append(s.srvs, srv)
 	s.mu.Unlock()
 	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
@@ -124,9 +129,19 @@ func (s *Server) Serve(ln net.Listener) error {
 
 // Close 关闭所有监听并断开所有连接；没有调用过 Serve 时什么也不做。
 func (s *Server) Close() error {
-	s.mu.RLock()
-	srvs := slices.Clone(s.srvs)
-	s.mu.RUnlock()
+	s.mu.Lock()
+	s.closed = true
+	srvs := s.srvs
+	s.srvs = nil
+	upgraded := s.upgraded
+	s.upgraded = nil
+	s.mu.Unlock()
+	for c := range upgraded {
+		// 直接关底层连接，打断可能阻塞的 WebSocket 写入。
+		if err := c.Conn.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
+			slog.Debug("关闭已升级的 HTTP 连接失败", "err", err)
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
 	var errs []error
@@ -279,6 +294,11 @@ func (s *Server) Upgrade(w http.ResponseWriter, r *http.Request, hs wsx.Handshak
 		s.logWriteError(r, err)
 		return nil, false
 	}
+	con := s.trackUpgrade(conn)
+	if con == nil {
+		_ = conn.Close() // 尽力清理：服务已关闭，拒绝新升级
+		return nil, false
+	}
 	rep := Reply{Status: http.StatusSwitchingProtocols, Headers: append(webSocketHeaders(hs), extra...), NoContentLength: true}
 	hsOut := s.buildHeaders(r, rep)
 	var buf bytes.Buffer
@@ -287,12 +307,41 @@ func (s *Server) Upgrade(w http.ResponseWriter, r *http.Request, hs wsx.Handshak
 		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
 	}
 	buf.WriteString("\r\n")
-	if _, err := conn.Write(buf.Bytes()); err != nil {
+	if _, err := con.Write(buf.Bytes()); err != nil {
 		s.logWriteError(r, err)
-		_ = conn.Close() // 尽力清理：握手响应写失败
+		_ = con.Close() // 尽力清理：握手响应写失败
 		return nil, false
 	}
-	return wsx.NewConn(conn, br), true
+	return wsx.NewConn(con, br), true
+}
+
+// upgradedConn 归还 hijack 后的连接；net/http 的 Shutdown 不管理它们。
+type upgradedConn struct {
+	net.Conn
+	server *Server
+}
+
+// Close 从服务摘除连接，避免长期运行积累已断开的 WebSocket。
+func (c *upgradedConn) Close() error {
+	c.server.mu.Lock()
+	delete(c.server.upgraded, c)
+	c.server.mu.Unlock()
+	return c.Conn.Close()
+}
+
+// trackUpgrade 登记仍然开放的 WebSocket，保证热切换能切断旧连接。
+func (s *Server) trackUpgrade(conn net.Conn) *upgradedConn {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil
+	}
+	if s.upgraded == nil {
+		s.upgraded = make(map[*upgradedConn]struct{})
+	}
+	out := &upgradedConn{Conn: conn, server: s}
+	s.upgraded[out] = struct{}{}
+	return out
 }
 
 // Drop 不回任何响应直接断开连接，给处理器在遇到官方版会抛异常关会话的请求时用。

@@ -62,7 +62,24 @@ func NewRoomManager(ctx context.Context, cfg *config.Config) *RoomManager {
 
 // Listen 分开绑定明文和加密端口，TLS 复用主服务支持热更新的证书配置。
 func (m *RoomManager) Listen(cert *tls.Config, stats *stat.Registry) error {
+	closeListeners, err := m.OpenListeners(cert, stats)
+	if err != nil {
+		return err
+	}
+	context.AfterFunc(m.ctx, closeListeners)
+	return nil
+}
+
+// OpenListeners 将信令监听的关闭权交给运行器，允许切换引擎前同步释放端口。
+// 允许超长：多个监听器的启动和部分失败回收需要放在一起。
+func (m *RoomManager) OpenListeners(cert *tls.Config, stats *stat.Registry) (func(), error) {
 	snap := m.cfg.Snapshot()
+	var closers []func()
+	closeListeners := sync.OnceFunc(func() {
+		for _, closeListener := range closers {
+			closeListener()
+		}
+	})
 	for _, key := range []string{KeySignalingPort, KeySignalingSSLPort} {
 		port := snap.Uint16(key)
 		if port == 0 {
@@ -70,25 +87,29 @@ func (m *RoomManager) Listen(cert *tls.Config, stats *stat.Registry) error {
 		}
 		ln, err := net.Listen("tcp", net.JoinHostPort(snap.Get("general.listen_ip"), strconv.Itoa(int(port))))
 		if err != nil {
-			return err
+			closeListeners()
+			return nil, err
 		}
 		ln = netx.TrackListener(ln, nil, stats)
 		if key == KeySignalingSSLPort {
 			ln = tls.NewListener(ln, cert)
 		}
 		srv := &http.Server{Handler: m, ReadHeaderTimeout: signalTimeout}
-		context.AfterFunc(m.ctx, func() {
+		closers = append(closers, func() {
 			if err := srv.Close(); err != nil {
+				slog.Warn("关闭信令服务失败", "err", err)
+			}
+			if err := ln.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 				slog.Warn("关闭信令监听失败", "err", err)
 			}
 		})
 		go func() {
-			if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
 				slog.Error("信令监听异常", "err", err)
 			}
 		}()
 	}
-	return nil
+	return closeListeners, nil
 }
 
 // ServeHTTP 每个连接串行处理请求，和官方版一样允许网页跨域访问独立信令端口。
