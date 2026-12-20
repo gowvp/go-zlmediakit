@@ -171,7 +171,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`、`conformance/snap_source_test.go`、`conformance/owl_media_test.go`）
 - [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
-- [ ] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)
+- [x] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)（测试：`conformance/webrtc_proxy_info_test.go`、`conformance/webrtc_advanced_test.go`、`conformance/webrtc_p2p_test.go`、`conformance/webrtc_proxy_pending_test.go`）
 - [x] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-036 查询流是否在线 (/index/api/isMediaOnline)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-037 查询是否正在录制 (/index/api/isRecording)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`）
@@ -407,7 +407,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
 - [x] RTC-014 Simulcast 推流（测试：`conformance/webrtc_simulcast_test.go`）
 - [ ] RTC-015 WebRTC GOP 缓冲秒开 ★
-- [x] RTC-016 ICE-full 客户端拉流/推流/P2P（测试：`conformance/webrtc_advanced_test.go`、`conformance/webrtc_codecs_test.go`、`conformance/webrtc_p2p_test.go`、`internal/webrtc/p2p_test.go`、`conformance/webrtc_p2p_policy_test.go`、`internal/webrtc/p2p_policy_test.go`）
+- [x] RTC-016 ICE-full 客户端拉流/推流/P2P（测试：`conformance/webrtc_advanced_test.go`、`conformance/webrtc_codecs_test.go`、`conformance/webrtc_p2p_test.go`、`internal/webrtc/p2p_test.go`、`conformance/webrtc_p2p_policy_test.go`、`internal/webrtc/p2p_policy_test.go`、`conformance/webrtc_proxy_pending_test.go`）
 - [ ] RTC-017 TURN 穿透(与官方行为一致)
 - [ ] RTC-018 WebRTC 单端口多线程
 - [x] RTC-019 delete_webrtc 清理会话（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）

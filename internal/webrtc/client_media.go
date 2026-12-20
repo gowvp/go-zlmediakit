@@ -2,6 +2,7 @@ package webrtc
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"sync/atomic"
 	"time"
@@ -23,7 +24,14 @@ import (
 type Puller struct {
 	URL    string
 	Config *config.Snapshot
-	peer   atomic.Pointer[player]
+	peer   atomic.Pointer[pullTransport]
+}
+
+// pullTransport 在连接发布时固定查询需要的字段，标识独立于尚未创建的 ICE 凭据。
+type pullTransport struct {
+	id  string
+	ctx context.Context
+	pc  *pion.PeerConnection
 }
 
 // Run 为一次 WHEP 拉流创建接收器，复用推流会话的 RTP 排序、解包和 RTCP 反馈。
@@ -56,11 +64,13 @@ func (r *Puller) Run(ctx context.Context, sink proxy.MediaSink) error {
 	if len(p.pc.GetTransceivers()) == 0 {
 		return errors.New(noActiveMedia)
 	}
+	// 播放鉴权尚未返回时，查询接口也需要读到这次协商的传输和 offer。
+	current := &pullTransport{id: rand.Text(), ctx: p.ctx, pc: p.pc}
+	r.peer.Store(current)
+	defer r.peer.CompareAndSwap(current, nil)
 	if err = p.connectClient(r.URL, false); err != nil {
 		return err
 	}
-	r.peer.Store(p)
-	defer r.peer.Store(nil)
 	return p.pullFrames(sink)
 }
 
