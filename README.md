@@ -36,6 +36,33 @@ for cat in sorted(by):
 
 待 M0 完成后补充。
 
+## Go 进程内调用
+
+在应用中导入 `github.com/gowvp/go-zlmediakit/embedded` 即可把媒体服务编进宿主二进制；无需运行 MediaServer 子进程。以下写法不修改宿主的日志、工作目录或信号处理，服务日志通过标准库 `slog` 输出。
+
+```go
+srv, err := embedded.Start(ctx, embedded.Options{
+    ConfigPath: "./configs/go-zlm.ini",
+    AssetDir:   ".",
+})
+if err != nil {
+    return err
+}
+defer func() {
+    if err := srv.Close(); err != nil {
+        slog.Error("关闭 Go-ZLM 失败", "err", err)
+    }
+}()
+slog.Info("媒体服务已就绪", "api_addr", srv.APIAddr, "http_port", srv.MediaHTTPPort)
+// 宿主向 http:// + srv.APIAddr 发管理请求，使用 srv.Secret 鉴权；不要记录密钥。
+```
+
+- `ConfigPath` 使用专属 INI 文件。首次可复制 `conf/config.ini`，并按部署要求配置媒体端口；不要和另一个 MediaServer 共用可写 INI。
+- `AssetDir` 是相对媒体文件和资源的解析基准；可用 `SSLPath` 指定 TLS 证书。未显式配置证书时，不应在 INI 启用 TLS 端口。
+- 管理 API 单独绑定 `127.0.0.1:0`，端口每次启动由操作系统分配，管理监听不读取 INI 的监听地址或端口。宿主只使用 `srv.APIAddr`，不应外部映射或持久化它。媒体监听（包括 HTTP 播放和 WebRTC 协商）仍读 INI。给宿主的 Hook 目标应单独配置，例如回环上的业务端口，不是管理 API 端口。
+- `Start` 返回时必需监听已绑定。请用真实业务流验证所需协议。宿主取消 `ctx` 后仍可调用 `Close` 等待资源回收，也可以直接用 `Close` 停止。`Wait` 只等待服务退出，不主动停止。
+- 完整可运行示例见 [examples/embedded](examples/embedded)：`go run ./examples/embedded -config /path/to/go-zlm.ini -assets /path/to/assets`。
+
 ## 开发方式
 
 目标是对外效果一致，内部用 Go 的写法。测试先行：先在官方 C++ 版上录制金样（`testdata/golden/`），再读上游代码弄清行为，用 Go 的风格实现，并用同一套测试验证。
