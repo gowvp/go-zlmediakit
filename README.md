@@ -268,7 +268,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`）
 - [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
-- [x] PROTO-028 HLS fMP4 切片生成 ★（测试：`conformance/live_containers_test.go`）
+- [x] PROTO-028 HLS fMP4 切片生成 ★，支持 `hls.fmp4SegExt` 和同源 DASH 清单 `dash.mpd`（测试：`conformance/live_containers_test.go`、`conformance/dash_test.go`、`internal/hls/dash_test.go`、`internal/httpfile/dash_test.go`）
 - [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
 - [x] PROTO-030 HLS 播放器拉流转协议（测试：`conformance/protocol_convert_test.go`、`internal/hlsplayer/coverage_live_test.go`）
 - [x] PROTO-031 HLS programDateTime 标签（测试：`internal/hls/maker_test.go`、`conformance/hls_test.go`）

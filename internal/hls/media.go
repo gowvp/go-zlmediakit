@@ -25,17 +25,16 @@ type Media struct {
 	src *media.Source
 	reg *media.Registry
 
-	mu         sync.Mutex
-	index      string
-	ready      chan struct{} // 索引有内容时关闭；索引被清空时换一个新的
-	players    []*Player
-	registered bool
-	closed     bool
+	mu          sync.Mutex
+	index, dash playlist
+	players     []*Player
+	registered  bool
+	closed      bool
 }
 
 // newMedia 创建 hls 流对象，此时还没有登记到注册表。
 func newMedia(rec *Recorder, reg *media.Registry, tuple media.MediaTuple, enableVhost bool, clock func() time.Time) *Media {
-	m := &Media{rec: rec, reg: reg, ready: make(chan struct{})}
+	m := &Media{rec: rec, reg: reg, index: playlist{ready: make(chan struct{})}, dash: playlist{ready: make(chan struct{})}}
 	schema := schemaHLS
 	if rec.set.fmp4 {
 		schema = media.SchemaHLSFMP4
@@ -58,15 +57,7 @@ func (m *Media) SetIndex(text string) {
 	}
 	register := !m.registered
 	m.registered = true
-	switch {
-	case text != "":
-		if m.index == "" {
-			close(m.ready)
-		}
-	case m.index != "":
-		m.ready = make(chan struct{})
-	}
-	m.index = text
+	m.index.set(text)
 	m.mu.Unlock()
 	if register {
 		m.register()
@@ -80,19 +71,61 @@ func (m *Media) register() {
 	}
 }
 
+// playlist 保存一种索引及其独立的就绪信号，防止先写完的 m3u8 唤醒等待 MPD 的请求。
+type playlist struct {
+	text  string
+	ready chan struct{}
+}
+
+// set 只在索引可读性变化时切换通知通道，避免每次片内刷新都分配新通道。调用方持有媒体锁。
+func (p *playlist) set(text string) {
+	if p.text == "" && text != "" {
+		close(p.ready)
+	}
+	if p.text != "" && text == "" {
+		p.ready = make(chan struct{})
+	}
+	p.text = text
+}
+
+// setDASH 发布或清空内存清单，媒体源仍由同一批分片的 m3u8 注册。
+func (m *Media) setDASH(text string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !m.closed {
+		m.dash.set(text)
+	}
+}
+
 // Index 返回当前内存里的 m3u8 文本，还没有生成时为空串。
 func (m *Media) Index() string {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.index
+	return m.index.text
 }
 
-// WaitIndex 等到有 m3u8 文本就返回它。ctx 取消或这路流关闭时返回 false。
-// 官方版在这里一直等下去，直到客户端断开；ctx 取消正对应客户端断开。
+// DASH 读取当前清单，已经找到流的播放器无需再查注册表。
+func (m *Media) DASH() string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.dash.text
+}
+
+// WaitIndex 等待第一份 m3u8，客户端断开或关流时停止等待。
 func (m *Media) WaitIndex(ctx context.Context) (string, bool) {
+	return m.wait(ctx, &m.index)
+}
+
+// WaitDASH 等待第一份 MPD，避免首个切片刚生成就返回空文件。
+func (m *Media) WaitDASH(ctx context.Context) (string, bool) {
+	return m.wait(ctx, &m.dash)
+}
+
+// wait 只在拿快照时持锁，等待中不阻塞切片和关流。
+func (m *Media) wait(ctx context.Context, p *playlist) (string, bool) {
 	for {
 		m.mu.Lock()
-		text, ready, closed := m.index, m.ready, m.closed
+		text, ready, closed := p.text, p.ready, m.closed
 		m.mu.Unlock()
 		if text != "" {
 			return text, true
@@ -150,10 +183,12 @@ func (m *Media) close() {
 	players := m.players
 	m.players = nil
 	registered := m.registered
-	if m.index == "" {
-		close(m.ready)
+	for _, p := range []*playlist{&m.index, &m.dash} {
+		if p.text == "" {
+			close(p.ready)
+		}
+		p.text = ""
 	}
-	m.index = ""
 	m.mu.Unlock()
 	for _, p := range players {
 		p.sourceGone()

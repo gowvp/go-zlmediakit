@@ -65,6 +65,10 @@ func (h *Handler) canAccess(r *httpx.Request, tg target, dir bool) (string, *htt
 	}
 	if cookie != nil {
 		g := cookie.Attach().(*grant)
+		if tg.dash && (g.hls == nil || g.hls.streamURL != tg.info.URL()) {
+			// 普通文件、上级目录或其他虚拟主机的授权不足以播放这路流。
+			return h.askPlay(r, tg, params)
+		}
 		if cookiePathMatch(tg.urlPath, g.path) && (g.errMsg == "" || params == "" || params == cookie.UID()) {
 			if g.errMsg == "" && g.hls != nil {
 				// 播放 HLS 的 Cookie 每用一次（取索引、取切片都算）就续期，并且每次响应都重新下发。

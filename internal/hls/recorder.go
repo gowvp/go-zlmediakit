@@ -86,6 +86,7 @@ func (e *Env) recorder(tuple media.MediaTuple, opt media.ProtocolOption, fmp4 bo
 		segKeep: set.SegKeep, fastRegister: set.FastRegister, programDateTime: set.ProgramDateTime, isFMP4: fmp4,
 	}, r.files, e.now)
 	if fmp4 {
+		r.mk.opt.writeDASH = r.writeDASH
 		r.frag = record.NewLiveFMP4Muxer(&r.buf, r.mk.inputData)
 	} else {
 		r.mux = newMPEGMuxer(r.mk.inputData)
@@ -134,6 +135,13 @@ func (r *Recorder) AddTrack(t media.Track) bool {
 			slog.Warn("添加 fMP4 轨道失败", "err", err)
 			return false
 		}
+		if codec := dashCodec(t); codec != "" {
+			if r.mk.opt.codecs != "" {
+				r.mk.opt.codecs += ","
+			}
+			r.mk.opt.codecs += codec
+		}
+		r.mk.opt.haveVideo = r.frag.HaveVideo()
 		return true
 	}
 	return r.mux.addTrack(t)
@@ -191,6 +199,9 @@ func (r *Recorder) InputFrame(f media.Frame) bool {
 func (r *Recorder) dropStale() {
 	r.clearCache(true, false)
 	r.media.SetIndex("")
+	if r.frag != nil {
+		r.media.setDASH("")
+	}
 }
 
 // ResetTracks 在轨道被重置（比如换了编码重新推流）时调用：当前切片收尾，换一个全新的封装上下文。
@@ -203,6 +214,8 @@ func (r *Recorder) ResetTracks() {
 	if r.frag != nil {
 		r.flush()
 		r.mk.flushLastSegment(false)
+		r.mk.opt.codecs = ""
+		r.mk.opt.haveVideo = false
 		r.initialized = false
 		r.frag = record.NewLiveFMP4Muxer(&r.buf, r.mk.inputData)
 	} else {
@@ -262,11 +275,24 @@ func (r *Recorder) clearCache(immediately, eof bool) {
 	}
 	list := r.files.pendingFiles()
 	if r.set.fmp4 && (eof || !r.initialized) {
-		list = append(list, r.files.prefix+"/"+initName)
+		// deleteFiles 从最后一个文件的目录向上清理，初始化段必须排在日期子目录里的分片前。
+		list = append([]string{r.files.prefix + "/" + initName}, list...)
 	}
 	r.files.removeFiles(list, immediately)
 	r.mk.reset()
 	r.files.reset()
+}
+
+// writeDASH 在切片收尾时同步落盘，片内刷新只更新内存。即使磁盘写失败也允许读取内存清单。
+func (r *Recorder) writeDASH(text string, memoryOnly bool) {
+	if !memoryOnly {
+		path := r.files.prefix + "/" + dashName
+		r.files.reusePath(path)
+		if err := writeFile(path, []byte(text)); err != nil {
+			slog.Warn("创建 DASH 清单失败", "path", path, "err", err)
+		}
+	}
+	r.media.setDASH(text)
 }
 
 // recordTs 在一个切片完成后异步发 on_record_ts；回调要等对端响应，不能卡住出帧。

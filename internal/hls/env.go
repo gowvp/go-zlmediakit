@@ -16,6 +16,7 @@ import (
 
 // Settings 是 config.ini 里 [hls] 段和相关开关的取值，创建输出时读一次快照，运行中不再变化（和官方一致）。
 type Settings struct {
+	FMP4SegExt        string        // hls.fmp4SegExt 只影响媒体片，初始化段始终使用 init.mp4。
 	SegDuration       float32       // hls.segDur：切片时长（秒）
 	SegNumber         uint32        // hls.segNum：m3u8 里保留的切片个数，0 表示点播
 	SegDelay          uint32        // hls.segDelay：延迟窗口多包含的切片个数
@@ -33,6 +34,7 @@ type Settings struct {
 // LoadSettings 从配置快照读出 HLS 设置，键名和官方 config.ini 一致。
 func LoadSettings(snap *config.Snapshot) Settings {
 	return Settings{
+		FMP4SegExt:        segmentExtension(snap.Get("hls.fmp4SegExt")),
 		SegDuration:       float32(snap.Float64("hls.segDur")),
 		SegNumber:         snap.Uint32("hls.segNum"),
 		SegDelay:          snap.Uint32("hls.segDelay"),

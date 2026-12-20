@@ -52,7 +52,7 @@ func checkFMP4Files(t *testing.T, te *testEnv, want bool) {
 	t.Helper()
 	for _, stream := range []string{"restart", "other"} {
 		dir := te.streamDir("live", stream)
-		for _, name := range []string{"init.mp4", "hls.fmp4.m3u8", "hls.fmp4_delay.m3u8", "2026-12-18/23/28-06_0.mp4"} {
+		for _, name := range []string{"dash.mpd", "init.mp4", "hls.fmp4.m3u8", "hls.fmp4_delay.m3u8", "2026-12-18/23/28-06_0.mp4"} {
 			if exists(dir+"/"+name) != want {
 				t.Errorf("%s/%s 存在状态应为 %t", stream, name, want)
 			}

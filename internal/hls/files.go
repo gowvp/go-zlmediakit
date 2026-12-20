@@ -31,6 +31,10 @@ const (
 	segmentExt = ".ts"
 	// fmp4Ext 与独立索引里的媒体段扩展名一致。
 	fmp4Ext = ".mp4"
+	// dashName 是同一路 fMP4 的第二份清单，清理时跟随同一批分片。
+	dashName = "dash.mpd"
+	// 给日期、序号和目录预留空间，避免配置后缀过长导致创建文件失败。
+	maxExtLength = 128
 	// dateLayout、hourLayout、timeLayout 是切片目录和文件名里的时间格式（本地时间）：日期目录、小时目录、分秒。
 	dateLayout = "2006-01-02"
 	hourLayout = "15"
@@ -93,13 +97,28 @@ func delayPath(p string) string {
 	return p
 }
 
+// segmentExtension 给没有点的后缀补点，禁止目录跳转、URL 控制符及同流 TS 文件重名。
+// 对配置做一次线性检查，切片时直接使用处理好的值。
+func segmentExtension(ext string) string {
+	ext = strings.TrimPrefix(ext, ".")
+	if ext == "" || len(ext) > maxExtLength || strings.EqualFold(ext, "ts") || strings.HasSuffix(ext, ".") {
+		return fmp4Ext
+	}
+	for _, c := range ext {
+		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '-' || c == '_' || c == '.') {
+			return fmp4Ext
+		}
+	}
+	return "." + ext
+}
+
 // openSegment 新开一个切片文件，返回写进 m3u8 的名字：日期目录/小时目录/分-秒_序号.ts，有参数时后面接 ?参数。
 func (f *fileSink) openSegment(index uint64) string {
 	now := f.env.now()
 	dir := now.Format(dateLayout) + "/" + now.Format(hourLayout) + "/"
 	ext := segmentExt
 	if f.set.fmp4 {
-		ext = fmp4Ext
+		ext = f.set.FMP4SegExt
 	}
 	name := dir + now.Format(timeLayout) + "_" + strconv.FormatUint(index, 10) + ext
 	path := f.prefix + "/" + name
@@ -249,6 +268,9 @@ func (f *fileSink) saveCurrentDir() {
 // pendingFiles 列出直播结束时要清理的文件：两份索引、没删的切片（按序号从小到大）。
 func (f *fileSink) pendingFiles() []string {
 	list := []string{f.pathHLS, f.pathDelay}
+	if f.set.fmp4 {
+		list = append(list, f.prefix+"/"+dashName)
+	}
 	for _, i := range slices.Sorted(maps.Keys(f.segPaths)) {
 		list = append(list, f.segPaths[i])
 	}

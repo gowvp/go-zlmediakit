@@ -22,6 +22,8 @@ const (
 
 // segment 是 m3u8 里一个切片的记录。
 type segment struct {
+	startMs    int64 // 分片在完整媒体时间轴中的起点，滑窗后仍然有效。
+	size       int64 // 实际写出的分片字节数，供 DASH 计算带宽。
 	durationMs int
 	name       string // 写进 m3u8 的名字：相对目录加文件名，带参数时后面接 ?参数
 	dateTime   string // EXT-X-PROGRAM-DATE-TIME 的值，没开启时为空
@@ -37,6 +39,10 @@ type makerOptions struct {
 	fastRegister    bool    // hls.fastRegister
 	programDateTime bool    // hls.programDateTime
 	isFMP4          bool    // protocol.enable_hls_fmp4
+
+	writeDASH func(string, bool) // fMP4 共用同一批分片，刷新时只更新内存。
+	codecs    string
+	haveVideo bool
 }
 
 // makerSink 是切片器的输出端：由它真正创建、写入和删除切片文件、写索引文件。
@@ -60,6 +66,9 @@ type maker struct {
 	sink makerSink
 	now  func() time.Time
 
+	dash             dashClock
+	totalMs          int64
+	segmentBytes     int64
 	fileIndex        uint64
 	lastTimestamp    uint64
 	lastSegTimestamp uint64
@@ -96,6 +105,10 @@ func (m *maker) inputData(data []byte, timestamp uint64, idr bool) {
 	}
 	if m.lastFileName != "" {
 		m.sink.writeSegment(data)
+		if m.opt.isFMP4 {
+			m.segmentBytes += int64(len(data))
+			m.publishDASH(false, true)
+		}
 		m.lastTimestamp = timestamp
 	}
 }
@@ -134,13 +147,18 @@ func (m *maker) flushLastSegment(eof bool) {
 	if m.opt.programDateTime {
 		m.lastSegDateTime = m.lastSegWallClock.UTC().Format(programDateTimeLayout)
 	}
-	m.segments = append(m.segments, segment{durationMs: dur, name: m.lastFileName, dateTime: m.lastSegDateTime})
+	m.segments = append(m.segments, segment{startMs: m.totalMs, size: m.segmentBytes, durationMs: dur, name: m.lastFileName, dateTime: m.lastSegDateTime})
+	m.totalMs += int64(dur)
+	m.segmentBytes = 0
 	m.lastFileName = ""
 	m.delOldSegment()
 	m.sink.flushSegment(uint64(dur), m.lastSegDateTime)
 	m.makeIndexFile(false, eof)
 	if m.opt.segDelay > 0 {
 		m.makeIndexFile(true, eof)
+	}
+	if m.opt.isFMP4 {
+		m.publishDASH(eof, false)
 	}
 }
 

@@ -104,6 +104,7 @@ type target struct {
 	filePath string          // 磁盘上的绝对路径
 	urlPath  string          // 规范化后的请求路径，Hook、Cookie 作用域和目录页标题都用它
 	info     media.MediaInfo // 请求地址解析出的流标识；HLS 请求里协议已改成 hls、流名已去掉 /hls.m3u8
+	dash     bool            // 是否读取同一 fMP4 流的 DASH 清单。
 	hls      bool            // 是不是播放 HLS 的请求（以 /hls.m3u8 结尾，且接了 HLS 服务）
 }
 

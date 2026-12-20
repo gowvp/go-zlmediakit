@@ -21,6 +21,8 @@ const (
 	hlsIndexSuffix = "/hls.m3u8"
 	// fmp4Suffix 将 fMP4 索引请求送往独立的媒体源和鉴权。
 	fmp4Suffix = "/hls.fmp4.m3u8"
+	// dashSuffix 和 fMP4 索引走同一播放会话，只有清单内容不同。
+	dashSuffix = "/dash.mpd"
 
 	// schemaHLS 是 HLS 流在注册表里的协议名。
 	schemaHLS = "hls"
@@ -37,7 +39,8 @@ const (
 // hlsState 是 HLS 播放 Cookie 带的状态：播放会话，以及它找流的进度。
 // 同一个播放器可能同时发几个请求，所以字段由锁保护。
 type hlsState struct {
-	player *hls.Player
+	player    *hls.Player
+	streamURL string // 鉴权时的协议、虚拟主机、应用和流名，防止 MPD 串流。
 
 	mu      sync.Mutex
 	findSrc bool      // 是否已经找到过这路流
@@ -79,19 +82,26 @@ func hlsStateOf(c *httpcookie.Cookie) *hlsState {
 	return nil
 }
 
-// markHLS 判断请求是不是播放 HLS：接了 HLS 服务且匹配 TS 或 fMP4 索引时，
-// 按格式选协议，从流名去掉对应的索引后缀（和官方一样整串替换）。
+// markHLS 判断请求是不是播放 HLS：接了 HLS 服务且匹配 TS、fMP4 或 DASH 索引时，
+// 按格式选协议，从流名去掉对应的索引后缀。DASH 只移除最后的文件名，保留同名的父目录。
 func (h *Handler) markHLS(tg target) target {
 	suffix, schema := hlsIndexSuffix, schemaHLS
-	if strings.HasSuffix(tg.filePath, fmp4Suffix) {
+	if strings.HasSuffix(tg.filePath, dashSuffix) {
+		suffix, schema = dashSuffix, media.SchemaHLSFMP4
+	} else if strings.HasSuffix(tg.filePath, fmp4Suffix) {
 		suffix, schema = fmp4Suffix, media.SchemaHLSFMP4
 	}
 	if h.hls == nil || !strings.HasSuffix(tg.filePath, suffix) {
 		return tg
 	}
 	tg.hls = true
+	tg.dash = suffix == dashSuffix
 	tg.info.Schema = schema
-	tg.info.Stream = strings.ReplaceAll(tg.info.Stream, suffix, "")
+	if tg.dash {
+		tg.info.Stream = strings.TrimSuffix(tg.info.Stream, suffix)
+	} else {
+		tg.info.Stream = strings.ReplaceAll(tg.info.Stream, suffix, "")
+	}
 	return tg
 }
 
@@ -107,7 +117,7 @@ func (h *Handler) askPlay(r *httpx.Request, tg target, params string) (string, *
 		}
 	}
 	scope := tg.urlPath[:strings.LastIndex(tg.urlPath, "/")+1]
-	g := &grant{path: normalizeCookiePath(scope), errMsg: errMsg, hls: &hlsState{player: h.hls.NewPlayer(tg.info, sock)}}
+	g := &grant{path: normalizeCookiePath(scope), errMsg: errMsg, hls: &hlsState{player: h.hls.NewPlayer(tg.info, sock), streamURL: tg.info.URL()}}
 	return errMsg, h.cookies.AddFor(cookieName, params, hlsCookieLife, g)
 }
 
@@ -133,17 +143,20 @@ func localAddr(r *http.Request) (string, uint16) {
 	return ap.Addr().Unmap().WithZone("").String(), ap.Port()
 }
 
-// replyIndex 回复 HLS 的 m3u8：优先用内存里的索引。会话已经知道流在哪就直接取；
+// replyIndex 回复 HLS 或 DASH 清单：优先用内存里的索引。会话已经知道流在哪就直接取；
 // 最近刚找过流（流可能刚好没了）就按磁盘文件回复；否则去注册表找流（流没注册时会等一等，并触发按需拉流），
 // 找到后让会话成为观看者，再等第一份索引生成。流不在线时按磁盘文件回复，通常是 404。
 func (h *Handler) replyIndex(r *httpx.Request, tg target, cookie *httpcookie.Cookie) httpx.Reply {
 	hs := hlsStateOf(cookie)
 	if hs == nil {
-		slog.Warn("访问 m3u8 时没有 HLS 播放 Cookie", "path", tg.filePath)
+		slog.Warn("访问播放清单时没有 HLS 播放 Cookie", "path", tg.filePath)
 		return withCookie(h.sendFile(r, tg.filePath), cookie)
 	}
 	path := h.hlsPath(r, tg, hs.rootPath())
 	if m := hs.player.Media(); m != nil && m.Source().Schema() == tg.info.Schema {
+		if tg.dash {
+			return h.hlsReply(r, cookie, hs, path, m.DASH())
+		}
 		return h.hlsReply(r, cookie, hs, path, m.Index())
 	}
 	if hs.recentlyFound() {
@@ -154,7 +167,11 @@ func (h *Handler) replyIndex(r *httpx.Request, tg target, cookie *httpcookie.Coo
 		return h.hlsReply(r, cookie, hs, path, "")
 	}
 	hs.found(m)
-	index, ok := m.WaitIndex(r.Context())
+	wait := m.WaitIndex
+	if tg.dash {
+		wait = m.WaitDASH
+	}
+	index, ok := wait(r.Context())
 	if !ok {
 		// 客户端断开或流关闭了：没有内存索引，按磁盘文件回复。
 		return h.hlsReply(r, cookie, hs, path, "")
