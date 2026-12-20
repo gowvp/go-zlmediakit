@@ -103,6 +103,8 @@ func (s *publishStream) describe() error {
 		switch t := tr.(type) {
 		case *media.H264Track:
 			params = [][]byte{t.SPS(), t.PPS()}
+		case *media.H265Track:
+			params = [][]byte{t.VPS(), t.SPS(), t.PPS()}
 		case *media.AACTrack:
 			params = [][]byte{t.Config()}
 		}
@@ -117,21 +119,22 @@ func (s *publishStream) describe() error {
 	return nil
 }
 
-// setup 使用和会话一致的负载类型、采样率和通道号，视频与音频的序号分别维护。
+// setup 为每条轨道分配通道和发送统计，原生 RTP 已经打好包，只为转协议轨道创建打包器。
 func (s *publishStream) setup(d *SDPTrack, ch uint8) error {
-	mtu := publishVideoMTU
-	if d.Type == media.TrackAudio {
-		mtu = publishAudioMTU
-	}
-	m, err := rtp.NewMaker(rtp.MakerConfig{PayloadType: uint8(d.PT), SSRC: (rand.Uint32()|1)*2 + uint32(d.Type), MTU: mtu, SampleRate: uint32(d.SampleRate), Interleaved: ch})
-	if err != nil {
-		return err
-	}
 	t := &publishTrack{channel: ch, reports: rtp.NewSendContext(nil), last: time.Now()}
-	if d.Type == media.TrackVideo {
-		t.encode = rtp.NewH264Encoder(m, rtp.VideoOptions{StapA: true, LowLatency: true}).Input
-	} else {
-		t.encode = rtp.NewAACEncoder(m).Input
+	if s.packets == nil {
+		mtu := publishVideoMTU
+		if d.Type == media.TrackAudio {
+			mtu = publishAudioMTU
+		}
+		m, err := rtp.NewMaker(rtp.MakerConfig{PayloadType: uint8(d.PT), SSRC: (rand.Uint32()|1)*2 + uint32(d.Type), MTU: mtu, SampleRate: uint32(d.SampleRate), Interleaved: ch})
+		if err != nil {
+			return err
+		}
+		t.encode, err = d.NewEncoder(m, rtp.VideoOptions{StapA: true, LowLatency: true})
+		if err != nil {
+			return err
+		}
 	}
 	s.channels[d.Type] = t
 	return nil

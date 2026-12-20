@@ -45,12 +45,8 @@ func (srv *Server) packetizer(out *live, desc *rtsp.SDPTrack) error {
 		return err
 	}
 	out.ssrc[kind] = ssrc
-	if kind == media.TrackVideo {
-		out.encode[kind] = rtp.NewH264Encoder(maker, rtp.VideoOptions{StapA: srv.cfg.StapA, LowLatency: srv.cfg.LowLatency}).Input
-	} else {
-		out.encode[kind] = rtp.NewAACEncoder(maker).Input
-	}
-	return nil
+	out.encode[kind], err = desc.NewEncoder(maker, rtp.VideoOptions{StapA: srv.cfg.StapA, LowLatency: srv.cfg.LowLatency})
+	return err
 }
 
 // sendFrames 订阅推流进程中的帧缓存，播放结束即退订，推流结束同步关闭播放连接。
@@ -74,10 +70,11 @@ func (s *session) sendFrames(ctx context.Context) {
 
 // sendFrame 只打包 SDP 宣告的编码，分片后每个 RTP 包仍走同一套 TCP 或 UDP 发送逻辑。
 func (s *session) sendFrame(f media.Frame) error {
-	if f.Codec != media.CodecH264 && f.Codec != media.CodecAAC {
+	kind := f.Codec.TrackType()
+	if kind != media.TrackAudio && kind != media.TrackVideo {
 		return nil
 	}
-	encode := s.stream.encode[f.Codec.TrackType()]
+	encode := s.stream.encode[kind]
 	if encode == nil {
 		return nil
 	}

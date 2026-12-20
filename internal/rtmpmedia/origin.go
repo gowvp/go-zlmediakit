@@ -176,6 +176,8 @@ func (t streamTrack) PlaybackConfig() (media.TrackInfo, int, [][]byte) {
 	switch tr := t.Track.(type) {
 	case *media.H264Track:
 		params = [][]byte{slices.Clone(tr.SPS()), slices.Clone(tr.PPS())}
+	case *media.H265Track:
+		params = [][]byte{slices.Clone(tr.VPS()), slices.Clone(tr.SPS()), slices.Clone(tr.PPS())}
 	case *media.AACTrack:
 		params = [][]byte{slices.Clone(tr.Config())}
 	}

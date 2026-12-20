@@ -2,10 +2,12 @@ package rtsp
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
 const (
@@ -13,15 +15,20 @@ const (
 	dynamicPT = 96
 	// profileEnd 是 SPS 中 NAL 头和三个 profile 字节的总长度。
 	profileEnd = 4
+	// PCMA 和 PCMU 的单声道 8000 Hz 使用 RFC 3551 静态负载号，不额外写 rtpmap。
+	pcmaPT = 8
+	pcmuPT = 0
 )
 
 // MediaDescription 让推流和转协议播放共用同一套 SDP 参数和负载分配。
 type MediaDescription struct{ StapA bool }
 
 // WriteMedia 用发布时的配置生成媒体段，编码参数不完整时不向播放器宣告这条轨道。
+// 允许超长：各编码先完成参数检查，再统一写入完整的媒体段，避免失败后留下部分 SDP。
 func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.TrackInfo, bitrate int, params [][]byte) bool {
 	pt := dynamicPT + index
 	var mapping, fmtp string
+	encode := base64.StdEncoding.EncodeToString
 	switch info.CodecID {
 	case media.CodecH264:
 		if len(params) != 2 || len(params[0]) < profileEnd || len(params[1]) == 0 {
@@ -32,8 +39,25 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 			mode = 1
 		}
 		mapping = "H264/90000"
-		encode := base64.StdEncoding.EncodeToString
 		fmtp = fmt.Sprintf("packetization-mode=%d; profile-level-id=%X; sprop-parameter-sets=%s,%s", mode, params[0][1:profileEnd], encode(params[0]), encode(params[1]))
+	case media.CodecH265:
+		if len(params) != 3 || len(params[0]) == 0 || len(params[2]) == 0 {
+			return false
+		}
+		profile, tier, level, ok := media.HEVCProfileTierLevel(params[1])
+		if !ok {
+			return false
+		}
+		mapping = "H265/90000"
+		fmtp = fmt.Sprintf("level-id=%d; profile-id=%d; tier-flag=%d; sprop-vps=%s; sprop-sps=%s; sprop-pps=%s", level, profile, tier, encode(params[0]), encode(params[1]), encode(params[2]))
+	case media.CodecG711A, media.CodecG711U:
+		pt = pcmaPT
+		if info.CodecID == media.CodecG711U {
+			pt = pcmuPT
+		}
+		if spec := staticPayloads[pt]; info.SampleRate != spec.clockRate || info.Channels != spec.channels {
+			return false
+		}
 	case media.CodecAAC:
 		if len(params) != 1 || info.SampleRate <= 0 || info.Channels <= 0 {
 			return false
@@ -51,6 +75,39 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 	if kbps := bitrate >> 10; kbps > 0 {
 		fmt.Fprintf(b, "b=AS:%d\r\n", kbps)
 	}
-	fmt.Fprintf(b, "a=rtpmap:%d %s\r\na=fmtp:%d %s\r\na=control:trackID=%d\r\n", pt, mapping, pt, fmtp, index)
+	if mapping != "" {
+		fmt.Fprintf(b, "a=rtpmap:%d %s\r\na=fmtp:%d %s\r\n", pt, mapping, pt, fmtp)
+	}
+	fmt.Fprintf(b, "a=control:trackID=%d\r\n", index)
 	return true
+}
+
+// NewEncoder 让播放和主动推送按同一个 SDP 选择打包器，同类型的其他编码帧不得混入。
+func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(media.Frame) []*rtp.Packet, error) {
+	info, ok, err := t.TrackInfo()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errors.New("rtsp: 轨道配置无效")
+	}
+	var encode func(media.Frame) []*rtp.Packet
+	switch info.CodecID {
+	case media.CodecH264:
+		encode = rtp.NewH264Encoder(maker, opt).Input
+	case media.CodecH265:
+		encode = rtp.NewH265Encoder(maker, opt).Input
+	case media.CodecAAC:
+		encode = rtp.NewAACEncoder(maker).Input
+	case media.CodecG711A, media.CodecG711U:
+		encode = rtp.NewG711Encoder(maker, info.SampleRate, info.Channels, info.SampleBit).Input
+	default:
+		return nil, errors.New("rtsp: 没有对应的 RTP 打包器")
+	}
+	return func(f media.Frame) []*rtp.Packet {
+		if f.Codec != info.CodecID {
+			return nil
+		}
+		return encode(f)
+	}, nil
 }

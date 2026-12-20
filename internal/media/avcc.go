@@ -135,6 +135,16 @@ func parseHEVCVPS(vps []byte, out *hevcProfile) error {
 	return nil
 }
 
+// HEVCProfileTierLevel 只读取 SDP 需要的 SPS 主层信息，避免创建整份 hvcC 或误用 VPS 中的参数。
+func HEVCProfileTierLevel(sps []byte) (profile, tier, level byte, ok bool) {
+	rbsp := unescapeRBSP(sps)
+	var p hevcProfile
+	if len(rbsp) < hevcMinParamLen || parseHEVCPTL(rbsp[hevcMinParamLen:], int(rbsp[2]>>1)&7, &p) == 0 {
+		return 0, 0, 0, false
+	}
+	return p.spaceTierIdc & 31, p.spaceTierIdc >> 5 & 1, p.level, true
+}
+
 // parseHEVCRecordSPS 读 SPS 里的 profile_tier_level、色度格式和位深（会覆盖 VPS 里取到的 profile）。
 func parseHEVCRecordSPS(sps []byte, out *hevcProfile) error {
 	rbsp := unescapeRBSP(sps)

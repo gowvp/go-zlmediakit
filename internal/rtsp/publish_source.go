@@ -98,12 +98,13 @@ func (s *publishStream) sendLocal(ctx context.Context, c *publishConn) error {
 	}
 }
 
-// sendFrame 仅对 SDP 已宣告的音视频打包，避免把其他轨道的媒体当作 H264 或 AAC 发送。
+// sendFrame 仅对 SDP 已宣告的音视频打包，避免用没有协商的类型索引通道。
 func (s *publishStream) sendFrame(c *publishConn, f media.Frame) error {
-	if f.Codec != media.CodecH264 && f.Codec != media.CodecAAC {
+	kind := f.Codec.TrackType()
+	if kind != media.TrackAudio && kind != media.TrackVideo {
 		return nil
 	}
-	tr := s.channels[f.Codec.TrackType()]
+	tr := s.channels[kind]
 	if tr == nil {
 		return nil
 	}
