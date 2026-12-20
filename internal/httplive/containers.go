@@ -41,14 +41,18 @@ func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *m
 }
 
 // pumpContainer 从真实推流的帧环重放最近的 GOP，再跟随实时帧。每个读者独立封装，慢连接不会堵住推流。
+// 允许超长：取轨道、订阅和两种退出信号共用同一个读者生命周期。
 func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) error) error {
 	mux, err := media.MuxerFromSource(src)
 	if err != nil {
 		return err
 	}
 	tracks := mux.Tracks(true)
-	// 查询返回的是逆序轨道，官方封装器先写视频再写音频。这里只排序本次查询的副本。
-	slices.SortStableFunc(tracks, func(a, b media.Track) int { return int(a.Codec().TrackType()) - int(b.Codec().TrackType()) })
+	// 官方自动输出先写视频。手动开启时按 getTracks 的顺序补轨道，视频先到时反而先写音频。
+	dynamic, done := src.ContainerInfo()
+	if !dynamic {
+		slices.SortStableFunc(tracks, func(a, b media.Track) int { return int(a.Codec().TrackType()) - int(b.Codec().TrackType()) })
+	}
 	sub := mux.Subscribe(ring.SubOptions{MaxGop: 1})
 	defer sub.Close()
 	src.AddReader()
@@ -65,6 +69,8 @@ func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) er
 	}
 	for writeErr == nil {
 		select {
+		case <-done:
+			return nil
 		case <-ctx.Done():
 			return ctx.Err()
 		case item, ok := <-sub.C():

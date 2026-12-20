@@ -19,8 +19,24 @@ func (a *API) registerRecordAPIs() {
 	a.register("/index/api/deleteRecordDirectory", a.deleteRecordDirectory)
 }
 
-// startRecord 开始录制 HLS 或 MP4 文件。
-// 允许超长：需要集中进行必填参数校验、流查找与录制参数转换。
+// recordOutput 让三个录制接口使用同一组类型编号，未知类型保留各接口自己的失败响应。
+func recordOutput(typ string) media.OutputKind {
+	switch typ {
+	case "0":
+		return media.OutputHLS
+	case "1":
+		return media.OutputMP4
+	case "2":
+		return media.OutputHLSFMP4
+	case "3":
+		return media.OutputFMP4
+	case "4":
+		return media.OutputTS
+	}
+	return ""
+}
+
+// startRecord 在已鉴权的直播上开启切片、录像或直播容器，找不到流时优先返回无流错误。
 func (a *API) startRecord(c *call) error {
 	if err := c.checkSecret(); err != nil {
 		return err
@@ -34,27 +50,14 @@ func (a *API) startRecord(c *call) error {
 		return notFound("can not find the stream")
 	}
 
-	typ := c.Value("type")
+	kind := recordOutput(c.Value("type"))
 	maxSec, err := strconv.ParseUint(c.Value("max_second"), 10, 64)
 	if err != nil {
 		maxSec = 0
 	}
 	customPath := c.Value("customized_path")
 
-	var kind media.OutputKind
-	switch typ {
-	case "0":
-		kind = media.OutputHLS
-	case "1":
-		kind = media.OutputMP4
-	default:
-		c.val["result"] = false
-		c.val["code"] = codeOtherFailed
-		c.val["msg"] = "start record failed"
-		return nil
-	}
-
-	ok := src.SetupRecord(kind, true, customPath, maxSec)
+	ok := kind != "" && src.SetupRecord(kind, true, customPath, maxSec)
 	c.val["result"] = ok
 	if ok {
 		c.val["code"] = codeSuccess
@@ -80,21 +83,15 @@ func (a *API) stopRecord(c *call) error {
 		return notFound("can not find the stream")
 	}
 
-	typ := c.Value("type")
-	var kind media.OutputKind
-	switch typ {
-	case "0":
-		kind = media.OutputHLS
-	case "1":
-		kind = media.OutputMP4
-	default:
+	kind := recordOutput(c.Value("type"))
+	ok := kind != "" && src.SetupRecord(kind, false, "", 0)
+	// 原有 HLS 和 MP4 接口对存在的流重复停止始终返回成功。
+	if !ok && kind != media.OutputHLS && kind != media.OutputMP4 {
 		c.val["result"] = false
 		c.val["code"] = codeOtherFailed
 		c.val["msg"] = "stop record failed"
 		return nil
 	}
-
-	src.SetupRecord(kind, false, "", 0)
 	c.val["result"] = true
 	c.val["code"] = codeSuccess
 	c.val["msg"] = "success"
@@ -115,17 +112,9 @@ func (a *API) isRecording(c *call) error {
 		return notFound("can not find the stream")
 	}
 
-	typ := c.Value("type")
-	status := false
-	switch typ {
-	case "0":
-		status = src.IsOutputRecording(media.OutputHLS)
-	case "1":
-		status = src.IsOutputRecording(media.OutputMP4)
-	}
-
+	kind := recordOutput(c.Value("type"))
 	c.val["code"] = codeSuccess
-	c.val["status"] = status
+	c.val["status"] = kind != "" && src.IsOutputRecording(kind)
 	return nil
 }
 

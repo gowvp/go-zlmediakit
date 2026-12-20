@@ -2,6 +2,7 @@ package conformance
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -44,7 +45,10 @@ func containerCase(t *testing.T) *harness.Case {
 		hlsOverlay("protocol", "enable_hls_fmp4", "1"), hlsOverlay("protocol", "hls_save_path", "./www"), hlsOverlay("hls", "segDur", "1"),
 	}}})
 	srv := c.Server()
-	push, err := harness.PushRTMP(t.Context(), "rtmp://"+harness.ServerAddr(srv, srv.Ports().RTMP)+"/live/flv41", harness.StreamSpec{Video: "h264", Audio: "aac"})
+	// 测试上下文会在清理前取消。推流先由 Stop 回收，再取消独立上下文。
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	push, err := harness.PushRTMP(ctx, "rtmp://"+harness.ServerAddr(srv, srv.Ports().RTMP)+"/live/flv41", harness.StreamSpec{Video: "h264", Audio: "aac"})
 	if err != nil {
 		t.Fatal(err)
 	}

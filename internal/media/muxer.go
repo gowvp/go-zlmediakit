@@ -86,6 +86,8 @@ type Muxer struct {
 	factories map[OutputKind]OutputFactory
 	sink      *Sink
 
+	recordMu sync.Mutex             // 串行开关动态输出，避免重复创建同一份切片或直播源。
+	live     map[OutputKind]*Source // 只保存动态登记的直播容器，自动登记的由推流端回收。
 	mu       sync.RWMutex
 	opt      ProtocolOption
 	outputs  map[OutputKind]Output

@@ -152,8 +152,15 @@ func (m *Muxer) SetupRecord(k OutputKind, start bool, customPath string, maxSeco
 	if !isRecordKind(k) {
 		return false
 	}
+	if k == OutputHLSFMP4 || k == OutputFMP4 || k == OutputTS {
+		m.recordMu.Lock()
+		defer m.recordMu.Unlock()
+	}
 	if start {
 		m.startOutput(k, customPath, maxSecond)
+		if k != OutputHLS && k != OutputMP4 {
+			return m.IsRecording(k)
+		}
 	} else {
 		m.stopOutput(k)
 	}
@@ -173,7 +180,7 @@ func isRecordKind(k OutputKind) bool {
 	return false
 }
 
-// startOutput 创建一路录制：先改选项里的路径，再让它补上已就绪的轨道，最后重放缓存的 GOP。
+// startOutput 创建一路录制并重放现有轨道和 GOP。录像和 fMP4 切片必须无缝切换到实时帧。
 func (m *Muxer) startOutput(k OutputKind, customPath string, maxSecond uint64) {
 	m.mu.Lock()
 	if m.closed || m.outputs[k] != nil {
@@ -194,7 +201,7 @@ func (m *Muxer) startOutput(k OutputKind, customPath string, maxSecond uint64) {
 	}
 	// Sink 分发时也持有轨道锁，所以先取轨道，再锁住录像从缓存切到实时帧的窗口。
 	tracks := m.sink.Tracks(true)
-	if k == OutputMP4 {
+	if k == OutputMP4 || k == OutputHLSFMP4 {
 		m.frameMu.Lock()
 		defer m.frameMu.Unlock()
 		if m.IsRecording(k) {
@@ -237,7 +244,7 @@ func (m *Muxer) stopOutput(k OutputKind) {
 	}
 }
 
-// Close 关闭整个 Muxer：停定时器、关全部输出和帧分发环。可以重复调用。
+// Close 先取走本路全部输出，再在锁外注销直播源、停定时器和帧环，避免回调重入死锁。
 func (m *Muxer) Close() {
 	m.mu.Lock()
 	if m.closed {
@@ -245,11 +252,16 @@ func (m *Muxer) Close() {
 		return
 	}
 	m.closed = true
+	live := m.live
+	m.live = nil
 	outs := m.outputs
 	m.outputs = map[OutputKind]Output{}
 	stop := m.stopTicker
 	sender := m.sender
 	m.mu.Unlock()
+	for _, src := range live {
+		src.Unregister()
+	}
 	if sender != nil {
 		sender.Close()
 	}

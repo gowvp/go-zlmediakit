@@ -9,10 +9,12 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
-// postForm 发送表单请求并解码 JSON 响应。
+// postForm 为每次独立的表单校验创建连接池，避免复用服务端正在关闭的连接。
 func postForm(t *testing.T, target string, form url.Values) map[string]any {
 	t.Helper()
-	resp, err := http.PostForm(target, form)
+	client := &http.Client{Transport: &http.Transport{}}
+	defer client.CloseIdleConnections()
+	resp, err := client.PostForm(target, form)
 	if err != nil {
 		t.Fatal(err)
 	}

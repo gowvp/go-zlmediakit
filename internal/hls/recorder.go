@@ -153,7 +153,9 @@ func (r *Recorder) AddTrackCompleted() {
 		return
 	}
 	defer r.buf.Reset()
-	if err := writeFile(r.files.prefix+"/"+initName, r.buf.Bytes()); err != nil {
+	path := r.files.prefix + "/" + initName
+	r.files.reusePath(path)
+	if err := writeFile(path, r.buf.Bytes()); err != nil {
 		slog.Warn("保存 fMP4 初始化段失败", "err", err)
 		return
 	}

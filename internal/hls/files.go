@@ -112,6 +112,7 @@ func (f *fileSink) openSegment(index uint64) string {
 		}
 		f.curDir = dir
 	}
+	f.reusePath(path)
 	f.file, f.buf = f.create(path, f.set.FileBufSize)
 	f.info.StartTime = uint64(now.Unix())
 	f.info.FileName = name
@@ -188,6 +189,7 @@ func (f *fileSink) writeIndex(text string, delay bool) {
 	if delay {
 		path = f.pathDelay
 	}
+	f.reusePath(path)
 	if err := writeFile(path, []byte(text)); err != nil {
 		slog.Warn("创建 HLS 索引文件失败", "path", path, "err", err)
 		return
@@ -260,7 +262,47 @@ func (f *fileSink) removeFiles(list []string, immediately bool) {
 		deleteFiles(list)
 		return
 	}
-	f.env.afterFunc(f.set.DeleteDelay, func() { deleteFiles(list) })
+	if !f.set.fmp4 {
+		f.env.afterFunc(f.set.DeleteDelay, func() { deleteFiles(list) })
+		return
+	}
+	e := f.env
+	e.cleanupMu.Lock()
+	e.batch++
+	id := e.batch
+	if e.pending == nil {
+		e.pending = make(map[string]uint64)
+	}
+	for _, path := range list {
+		e.pending[path] = id
+	}
+	e.cleanupMu.Unlock()
+	e.afterFunc(f.set.DeleteDelay, func() { e.expireFiles(id, list) })
+}
+
+// reusePath 在创建同名文件前撤销旧批次的删除，已开始的删除要等它结束再写入新文件。
+func (f *fileSink) reusePath(path string) {
+	if !f.set.fmp4 {
+		return
+	}
+	f.env.cleanupMu.Lock()
+	delete(f.env.pending, path)
+	f.env.cleanupMu.Unlock()
+}
+
+// expireFiles 只删除仍属于本批次的文件。检查和删除共用锁，避免检查后才写出的新文件被误删。
+// 按待清理的切片数线性处理，通常只有当前滑动窗口和保留的少量旧片。
+func (e *Env) expireFiles(id uint64, list []string) {
+	e.cleanupMu.Lock()
+	defer e.cleanupMu.Unlock()
+	var expired []string
+	for _, path := range list {
+		if e.pending[path] == id {
+			delete(e.pending, path)
+			expired = append(expired, path)
+		}
+	}
+	deleteFiles(expired)
 }
 
 // reset 关闭当前切片并忘掉所有已登记的切片，用于清空缓存之后重新开始。

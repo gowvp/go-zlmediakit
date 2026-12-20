@@ -186,11 +186,13 @@ type Source struct {
 	readers atomic.Int64
 	owned   atomic.Bool
 
-	mu     sync.RWMutex
-	origin Origin
-	pull   *ffmpegBinding
-	reg    *Registry
-	attach any
+	mu      sync.RWMutex
+	origin  Origin
+	pull    *ffmpegBinding
+	reg     *Registry
+	done    chan struct{} // 直播容器注销时只通知该输出的订阅者，其他协议仍共用帧环。
+	attach  any
+	dynamic bool // 直播中途开启的容器按现有轨道顺序封装。
 }
 
 // NewSource 创建一路流。关闭虚拟主机或 vhost 为空时，vhost 用默认值，和官方构造函数一致。
@@ -436,17 +438,23 @@ func (s *Source) IsRecording(kind RecordKind) bool {
 	return ok && o.IsRecording(kind)
 }
 
-// SetupRecord 开始或停止这路流的一种录制，规则见 Muxer.SetupRecord；流背后没有 Muxer 时返回 false。
+// SetupRecord 让直播容器使用当前源的注册表，文件类录制通过复用器的工厂创建。
 func (s *Source) SetupRecord(k OutputKind, start bool, customPath string, maxSecond uint64) bool {
 	if m := s.muxer(); m != nil {
+		if k == OutputFMP4 || k == OutputTS {
+			return m.setupContainer(s.registry(), k, start)
+		}
 		return m.SetupRecord(k, start, customPath, maxSecond)
 	}
 	return false
 }
 
-// IsOutputRecording 返回这路流的某种录制/输出是否存在；和 IsRecording 的区别是认得全部五种录制类型。
+// IsOutputRecording 查询五种输出。直播容器由客户端按需封装，实际登记决定能否访问。
 func (s *Source) IsOutputRecording(k OutputKind) bool {
 	m := s.muxer()
+	if m != nil && (k == OutputFMP4 || k == OutputTS) {
+		return m.container(s.registry(), k) != nil
+	}
 	return m != nil && m.IsRecording(k)
 }
 
@@ -470,18 +478,36 @@ func (s *Source) Ownership() (release func()) {
 
 // Unregister 把自己从注册表里注销，并发出注销事件。没有注册过或已经注销时返回 false。
 func (s *Source) Unregister() bool {
-	s.mu.RLock()
-	reg := s.reg
-	s.mu.RUnlock()
+	reg := s.registry()
 	return reg != nil && reg.Unregister(s)
 }
 
-// setRegistry 记录流当前所在的注册表（注销后为 nil），供 Unregister 使用。
+// registry 取出当前登记表后释放源锁，避免登记与查询的锁顺序相反。
+func (s *Source) registry() *Registry {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.reg
+}
+
+// ContainerInfo 返回直播容器的创建方式和本次登记的结束通知，供读者选择轨道顺序并在注销时退出。
+func (s *Source) ContainerInfo() (dynamic bool, done <-chan struct{}) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.dynamic, s.done
+}
+
+// setRegistry 同步流的登记和播放生命周期，重新登记时为新读者分配独立通知。
 func (s *Source) setRegistry(r *Registry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.reg = r
+	if r != nil && (s.schema == SchemaTS || s.schema == SchemaFMP4) {
+		s.done = make(chan struct{})
+	}
 	if r == nil {
+		if s.done != nil {
+			close(s.done)
+		}
 		s.pull = nil
 	}
 }

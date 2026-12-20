@@ -6,6 +6,7 @@ package hls
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -69,6 +70,11 @@ type Env struct {
 	Clock func() time.Time
 	// AfterFunc 安排一个延迟任务（流结束后删文件）；为空时用真实定时器。测试里替换成可控的。
 	AfterFunc func(d time.Duration, f func())
+
+	// 只保存等待延迟清理的 fMP4 路径。同一路流重新开启时，新录制会创建新的 fileSink。
+	cleanupMu sync.Mutex
+	batch     uint64
+	pending   map[string]uint64
 }
 
 // now 返回当前时间。
