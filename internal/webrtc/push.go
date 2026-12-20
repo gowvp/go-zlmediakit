@@ -55,6 +55,8 @@ type publisher struct {
 	manager   *Manager
 	pc        *pion.PeerConnection
 	videoSSRC atomic.Uint32
+	// 主动 WHEP 拉流没有本地应答，沿用配置快照；显式的 0 则关闭 REMB。
+	rembBitRate *uint64
 	PublishRequest
 	snap    *config.Snapshot
 	plans   []*playTrack
@@ -69,6 +71,7 @@ type publisher struct {
 func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
 	pub := p.push
 	pub.snap, pub.cancel, pub.pc = snap, p.cancel, p.pc
+	pub.rembBitRate = new(cfg.RembBitRate)
 	raw, err := offer.Marshal()
 	if err != nil {
 		return "", "", errors.New(invalidOrigin)

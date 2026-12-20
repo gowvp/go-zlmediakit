@@ -114,7 +114,7 @@ func (c *call) rtcReply(status int, body string) {
 
 // 允许超长：同一处按官方顺序构造鉴权地址、查找来源和分发会话，避免对讲漏过播放鉴权。
 // exchangeRTC 让鉴权拿到带会话标识的 RTC 地址，只有播放查流时才切换成 RTSP。
-func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
+func (c *call) exchangeRTC(push bool, sdp string) (string, string, error) {
 	req := c.r.Request
 	sock := media.SockInfo{PeerIP: httpx.ConnIP(req), PeerPort: uint16(httpx.PeerPort(req)), Identifier: c.api.hs.SessionID(req)}
 	if a, ok := req.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr); ok {
@@ -125,6 +125,10 @@ func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
 	info, err := media.ParseMediaInfo(raw, c.api.cfg.Snapshot().Bool("general.enableVhost"))
 	if err != nil {
 		return "", "", err
+	}
+	offer := webrtc.Offer{
+		SDP: sdp, PreferredTCP: c.Value("preferred_tcp"), RembBitRate: c.Value("remb_bitrate"),
+		CandUDP: c.Value("cand_udp"), CandTCP: c.Value("cand_tcp"),
 	}
 	opts := c.api.opts
 	if push {

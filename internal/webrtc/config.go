@@ -37,6 +37,8 @@ type Settings struct {
 	MaxBitrate           uint64
 	MinBitrate           uint64
 	PreferredTCP         bool
+	// 信令提供的候选只在当前会话的 SDP 中公布，不改变监听端口。
+	candidates []iceCandidate
 
 	// 以下键在 getServerConfig/setServerConfig 中保留默认值，由后续 RTP/NACK 层消费。
 	MaxRtpCacheMS       uint32

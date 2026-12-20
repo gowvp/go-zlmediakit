@@ -148,22 +148,22 @@ func (m *Manager) peer(cfg Settings, push bool, flow *rtcFlow) (*pion.PeerConnec
 }
 
 // Play 注册协商中的会话，返回后由播放协程接管连接，HTTP 请求结束不会终止播放。
-func (m *Manager) Play(src *media.Source, ip, raw string, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
-	return m.start(&player{src: src, flow: m.newFlow(info, hooks)}, ip, raw)
+func (m *Manager) Play(src *media.Source, ip string, offer Offer, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
+	return m.start(&player{src: src, flow: m.newFlow(info, hooks)}, ip, offer)
 }
 
 // Push 在两种信令入口共用推流会话，拒绝已经登记的同名源，避免抢占正在推送的流。
-func (m *Manager) Push(req PublishRequest, raw string, hooks *hook.Client) (string, string, error) {
+func (m *Manager) Push(req PublishRequest, offer Offer, hooks *hook.Client) (string, string, error) {
 	info := req.outputTuple()
 	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
 		return "", "", errors.New("already publishing")
 	}
 	p := &player{flow: m.newFlow(req.Info, hooks), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame)}}
-	return m.start(p, req.Sock.LocalIP, raw)
+	return m.start(p, req.Sock.LocalIP, offer)
 }
 
 // start 只在协商成功后公布可删除的会话，和关闭共享端口的流程共用一个计数器。
-func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
+func (m *Manager) start(p *player, ip string, offer Offer) (string, string, error) {
 	m.mu.Lock()
 	if m.ctx.Err() != nil {
 		m.mu.Unlock()
@@ -173,6 +173,7 @@ func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
 	m.mu.Unlock()
 	snap := m.cfg.Snapshot()
 	cfg := LoadSettings(snap)
+	cfg.applyOffer(offer)
 	pc, err := m.peer(cfg, p.push != nil, p.flow)
 	if err != nil {
 		m.sessions.Done()
@@ -187,7 +188,7 @@ func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
 	}
 	m.bindDataChannels(p)
 	pc.OnConnectionStateChange(p.state)
-	id, answer, err := p.negotiate(raw, ip, cfg, snap)
+	id, answer, err := p.negotiate(offer.SDP, ip, cfg, snap)
 	if err != nil {
 		p.close()
 		m.sessions.Done()

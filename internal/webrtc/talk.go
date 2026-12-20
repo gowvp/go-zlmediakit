@@ -25,7 +25,7 @@ type talkSession struct {
 }
 
 // Talk 解析官方对讲参数。实际回传连接取自目标源，URL 不能另外指定接收设备。
-func (m *Manager) Talk(src *media.Source, ip, raw string, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
+func (m *Manager) Talk(src *media.Source, ip string, offer Offer, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
 	snap := m.cfg.Snapshot()
 	args := httpx.ParseArgs(info.Params, "&", "=")
 	// 缺省参数按官方的空串处理，留给发送器按实际封装格式校验。
@@ -42,7 +42,7 @@ func (m *Manager) Talk(src *media.Source, ip, raw string, info media.MediaInfo, 
 		G711Duration: snap.Uint32("rtp_proxy.rtp_g711_dur_ms"),
 	}, snap.Get("rtp_proxy.port_range"))
 	talk := &talkSession{sender: sender, frames: make(chan media.Frame), maxSize: snap.Uint32("rtp.rtpMaxSize")}
-	return m.start(&player{src: src, talk: talk, flow: m.newFlow(info, hooks)}, ip, raw)
+	return m.start(&player{src: src, talk: talk, flow: m.newFlow(info, hooks)}, ip, offer)
 }
 
 // configure 只允许话筒回传音频。没有音轨的源仍可接收话筒，有音轨时必须与源的编码匹配。

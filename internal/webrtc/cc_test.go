@@ -127,7 +127,7 @@ func feedbackPush(t *testing.T, m *Manager) (*pion.RTPSender, *media.Source) {
 	}
 	registry := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfig{} })
 	req := PublishRequest{Registry: registry, Info: media.MediaInfo{MediaTuple: media.MediaTuple{App: "live", Stream: "cc"}}, Sock: media.SockInfo{LocalIP: feedbackHost}, Option: media.ProtocolOption{MaxTrack: 1, EnableRTSP: true}}
-	answer := feedbackConnect(t, pc, func(offer string) (string, string, error) { return m.Push(req, offer, nil) })
+	answer := feedbackConnect(t, pc, func(offer string) (string, string, error) { return m.Push(req, Offer{SDP: offer}, nil) })
 	if m.cfg.Snapshot().Uint64(KeyRembBitRate) != 0 && (strings.Contains(answer, "transport-wide-cc") || strings.Contains(answer, "transport-cc")) {
 		t.Fatal("REMB 启用时仍声明 TWCC")
 	}
@@ -168,7 +168,7 @@ func feedbackPlay(t *testing.T, m *Manager, src *media.Source) (*pion.PeerConnec
 	tracks := make(chan *pion.TrackRemote, 1)
 	pc.OnTrack(func(tr *pion.TrackRemote, _ *pion.RTPReceiver) { tracks <- tr })
 	feedbackConnect(t, pc, func(offer string) (string, string, error) {
-		return m.Play(src, feedbackHost, offer, media.MediaInfo{}, nil)
+		return m.Play(src, feedbackHost, Offer{SDP: offer}, media.MediaInfo{}, nil)
 	})
 	select {
 	case <-time.After(feedbackTimeout):

@@ -42,6 +42,9 @@ func (pub *publisher) sendVideoFeedback(bitrate uint64) {
 // videoBitrate 只有对端声明支持 goog-remb 时才下发固定码率，避免把不支持的反馈发给推流端。
 func (pub *publisher) videoBitrate(codec pion.RTPCodecParameters) uint64 {
 	if slices.Contains(codec.RTCPFeedback, pion.RTCPFeedback{Type: "goog-remb"}) {
+		if pub.rembBitRate != nil {
+			return *pub.rembBitRate
+		}
 		return pub.snap.Uint64(KeyRembBitRate)
 	}
 	return 0

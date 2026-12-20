@@ -4,11 +4,13 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/pion/sdp/v3"
 )
 
@@ -17,6 +19,8 @@ const (
 	iceBase   = 100
 	iceStep   = 10
 	tcpOffset = 5
+	// 请求显式指定候选时，首选传输固定为 120，另一种为 100。
+	requestedPriority = 120
 	// foundationSeed 和 foundationMix 与官方版 Linux 镜像用于候选标识的 libstdc++ 字符串散列一致。
 	foundationSeed uint64 = 0xc70f6907
 	foundationMix  uint64 = 0xc6a4a7935bd1e995
@@ -215,8 +219,71 @@ func (tr *playTrack) identifiers(b *strings.Builder, i int) {
 	}
 }
 
-// candidates 没有公网配置时只公布本次 HTTP 连接的本地地址，避免泄露其他网卡地址。
+// Offer 将原始信令参数与 SDP 一起传递，避免重新解析查询串时丢失同名请求头。
+type Offer struct {
+	SDP          string
+	PreferredTCP string
+	CandUDP      string
+	CandTCP      string
+	RembBitRate  string
+}
+
+// iceCandidate 描述单条对外公布的候选，地址和端口可以与服务的监听地址不同。
+type iceCandidate struct {
+	host      string
+	port      uint16
+	transport string
+	priority  int
+}
+
+// applyOffer 在会话快照上应用覆盖。官方显式候选只参考请求里的传输偏好，默认候选才回退到配置。
+func (s *Settings) applyOffer(o Offer) {
+	prefer := config.Bool(o.PreferredTCP)
+	if o.PreferredTCP != "" {
+		s.PreferredTCP = prefer
+	}
+	// 官方以 size_t 读入，再存为 32 位整数，-1 表示读取全局配置。
+	if rate := uint32(config.Uint64(o.RembBitRate)); o.RembBitRate != "" && rate != math.MaxUint32 {
+		s.RembBitRate = uint64(rate)
+	}
+	udp, tcp := requestedPriority, iceBase
+	if prefer {
+		udp, tcp = tcp, udp
+	}
+	s.addCandidate(o.CandUDP, "udp", udp)
+	s.addCandidate(o.CandTCP, "tcp", tcp)
+}
+
+// addCandidate 按官方 split 忽略空段，端口取 atoi 的低 16 位。禁止在地址里插入新的 SDP 行。
+func (s *Settings) addCandidate(raw, transport string, priority int) {
+	fields := strings.FieldsFunc(strings.TrimSpace(raw), func(r rune) bool { return r == ':' })
+	if len(fields) != 2 || strings.ContainsAny(fields[0], "\r\n\x00") {
+		return
+	}
+	// 端口为零时也会取代默认候选，写 SDP 时才略过这一行。
+	s.candidates = append(s.candidates, iceCandidate{fields[0], uint16(config.Int64(fields[1])), transport, priority})
+}
+
+// write 将配置候选和单次指定的候选按相同规则写入 SDP，TCP 固定使用被动模式。
+func (c iceCandidate) write(b *strings.Builder) {
+	if c.port == 0 {
+		return
+	}
+	suffix := ""
+	if c.transport == "tcp" {
+		suffix = " tcptype passive"
+	}
+	fmt.Fprintf(b, "a=candidate:%08x 1 %s %d %s %d typ host%s\r\n", foundation("host-"+c.host+"-"+c.transport), c.transport, c.priority, c.host, c.port, suffix)
+}
+
+// candidates 优先写请求候选，没有指定时按公网配置或本次 HTTP 连接的本地地址生成。
 func candidates(b *strings.Builder, local string, cfg Settings) {
+	if len(cfg.candidates) > 0 {
+		for _, c := range cfg.candidates {
+			c.write(b)
+		}
+		return
+	}
 	ips := cfg.ResolveExternIPs()
 	priority := iceBase + iceStep*len(ips)
 	if len(ips) == 0 {
@@ -231,12 +298,8 @@ func candidates(b *strings.Builder, local string, cfg Settings) {
 		if net.ParseIP(ip) == nil {
 			continue
 		}
-		if cfg.Port != 0 {
-			fmt.Fprintf(b, "a=candidate:%08x 1 udp %d %s %d typ host\r\n", foundation("host-"+ip+"-udp"), priority, ip, cfg.Port)
-		}
-		if cfg.TCPPort != 0 {
-			fmt.Fprintf(b, "a=candidate:%08x 1 tcp %d %s %d typ host tcptype passive\r\n", foundation("host-"+ip+"-tcp"), priority+offset, ip, cfg.TCPPort)
-		}
+		iceCandidate{ip, cfg.Port, "udp", priority}.write(b)
+		iceCandidate{ip, cfg.TCPPort, "tcp", priority + offset}.write(b)
 		priority -= iceStep
 	}
 }

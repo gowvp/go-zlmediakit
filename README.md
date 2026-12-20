@@ -207,7 +207,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
-- [x] API-070 WebRTC offer/answer 信令及双向对讲 (/index/api/webrtc) ★（测试：`conformance/webrtc_test.go`、`conformance/webrtc_talk_test.go`、`conformance/owl_setup_test.go`）
+- [x] API-070 WebRTC offer/answer 信令及双向对讲 (/index/api/webrtc) ★，支持单次请求指定 ICE 候选、TCP 偏好和 REMB 码率（测试：`conformance/webrtc_args_test.go`、`conformance/webrtc_test.go`、`conformance/webrtc_talk_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-071 WHEP 播放 (/index/api/whep)（测试：`conformance/whip_test.go`）
 - [x] API-072 WHIP 推流 (/index/api/whip)（测试：`conformance/whip_test.go`）
 
@@ -401,7 +401,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
 - [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
 - [ ] RTC-009 TWCC 拥塞控制
-- [x] RTC-010 REMB/PLI/SR/RR RTCP（测试：`internal/webrtc/cc_test.go`）
+- [x] RTC-010 REMB/PLI/SR/RR RTCP（测试：`internal/webrtc/cc_test.go`、`conformance/webrtc_args_test.go`）
 - [x] RTC-011 DataChannel（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_room_test.go`）
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
