@@ -25,27 +25,19 @@ func TestPlayDeadlines(t *testing.T) {
 			_ = peer.Close() // 尽力清理：释放对端
 		}()
 		s := newSession(srv, &netx.Conn{Conn: c})
-		checkReadExpiry(t, s, "握手", idle)
+		s.started = s.started.Add(-time.Second)
+		checkReadExpiry(t, s, "握手", defaultKeepAlive-time.Second)
+		s.id = "publisher"
 		s.publisher, s.recording = true, true
 		checkReadExpiry(t, s, "发布", idle)
 
 		s = newSession(srv, &netx.Conn{Conn: c})
+		s.id = "viewer"
 		s.tracks = []*transport{{ready: true}}
 		s.stopPlay = func() {}
-		// 对端跨过四倍保活时间再发数据，只有清除旧期限后才能读到。
-		sent := make(chan error, 1)
-		time.AfterFunc(5*idle, func() {
-			_, err := peer.Write([]byte{1})
-			sent <- err
-		})
-		if n, err := s.read(make([]byte, 1)); n != 1 || err != nil {
-			t.Fatalf("TCP 播放读取 %d 字节，错误 %v", n, err)
-		}
-		if err := <-sent; err != nil {
-			t.Fatal(err)
-		}
+		checkSilentRead(t, s, peer, idle)
 		s.stopPlay = nil
-		checkReadExpiry(t, s, "暂停", idle)
+		checkSilentRead(t, s, peer, idle)
 		s.stopPlay = func() {}
 		s.tracks[0].udp = &net.UDPConn{}
 		checkReadExpiry(t, s, "UDP 播放", 4*idle)
@@ -62,5 +54,24 @@ func checkReadExpiry(t *testing.T, s *session, state string, want time.Duration)
 	_, err := s.read(make([]byte, 1))
 	if !errors.Is(err, os.ErrDeadlineExceeded) || time.Since(start) != want {
 		t.Fatalf("%s 读耗时 %v，期望 %v，错误 %v", state, time.Since(start), want, err)
+	}
+}
+
+// checkSilentRead 让对端跨过四倍保活时间再发数据，确保 TCP 观众和暂停观众都能继续会话。
+func checkSilentRead(t *testing.T, s *session, peer net.Conn, idle time.Duration) {
+	t.Helper()
+	if err := s.conn.SetReadDeadline(time.Now().Add(idle)); err != nil {
+		t.Fatal(err)
+	}
+	sent := make(chan error, 1)
+	time.AfterFunc(5*idle, func() {
+		_, err := peer.Write([]byte{1})
+		sent <- err
+	})
+	if n, err := s.read(make([]byte, 1)); n != 1 || err != nil {
+		t.Fatalf("TCP 播放读取 %d 字节，错误 %v", n, err)
+	}
+	if err := <-sent; err != nil {
+		t.Fatal(err)
 	}
 }

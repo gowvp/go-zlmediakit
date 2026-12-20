@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
@@ -59,7 +60,14 @@ func (s *session) initTracks() {
 		if !strings.Contains(url, "://") {
 			url = strings.TrimSuffix(s.base, "/") + "/" + url
 		}
-		s.tracks = append(s.tracks, &transport{desc: desc, url: url})
+		tr := &transport{desc: desc, url: url}
+		if s.publisher {
+			tr.reports.recv = rtp.NewRecvContext(nil)
+			tr.reports.last = time.Now()
+		} else {
+			tr.reports.send = rtp.NewSendContext(nil)
+		}
+		s.tracks = append(s.tracks, tr)
 	}
 }
 
@@ -135,10 +143,21 @@ func (s *session) receive(tr *transport, data []byte) error {
 	if rate <= 0 {
 		rate = rec.Info().SampleRate
 	}
-	if _, err := rec.input.Input(tr.desc.Type, rate, data); err != nil {
+	// SR 会更新排序器使用的时间基准，必须和 RTP 输入串行处理。
+	tr.reports.mu.Lock()
+	p, err := rec.input.Input(tr.desc.Type, rate, data)
+	var report []byte
+	if p != nil {
+		report = tr.reports.update(p)
+	}
+	tr.reports.mu.Unlock()
+	if err != nil {
 		return err
 	}
-	return rec.err
+	if rec.err != nil || p == nil {
+		return rec.err
+	}
+	return s.sendReport(tr, report, p.SSRC())
 }
 
 // forward 解包后分发给转协议和录制，原路播放订阅经验证的包，保持分片和时间戳。

@@ -72,3 +72,43 @@ func checkSilentPlayer(t *testing.T, addr string) {
 	}
 	t.Fatal("未收到跨过保活周期的视频包")
 }
+
+// TestRTSPLimits 反复 OPTIONS 不能延长握手，已登记的发布则从最后一次收包计算保活。
+// 官方按管理定时器轮询，允许断开时间比阈值晚两秒，另给网络传输留半秒。
+func TestRTSPLimits(t *testing.T) {
+	srv := reportServer(t)
+	addr := harness.ServerAddr(srv, srv.Ports().RTSP)
+	c, err := rtspwire.Dial(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = c.Close() // 尽力清理：保证握手失败也能释放连接
+	}()
+	start := time.Now()
+	for i := 1; i <= 18; i++ {
+		if err := c.Write(rtspwire.Request("OPTIONS", "rtsp://"+addr+"/live/options", i, nil, "")); err != nil {
+			t.Fatal(err)
+		}
+		if r, err := c.ReadResponse(time.Second); err != nil || r.Status != 200 {
+			t.Fatalf("OPTIONS %+v %v", r, err)
+		}
+		if c.IsClosed(200 * time.Millisecond) {
+			break
+		}
+	}
+	if elapsed := time.Since(start); elapsed < 950*time.Millisecond || elapsed > 3500*time.Millisecond {
+		t.Errorf("只发 OPTIONS 耗时 %v", elapsed)
+	} else {
+		t.Logf("只发 OPTIONS 耗时 %v", elapsed)
+	}
+	pub := openReportPeer(t, addr, "tcp", true)
+	if err := pub.audio(10); err != nil {
+		t.Fatal(err)
+	}
+	start = time.Now()
+	if !pub.c.IsClosed(4500*time.Millisecond) || time.Since(start) < 1900*time.Millisecond {
+		t.Fatalf("停止推流后耗时 %v", time.Since(start))
+	}
+	t.Logf("停止推流后耗时 %v", time.Since(start))
+}

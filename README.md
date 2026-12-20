@@ -241,8 +241,8 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### PROTO 协议与服务
 
-- [x] PROTO-001 RTSP 服务器 TCP 传输拉流/推流（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_timeout_test.go`、`internal/rtspserver/timeout_test.go`）
-- [x] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★（测试：`conformance/rtsp_live_test.go`、`internal/rtspserver/timeout_test.go`）
+- [x] PROTO-001 RTSP 服务器 TCP 传输拉流/推流（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_timeout_test.go`、`conformance/rtsp_rtcp_test.go`、`internal/rtspserver/timeout_test.go`）
+- [x] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_rtcp_test.go`、`internal/rtspserver/timeout_test.go`）
 - [ ] PROTO-003 RTSP 服务器 RTP 组播
 - [x] PROTO-004 RTSP 服务器 RTP over HTTP（测试：`conformance/rtsp_tunnel_test.go`、`internal/rtspserver/tunnel_test.go`）
 - [x] PROTO-005 RTSP 服务器端推流（RTP over UDP/TCP），RTSP/RTSPS 直推 H.264 + AAC 转 RTMP、HTTP-FLV、HLS，支持 MP4 录制和断线续推（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_publish_test.go`、`internal/rtspserver/publish_test.go`）

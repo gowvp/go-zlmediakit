@@ -11,6 +11,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/conformance/scenarios/rtspwire"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
 const (
@@ -75,6 +76,12 @@ func TestLivePacketAndCleanup(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []*rtspwire.Player{a, b} {
+		for _, pt := range []byte{rtp.RTCPTypeSR, rtp.RTCPTypeSDES} {
+			frame, err := p.ReadFrame(testWait)
+			if err != nil || frame.Channel != 1 || len(frame.Data) < 8 || frame.Data[1] != pt || !bytes.Equal(frame.Data[4:8], data[8:12]) {
+				t.Fatalf("RTCP 类型 %d，收到 %+v，错误 %v", pt, frame, err)
+			}
+		}
 		f, err := p.ReadFrame(testWait)
 		if err != nil || f.Channel != 0 || !bytes.Equal(f.Data, data) {
 			t.Fatalf("RTP %x %v", f.Data, err)

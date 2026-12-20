@@ -26,13 +26,6 @@ type tunnel struct {
 
 // serveTunnel 以连接起点计算握手期限。POST 自身没有 RTSP 会话，超时不影响已经开始播放的 GET。
 func (s *session) serveTunnel(r *rtsp.Request, buf []byte) {
-	timeout := time.Duration(s.srv.cfg.HandshakeSeconds) * time.Second
-	if timeout <= 0 {
-		timeout = defaultKeepAlive
-	}
-	if err := s.conn.SetReadDeadline(s.started.Add(timeout)); err != nil {
-		return
-	}
 	key := r.Header("x-sessioncookie")
 	ack := []byte(fmt.Sprintf(tunnelResponse, r.CSeq(), time.Now().UTC().Format(dateLayout), version.ServerName()))
 	if r.Method == "GET" {
@@ -94,15 +87,9 @@ func (t *tunnel) feed(data []byte) bool {
 		t.get = nil
 		return true
 	}
-	if s.id != "" {
-		deadline := s.playDeadline()
-		if s.publisher {
-			deadline = time.Now().Add(s.srv.TCPOptions().IdleTimeout)
-		}
-		if err := s.conn.SetReadDeadline(deadline); err != nil {
-			s.Close()
-			return false
-		}
+	if err := s.conn.SetReadDeadline(s.readDeadline()); err != nil {
+		s.Close()
+		return false
 	}
 	return true
 }

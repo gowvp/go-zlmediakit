@@ -46,6 +46,7 @@ type session struct {
 	disconnected           bool
 	writeMu                sync.Mutex
 	workers                sync.WaitGroup
+	reportReaders          sync.WaitGroup
 	stopPlay               context.CancelFunc
 	total                  atomic.Uint64
 	started                time.Time
@@ -56,19 +57,26 @@ func newSession(srv *Server, c *netx.Conn) *session {
 	return &session{srv: srv, conn: c, started: time.Now()}
 }
 
-// read 只在播放时接管读期限，直接读原连接以免 netx 重设空闲超时，RTSPS 的原连接仍是 TLS。
+// read 直接读底层连接，防止 netx 的空闲超时覆盖会话的绝对握手期限。
 func (s *session) read(buf []byte) (int, error) {
-	if s.stopPlay == nil {
-		return s.conn.Read(buf)
-	}
-	if err := s.conn.SetReadDeadline(s.playDeadline()); err != nil {
+	if err := s.conn.SetReadDeadline(s.readDeadline()); err != nil {
 		return 0, err
 	}
 	return s.conn.Conn.Read(buf)
 }
 
-// playDeadline 让原生连接和 HTTP 隧道共用同一套播放保活规则。
-func (s *session) playDeadline() time.Time {
+// readDeadline 让原生连接和 HTTP 隧道共用计时规则。握手从建连算起，OPTIONS 不能续期。
+func (s *session) readDeadline() time.Time {
+	if s.id == "" {
+		timeout := time.Duration(s.srv.cfg.HandshakeSeconds) * time.Second
+		if timeout <= 0 {
+			timeout = defaultKeepAlive
+		}
+		return s.started.Add(timeout)
+	}
+	if s.publisher {
+		return time.Now().Add(s.srv.TCPOptions().IdleTimeout)
+	}
 	var deadline time.Time
 	// TCP 观众可以只收媒体。只要有已启用的 UDP 轨道，仍须定期保活，通常只检查音视频两轨。
 	for _, tr := range s.tracks {
@@ -116,11 +124,17 @@ func (s *session) handlePackets(pkts []rtsp.Packet) error {
 			}
 			continue
 		}
-		if !s.recording || len(p.Frame) <= 4 {
+		if len(p.Frame) <= 4 {
 			continue
 		}
 		for _, tr := range s.tracks {
-			if tr.channel == p.Frame[1] && tr.udp == nil {
+			if !tr.ready || tr.udp != nil {
+				continue
+			}
+			if tr.channel+1 == p.Frame[1] {
+				tr.feedback(p.Frame[4:])
+			}
+			if s.recording && tr.channel == p.Frame[1] {
 				if err := s.receive(tr, p.Frame[4:]); err != nil {
 					return err
 				}
@@ -143,6 +157,7 @@ func (s *session) cleanup() {
 		tr.close()
 	}
 	s.workers.Wait()
+	s.reportReaders.Wait()
 	if s.vod != nil && s.stopPlay != nil {
 		s.source.RemoveReader()
 	}

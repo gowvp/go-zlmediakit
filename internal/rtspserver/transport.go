@@ -16,13 +16,14 @@ import (
 
 // transport 保存单条媒体轨道的 TCP 通道或 UDP 地址，避免混用不同轨道。
 type transport struct {
-	desc      *rtsp.SDPTrack
-	url       string
-	ready     bool
-	channel   byte
-	udp, rtcp *net.UDPConn
-	peer      *net.UDPAddr
-	rec       *receiver
+	desc           *rtsp.SDPTrack
+	url            string
+	ready          bool
+	channel        byte
+	udp, rtcp      *net.UDPConn
+	peer, rtcpPeer *net.UDPAddr
+	reports        reports
+	rec            *receiver
 }
 
 // setup 按 control URL 找到对应的轨道，只有单轨时才允许省略 control。
@@ -72,6 +73,8 @@ func (s *session) setupUDP(r *rtsp.Request, tr *transport, raw string, ssrc uint
 	if err != nil {
 		return s.reject(r, "461 Unsupported Transport", "")
 	}
+	tr.rtcpPeer = &net.UDPAddr{IP: tr.peer.IP, Port: b}
+	s.reportReaders.Go(func() { s.readRTCP(tr) })
 	text := fmt.Sprintf("RTP/AVP/UDP;unicast;client_port=%d-%d;server_port=%d-%d;ssrc=%08X", a, b, port, port+1, ssrc)
 	return s.ok(r, headers{{"Transport", text}})
 }
@@ -189,6 +192,15 @@ func (s *session) send(p *rtp.Packet) error {
 	for _, tr := range s.tracks {
 		if tr.desc.Type != p.Type || !tr.ready {
 			continue
+		}
+		// 组播的共享发送端没有单播报告上下文。
+		if tr.reports.send != nil {
+			tr.reports.mu.Lock()
+			report := tr.reports.update(p)
+			tr.reports.mu.Unlock()
+			if err := s.sendReport(tr, report, p.SSRC()); err != nil {
+				return err
+			}
 		}
 		if tr.udp == nil {
 			return s.write(p.Data)

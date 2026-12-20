@@ -328,3 +328,11 @@ func setNtp(b []byte, unixMS uint64) {
 	binary.BigEndian.PutUint32(b[0:], uint32(sec+ntpUnixOffset))
 	binary.BigEndian.PutUint32(b[4:], uint32(float64(usec)*float64(uint64(1)<<32)*1.0e-6))
 }
+
+// NtpUnixMS 将 SR 的秒和 32 位小数还原为毫秒，让接收轨道能按发送端时钟对齐音视频。
+func (p *RTCPPacket) NtpUnixMS() uint64 {
+	if p.NtpMSW < ntpUnixOffset {
+		return 0
+	}
+	return uint64(p.NtpMSW-ntpUnixOffset)*1000 + (uint64(p.NtpLSW) * 1000 >> 32)
+}
