@@ -8,9 +8,11 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
@@ -38,6 +40,7 @@ type Manager struct {
 	stop     context.CancelFunc
 	mu       sync.Mutex
 	sessions sync.WaitGroup
+	flowSeq  atomic.Uint64
 	writers  sync.Map // 只记录已收到首帧、正在创建或使用输出的推流。
 	active   map[string]*player
 	channels sync.Map // 保存零号数据通道和实际订阅源，连接关闭时摘除。
@@ -108,7 +111,7 @@ func (m *Manager) Close() {
 }
 
 // peer 按会话生成独立凭证。公网候选只在信令中公布，避免把多个公网地址当成本机网卡交给 pion。
-func (m *Manager) peer(cfg Settings, push bool) (*pion.PeerConnection, error) {
+func (m *Manager) peer(cfg Settings, push bool, flow *rtcFlow) (*pion.PeerConnection, error) {
 	cfg.ExternIP = ""
 	cfg.IceUfrag = rand.Text()[:12]
 	cfg.IcePwd = rand.Text()[:icePasswordLength]
@@ -136,7 +139,7 @@ func (m *Manager) peer(cfg Settings, push bool) (*pion.PeerConnection, error) {
 			return nil, err
 		}
 	}
-	api, err := transportAPI(se, cfg)
+	api, err := transportAPI(se, cfg, flow)
 	if err != nil {
 		return nil, err
 	}
@@ -144,17 +147,17 @@ func (m *Manager) peer(cfg Settings, push bool) (*pion.PeerConnection, error) {
 }
 
 // Play 注册协商中的会话，返回后由播放协程接管连接，HTTP 请求结束不会终止播放。
-func (m *Manager) Play(src *media.Source, ip, raw string) (string, string, error) {
-	return m.start(&player{src: src}, ip, raw)
+func (m *Manager) Play(src *media.Source, ip, raw string, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
+	return m.start(&player{src: src, flow: m.newFlow(info, hooks)}, ip, raw)
 }
 
 // Push 在两种信令入口共用推流会话，拒绝已经登记的同名源，避免抢占正在推送的流。
-func (m *Manager) Push(req PublishRequest, raw string) (string, string, error) {
+func (m *Manager) Push(req PublishRequest, raw string, hooks *hook.Client) (string, string, error) {
 	info := req.outputTuple()
 	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
 		return "", "", errors.New("already publishing")
 	}
-	p := &player{push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame)}}
+	p := &player{flow: m.newFlow(req.Info, hooks), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame)}}
 	return m.start(p, req.Sock.LocalIP, raw)
 }
 
@@ -169,7 +172,7 @@ func (m *Manager) start(p *player, ip, raw string) (string, string, error) {
 	m.mu.Unlock()
 	snap := m.cfg.Snapshot()
 	cfg := LoadSettings(snap)
-	pc, err := m.peer(cfg, p.push != nil)
+	pc, err := m.peer(cfg, p.push != nil, p.flow)
 	if err != nil {
 		m.sessions.Done()
 		return "", "", err
@@ -202,6 +205,9 @@ func (m *Manager) serve(id string, p *player) {
 	defer m.sessions.Done()
 	p.run()
 	p.close()
+	if p.flow != nil {
+		p.flow.report(p.push == nil)
+	}
 	m.mu.Lock()
 	delete(m.active, id)
 	m.mu.Unlock()
@@ -235,6 +241,7 @@ func (m *Manager) Delete(id, token string) (bool, bool) {
 
 // player 独占 PeerConnection 与打包器，避免不同播放端争用 RTP 序号和订阅状态。
 type player struct {
+	flow         *rtcFlow
 	enableVhost  bool
 	roomPeer     bool
 	pc           *pion.PeerConnection
@@ -275,6 +282,9 @@ func (p *player) run() {
 	defer timer.Stop()
 	select {
 	case <-p.ready:
+		if p.flow != nil {
+			p.flow.rememberPeer(p.pc)
+		}
 	case <-p.ctx.Done():
 		return
 	case <-timer.C:

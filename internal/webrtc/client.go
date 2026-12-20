@@ -34,7 +34,7 @@ func clientPeer(ctx context.Context, snap *config.Snapshot) (*player, error) {
 	}
 	se.SetLite(false)
 	se.SetIncludeLoopbackCandidate(true)
-	api, err := transportAPI(se, cfg)
+	api, err := transportAPI(se, cfg, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -21,7 +21,8 @@ type Conn struct {
 	nc     net.Conn
 	r      io.Reader // 读方向：可能带着握手时已经缓冲的数据
 	wmu    sync.Mutex
-	closed bool // 受 wmu 保护
+	closed bool   // 受 wmu 保护
+	sent   uint64 // 和帧写入一起加锁，含服务端发送的帧头。
 }
 
 // NewConn 从已完成的 HTTP 升级连接创建 WebSocket；r 里可能含有握手后已读到的后续字节。
@@ -53,6 +54,8 @@ func (c *Conn) writeFrame(op byte, p []byte) error {
 	if c.closed {
 		return ErrConnClosed
 	}
+	// 和官方编码出口一致，计入交给连接发送的完整帧。
+	c.sent += uint64(len(head) + len(p))
 	if _, err := c.nc.Write(head); err != nil {
 		return err
 	}
@@ -101,4 +104,11 @@ func unexpected(err error) error {
 		return io.ErrUnexpectedEOF
 	}
 	return err
+}
+
+// SentBytes 返回握手之后送出的完整帧字节数，让直播结束时也能计入 CLOSE 应答。
+func (c *Conn) SentBytes() uint64 {
+	c.wmu.Lock()
+	defer c.wmu.Unlock()
+	return c.sent
 }

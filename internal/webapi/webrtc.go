@@ -140,17 +140,18 @@ func (c *call) exchangeRTC(push bool, offer string) (string, string, error) {
 		if opts.RTC == nil {
 			return "", "", errors.New("stream not found")
 		}
-		return opts.RTC.Push(webrtc.PublishRequest{Info: info, Sock: sock, Option: opt, Registry: opts.Media, Outputs: opts.RTCOutputs}, offer)
+		return opts.RTC.Push(webrtc.PublishRequest{Info: info, Sock: sock, Option: opt, Registry: opts.Media, Outputs: opts.RTCOutputs}, offer, opts.Hooks)
 	}
 	if opts.Hooks != nil {
 		if err := opts.Hooks.Play(req.Context(), info, hook.SessionFrom(&sock)); err != nil {
 			return "", "", err
 		}
 	}
-	info.Schema = "rtsp"
-	src := opts.Media.FindWait(req.Context(), info, &sock)
+	lookup := info
+	lookup.Schema = "rtsp"
+	src := opts.Media.FindWait(req.Context(), lookup, &sock)
 	if src == nil || opts.RTC == nil {
 		return "", "", errors.New("stream not found")
 	}
-	return opts.RTC.Play(src, sock.LocalIP, offer)
+	return opts.RTC.Play(src, sock.LocalIP, offer, info, opts.Hooks)
 }

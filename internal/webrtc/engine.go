@@ -22,16 +22,19 @@ func NewAPI(settings Settings) (*pion.API, error) {
 	if err := settings.ApplySettingEngine(&se); err != nil {
 		return nil, err
 	}
-	return transportAPI(se, settings)
+	return transportAPI(se, settings, nil)
 }
 
 // transportAPI 保留调用者设置的 ICE 端口和角色，把收发拦截器绑定到实际会话。
-func transportAPI(se pion.SettingEngine, settings Settings) (*pion.API, error) {
+func transportAPI(se pion.SettingEngine, settings Settings, flow *rtcFlow) (*pion.API, error) {
 	m := &pion.MediaEngine{}
 	if err := m.RegisterDefaultCodecs(); err != nil {
 		return nil, err
 	}
 	ir := &interceptor.Registry{}
+	if flow != nil {
+		ir.Add(flow)
+	}
 	if err := configureFeedback(m, ir, settings); err != nil {
 		return nil, err
 	}

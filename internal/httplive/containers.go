@@ -17,7 +17,7 @@ import (
 )
 
 // serveContainer 用 HTTP 核心的长响应发送媒体，管道写失败时同步结束订阅。
-func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *media.Source) {
+func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *media.Source, flow *liveFlow) {
 	mime := "video/mp2t"
 	if src.Schema() == media.SchemaFMP4 {
 		mime = "video/mp4"
@@ -36,7 +36,7 @@ func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *m
 	h.hs.Respond(w, r.Request, httpx.Reply{
 		Status: http.StatusOK, ContentType: mime,
 		Headers:    []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
-		BodyReader: reader, NoContentLength: true,
+		BodyReader: streamReader{reader, flow}, NoContentLength: true,
 	})
 }
 

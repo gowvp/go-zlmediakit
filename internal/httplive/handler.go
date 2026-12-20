@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
@@ -52,18 +53,20 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 	if !ok {
 		return false
 	}
-	if err := h.authPlay(r, info); err != nil {
+	sock := h.sockInfo(r)
+	flow := &liveFlow{started: time.Now()}
+	if err := h.authPlayCtx(r.Context(), info, sock); err != nil {
 		h.hs.Respond(w, r.Request, httpx.Reply{Status: http.StatusUnauthorized, ContentType: "text/html", Body: []byte(err.Error()), Close: connectionClose(r)})
 		return true
 	}
-	sock := h.sockInfo(r)
 	src := h.reg.FindWait(r.Context(), info, &sock)
 	if src == nil {
 		h.hs.Respond(w, r.Request, httpx.Reply{Status: http.StatusNotFound, ContentType: "text/html", Body: []byte(h.cfg.Snapshot().Get("http.notFound")), Close: connectionClose(r)})
 		return true
 	}
 	if info.Schema != media.SchemaRTMP {
-		h.serveContainer(w, r, src)
+		defer h.reportFlow(flow, info, sock)
+		h.serveContainer(w, r, src, flow)
 		return true
 	}
 	rtmpSrc, ok := src.Attachment().(rtmp.Source)
@@ -71,6 +74,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 		slog.Warn("RTMP 流附件类型不对", "app", info.App, "stream", info.Stream)
 		return false
 	}
+	defer h.reportFlow(flow, info, sock)
 	pr, pw := io.Pipe()
 	go func() {
 		defer func() { _ = pw.Close() }() // 尽力清理：封装结束关闭管道写端
@@ -83,7 +87,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 	rep := httpx.Reply{
 		Status: http.StatusOK, ContentType: "video/x-flv",
 		Headers:         []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
-		BodyReader:      pr,
+		BodyReader:      streamReader{pr, flow},
 		NoContentLength: true,
 	}
 	h.hs.Respond(w, r.Request, rep)
@@ -111,6 +115,10 @@ func (h *Handler) serveWS(w http.ResponseWriter, r *httpx.Request) bool {
 // 允许超长：升级后的读循环与逐标签写 WebSocket 帧须保持同一状态机，拆成多函数反而难保证关闭顺序。
 func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInfo, startPTS uint32, sock media.SockInfo) {
 	defer func() { _ = conn.Close() }() // 尽力清理：会话结束关闭 WebSocket
+	flow := &liveFlow{started: time.Now()}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go watchWS(conn, cancel)
 	if err := h.authPlayCtx(ctx, info, sock); err != nil {
 		_ = conn.WriteClose(401, err.Error()) // 尽力清理：告知鉴权失败
 		return
@@ -120,6 +128,10 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 		_ = conn.WriteClose(404, "unknown reason") // 尽力清理：与官方 WS-FLV 无流时一致
 		return
 	}
+	defer func() {
+		flow.total = conn.SentBytes()
+		h.reportFlow(flow, info, sock)
+	}()
 	if info.Schema != media.SchemaRTMP {
 		if err := pumpContainer(ctx, ms, conn.WriteBinary); err != nil {
 			slog.Debug("WebSocket 直播结束", "err", err)
@@ -219,11 +231,6 @@ func (h *Handler) streamProtocol(r *httpx.Request) string {
 		return "https"
 	}
 	return "http"
-}
-
-// authPlay 同步做 on_play 鉴权。
-func (h *Handler) authPlay(r *httpx.Request, info media.MediaInfo) error {
-	return h.authPlayCtx(r.Context(), info, h.sockInfo(r))
 }
 
 // authPlayCtx 在 ctx 下调用 Hook 播放鉴权。

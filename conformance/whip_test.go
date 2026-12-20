@@ -156,11 +156,11 @@ func TestWHIPIdle(t *testing.T) {
 }
 
 // whipStart 在相同端口同时推两路真实 H264 和 Opus，限制单线程以保证一帧只有一个视频切片。
-func whipStart(t *testing.T, c *harness.Case, name string) func() {
+func whipStart(t *testing.T, srv harness.Server, name string) func() {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), 2*rtcDeadline)
 	t.Cleanup(cancel)
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-c:v", "libx264", "-threads", "1", "-profile:v", "baseline", "-bf", "0", "-g", "15", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-c:a", "libopus", "-ar", "48000", "-ac", "2", "-t", "9", "-f", "whip", c.Server().HTTPBaseURL()+whipURL+name)
+	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-c:v", "libx264", "-threads", "1", "-profile:v", "baseline", "-bf", "0", "-g", "15", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-c:a", "libopus", "-ar", "48000", "-ac", "2", "-t", "9", "-f", "whip", srv.HTTPBaseURL()+whipURL+name)
 	var log bytes.Buffer
 	cmd.Stderr = &log
 	if err := cmd.Start(); err != nil {
@@ -254,9 +254,9 @@ func TestWHIPMedia(t *testing.T) {
 	c, h := whipCase(t)
 	// 双路同时发出多条状态通知，允许回调复用长连接以免刚关闭的连接丢失下一条通知。
 	h.SetHandler(whipChanged, harness.HookHandler{Headers: []harness.Header{hdr("Content-Type", "application/json")}, Body: []byte(`{"code":0,"msg":"success"}`)})
-	first := whipStart(t, c, "a")
+	first := whipStart(t, c.Server(), "a")
 	whipWait(t, c, "a", 5)
-	second := whipStart(t, c, "b")
+	second := whipStart(t, c.Server(), "b")
 	whipWait(t, c, "b", 5)
 	t.Run("TestWHIPDuplicate", func(t *testing.T) {
 		status, b, location := whipRequest(t, c.Server().HTTPBaseURL()+whipURL+"a", whipOffer(t))
@@ -314,7 +314,7 @@ func TestWHIPRTMP(t *testing.T) {
 		t.Skip("需要支持 WHIP 的 ffmpeg")
 	}
 	c, h := whipCase(t)
-	stop := whipStart(t, c, "rtmp")
+	stop := whipStart(t, c.Server(), "rtmp")
 	whipWait(t, c, "rtmp", 5)
 	srv := c.Server()
 	addr := "rtmp://" + harness.ServerAddr(srv, srv.Ports().RTMP) + "/live/rtmp"

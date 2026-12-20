@@ -127,7 +127,7 @@ func feedbackPush(t *testing.T, m *Manager) (*pion.RTPSender, *media.Source) {
 	}
 	registry := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfig{} })
 	req := PublishRequest{Registry: registry, Info: media.MediaInfo{MediaTuple: media.MediaTuple{App: "live", Stream: "cc"}}, Sock: media.SockInfo{LocalIP: feedbackHost}, Option: media.ProtocolOption{MaxTrack: 1, EnableRTSP: true}}
-	answer := feedbackConnect(t, pc, func(offer string) (string, string, error) { return m.Push(req, offer) })
+	answer := feedbackConnect(t, pc, func(offer string) (string, string, error) { return m.Push(req, offer, nil) })
 	if m.cfg.Snapshot().Uint64(KeyRembBitRate) != 0 && (strings.Contains(answer, "transport-wide-cc") || strings.Contains(answer, "transport-cc")) {
 		t.Fatal("REMB 启用时仍声明 TWCC")
 	}
@@ -158,6 +158,7 @@ func feedbackPush(t *testing.T, m *Manager) (*pion.RTPSender, *media.Source) {
 }
 
 // feedbackPlay 先解密视频，再允许播放者请求下一帧，验证两条会话实际在使用同一来源。
+// 允许超长：握手和首个关键帧校验需要共用同一连接，确认可用后才交给反馈测试。
 func feedbackPlay(t *testing.T, m *Manager, src *media.Source) (*pion.PeerConnection, uint32) {
 	t.Helper()
 	pc := feedbackPeer(t)
@@ -166,7 +167,9 @@ func feedbackPlay(t *testing.T, m *Manager, src *media.Source) (*pion.PeerConnec
 	}
 	tracks := make(chan *pion.TrackRemote, 1)
 	pc.OnTrack(func(tr *pion.TrackRemote, _ *pion.RTPReceiver) { tracks <- tr })
-	feedbackConnect(t, pc, func(offer string) (string, string, error) { return m.Play(src, feedbackHost, offer) })
+	feedbackConnect(t, pc, func(offer string) (string, string, error) {
+		return m.Play(src, feedbackHost, offer, media.MediaInfo{}, nil)
+	})
 	select {
 	case <-time.After(feedbackTimeout):
 		t.Fatal("没有收到缓存视频")

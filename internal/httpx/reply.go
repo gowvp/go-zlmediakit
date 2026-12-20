@@ -214,6 +214,13 @@ func (s *Server) streamBody(w http.ResponseWriter, r *http.Request, rep Reply, h
 		return true
 	}
 	if r.Method != http.MethodHead {
+		// 接管后 net/http 不再监听断开。只有直播使用这个长响应，观众离开时关闭管道，让空闲流也能退出。
+		go func() {
+			if _, err := io.Copy(io.Discard, conn); err != nil {
+				s.logWriteError(r, err)
+			}
+			_ = rep.BodyReader.Close() // 尽力清理：解除直播管道等待
+		}()
 		if err := rep.writeBody(conn, true); err != nil {
 			s.logWriteError(r, err)
 		}

@@ -123,7 +123,10 @@ func pushTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, cfg Sett
 
 // 允许超长：每路 RTP 的解码、首包和反馈状态都由同一读取协程独占。
 // receiveTrack 由 pion 解密，复用 RTP 收流的排序和解包逻辑，每条轨道维护独立序号和时钟。
-func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
+func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiver) {
+	if p.flow != nil {
+		go p.readPushReports(receiver, remote.RID())
+	}
 	codec := remote.Codec()
 	input := rtp.NewTrack(p.push.snap.Uint32("rtp.rtpMaxSize"), nil)
 	var kind media.TrackType
