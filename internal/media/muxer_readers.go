@@ -252,6 +252,9 @@ func (m *Muxer) Close() {
 		return
 	}
 	m.closed = true
+	if m.releaseStat != nil {
+		m.releaseStat()
+	}
 	close(m.done)
 	live := m.live
 	m.live = nil

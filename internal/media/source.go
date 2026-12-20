@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/ring"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -186,13 +187,14 @@ type Source struct {
 	readers atomic.Int64
 	owned   atomic.Bool
 
-	mu      sync.RWMutex
-	origin  Origin
-	pull    *ffmpegBinding
-	reg     *Registry
-	done    chan struct{} // 直播容器注销时只通知该输出的订阅者，其他协议仍共用帧环。
-	attach  any
-	dynamic bool // 直播中途开启的容器按现有轨道顺序封装。
+	mu          sync.RWMutex
+	origin      Origin
+	pull        *ffmpegBinding
+	reg         *Registry
+	releaseStat func()
+	done        chan struct{} // 直播容器注销时只通知该输出的订阅者，其他协议仍共用帧环。
+	attach      any
+	dynamic     bool // 直播中途开启的容器按现有轨道顺序封装。
 }
 
 // NewSource 创建一路流。关闭虚拟主机或 vhost 为空时，vhost 用默认值，和官方构造函数一致。
@@ -500,6 +502,13 @@ func (s *Source) ContainerInfo() (dynamic bool, done <-chan struct{}) {
 func (s *Source) setRegistry(r *Registry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.releaseStat != nil {
+		s.releaseStat()
+		s.releaseStat = nil
+	}
+	if r != nil {
+		s.releaseStat = r.Stats.Track(stat.MediaSource)
+	}
 	s.reg = r
 	if r != nil && (s.schema == SchemaTS || s.schema == SchemaFMP4) {
 		s.done = make(chan struct{})

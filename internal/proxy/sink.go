@@ -4,10 +4,14 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // proxySink 把拉流器的生命周期绑定到本次输出，关闭时防止重复注销。
 type proxySink struct {
+	stats *stat.Registry
 	Output
 	p     *stream
 	timer *time.Timer
@@ -87,7 +91,7 @@ func TrackPull(sink MediaSink, conn net.Conn) net.Conn {
 	if !ok {
 		return conn
 	}
-	c := &pullConn{Conn: conn}
+	c := &pullConn{Conn: netx.TrackClient(conn, s.stats)}
 	s.p.mu.Lock()
 	s.p.recv = &c.counter
 	s.p.mu.Unlock()

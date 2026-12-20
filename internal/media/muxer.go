@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/ring"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -20,6 +21,7 @@ const (
 
 // MuxerConfig 是 Muxer 用到的 config.ini 配置和运行环境。
 type MuxerConfig struct {
+	stats *stat.Registry // 由媒体注册表设置，创建任何输出之前先登记。
 	// Sink 是轨道等待配置（general.wait_*、unready_frame_cache），EnableAudio 由 Muxer 按转协议选项覆盖。
 	Sink SinkConfig
 	// DirectReaders 统计不经过输出工厂的直通读者，避免转协议无人观看时误关原始流。
@@ -80,11 +82,12 @@ type MuxerDelegate interface {
 // Output 依次接收，并负责时间戳修正、GOP 缓存、平滑发送、观看人数汇总和无人观看的处理。
 // 各协议输出本身由各自的功能实现，通过 OutputFactory 接入。
 type Muxer struct {
-	tuple     MediaTuple
-	cfg       MuxerConfig
-	ev        MuxerEvents
-	factories map[OutputKind]OutputFactory
-	sink      *Sink
+	releaseStat func()
+	tuple       MediaTuple
+	cfg         MuxerConfig
+	ev          MuxerEvents
+	factories   map[OutputKind]OutputFactory
+	sink        *Sink
 
 	recordMu sync.Mutex             // 串行开关动态输出，避免重复创建同一份切片或直播源。
 	live     map[OutputKind]*Source // 只保存动态登记的直播容器，自动登记的由推流端回收。
@@ -116,6 +119,14 @@ type Muxer struct {
 	lastEnabled time.Time
 }
 
+// NewMuxer 把复用器的计数绑定到发布对象，多个协议输出和断线续推仍然只算一次。
+func (r *Registry) NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]OutputFactory, cfg MuxerConfig, ev MuxerEvents) *Muxer {
+	if r != nil {
+		cfg.stats = r.Stats
+	}
+	return NewMuxer(tuple, opt, factories, cfg, ev)
+}
+
 // NewMuxer 按转协议选项创建一路流的调度器：stream_replace 非空时替换流名，
 // 按 enable_* 开关用工厂创建各路输出，并设置音频相关选项和最大轨道数。
 func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]OutputFactory, cfg MuxerConfig, ev MuxerEvents) *Muxer {
@@ -126,7 +137,8 @@ func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]Out
 	cfg.RTCAudio = cfg.RTCAudio && opt.EnableRTSP
 	cfg.Sink.EnableAudio = opt.EnableAudio
 	m := &Muxer{
-		tuple: tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
+		releaseStat: cfg.stats.Track(stat.MultiMediaSourceMuxer),
+		tuple:       tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
 		outputs: map[OutputKind]Output{},
 		done:    make(chan struct{}),
 		stamps:  map[int]*Stamp{},

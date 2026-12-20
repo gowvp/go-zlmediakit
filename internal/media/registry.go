@@ -11,6 +11,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/events"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // 协议（schema）名，和官方一致。
@@ -59,7 +60,8 @@ type NotFoundEvent struct {
 
 // Registry 是所有流的注册表：按协议、虚拟主机、应用名、流 ID 四层键存放。并发安全。
 type Registry struct {
-	cfg func() RegistryConfig
+	Stats *stat.Registry // 在开始收流前接入进程计数表。
+	cfg   func() RegistryConfig
 
 	mu sync.RWMutex
 	m  map[string]map[string]map[string]map[string]*Source

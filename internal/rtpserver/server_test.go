@@ -13,6 +13,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver/rtptest"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // loopback 是测试里所有服务绑定的地址。
@@ -526,5 +527,27 @@ func TestSSRCAccessors(t *testing.T) {
 		if i.SSRC != 0 {
 			t.Fatalf("多路复用且无 TCP 时 SSRC 恒为 0：%+v", i)
 		}
+	}
+}
+
+// TestStatisticRTP 检查单路收流的 RTP、RTCP 共用一个服务，重复创建和关闭不能多算或少算。
+func TestStatisticRTP(t *testing.T) {
+	m, env := newManager(t, nil, nil)
+	stats := stat.NewRegistry()
+	env.Sessions.Stats = stats
+	open(t, m, Params{})
+	if _, err := m.Open(Params{LocalIP: loopback, Tuple: testTuple}); !errors.Is(err, ErrExists) {
+		t.Fatal(err)
+	}
+	got := stats.Snapshot()
+	if got[stat.UdpServer] != 1 || got[stat.Socket] != 2 {
+		t.Error(got)
+	}
+	if !m.Close(testTuple) || m.Close(testTuple) {
+		t.Error("收流服务只应关闭一次")
+	}
+	got = stats.Snapshot()
+	if got[stat.UdpServer] != 0 || got[stat.Socket] != 0 {
+		t.Error(got)
 	}
 }

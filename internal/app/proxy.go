@@ -3,17 +3,22 @@ package app
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/url"
+	"strings"
+
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
 	"github.com/gowvp/go-zlmediakit/internal/hlsplayer"
+	"github.com/gowvp/go-zlmediakit/internal/httpclient"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/webrtc"
-	"net/url"
-	"strings"
 )
 
 // resetWhenRePlay 在断线和重连两次取值，允许等待期间更新策略。
@@ -26,7 +31,7 @@ func (env rtmpEnv) registry() *rtmpmedia.Registry {
 }
 
 // newProxies 每次重连创建独立的协议客户端，按断线时的设置接回已有转换输出。
-func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
+func newProxies(reg *rtmpmedia.Registry, cfg *config.Config, stats *stat.Registry) *proxy.Manager {
 	return proxy.NewManager(func(opt proxy.Options, stop func()) (proxy.Puller, proxy.Output, error) {
 		var puller proxy.Puller
 		u, err := url.Parse(opt.URL)
@@ -43,7 +48,7 @@ func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 		case "rtmp", "rtmps":
 			puller = rtmp.NewPuller(opt.URL)
 		case "http", "https":
-			puller = newHTTPPuller(u, opt.URL)
+			puller = newHTTPPuller(u, opt.URL, stats)
 			if puller == nil {
 				return nil, nil, errors.New("not supported play schema:" + opt.URL)
 			}
@@ -89,15 +94,23 @@ func openProxyOutput(reg *rtmpmedia.Registry, cfg *config.Config, opt proxy.Opti
 }
 
 // newHTTPPuller 只用路径识别协议，拉流时仍传递带签名和参数的完整地址。
-func newHTTPPuller(u *url.URL, raw string) proxy.Puller {
+func newHTTPPuller(u *url.URL, raw string, stats *stat.Registry) proxy.Puller {
+	client := httpclient.New()
+	client.Stats = stats
 	path := strings.ToLower(u.Path)
 	switch {
 	case strings.HasSuffix(path, ".m3u8"):
-		return hlsplayer.NewHLSPuller(raw, nil)
+		return hlsplayer.NewHLSPuller(raw, client)
 	case strings.HasSuffix(path, ".ts"):
-		return hlsplayer.NewHTTPPuller(raw, nil)
+		return hlsplayer.NewHTTPPuller(raw, client)
 	case strings.HasSuffix(path, ".flv"):
-		return httpPull(raw)
+		base, ok := http.DefaultTransport.(*http.Transport)
+		if !ok || base.DialContext == nil {
+			return httpPull{raw: raw, client: http.DefaultClient}
+		}
+		tr := base.Clone()
+		tr.DialContext = netx.TrackDial(tr.DialContext, stats)
+		return httpPull{raw: raw, client: &http.Client{Transport: tr}}
 	default:
 		return nil
 	}
@@ -122,11 +135,14 @@ func (o *proxyOutput) WritePacket(typ uint8, ts uint32, b []byte) error {
 // Close 仅在不再复用时注销，主动删除和重试耗尽都立即释放发布权。
 func (o *proxyOutput) Close() error { o.Stop(0); return nil }
 
-type httpPull string
+type httpPull struct {
+	raw    string
+	client *http.Client
+}
 
 // Run 从真实 HTTP 响应解析 FLV，未识别的媒体格式必须返回错误。
 func (h httpPull) Run(ctx context.Context, sink proxy.MediaSink) error {
-	return flv.NewPlayer(nil).Play(ctx, string(h), func(p *rtmp.Packet) error {
+	return flv.NewPlayer(h.client).Play(ctx, h.raw, func(p *rtmp.Packet) error {
 		if p.Type != rtmp.TypeData {
 			return sink.WritePacket(p.Type, p.Timestamp, p.Payload)
 		}

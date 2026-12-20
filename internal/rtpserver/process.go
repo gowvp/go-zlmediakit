@@ -275,7 +275,7 @@ func (p *Process) onAuth(opt media.ProtocolOption, err error) {
 		slog.Warn("禁止RTP推流", "stream", p.info.Stream, "err", p.authErr)
 		return
 	}
-	p.muxer = media.NewMuxer(p.info.MediaTuple, opt, p.env.Outputs, p.env.muxerConfig(), p.muxerEvents(opt))
+	p.muxer = p.env.Registry.NewMuxer(p.info.MediaTuple, opt, p.env.Outputs, p.env.muxerConfig(), p.muxerEvents(opt))
 	p.muxer.SetOrigin(&origin{p: p, mux: p.muxer})
 	switch p.onlyTrack {
 	case TrackOnlyAudio:

@@ -48,7 +48,7 @@ func (p *publication) initOutputs(s *session) error {
 	}
 	opt := s.option
 	opt.EnableRTSP = false
-	m := media.NewMuxer(s.info.MediaTuple, opt, s.srv.cfg.Outputs, cfg, ev)
+	m := s.srv.cfg.Media.NewMuxer(s.info.MediaTuple, opt, s.srv.cfg.Outputs, cfg, ev)
 	m.SetOrigin(p)
 	p.mux.Store(m)
 	// 转出轨道由 Sink 串行更新，接收器另存统计，避免 UDP 两轨并发查询时共享可变状态。

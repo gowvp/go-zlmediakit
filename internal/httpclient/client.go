@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/version"
 )
 
@@ -108,6 +109,7 @@ type Response struct {
 
 // Client 复用底层连接，可以被多个 goroutine 同时使用。
 type Client struct {
+	Stats      *stat.Registry // 第一次请求前绑定，以实际连接为单位统计，不按请求次数累计。
 	mu         sync.Mutex
 	transports map[transportKey]*http.Transport
 }
@@ -135,7 +137,7 @@ func (c *Client) transport(o Options, connect time.Duration) *http.Transport {
 	tr := &http.Transport{
 		DisableCompression: true,
 		DisableKeepAlives:  o.NoKeepAlive,
-		DialContext:        (&net.Dialer{Timeout: connect}).DialContext,
+		DialContext:        netx.TrackDial((&net.Dialer{Timeout: connect}).DialContext, c.Stats),
 		TLSClientConfig:    &tls.Config{InsecureSkipVerify: o.IgnoreInvalidCert}, // 对应官方版 ignoreInvalidCertificate，只在调用方明确要求时才不校验
 		IdleConnTimeout:    90 * time.Second,
 	}

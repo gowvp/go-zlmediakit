@@ -78,7 +78,7 @@ func startPolicyRoom(t *testing.T, policy, mode string) policyRoom {
 		t.Fatal(err)
 	}
 	username, pwd := rand.Text(), rand.Text()
-	server, err := listenTURN("127.0.0.1", Settings{IcePort: uint16(port), IceUfrag: username, IcePwd: pwd, EnableTurn: true})
+	server, err := listenTURN("127.0.0.1", Settings{IcePort: uint16(port), IceUfrag: username, IcePwd: pwd, EnableTurn: true}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

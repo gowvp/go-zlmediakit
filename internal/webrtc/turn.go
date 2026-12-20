@@ -5,6 +5,8 @@ import (
 	"net"
 	"strconv"
 
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/turn/v5"
 )
 
@@ -13,7 +15,7 @@ const turnRealm = "ZLM"
 
 // listenTURN 在独立的 ICE 端口上处理 STUN 和 TURN。关闭 TURN 时保留匿名 Binding，拒绝分配。
 // 允许超长：两个监听属于同一服务器，初始化失败时集中回收所有已绑定端口。
-func listenTURN(host string, s Settings) (*turn.Server, error) {
+func listenTURN(host string, s Settings, stats *stat.Registry) (*turn.Server, error) {
 	if s.IcePort == 0 && s.IceTCPPort == 0 {
 		return nil, nil
 	}
@@ -34,11 +36,13 @@ func listenTURN(host string, s Settings) (*turn.Server, error) {
 		if err != nil {
 			return nil, err
 		}
+		udp = netx.TrackPacket(udp, stats.Track(stat.UdpServer, stat.Socket))
 		cfg.PacketConnConfigs = []turn.PacketConnConfig{{PacketConn: udp, RelayAddressGenerator: generator}}
 	}
 	if s.IceTCPPort != 0 {
 		tcp, err = net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(int(s.IceTCPPort))))
 		if err == nil {
+			tcp = netx.TrackListener(tcp, nil, stats)
 			cfg.ListenerConfigs = []turn.ListenerConfig{{Listener: tcp, RelayAddressGenerator: generator}}
 		}
 	}

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -76,6 +78,7 @@ func (s *UDPServer) Serve(pc net.PacketConn) error {
 		return net.ErrClosed
 	}
 	s.pc = pc
+	defer s.reg.Stats.Track(stat.UdpServer, stat.Socket)()
 	if s.opts.SessionTimeout > 0 {
 		s.wg.Add(1)
 		go s.manage()

@@ -22,7 +22,7 @@ func (s *Stream) initOutputs() {
 		NoneReader:    s.onNoneReader,
 		CloseSource:   func() bool { return s.mediaSrc.Close(false) },
 	}
-	s.outputs = media.NewMuxer(s.tuple, s.option, factories, cfg, events)
+	s.outputs = svc.Media.NewMuxer(s.tuple, s.option, factories, cfg, events)
 	s.outputs.SetOrigin(s)
 	for _, output := range []struct {
 		enabled bool

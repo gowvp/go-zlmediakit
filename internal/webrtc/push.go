@@ -222,7 +222,7 @@ func (pub *publisher) open() error {
 		WaitAudioData:     snap.Duration("general.wait_audio_track_data_ms", time.Millisecond),
 		UnreadyFrameCache: snap.Int("general.unready_frame_cache"),
 	}}
-	pub.mux = media.NewMuxer(pub.Info.MediaTuple, pub.Option, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
+	pub.mux = pub.Registry.NewMuxer(pub.Info.MediaTuple, pub.Option, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
 	pub.mux.SetOrigin(pub)
 	source := media.NewPublisher(pub.mux.Sink(), nil, nil)
 	for _, tr := range pub.plans {

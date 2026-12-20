@@ -20,6 +20,8 @@ import (
 	"github.com/coder/websocket/wsjson"
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/jsonx"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -59,7 +61,7 @@ func NewRoomManager(ctx context.Context, cfg *config.Config) *RoomManager {
 }
 
 // Listen 分开绑定明文和加密端口，TLS 复用主服务支持热更新的证书配置。
-func (m *RoomManager) Listen(cert *tls.Config) error {
+func (m *RoomManager) Listen(cert *tls.Config, stats *stat.Registry) error {
 	snap := m.cfg.Snapshot()
 	for _, key := range []string{KeySignalingPort, KeySignalingSSLPort} {
 		port := snap.Uint16(key)
@@ -70,6 +72,7 @@ func (m *RoomManager) Listen(cert *tls.Config) error {
 		if err != nil {
 			return err
 		}
+		ln = netx.TrackListener(ln, nil, stats)
 		if key == KeySignalingSSLPort {
 			ln = tls.NewListener(ln, cert)
 		}

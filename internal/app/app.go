@@ -143,9 +143,12 @@ func run(opts cli.Options, exe string) int {
 	eventPool := loadgroup.NewPool(opts.Threads, eventPoolPrefix)
 	workPool := loadgroup.NewPool(opts.Threads, workPoolPrefix)
 	hs := httpx.New(cfg)
-	hc := hook.New(cfg, httpclient.New())
+	client := httpclient.New()
+	client.Stats = stats
+	hc := hook.New(cfg, client)
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
 	sessions := netx.NewRegistry()
+	reg.Stats, sessions.Stats = stats, stats
 	hlsSvc, mp4 := newMediaPlane(cfg, reg, hc, exe)
 	rtc, err := webrtc.Listen(cfg, stats)
 	if err != nil {
@@ -154,7 +157,7 @@ func run(opts cli.Options, exe string) int {
 	}
 	defer rtc.Close()
 	rooms := webrtc.NewRoomManager(ctx, cfg)
-	if err := rooms.Listen(store.ServerConfig()); err != nil {
+	if err := rooms.Listen(store.ServerConfig(), stats); err != nil {
 		slog.Error("启动 WebRTC 信令监听失败", "err", err)
 		return exitFailure
 	}
@@ -175,7 +178,8 @@ func run(opts cli.Options, exe string) int {
 		RTC: snap.Uint16(webrtc.KeyPort) != 0 || snap.Uint16(webrtc.KeyTCPPort) != 0,
 	})
 	reg.LoadVOD = vod.Demand(ctx, cfg, streams, filepath.ToSlash(filepath.Dir(exe)))
-	proxies := newProxies(streams, cfg)
+	proxies := newProxies(streams, cfg, stats)
+	proxies.Stats = stats
 	defer proxies.Close()
 	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
 	defer stopOrigins()
@@ -205,7 +209,7 @@ func run(opts cli.Options, exe string) int {
 		Groups:   eventPool,
 	})
 
-	err = startListeners(cfg, store, hs, eventPool, rtpMgr)
+	err = startListeners(env, hs, rtpMgr)
 	if err == nil {
 		err = startShell(cfg, shellSrv)
 	}
@@ -263,8 +267,9 @@ func statsData(stats *stat.Registry) map[string]any {
 }
 
 // startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 RTP。
-func startListeners(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, rtpMgr *rtpserver.Manager) error {
-	if err := listenHTTP(cfg, store, hs, pool); err != nil {
+func startListeners(env rtmpEnv, hs *httpx.Server, rtpMgr *rtpserver.Manager) error {
+	cfg := env.cfg
+	if err := listenHTTP(cfg, env.store, hs, env.pool, env.sessions.Stats); err != nil {
 		return err
 	}
 	snap := cfg.Snapshot()
@@ -291,7 +296,7 @@ func startShell(cfg *config.Config, shellSrv *shell.Server) error {
 // listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。
 // 监听器和接受到的每条连接都登记进负载统计分组，getThreadsLoad 的 fd_count 才能反映 HTTP 连接；
 // HTTPS 的登记放在 TLS 层下面，统计的是底层 TCP 连接。
-func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool) error {
+func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, stats *stat.Registry) error {
 	snap := cfg.Snapshot()
 	ip := snap.Get("general.listen_ip")
 	var lns []net.Listener
@@ -300,7 +305,7 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 		if err != nil {
 			return err
 		}
-		lns = append(lns, netx.TrackListener(ln, pool))
+		lns = append(lns, netx.TrackListener(ln, pool, stats))
 	}
 	if port := snap.Int("http.sslport"); port != 0 {
 		ln, err := listen(ip, port)
@@ -308,7 +313,7 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 			closeAll(lns)
 			return err
 		}
-		lns = append(lns, tls.NewListener(netx.TrackListener(ln, pool), store.ServerConfig()))
+		lns = append(lns, tls.NewListener(netx.TrackListener(ln, pool, stats), store.ServerConfig()))
 	}
 	for _, ln := range lns {
 		go serve(hs, ln)

@@ -27,7 +27,7 @@ func TestTURNAuth(t *testing.T) {
 			if err := ln.Close(); err != nil {
 				t.Fatal(err)
 			}
-			srv, err := listenTURN("127.0.0.1", Settings{IceTCPPort: uint16(addr.Port), IceUfrag: "alice", IcePwd: "secret", EnableTurn: tc.enabled})
+			srv, err := listenTURN("127.0.0.1", Settings{IceTCPPort: uint16(addr.Port), IceUfrag: "alice", IcePwd: "secret", EnableTurn: tc.enabled}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

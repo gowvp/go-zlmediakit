@@ -18,7 +18,7 @@ func listenTracked(t *testing.T, pool *loadgroup.Pool) net.Listener {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ln := TrackListener(raw, pool)
+	ln := TrackListener(raw, pool, nil)
 	t.Cleanup(func() { _ = ln.Close() }) // 尽力清理：用例可能已经关闭了监听器
 	return ln
 }
@@ -43,7 +43,7 @@ func TestTrackListener_nilPool(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer raw.Close() // 尽力清理：测试结束
-	if got := TrackListener(raw, nil); got != raw {
+	if got := TrackListener(raw, nil, nil); got != raw {
 		t.Fatalf("pool 为 nil 时应原样返回监听器，得到 %T", got)
 	}
 }
@@ -240,7 +240,7 @@ func TestTrackListener_nonTCPConn(t *testing.T) {
 	pool := loadgroup.NewPool(2, loadgroup.EventPollerPrefix)
 	base := fdTotal(pool)
 	pl := &pipeListener{conns: make(chan net.Conn, 1), done: make(chan struct{})}
-	ln := TrackListener(pl, pool)
+	ln := TrackListener(pl, pool, nil)
 	defer ln.Close() // 尽力清理：测试结束
 	clientEnd, serverEnd := net.Pipe()
 	defer clientEnd.Close() // 尽力清理：测试结束

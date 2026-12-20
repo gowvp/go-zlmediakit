@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -44,6 +46,7 @@ type PushFunc func(context.Context, PushSession) error
 
 // PushCounter 供推流和拉流连接分别计数，对齐官方 Socket 首次查询才启用统计的行为。
 type PushCounter struct {
+	stats  *stat.Registry
 	active atomic.Pointer[media.BytesSpeed]
 }
 
@@ -75,7 +78,7 @@ func (c *PushCounter) Track(conn net.Conn) net.Conn {
 	if c == nil {
 		return conn
 	}
-	return pushConn{conn, c}
+	return pushConn{netx.TrackClient(conn, c.stats), c}
 }
 
 // Write 只累加底层接受的字节数，部分写入时保留原始错误。
@@ -236,7 +239,7 @@ func (m *PusherManager) attempt(t *pushTask) (bool, error) {
 		defer timer.Stop()
 	}
 	m.mu.Lock()
-	t.counter = new(PushCounter)
+	t.counter = &PushCounter{stats: m.media.Stats}
 	counter := t.counter
 	m.mu.Unlock()
 	published := false

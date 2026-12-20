@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/loadgroup"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 const (
@@ -96,6 +97,7 @@ func (s *TCPServer) Serve(ln net.Listener) error {
 		return net.ErrClosed
 	}
 	s.ln = ln
+	defer s.reg.Stats.Track(stat.TcpServer, stat.Socket)()
 	s.mu.Unlock()
 	if s.opts.Groups != nil {
 		defer s.opts.Groups.TrackListener()()

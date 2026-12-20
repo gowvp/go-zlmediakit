@@ -169,7 +169,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`、`conformance/snap_source_test.go`、`conformance/owl_media_test.go`）
-- [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
+- [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/statistic_test.go`）
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)（测试：`conformance/webrtc_proxy_info_test.go`、`conformance/webrtc_advanced_test.go`、`conformance/webrtc_p2p_test.go`、`conformance/webrtc_proxy_pending_test.go`）
 - [x] API-035 获取工作线程负载 (/index/api/getWorkThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
@@ -226,7 +226,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] HOOK-009 on_rtsp_realm：RTSP Realm（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [x] HOOK-010 on_send_rtp_stopped：RTP 发送停止（测试：`conformance/rtp_sender_test.go`、`internal/hook/send_rtp_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 - [x] HOOK-011 on_server_exited：进程退出（测试：`internal/hook/hook_test.go`）
-- [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`）
+- [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`、`conformance/statistic_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
 - [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`）
@@ -420,7 +420,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] SYS-003 CPU 亲和性 --affinity
 - [x] SYS-004 getThreadsLoad 线程负载（测试：`conformance/apidiff_inproc_test.go`）
 - [x] SYS-005 getWorkThreadsLoad 工作线程负载（测试：`conformance/apidiff_inproc_test.go`）
-- [x] SYS-006 getStatistic 统计接口（测试：`conformance/apidiff_inproc_test.go`）
+- [x] SYS-006 getStatistic 统计接口（测试：`conformance/apidiff_inproc_test.go`、`conformance/statistic_test.go`）
 - [x] SYS-007 SSL 证书热加载(-s/default.pem)（测试：`internal/tlsconf/golden_test.go`、`internal/tlsconf/store_test.go`、`internal/tlsconf/parse_test.go`）
 - [x] SYS-008 api.secret HTTP API 鉴权（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] SYS-009 restartServer 平滑重启 ★（测试：`internal/app/process_test.go`）

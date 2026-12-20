@@ -15,6 +15,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // TCP 模式：openRtpServer 的 tcp_mode 参数。
@@ -160,6 +161,9 @@ func portOf(pc net.PacketConn) uint16 {
 
 // startSingle 启动「一个端口一路流」的收流：建共享的 Process，开 RTP 和 RTCP 收包协程。
 func (s *Server) startSingle() {
+	stats := s.env.Sessions.Stats
+	s.pair.rtp = netx.TrackPacket(s.pair.rtp, stats.Track(stat.UdpServer, stat.Socket))
+	s.pair.rtcp = netx.TrackPacket(s.pair.rtcp, stats.Track(stat.Socket))
 	s.process = newProcess(s.env, s.p.Tuple, OnlyTrack(s.p.OnlyTrack))
 	go s.udpLoop(s.pair.rtp)
 	go s.rtcpLoop(s.pair.rtcp)
@@ -390,6 +394,7 @@ func (s *Server) Connect(ctx context.Context, host string, port uint16) error {
 		closeQuiet(conn)
 		return errors.New("服务对象已释放")
 	}
+	conn = netx.TrackClient(conn, s.env.Sessions.Stats)
 	s.conns[conn] = struct{}{}
 	rtp := s.pair.rtp
 	s.pair.rtp = nil

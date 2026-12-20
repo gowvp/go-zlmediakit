@@ -14,6 +14,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
@@ -60,9 +61,7 @@ func Listen(cfg *config.Config, stats *stat.Registry) (*Manager, error) {
 			return nil, err
 		}
 		m.udp = ice.NewUDPMuxDefault(ice.UDPMuxParams{UDPConn: conn})
-		if counter, ok := stats.Counter(stat.UdpServer); ok {
-			m.release = counter.Track()
-		}
+		m.release = stats.Track(stat.UdpServer, stat.Socket)
 	}
 	if port := snap.Uint16(KeyTCPPort); port != 0 {
 		ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(int(port))))
@@ -70,9 +69,9 @@ func Listen(cfg *config.Config, stats *stat.Registry) (*Manager, error) {
 			m.Close()
 			return nil, err
 		}
-		m.tcp = ice.NewTCPMuxDefault(ice.TCPMuxParams{Listener: ln})
+		m.tcp = ice.NewTCPMuxDefault(ice.TCPMuxParams{Listener: netx.TrackListener(ln, nil, stats)})
 	}
-	server, err := listenTURN(host, LoadSettings(snap))
+	server, err := listenTURN(host, LoadSettings(snap), stats)
 	if err != nil {
 		m.Close()
 		return nil, err

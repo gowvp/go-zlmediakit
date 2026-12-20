@@ -90,6 +90,22 @@ func (r *Registry) Names() []string {
 	return slices.Clone(names)
 }
 
+// Track 一次登记同一生命周期的对象（如 TCP 连接和它的套接字），重复关闭只撤销一次。
+// 独立运行的组件没有进程统计表，此时返回空操作。各处只传固定的计数器名。
+func (r *Registry) Track(keys ...string) func() {
+	if r == nil {
+		return func() {}
+	}
+	for _, key := range keys {
+		r.counters[key].n.Add(1)
+	}
+	return sync.OnceFunc(func() {
+		for _, key := range keys {
+			r.counters[key].n.Add(-1)
+		}
+	})
+}
+
 // Snapshot 返回全部计数器当前值的副本，给 getStatistic 接口用。
 func (r *Registry) Snapshot() map[string]uint64 {
 	out := make(map[string]uint64, len(r.counters))

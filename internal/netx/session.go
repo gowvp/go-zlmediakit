@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // SessionInfo 是一个会话对外可见的信息，字段对应官方版 getAllSession 接口里每个会话的内容。
@@ -25,17 +27,19 @@ type SessionInfo struct {
 
 // regEntry 是登记表里的一条记录：会话信息、创建序号（用来按创建顺序列出）、踢人时要执行的动作。
 type regEntry struct {
-	info SessionInfo
-	seq  uint64
-	kick func()
+	info    SessionInfo
+	seq     uint64
+	kick    func()
+	release func()
 }
 
 // Registry 是会话登记表，所有 TCP/UDP 服务共用一张，用来列出当前会话和按 id 踢人。
 // 登记表本身不持有连接，只保存「怎么踢」的函数，所以不影响连接的生命周期。
 type Registry struct {
-	seq atomic.Uint64
-	mu  sync.Mutex
-	m   map[string]*regEntry
+	Stats *stat.Registry // 启动监听前绑定，所有网络服务共享。
+	seq   atomic.Uint64
+	mu    sync.Mutex
+	m     map[string]*regEntry
 }
 
 // NewRegistry 创建一张空的会话登记表。
@@ -51,7 +55,13 @@ func (r *Registry) Add(info SessionInfo, fd int, kick func()) (id string, remove
 	id = strconv.FormatUint(seq, 10) + "-" + strconv.Itoa(fd)
 	info.ID = id
 	r.mu.Lock()
-	r.m[id] = &regEntry{info: info, seq: seq, kick: kick}
+	e := &regEntry{info: info, seq: seq, kick: kick}
+	if info.Proto == UDP {
+		e.release = r.Stats.Track(stat.UdpSession)
+	} else {
+		e.release = r.Stats.Track(stat.TcpSession, stat.Socket)
+	}
+	r.m[id] = e
 	r.mu.Unlock()
 	return id, func() { r.take(id) }
 }
@@ -61,6 +71,9 @@ func (r *Registry) take(id string) *regEntry {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	e := r.m[id]
+	if e != nil {
+		e.release()
+	}
 	delete(r.m, id)
 	return e
 }
