@@ -10,6 +10,7 @@ import (
 // Publisher 是推流端写入权，包装 Stream 并实现 rtmp.Publisher。
 type Publisher struct {
 	stream *Stream
+	replay proxyReplay
 	// continuePush 是这一次推流连接异常断开后保留流的时长：取自这次连接鉴权时拿到的选项（protocol.continue_push_ms
 	// 被 on_publish 应答覆盖后的值），所以接管同一路流的新连接按它自己的选项算，和官方版一致。
 	continuePush time.Duration
@@ -21,8 +22,14 @@ func (p *Publisher) ContinuePush() time.Duration { return p.continuePush }
 // Stop 结束推流。
 func (p *Publisher) Stop(hold time.Duration) { p.stream.Stop(hold) }
 
-// SetMetaData 设置元数据。
-func (p *Publisher) SetMetaData(meta any) error { return p.stream.SetMetaData(meta) }
+// SetMetaData 断线恢复时暂存声明，避免只握手未出帧的连接污染原有输出。
+func (p *Publisher) SetMetaData(meta any) error {
+	if p.replay.waiting {
+		p.replay.meta = meta
+		return nil
+	}
+	return p.stream.SetMetaData(meta)
+}
 
 // WritePacket 写入音视频包。
 func (p *Publisher) WritePacket(pkt *rtmp.Packet) error { return p.stream.WritePacket(pkt) }
@@ -32,7 +39,7 @@ func (p *Publisher) Source() *media.Source {
 	s := p.stream
 	s.reg.mu.Lock()
 	defer s.reg.mu.Unlock()
-	if !s.registered {
+	if !s.registered || p.replay.waiting {
 		return nil
 	}
 	return s.mediaSrc

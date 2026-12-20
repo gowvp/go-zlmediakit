@@ -34,14 +34,24 @@ func (s *proxySink) WritePacket(typ uint8, ts uint32, data []byte) error {
 	s.ready = true
 	p := s.p
 	p.mu.Lock()
+	p.held = nil
 	p.src, p.since, p.status = src, time.Now(), "playing"
 	p.mu.Unlock()
 	p.finish(nil)
 	return nil
 }
 
-// Close 协议正常退出和异常退出都释放本次发布权。
-func (s *proxySink) Close() error { s.once.Do(func() { s.err = s.Output.Close() }); return s.err }
+// Close 允许重试时把可复用的输出交还拉流循环，客户端和管理器重复关闭也只交接一次。
+func (s *proxySink) Close() error {
+	s.once.Do(func() {
+		if out, ok := s.Output.(interface{ Detach() bool }); ok && s.p.opt.RetryCount != 0 && s.p.ctx.Err() == nil && out.Detach() {
+			s.p.replay = s.Output
+			return
+		}
+		s.err = s.Output.Close()
+	})
+	return s.err
+}
 
 // Control 只操作当前连接。和官方播放器一样，离线或不支持该命令时保留原始画面和时间戳。
 func (m *Manager) Control(key string, pause *bool, pos *uint32, speed *float64) error {

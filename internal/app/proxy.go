@@ -6,6 +6,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
 	"github.com/gowvp/go-zlmediakit/internal/hlsplayer"
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
@@ -15,13 +16,16 @@ import (
 	"strings"
 )
 
+// resetWhenRePlay 在断线和重连两次取值，允许等待期间更新策略。
+const resetWhenRePlay = "general.resetWhenRePlay"
+
 // registry 让代理与 RTMP 监听共用登记表，先播放后建流的连接也能被唤醒。
 func (env rtmpEnv) registry() *rtmpmedia.Registry {
 	return rtmpmedia.NewServiceRegistry(func() rtmpmedia.Config { return rtmpmedia.ConfigFrom(env.cfg.Snapshot()) },
 		rtmpmedia.Services{Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4, MP4: env.mp4})
 }
 
-// newProxies 每次重连创建独立协议客户端和写入权，避免复用已经关闭的媒体环。
+// newProxies 每次重连创建独立的协议客户端，按断线时的设置接回已有转换输出。
 func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 	return proxy.NewManager(func(opt proxy.Options, stop func()) (proxy.Puller, proxy.Output, error) {
 		var puller proxy.Puller
@@ -46,15 +50,42 @@ func newProxies(reg *rtmpmedia.Registry, cfg *config.Config) *proxy.Manager {
 		default:
 			return nil, nil, errors.New("not supported play schema:" + opt.URL)
 		}
-		pub, err := reg.PublishProxy(opt.MediaTuple, opt.URL, opt.Protocol, stop)
+		out, err := openProxyOutput(reg, cfg, opt, u.Scheme, stop)
 		if err != nil {
 			return nil, nil, err
 		}
 		if player, ok := puller.(*rtmp.Puller); ok {
-			player.Connected = pub.SetPullPeer
+			player.Connected = out.SetPullPeer
 		}
-		return puller, proxyOutput{pub}, nil
+		return puller, out, nil
 	})
+}
+
+// openProxyOutput 在重试开始时复查配置，等待期间改成重建也能释放原来的流名。
+func openProxyOutput(reg *rtmpmedia.Registry, cfg *config.Config, opt proxy.Options, scheme string, stop func()) (*proxyOutput, error) {
+	snap := cfg.Snapshot()
+	if old, ok := opt.Replay.(*proxyOutput); ok {
+		if !snap.Bool(resetWhenRePlay) {
+			return old, nil
+		}
+		old.Stop(0)
+	}
+	pub, err := reg.PublishProxy(opt.MediaTuple, opt.URL, opt.Protocol, stop)
+	if err != nil {
+		return nil, err
+	}
+	out := &proxyOutput{Publisher: pub, cfg: cfg}
+	switch scheme {
+	case "rtsp", "rtsps":
+		if opt.Protocol.EnableRTSP && snap.Bool("rtsp.directProxy") {
+			out.direct = media.SchemaRTSP
+		}
+	case "rtmp", "rtmps":
+		if opt.Protocol.EnableRTMP && snap.Bool("rtmp.directProxy") {
+			out.direct = media.SchemaRTMP
+		}
+	}
+	return out, nil
 }
 
 // newHTTPPuller 只用路径识别协议，拉流时仍传递带签名和参数的完整地址。
@@ -72,15 +103,24 @@ func newHTTPPuller(u *url.URL, raw string) proxy.Puller {
 	}
 }
 
-type proxyOutput struct{ *rtmpmedia.Publisher }
-
-// WritePacket 补全 RTMP 的消息通道信息，媒体层负责解包和协议输出。
-func (o proxyOutput) WritePacket(typ uint8, ts uint32, b []byte) error {
-	return o.Publisher.WritePacket(rtmp.NewForwardedPacket(typ, b, ts))
+type proxyOutput struct {
+	*rtmpmedia.Publisher
+	cfg    *config.Config
+	direct string
 }
 
-// Close 断流后立即注销，重连由代理生命周期独立管理。
-func (o proxyOutput) Close() error { o.Stop(0); return nil }
+// Detach 每次断线重新读取配置，重试期间只有转换输出可以保留。
+func (o *proxyOutput) Detach() bool {
+	return !o.cfg.Snapshot().Bool(resetWhenRePlay) && o.DetachProxy(o.direct)
+}
+
+// WritePacket 补全 RTMP 的消息通道信息，媒体层负责解包和协议输出。
+func (o *proxyOutput) WritePacket(typ uint8, ts uint32, b []byte) error {
+	return o.WriteProxyPacket(rtmp.NewForwardedPacket(typ, b, ts))
+}
+
+// Close 仅在不再复用时注销，主动删除和重试耗尽都立即释放发布权。
+func (o *proxyOutput) Close() error { o.Stop(0); return nil }
 
 type httpPull string
 

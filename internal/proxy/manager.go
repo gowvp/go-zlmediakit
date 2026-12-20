@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net"
 	"slices"
 	"strings"
@@ -28,13 +29,14 @@ var (
 	ErrProxyNotFound = errors.New("can not find the stream proxy")
 )
 
-// Options 同时保留上游连接参数和本地输出选项，重连时重新建立两端。
+// Options 同时保留上游连接参数和本地输出选项，重连时仅把已保留的输出传给本轮工厂。
 type Options struct {
 	media.MediaTuple
 	URL                 string
 	RetryCount, RTPType int
 	Timeout             time.Duration
 	Protocol            media.ProtocolOption
+	Replay              Output
 }
 
 // Output 只有在媒体源登记完成后才返回非空来源，避免连接成功却没有媒体。
@@ -62,12 +64,14 @@ type stream struct {
 	first   chan error
 	mu      sync.Mutex
 	src     *media.Source
+	held    *media.Source // 断线期间只查实时观看人数，不提供旧轨道、控制或流量。
 	recv    *PushCounter
 	since   time.Time
 	elapsed time.Duration
 	retries int
 	status  string
 	puller  Puller
+	replay  Output // 只有拉流循环持有，等待重试时仍占用已登记的流名。
 }
 
 // NewManager 每个服务单独持有代理表，测试可注入可控的输入和输出。
@@ -127,10 +131,16 @@ func (m *Manager) Close() {
 }
 
 // run 只把第一次尝试交给添加请求，成功后的断开按连续失败次数递增重试间隔。
+// 允许超长：重试退出与延迟清理共用代理状态，放在一起核对每条退出路径都会先释放输出再通知删除请求。
 func (m *Manager) run(p *stream, force bool) {
 	var result error
 	defer func() {
 		p.stop()
+		if p.replay != nil {
+			if err := p.replay.Close(); err != nil {
+				slog.Warn("重试结束后关闭代理输出失败", "stream", p.opt.Stream, "err", err)
+			}
+		}
 		m.mu.Lock()
 		delete(m.entries, p.opt.ShortURL())
 		m.mu.Unlock()
@@ -179,10 +189,13 @@ func (m *Manager) attempt(p *stream) (bool, error) {
 	if p.opt.Timeout < 0 {
 		return false, playTimeout(p.opt.URL)
 	}
-	puller, out, err := m.open(p.opt, p.stop)
+	opt := p.opt
+	opt.Replay = p.replay
+	puller, out, err := m.open(opt, p.stop)
 	if err != nil {
 		return false, playError(err)
 	}
+	p.replay = nil
 	ctx, cancel := context.WithCancelCause(p.ctx)
 	defer cancel(nil)
 	timeout := p.opt.Timeout
@@ -235,6 +248,11 @@ func playError(err error) error {
 func (p *stream) disconnected(played bool, err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.replay == nil {
+		p.held = nil
+	} else if p.src != nil {
+		p.held = p.src
+	}
 	p.src = nil
 	p.recv = nil
 	p.puller = nil
@@ -284,6 +302,8 @@ func (m *Manager) ListStreamProxy(key string) ([]map[string]any, error) {
 func (p *stream) info() map[string]any {
 	p.mu.Lock()
 	src, elapsed, retries, status := p.src, p.elapsed, p.retries, p.status
+	// 官方 PlayerProxy 的数字状态在首次成功后一直为 0，连接是否中断由 status_str 表示。
+	played, held := !p.since.IsZero(), p.held
 	recv := p.recv
 	if src != nil {
 		elapsed += time.Since(p.since)
@@ -295,12 +315,16 @@ func (p *stream) info() map[string]any {
 		"src":    map[string]any{"app": opt.App, "stream": opt.Stream, "params": "", "vhost": opt.Vhost},
 		"status": 1, "status_str": status, "bytesSpeed": 0, "totalBytes": 0, "totalReaderCount": 0, "tracks": []any{},
 	}
-	if src != nil {
+	if played {
 		info["status"] = 0
+	}
+	if src != nil {
 		data := src.JSON(false)
 		for _, key := range []string{"bytesSpeed", "totalBytes", "totalReaderCount", "tracks"} {
 			info[key] = data[key]
 		}
+	} else if held != nil {
+		info["totalReaderCount"] = held.TotalReaderCount()
 	}
 	if recv != nil {
 		info["bytesSpeed"], info["totalBytes"] = recv.snapshot()

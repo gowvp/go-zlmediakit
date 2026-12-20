@@ -441,6 +441,27 @@ func (m *Muxer) SubscribeRTP() *ring.Subscriber[Frame] {
 // ResetTracks 清掉轨道状态（重新推流时用），并通知各输出。
 func (m *Muxer) ResetTracks() {
 	m.sink.ResetTracks()
+	m.mu.Lock()
+	stop := m.stopTicker
+	m.stopTicker = nil
+	m.mu.Unlock()
+	if stop != nil {
+		stop()
+		// 等待正在发送的旧帧完成，再清除尚未到期的帧。
+		m.paced.mu.Lock()
+		m.paced.cache = nil
+		m.paced.mu.Unlock()
+	}
+	m.stampMu.Lock()
+	clear(m.stamps)
+	m.order = nil
+	m.stampMu.Unlock()
+	m.frameMu.Lock()
+	if r := m.ring.Load(); r != nil {
+		r.ClearCache()
+	}
+	m.videoKey = false
+	m.frameMu.Unlock()
 	m.haveVideo.Store(false)
 	for _, o := range m.snapshot(trackReadyOrder) {
 		o.ResetTracks()

@@ -802,7 +802,13 @@ func TestMuxerResetTracks(t *testing.T) {
 	r := newRig(t, allOptions(), nil)
 	r.addTracks(t, CodecH264, CodecG711A)
 	r.publish(t, true)
+	if len(r.m.ensureRing().Cached()) == 0 {
+		t.Fatal("重置前缺少缓存帧")
+	}
 	r.m.ResetTracks()
+	if len(r.m.ensureRing().Cached()) != 0 || len(r.m.order) != 0 {
+		t.Fatal("重置后还保留旧帧或旧轨道时钟")
+	}
 	if r.m.Sink().AllTrackReady() || r.out(t, OutputTS).resets != 1 {
 		t.Errorf("重置后应未就绪且输出收到通知")
 	}
