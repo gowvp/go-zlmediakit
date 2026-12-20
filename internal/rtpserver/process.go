@@ -34,7 +34,6 @@ type Process struct {
 	created   time.Time
 
 	mu         sync.Mutex
-	onDetach   func(error)
 	sock       *media.SockInfo
 	authErr    string
 	gb         *gbProcess
@@ -53,6 +52,7 @@ type Process struct {
 	closed     bool
 
 	srcMu    sync.Mutex
+	onDetach func(error)
 	sources  []*media.Source
 	stop     chan struct{}
 	stopOnce sync.Once
@@ -94,9 +94,9 @@ func (p *Process) openDumps() {
 
 // SetOnDetach 设置对象被移除（超时、被关闭）时的回调。回调里不能再加锁调用本对象的方法。
 func (p *Process) SetOnDetach(f func(error)) {
-	p.mu.Lock()
+	p.srcMu.Lock()
 	p.onDetach = f
-	p.mu.Unlock()
+	p.srcMu.Unlock()
 }
 
 // Tuple 返回这路流的标识。
@@ -152,9 +152,10 @@ func (p *Process) PauseTimeout(pause bool, seconds uint32) {
 
 // detach 通知上层这个对象已经失效（超时或被关闭），由上层决定是否移除服务、断开连接。
 func (p *Process) detach(reason error) {
-	p.mu.Lock()
+	// 输出遇到同名冲突时会同步关源，此时收流锁仍在当前协程手上。
+	p.srcMu.Lock()
 	f := p.onDetach
-	p.mu.Unlock()
+	p.srcMu.Unlock()
 	if f != nil {
 		slog.Warn("RTP 推流器移除", "stream", p.info.Stream, "reason", reason)
 		f(reason)
@@ -275,7 +276,7 @@ func (p *Process) onAuth(opt media.ProtocolOption, err error) {
 		return
 	}
 	p.muxer = media.NewMuxer(p.info.MediaTuple, opt, p.env.Outputs, p.env.muxerConfig(), p.muxerEvents(opt))
-	p.muxer.SetOrigin(&origin{p: p})
+	p.muxer.SetOrigin(&origin{p: p, mux: p.muxer})
 	switch p.onlyTrack {
 	case TrackOnlyAudio:
 		p.muxer.Sink().SetOnlyAudio()
@@ -309,13 +310,13 @@ func (p *Process) onNoneReader(autoClose bool) {
 	if p.env.Hooks == nil {
 		return
 	}
-	p.srcMu.Lock()
-	var src *media.Source
-	if len(p.sources) > 0 {
-		src = p.sources[0]
+	t := p.info.MediaTuple
+	src := p.env.Registry.FindAny(t.Vhost, t.App, t.Stream)
+	if src == nil {
+		return
 	}
-	p.srcMu.Unlock()
-	if src != nil && p.env.Hooks.StreamNoneReader(context.Background(), src, autoClose) {
+	mux, err := media.MuxerFromSource(src)
+	if err == nil && mux.Origin() == p.muxer.Origin() && p.env.Hooks.StreamNoneReader(context.Background(), src, autoClose) {
 		p.detach(ErrShutdown)
 	}
 }
@@ -324,11 +325,14 @@ func (p *Process) onNoneReader(autoClose bool) {
 // 同名的流已经存在时（别的推流者占着）只告警，不抢占。
 func (p *Process) registerSources(opt media.ProtocolOption) {
 	for _, schema := range outputSchemas(opt) {
-		if schema == schemaHLS && p.env.Outputs[media.OutputHLS] != nil {
-			continue // HLS 输出写出第一份 m3u8 之后自己登记 hls 流
+		// RTMP 在首包入环、HLS 在首片写出后自行登记，不能提前用空壳占用同一个名字。
+		if schema == media.SchemaRTMP && p.env.Outputs[media.OutputRTMP] != nil ||
+			schema == media.SchemaHLS && p.env.Outputs[media.OutputHLS] != nil ||
+			schema == media.SchemaHLSFMP4 && p.env.Outputs[media.OutputHLSFMP4] != nil {
+			continue
 		}
 		src := media.NewSource(schema, p.info.MediaTuple, p.env.Config.Snapshot().Bool("general.enableVhost"), p.env.Clock)
-		src.SetOrigin(&origin{p: p})
+		src.SetOrigin(p.muxer.Origin())
 		if err := p.env.Registry.Register(src); err != nil {
 			slog.Warn("登记流失败", "schema", schema, "stream", p.info.Stream, "err", err)
 			continue
@@ -336,7 +340,6 @@ func (p *Process) registerSources(opt media.ProtocolOption) {
 		p.srcMu.Lock()
 		p.sources = append(p.sources, src)
 		p.srcMu.Unlock()
-		p.env.procs.Store(src.Tuple().ShortURL(), p)
 	}
 }
 
@@ -476,7 +479,6 @@ func (p *Process) unregisterSources() {
 	p.sources = nil
 	p.srcMu.Unlock()
 	for _, s := range srcs {
-		p.env.procs.CompareAndDelete(s.Tuple().ShortURL(), p)
 		s.Unregister()
 	}
 }
@@ -508,7 +510,10 @@ func (p *Process) flowReport(total, duration uint64, sock *media.SockInfo) {
 }
 
 // origin 是流的来源：本收流处理对象。实现 media.Origin 以及丢包率、总观看数之外的可选接口。
-type origin struct{ p *Process }
+type origin struct {
+	p   *Process
+	mux *media.Muxer
+}
 
 // Type 返回来源类型 rtp_push。
 func (o *origin) Type() media.OriginType { return media.OriginRTPPush }
@@ -535,28 +540,12 @@ func (o *origin) Close() bool {
 // LossRate 返回丢包率，实现 media.LossRater。
 func (o *origin) LossRate(media.TrackType) float32 { return o.p.LossRate() }
 
-// Muxer 返回收流对应的 Muxer，实现 media.MuxerHost。
-func (o *origin) Muxer() *media.Muxer { return o.muxer() }
-
-// Tracks 返回这路流的轨道，实现 media.TrackProvider；鉴权放行之前还没有。
-func (o *origin) Tracks(ready bool) []media.Track {
-	m := o.muxer()
-	if m == nil {
-		return nil
-	}
-	return m.Tracks(ready)
-}
-
-// muxer 返回这路流的 Muxer，鉴权放行之前为 nil。
-func (o *origin) muxer() *media.Muxer {
-	o.p.mu.Lock()
-	defer o.p.mu.Unlock()
-	return o.p.muxer
-}
+// Muxer 在鉴权放行时固定下来。读者变化可能发生在写帧途中，不能再取收流锁。
+func (o *origin) Muxer() *media.Muxer { return o.mux }
 
 // TotalReaders 返回各协议加起来的观看人数，实现 media.TotalReaderCounter；官方版每个协议的流都汇总到同一个 Muxer。
 func (o *origin) TotalReaders() int {
-	if m := o.muxer(); m != nil {
+	if m := o.Muxer(); m != nil {
 		return m.TotalReaders()
 	}
 	return 0
@@ -565,14 +554,14 @@ func (o *origin) TotalReaders() int {
 // OnReaderChanged 在某个协议的观看人数变化时调用，实现 media.ReaderObserver：交给 Muxer 汇总，
 // 全部协议都没人观看时由它处理无人观看。
 func (o *origin) OnReaderChanged(src *media.Source, size int) {
-	if m := o.muxer(); m != nil {
+	if m := o.Muxer(); m != nil {
 		m.OnReaderChanged(src, size)
 	}
 }
 
 // IsRecording 返回某种录制是否在进行，实现 media.RecordState。
 func (o *origin) IsRecording(kind media.RecordKind) bool {
-	m := o.muxer()
+	m := o.Muxer()
 	if m == nil {
 		return false
 	}

@@ -61,3 +61,22 @@ func TestFMP4HourlyIndex(t *testing.T) {
 		t.Fatal("小时索引没有引用本目录的初始化段")
 	}
 }
+
+// TestFMP4AudioAfterIDR 首个关键帧还在等待视频合帧时，先到的音频已经属于第一片，不能静默丢弃。
+func TestFMP4AudioAfterIDR(t *testing.T) {
+	te := newTestEnv(t, nil)
+	rec := te.recorder(tupleOf("live", "gb"), te.option(), true)
+	defer rec.Close()
+	if !rec.AddTrack(fakeTrack{codec: media.CodecH264}) || !rec.AddTrack(fakeTrack{codec: media.CodecAAC}) {
+		t.Fatal("添加轨道失败")
+	}
+	rec.AddTrackCompleted()
+	if rec.InputFrame(aacFrame(10, 7)) {
+		t.Fatal("首个关键帧之前的音频不应写入")
+	}
+	rec.InputFrame(h264Frame(nalIDR, 100))
+	rec.InputFrame(aacFrame(121, 7))
+	if rec.mk.lastFileName == "" || rec.mk.lastTimestamp != 100 {
+		t.Fatalf("第一片没有从关键帧开始接收音频，文件 %q，时间 %d", rec.mk.lastFileName, rec.mk.lastTimestamp)
+	}
+}

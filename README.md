@@ -373,7 +373,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTP-005 RTP TS/ES 推流接入（测试：`internal/rtpserver/process_test.go`）
 - [x] RTP-006 RTP ehome 推流（测试：`internal/rtpserver/splitter_test.go`）
 - [x] RTP-007 RTP 收流 SSRC 过滤 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [ ] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★
+- [x] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★（测试：`conformance/rtp_play_test.go`、`internal/rtpserver/playback_test.go`）
 - [x] RTP-009 openRtpServer 收流端口 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-010 closeRtpServer 关闭收流 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）

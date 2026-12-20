@@ -207,11 +207,16 @@ func (m *Manager) FindProcess(vhost, app, stream string) *Process {
 	if src == nil || src.OriginType() != media.OriginRTPPush {
 		return nil
 	}
-	v, ok := m.env.procs.Load(src.Tuple().ShortURL())
+	// 只有 RTMP 或 HLS 时也通过实际输出取来源，避免同名推流覆盖另一张索引。
+	mux, err := media.MuxerFromSource(src)
+	if err != nil {
+		return nil
+	}
+	o, ok := mux.Origin().(*origin)
 	if !ok {
 		return nil
 	}
-	return v.(*Process)
+	return o.p
 }
 
 // DefaultApp 是不传 app 时使用的应用名。

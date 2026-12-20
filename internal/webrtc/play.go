@@ -134,7 +134,8 @@ func chooseTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, tracks
 			continue
 		}
 		known = true
-		if a, ok := t.(*media.AACTrack); ok {
+		// 国标推流返回锁内生成的快照，和原生 AAC 轨道一样提供 AudioSpecificConfig。
+		if a, ok := t.(interface{ Config() []byte }); ok && t.Codec() == media.CodecAAC {
 			out.aac = a.Config()
 		}
 		pt, ok := pickPayloadType(md, []string{strings.ToUpper(t.Codec().Name())})

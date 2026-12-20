@@ -39,10 +39,12 @@ type sampleWriter interface {
 // 时间戳从 0 开始并让音频向视频对齐。
 type MP4Muxer struct {
 	w         sampleWriter
-	frag      *FMP4Writer              // 仅 fMP4 封装时有值
-	live      func(uint64, bool, bool) // 直播分片按合帧后的样本边界输出，避免把上一帧切到下一片。
-	nonKeyRun int                      // fMP4 下连续的非关键视频帧个数
-	tracks    []*muxTrack              // 按轨道类型从小到大（视频在前）排列
+	frag      *FMP4Writer // 仅 fMP4 封装时有值
+	live      func()      // 直播分片在样本写出后交给下游。
+	liveStamp uint64      // 有视频时跟随输入视频的时钟，音频到达不会造成时间回退。
+	liveKey   bool        // 关键帧还在合帧时，下一份输出就可能是同一片里的音频。
+	nonKeyRun int         // fMP4 下连续的非关键视频帧个数
+	tracks    []*muxTrack // 按轨道类型从小到大（视频在前）排列
 	started   bool
 	haveVideo bool
 }
@@ -67,13 +69,9 @@ func NewFMP4Muxer(out io.Writer, segment bool) *MP4Muxer {
 // emit 只能在回调期间读取分片，下一次写入会复用缓冲。
 func NewLiveFMP4Muxer(buf *bytes.Buffer, emit func([]byte, uint64, bool)) *MP4Muxer {
 	m := NewFMP4Muxer(buf, true)
-	var stamp uint64
-	m.live = func(dts uint64, video, key bool) {
-		// 视频合帧会晚于同一时间的音频，切片时钟只能跟着视频走。
-		if !m.haveVideo || video {
-			stamp = dts
-		}
-		emit(buf.Bytes(), stamp, key || !m.haveVideo)
+	m.live = func() {
+		emit(buf.Bytes(), m.liveStamp, m.liveKey)
+		m.liveKey = false
 		buf.Reset()
 	}
 	return m
@@ -138,6 +136,11 @@ func (m *MP4Muxer) InputFrame(f media.Frame) (bool, error) {
 		}
 		m.started = true
 	}
+	// 官方 MP4MuxerMemory 按输入帧标记切片边界。IDR 要等下一帧才写出，其间到达的 AAC 已属于新片。
+	if m.live != nil && (t.typ == media.TrackVideo || !m.haveVideo) {
+		m.liveStamp = f.DTS
+		m.liveKey = m.liveKey || f.IsKey() || !m.haveVideo
+	}
 	if err := m.countNonKey(t, f); err != nil {
 		return true, err
 	}
@@ -191,7 +194,7 @@ func (m *MP4Muxer) writeSample(t *muxTrack, data []byte, dts, pts uint64, key bo
 	if err := m.frag.SaveSegment(); err != nil {
 		return err
 	}
-	m.live(dts, t.typ == media.TrackVideo, t.typ == media.TrackVideo && key)
+	m.live()
 	return nil
 }
 

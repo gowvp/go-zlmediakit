@@ -15,6 +15,8 @@ const (
 	DefaultMTU = 1400
 	// DefaultPT 是 PS 负载的类型，和 rtp_proxy.ps_pt 的默认值一致。
 	DefaultPT = 96
+	// aacSamples 是测试素材中每个 AAC 帧的采样数，按采样率换算到 PS 时间戳。
+	aacSamples = 1024
 	// clock 是 PS 流的时间戳基准时钟（90kHz）。
 	clock = 90000
 	// msPerSecond 用来把音频帧间隔（毫秒）换算成 90kHz 的时间戳。
@@ -31,7 +33,7 @@ type Options struct {
 	FPS int
 	// BaseStamp 是第一帧的时间戳（90kHz）。
 	BaseStamp uint32
-	// Audio 不为空时，在视频帧之间交织一路定长的音频帧。
+	// Audio 不为空时，在视频帧之间交织一路音频帧。
 	Audio *Audio
 }
 
@@ -44,6 +46,9 @@ type Audio struct {
 	IntervalMs int
 	Fill       byte
 	Count      int
+	// ADTS 非空时循环使用真实 AAC 帧，时间戳按采样率计算，避免毫秒取整造成音画漂移。
+	ADTS       [][]byte
+	SampleRate int
 }
 
 // H264AccessUnits 把 Annex-B 的 H.264 码流切成接入单元：每个单元以带 slice 的 NAL 结束，
@@ -112,6 +117,7 @@ func (p *psPacketizer) push(sid, flags int, stamp uint32, data []byte) error {
 
 // PSRTP 把接入单元打成 PS，每个单元一个时间戳，再切成 RTP 包，最后一个包带 marker。
 // 带音频时，时间戳不晚于某个视频帧的音频帧排在这个视频帧前面送出，整体按时间戳递增。
+// 允许超长：音视频按同一时钟交错封包，序号和时间戳必须在同一循环里推进。
 func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 	o = fill(o)
 	m := mpegps.NewMuxer()
@@ -121,6 +127,9 @@ func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 	}
 	aid := -1
 	if o.Audio != nil {
+		if len(o.Audio.ADTS) > 0 && o.Audio.SampleRate <= 0 {
+			return nil, errors.New("rtptest: AAC 采样率必须为正数")
+		}
 		if aid, err = m.AddStream(o.Audio.Stream); err != nil {
 			return nil, err
 		}
@@ -130,7 +139,7 @@ func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 	for i, u := range units {
 		stamp := uint32(i*clock/o.FPS) + o.BaseStamp
 		for aid >= 0 && audioStamp(o, nextAudio) <= stamp {
-			if err := p.push(aid, 0, audioStamp(o, nextAudio), audioFrame(o.Audio)); err != nil {
+			if err := p.push(aid, 0, audioStamp(o, nextAudio), audioFrame(o.Audio, nextAudio)); err != nil {
 				return nil, err
 			}
 			nextAudio++
@@ -158,7 +167,7 @@ func (p *psPacketizer) pushAudioOnly(aid, videoUnits int) error {
 		return nil
 	}
 	for n := range p.o.Audio.Count {
-		if err := p.push(aid, 0, audioStamp(p.o, n), audioFrame(p.o.Audio)); err != nil {
+		if err := p.push(aid, 0, audioStamp(p.o, n), audioFrame(p.o.Audio, n)); err != nil {
 			return err
 		}
 	}
@@ -167,11 +176,17 @@ func (p *psPacketizer) pushAudioOnly(aid, videoUnits int) error {
 
 // audioStamp 返回第 n 个音频帧的时间戳（90kHz）。
 func audioStamp(o Options, n int) uint32 {
+	if len(o.Audio.ADTS) > 0 {
+		return uint32(int64(n)*aacSamples*clock/int64(o.Audio.SampleRate)) + o.BaseStamp
+	}
 	return uint32(n*o.Audio.IntervalMs*(clock/msPerSecond)) + o.BaseStamp
 }
 
-// audioFrame 生成一个音频帧：FrameBytes 个填充值。
-func audioFrame(a *Audio) []byte {
+// audioFrame 优先取真实音频，只有验证封包结构时才需要填充值。
+func audioFrame(a *Audio, n int) []byte {
+	if len(a.ADTS) > 0 {
+		return a.ADTS[n%len(a.ADTS)]
+	}
 	b := make([]byte, a.FrameBytes)
 	for i := range b {
 		b[i] = a.Fill

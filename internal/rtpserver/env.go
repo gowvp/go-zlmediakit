@@ -10,7 +10,6 @@ package rtpserver
 import (
 	"context"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -89,9 +88,6 @@ type Env struct {
 	Sessions *netx.Registry
 	// Clock 为空时用系统时钟；测试传入假时钟。
 	Clock func() time.Time
-
-	// procs 记录当前登记过流的收流对象，键是流的 vhost/app/stream，getRtpInfo 等接口据此找到它。
-	procs sync.Map
 }
 
 // now 返回当前时间。
@@ -130,9 +126,6 @@ func (e *Env) muxerConfig() media.MuxerConfig {
 	}
 }
 
-// schemaHLS 是 HLS 流的协议名。
-const schemaHLS = "hls"
-
 // outputSchemas 返回转协议选项开启的输出各自登记的协议名，顺序和官方一致。MP4 录制不登记流。
 func outputSchemas(o media.ProtocolOption) []string {
 	var out []string
@@ -140,10 +133,10 @@ func outputSchemas(o media.ProtocolOption) []string {
 		on     bool
 		schema string
 	}{
-		{o.EnableRTMP, "rtmp"},
+		{o.EnableRTMP, media.SchemaRTMP},
 		{o.EnableRTSP, "rtsp"},
-		{o.EnableHLS, schemaHLS},
-		{o.EnableHLSFMP4, "hls.fmp4"},
+		{o.EnableHLS, media.SchemaHLS},
+		{o.EnableHLSFMP4, media.SchemaHLSFMP4},
 		{o.EnableTS, "ts"},
 		{o.EnableFMP4, "fmp4"},
 	} {
