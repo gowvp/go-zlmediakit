@@ -184,7 +184,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-044 列出推流代理 (/index/api/listStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)（测试：`conformance/webrtc_room_test.go`）
-- [x] API-047 加载 MP4 点播文件 (/index/api/loadMP4File)（测试：`conformance/mp4_vod_test.go`）
+- [x] API-047 加载普通 MP4、带初始化段的分片 MP4、目录或分号列表连续点播 (/index/api/loadMP4File)（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_sequence_test.go`）
 - [x] API-048 API 登录：摘要认证与 Cookie (/index/api/login)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-049 API 登出：清除 Cookie (/index/api/logout)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`、`conformance/owl_media_test.go`）

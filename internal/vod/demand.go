@@ -24,7 +24,7 @@ func Demand(ctx context.Context, cfg *config.Config, streams *rtmpmedia.Registry
 		if info.Schema != media.SchemaRTMP && info.Schema != media.SchemaRTSP {
 			return false
 		}
-		opt := Options{MediaTuple: info.MediaTuple, Protocol: Protocol(snap), Repeat: snap.Bool("record.fileRepeat")}
+		opt := Options{MediaTuple: info.MediaTuple, Protocol: Protocol(snap), SampleMS: snap.Uint32("record.sampleMS"), Repeat: snap.Bool("record.fileRepeat")}
 		opt.Protocol.EnableHLS, opt.Protocol.EnableHLSFMP4 = false, false
 		prefix := info.App
 		if snap.Bool("general.enableVhost") {

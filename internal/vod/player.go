@@ -25,6 +25,7 @@ type Options struct {
 	media.MediaTuple
 	Path     string
 	Repeat   bool
+	SampleMS uint32
 	SeekMS   uint32
 	Speed    float32
 	Protocol media.ProtocolOption
@@ -57,7 +58,7 @@ func start(ctx context.Context, streams *rtmpmedia.Registry, opt Options, m *mov
 	pub, err := streams.PublishProxy(opt.MediaTuple, opt.Path, opt.Protocol, cancel)
 	if err != nil {
 		cancel()
-		_ = m.file.Close() // 尽力清理：重名时没有播放协程回收文件
+		m.closeFiles()
 		return 0, duplicate(opt)
 	}
 	p.pub = pub
@@ -79,7 +80,7 @@ func start(ctx context.Context, streams *rtmpmedia.Registry, opt Options, m *mov
 	go func() {
 		defer cancel()
 		defer p.close()
-		if err := p.run(ctx, opt.Repeat); err != nil {
+		if err := p.run(ctx, opt.Repeat, opt.SampleMS); err != nil {
 			slog.Warn("点播读取失败", "stream", opt.Stream, "err", err)
 		}
 	}()
@@ -134,12 +135,12 @@ func (p *player) send(s sample) error {
 // close 结束发布并关闭按需读取的文件，断开与正常播完走相同路径。
 func (p *player) close() {
 	p.pub.Stop(0)
-	_ = p.file.Close() // 尽力清理：点播结束后释放只读样本文件
+	p.closeFiles()
 }
 
 // Seek 通过二分定位目标之前最近的同步样本，纯音频则取目标后的第一个样本，复杂度 O(log n)。
 func (p *player) Seek(stamp uint32) bool {
-	if uint64(stamp) > p.duration {
+	if uint64(stamp) >= p.duration {
 		return false
 	}
 	pos := time.Duration(stamp) * time.Millisecond
@@ -186,7 +187,7 @@ func (p *player) due(now time.Time, repeat bool) (sample, time.Duration, bool) {
 	defer p.mu.Unlock()
 	if p.next == len(p.samples) {
 		delay := p.delay(now, time.Duration(p.duration)*time.Millisecond)
-		if delay > 0 || !repeat {
+		if delay > 0 || !repeat || p.duration == 0 {
 			return sample{}, delay, delay > 0
 		}
 		p.start, p.position, p.next = now, 0, 0
@@ -204,28 +205,30 @@ func (p *player) delay(now time.Time, stamp time.Duration) time.Duration {
 	return time.Duration(float64(stamp-p.position)/float64(p.speed)) - now.Sub(p.start)
 }
 
-// run 单协程调度所有轨道，文件和发布器操作都在控制锁外执行，时间与发出的帧数成正比。
-func (p *player) run(ctx context.Context, repeat bool) error {
-	timer := time.NewTimer(0)
-	defer timer.Stop()
-	for ctx.Err() == nil {
-		s, delay, ok := p.due(time.Now(), repeat)
-		if !ok {
-			return nil
-		}
-		if delay <= 0 {
-			if err := p.send(s); err != nil {
-				return err
-			}
-			continue
-		}
-		timer.Reset(delay)
+// run 每个读样周期按同一个时钟快照发出到期帧，控制请求可立即唤醒，耗时与帧数成正比。
+func (p *player) run(ctx context.Context, repeat bool, sampleMS uint32) error {
+	// 读样周期为零时按最小毫秒精度调度，避免空转。
+	ticker := time.NewTicker(time.Duration(max(1, sampleMS)) * time.Millisecond)
+	defer ticker.Stop()
+	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-timer.C:
+		case <-ticker.C:
 		case <-p.wake:
 		}
+		now := time.Now()
+		for ctx.Err() == nil {
+			s, delay, ok := p.due(now, repeat)
+			if !ok {
+				return nil
+			}
+			if delay > 0 {
+				break
+			}
+			if err := p.send(s); err != nil {
+				return err
+			}
+		}
 	}
-	return nil
 }

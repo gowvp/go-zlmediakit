@@ -36,8 +36,9 @@ func (a *API) loadMP4File(c *call) error {
 	snap := a.cfg.Snapshot()
 	opt := vod.Options{
 		MediaTuple: c.vodTuple(), Path: c.Value("file_path"),
-		Repeat: snap.Bool("record.fileRepeat") || config.Bool(c.Value("file_repeat")),
-		SeekMS: config.Uint32(c.Value("seek_ms")), Speed: config.Float32(c.Value("speed")),
+		SampleMS: snap.Uint32("record.sampleMS"),
+		Repeat:   snap.Bool("record.fileRepeat") || config.Bool(c.Value("file_repeat")),
+		SeekMS:   config.Uint32(c.Value("seek_ms")), Speed: config.Float32(c.Value("speed")),
 		Protocol: vod.Protocol(snap),
 	}
 	opt.Protocol.Load(c.args.pairs())

@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"slices"
 	"time"
@@ -31,6 +30,7 @@ const (
 
 type movie struct {
 	file     *os.File
+	extra    []*os.File
 	duration uint64
 	meta     rtmp.Object
 	headers  []*rtmp.Packet
@@ -45,8 +45,8 @@ type sample struct {
 	cts   int32
 }
 
-// openMovie 按官方的读写方式打开文件，只读取索引，播放期间才逐帧读取载荷。
-func openMovie(path string) (*movie, error) {
+// openFile 按官方的读写方式打开文件，只读取索引，播放期间才逐帧读取载荷。
+func openFile(path string) (*movie, error) {
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
 	if err != nil {
 		return nil, fmt.Errorf("打开文件失败:%s", path)
@@ -59,6 +59,9 @@ func readMovie(f *os.File) (*movie, error) {
 	m := &movie{file: f, meta: rtmp.Object{}}
 	if err := m.index(); err != nil {
 		_ = f.Close() // 尽力清理：索引无效时不保留文件句柄
+		if errors.Is(err, errNoInit) || errors.Is(err, errShortMovie) {
+			return nil, err
+		}
 		return nil, fmt.Errorf("该mp4文件没有有效的track:%s", f.Name())
 	}
 	return m, nil
@@ -66,28 +69,10 @@ func readMovie(f *os.File) (*movie, error) {
 
 // index 用电影头读取展示时长，按 DTS 稳定合并各轨的样本索引，时间 O(n log n)，空间 O(n)。
 func (m *movie) index() error {
-	boxes, err := mp4.ExtractBoxWithPayload(m.file, nil, mp4.BoxPath{mp4.BoxTypeMoov(), mp4.BoxTypeMvhd()})
-	if err != nil || len(boxes) != 1 {
-		return errors.New("缺少电影头")
+	if err := m.readTracks(); err != nil {
+		return err
 	}
-	header := boxes[0].Payload.(*mp4.Mvhd)
-	if header.Timescale == 0 {
-		return errors.New("无效时间基")
-	}
-	m.duration = header.GetDuration() * 1000 / uint64(header.Timescale)
 	m.meta["duration"] = float64(m.duration) / 1000
-	if _, err = m.file.Seek(0, io.SeekStart); err != nil {
-		return err
-	}
-	var p pmp4.Presentation
-	if err = p.Unmarshal(m.file); err != nil {
-		return err
-	}
-	for _, tr := range p.Tracks {
-		if err = m.addTrack(tr); err != nil {
-			return err
-		}
-	}
 	if len(m.samples) == 0 {
 		return errors.New("缺少音视频样本")
 	}
@@ -117,7 +102,7 @@ func trackConfig(tr *pmp4.Track) (byte, []byte, error) {
 }
 
 // addTrack 每种媒体选第一条能播放的轨道，把时基换算放在建索引时完成，避免逐帧取整造成累计偏差。耗时 O(n)。
-func (m *movie) addTrack(tr *pmp4.Track) error {
+func (m *movie) addTrack(tr *pmp4.Track, ticks int64) error {
 	codec, data, err := trackConfig(tr)
 	if err != nil || codec == 0 || tr.TimeScale == 0 || len(tr.Samples) == 0 {
 		return err
@@ -131,7 +116,6 @@ func (m *movie) addTrack(tr *pmp4.Track) error {
 	}
 	m.meta[field] = float64(codec)
 	m.headers = append(m.headers, rtmp.NewForwardedPacket(typ, append(prefix, data...), 0))
-	ticks := int64(tr.TimeOffset)
 	for _, s := range tr.Samples {
 		if s.GetPayload == nil || s.PayloadSize > maxPayload {
 			return errors.New("无效样本")
@@ -160,4 +144,44 @@ func (s sample) packet() (*rtmp.Packet, error) {
 	}
 	h := []byte{kind | s.codec, 1, byte(s.cts >> 16), byte(s.cts >> 8), byte(s.cts)}
 	return rtmp.NewForwardedPacket(rtmp.TypeVideo, append(h, data...), ts), nil
+}
+
+// readTracks 共用电影头识别普通和分片索引，缺少初始化段的单片不能独立播放。
+func (m *movie) readTracks() error {
+	boxes, err := mp4.ExtractBoxes(m.file, nil, []mp4.BoxPath{{mp4.BoxTypeMoov()}, {mp4.BoxTypeMoof()}})
+	if err != nil || len(boxes) == 0 {
+		return errors.New("缺少电影头")
+	}
+	if boxes[0].Type == mp4.BoxTypeMoof() {
+		return errNoInit
+	}
+	info, err := m.file.Stat()
+	if err != nil {
+		return err
+	}
+	if boxes[0].Size > uint64(info.Size())-boxes[0].Offset {
+		return errShortMovie
+	}
+	headers, err := mp4.ExtractBoxWithPayload(m.file, boxes[0], mp4.BoxPath{mp4.BoxTypeMvhd()})
+	if err != nil || len(headers) != 1 {
+		return errors.New("缺少电影头")
+	}
+	header := headers[0].Payload.(*mp4.Mvhd)
+	if header.Timescale == 0 {
+		return errors.New("无效时间基")
+	}
+	m.duration = header.GetDuration() * 1000 / uint64(header.Timescale)
+	if len(boxes) > 1 {
+		return m.readFragments(boxes[1:], info.Size())
+	}
+	var p pmp4.Presentation
+	if err = p.Unmarshal(m.file); err != nil {
+		return err
+	}
+	for _, tr := range p.Tracks {
+		if err = m.addTrack(tr, int64(tr.TimeOffset)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
