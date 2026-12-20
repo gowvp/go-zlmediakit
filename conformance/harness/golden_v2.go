@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"unicode/utf8"
 )
 
@@ -113,6 +114,9 @@ func writeGoldenV2(path string, obs []observation) error {
 	return writeFileAtomic(path, buf.Bytes())
 }
 
+// goldenRenameMu 只串行化最后的替换，避免 Windows 上并发覆盖同一目标时互相占用文件。
+var goldenRenameMu sync.Mutex
+
 // writeFileAtomic 先写同目录的唯一临时文件再 Rename 到目标，失败时删除临时文件。
 func writeFileAtomic(path string, data []byte) error {
 	dir := filepath.Dir(path)
@@ -128,7 +132,10 @@ func writeFileAtomic(path string, data []byte) error {
 		_ = os.Remove(tmpPath) // 尽力清理：写临时文件失败，不留半成品
 		return err
 	}
-	if err := os.Rename(tmpPath, path); err != nil {
+	goldenRenameMu.Lock()
+	err = os.Rename(tmpPath, path)
+	goldenRenameMu.Unlock()
+	if err != nil {
 		_ = os.Remove(tmpPath) // 尽力清理：改名失败，不留临时文件
 		return err
 	}
