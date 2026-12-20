@@ -140,7 +140,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 - [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
 - [x] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
-- [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/add_probe_test.go`、`internal/media/muxer_probe_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-004 添加拉流代理 (/index/api/addStreamProxy) ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-005 添加推流代理 (/index/api/addStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）

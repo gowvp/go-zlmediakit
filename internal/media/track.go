@@ -32,6 +32,7 @@ type Frame struct {
 	PTS      uint64 // 为 0 表示和 DTS 相同
 	Data     []byte
 	Prefix   int
+	Index    int  // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
 	forceKey bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 }
 

@@ -127,7 +127,7 @@ func (d *psDecoder) onPacket(p mpegps.Packet) {
 	}
 	data := make([]byte, len(p.Data))
 	copy(data, p.Data)
-	f := media.Frame{Codec: codec, DTS: dts, PTS: pts, Data: data, Prefix: framePrefix(codec, data)}
+	f := media.Frame{Codec: codec, Index: p.Stream, DTS: dts, PTS: pts, Data: data, Prefix: framePrefix(codec, data)}
 	if codec.TrackType() != media.TrackVideo || !d.mergeFrame {
 		d.sink.InputFrame(f)
 		if d.lastKey && d.lastVideo != nil {

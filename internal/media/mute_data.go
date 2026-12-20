@@ -38,6 +38,9 @@ var muteADTS = []byte{
 // muteAudioConfig 是静音音轨的 AudioSpecificConfig：AAC-LC、44100Hz、双声道（官方 ADTS_CONFIG）。
 var muteAudioConfig = []byte{0x15, 0x88}
 
+// muteTrackIndex 是官方 MediaSink 为补发的静音 AAC 预留的轨道编号。
+const muteTrackIndex = 0xffff
+
 // muteFrameMS 是一帧静音 AAC 覆盖的时长（毫秒）。
 const muteFrameMS = 128
 
@@ -72,6 +75,9 @@ func (m *MuteAudio) Feed(videoDTS uint64) []Frame {
 	out, err := m.track.Input(Frame{Codec: CodecAAC, DTS: idx * muteFrameMS, Data: muteADTS, Prefix: 7})
 	if err != nil {
 		return nil // 静音帧是固定内容，输入失败说明轨道被改坏，丢弃即可
+	}
+	for i := range out {
+		out[i].Index = muteTrackIndex
 	}
 	return out
 }

@@ -3,9 +3,11 @@ package media
 import (
 	"context"
 	"errors"
+	"time"
+	"weak"
 )
 
-// ErrNoProber 表示这路流的来源不支持抓帧探测（没有实现 Prober）。
+// ErrNoProber 表示这路流的来源不支持抓帧探测。
 var ErrNoProber = errors.New("media: origin does not support probing")
 
 // Player 是正在观看某路流的一个会话，字段对应官方 getMediaPlayerList 每一项里的连接信息。
@@ -43,11 +45,75 @@ func (s *Source) Players() []Player {
 	return nil
 }
 
-// Probe 对这路流做一次抓帧探测；来源不支持时返回 ErrNoProber。
+// Probe 优先使用来源自己的探测能力，真实推流通过共用的复用器观察原始帧。
 func (s *Source) Probe(ctx context.Context, ms uint32) ([]FrameInfo, error) {
-	o, ok := s.getOrigin().(Prober)
-	if !ok {
-		return nil, ErrNoProber
+	if p, ok := s.getOrigin().(Prober); ok {
+		return p.Probe(ctx, ms)
 	}
-	return o.Probe(ctx, ms)
+	if m := s.muxer(); m != nil {
+		return m.Probe(ctx, ms)
+	}
+	return nil, ErrNoProber
+}
+
+// frameProbe 只保存当前窗口的摘要，不引用帧数据，也不会增加观看人数。
+type frameProbe struct {
+	start  time.Time
+	frames []FrameInfo
+}
+
+// Probe 和官方一样只保留最后一次探测的采样槽，每个请求到期时都清槽并返回自己的结果。
+// 客户端取消时立即移除自己的采样。官方实测旧窗口到期仍会清槽，因此定时器只保留弱引用和完成信号。
+func (m *Muxer) Probe(ctx context.Context, ms uint32) ([]FrameInfo, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	p := &frameProbe{start: m.cfg.Clock()}
+	m.probe = p
+	m.mu.Unlock()
+	done := make(chan struct{})
+	ref := weak.Make(m)
+	m.cfg.AfterFunc(time.Duration(ms)*time.Millisecond, func() {
+		if mux := ref.Value(); mux != nil {
+			mux.mu.Lock()
+			mux.probe = nil
+			mux.mu.Unlock()
+		}
+		close(done)
+	})
+	select {
+	case <-done:
+		return p.frames, nil
+	case <-ctx.Done():
+		m.mu.Lock()
+		if m.probe == p {
+			m.probe = nil
+		}
+		m.mu.Unlock()
+		return nil, ctx.Err()
+	}
+}
+
+// CollectProbeFrame 只采集摘要，允许直通来源把额外生成的静音帧送来探测，不重复分发给播放器。
+func (m *Muxer) CollectProbeFrame(f Frame) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	p := m.probe
+	if p == nil || m.closed {
+		return
+	}
+	pts := f.PTS
+	if pts == 0 {
+		pts = f.DTS
+	}
+	index := f.Index
+	if index == 0 {
+		index = int(f.Codec.TrackType())
+	}
+	p.frames = append(p.frames, FrameInfo{
+		Codec: f.Codec, Index: index, DTS: int64(f.DTS), PTS: int64(pts),
+		RecvStamp: m.cfg.Clock().Sub(p.start).Milliseconds(), FrameSize: uint32(len(f.Data)),
+		KeyFrame: f.IsKey(), ConfigFrame: f.IsConfig(),
+	})
 }

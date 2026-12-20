@@ -256,6 +256,7 @@ func (s *Sink) input(f Frame) (bool, error) {
 	st.got = true
 	out, err := st.track.Input(f)
 	for _, o := range out {
+		o.Index = f.Index // 拆出的 NAL 和补发的配置帧也属于输入轨道。
 		s.forward(st.typ, o)
 	}
 	if s.mute != nil && st.typ == TrackVideo {

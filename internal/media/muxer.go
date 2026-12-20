@@ -93,6 +93,7 @@ type Muxer struct {
 	origin   Origin
 	closed   bool
 	sender   SenderController
+	probe    *frameProbe // 和关闭状态共用 mu，避免采样跨过关流边界。
 
 	stampMu sync.Mutex
 	stamps  map[TrackType]*Stamp
@@ -323,8 +324,9 @@ func (m *Muxer) syncStamps() {
 	}
 }
 
-// onFrame 接收 Sink 转发出来的帧：按 modify_stamp 修正时间戳，再直接分发或交给平滑发送器。
+// onFrame 先采样 Sink 输出的原始帧，按 modify_stamp 修正时间戳后直接分发或交给平滑发送器。
 func (m *Muxer) onFrame(f Frame) {
+	m.CollectProbeFrame(f)
 	if m.opt.ModifyStamp != ModifyStampOff {
 		f = m.reviseStamp(f)
 	}

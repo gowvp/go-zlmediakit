@@ -150,7 +150,12 @@ func (s *Stream) forwardFrame(f media.Frame) error {
 	}
 	err := s.mux.OnFrame(f)
 	if s.mute != nil && f.Codec.TrackType() == media.TrackVideo {
-		s.mute.Feed(f.DTS) // 静音音轨随视频时间推进补帧，帧数、时长统计才会走
+		// 静音音轨自己维护统计，每次最多补一帧。增量帧不经过输出复用器，只把摘要交给探测。
+		for _, mute := range s.mute.Feed(f.DTS) {
+			if s.outputs != nil {
+				s.outputs.CollectProbeFrame(mute)
+			}
+		}
 	}
 	return err
 }
