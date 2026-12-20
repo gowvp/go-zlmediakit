@@ -1,7 +1,6 @@
 package harness
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -115,8 +114,9 @@ func TestCover_twoRunsKeepBothData(t *testing.T) {
 func TestCover_off(t *testing.T) {
 	srv := startCovprog(t, false, "", "ignore")
 	log := srv.cmd.Stdout.(*os.File)
-	if _, err := log.Stat(); !errors.Is(err, os.ErrClosed) {
-		t.Errorf("子进程启动后父进程应关闭日志句柄，实际为 %v", err)
+	// Windows 和 Unix 对关闭后 Stat 的报错不同，直接检查失效的句柄。
+	if fd := log.Fd(); fd != ^uintptr(0) {
+		t.Errorf("子进程启动后父进程应关闭日志句柄，实际为 %v", fd)
 	}
 	elapsed, err := closeServer(t, srv)
 	if err != nil {
