@@ -225,30 +225,26 @@ func (l goLaunch) threadCount() int {
 
 // launchGoServerProcess 启动 MediaServer 子进程并登记退出监视；开了覆盖率收集时先创建目录并设置 GOCOVERDIR。
 func launchGoServerProcess(ports Ports, l goLaunch) (*goServer, error) {
+	if l.coverDir != "" {
+		if err := os.MkdirAll(l.coverDir, 0o755); err != nil {
+			rmErr := os.RemoveAll(l.root) // 尽力清理：覆盖数据目录创建失败
+			return nil, errors.Join(err, rmErr)
+		}
+	}
 	logPath := filepath.Join(l.binDir, "log", "server.log")
 	logf, err := os.Create(logPath)
 	if err != nil {
 		rmErr := os.RemoveAll(l.root) // 尽力清理：日志文件创建失败
 		return nil, errors.Join(err, rmErr)
 	}
-	cmd := exec.Command(l.bin,
-		"-t", fmt.Sprintf("%d", l.threadCount()),
-		"-s", "default.pem",
-		"-c", "../conf/config.ini",
-		"-l", "0",
-	)
+	cmd := exec.Command(l.bin, "-t", fmt.Sprintf("%d", l.threadCount()),
+		"-s", "default.pem", "-c", "../conf/config.ini", "-l", "0")
 	cmd.Dir = l.binDir
 	cmd.Stdout = logf
 	cmd.Stderr = logf
 	if l.coverDir != "" {
-		if err := os.MkdirAll(l.coverDir, 0o755); err != nil {
-			closeErr := logf.Close()
-			rmErr := os.RemoveAll(l.root) // 尽力清理：覆盖数据目录创建失败
-			return nil, errors.Join(err, closeErr, rmErr)
-		}
 		cmd.Env = append(os.Environ(), "GOCOVERDIR="+l.coverDir)
 	}
-	done := make(chan error, 1)
 	if err := cmd.Start(); err != nil {
 		closeErr := logf.Close()
 		rmErr := os.RemoveAll(l.root) // 尽力清理：进程启动失败
@@ -258,10 +254,14 @@ func launchGoServerProcess(ports Ports, l goLaunch) (*goServer, error) {
 		ports: ports, secret: ConformanceSecret,
 		httpBase: fmt.Sprintf("http://127.0.0.1:%d", ports.HTTP),
 		workDir:  l.binDir, cfgPath: filepath.Join(l.confDir, "config.ini"),
-		cmd: cmd, root: l.root, logPath: logPath, done: done, exited: make(chan struct{}),
+		cmd: cmd, root: l.root, logPath: logPath, done: make(chan error, 1), exited: make(chan struct{}),
 		coverDir: l.coverDir, coverWait: coverExitWait,
 	}
 	go srv.watchProcess()
+	// 子进程已经继承日志句柄，父进程继续持有会阻止 Windows 删除运行目录。
+	if err := logf.Close(); err != nil {
+		return nil, errors.Join(err, srv.Close(context.Background()))
+	}
 	return srv, nil
 }
 
@@ -355,6 +355,9 @@ func (g *goServer) closeOnceBody(ctx context.Context) error {
 // terminate 停止子进程。开了覆盖率收集时（Windows 除外，它没有可用的中断信号）先发中断信号，
 // 等进程正常退出，覆盖数据才会写出；超过 coverWait 还没退出才强杀。没开收集时直接强杀。
 func (g *goServer) terminate() error {
+	if g.Alive() != nil {
+		return nil
+	}
 	p := g.cmd.Process
 	if g.coverDir != "" && runtime.GOOS != "windows" {
 		if err := p.Signal(os.Interrupt); err == nil {

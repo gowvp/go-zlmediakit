@@ -1,6 +1,8 @@
 package harness
 
 import (
+	"errors"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -112,6 +114,10 @@ func TestCover_twoRunsKeepBothData(t *testing.T) {
 // TestCover_off 不设覆盖率目录：进程被直接停止，没有覆盖数据，也不会等待。
 func TestCover_off(t *testing.T) {
 	srv := startCovprog(t, false, "", "ignore")
+	log := srv.cmd.Stdout.(*os.File)
+	if _, err := log.Stat(); !errors.Is(err, os.ErrClosed) {
+		t.Errorf("子进程启动后父进程应关闭日志句柄，实际为 %v", err)
+	}
 	elapsed, err := closeServer(t, srv)
 	if err != nil {
 		t.Fatalf("Close: %v", err)

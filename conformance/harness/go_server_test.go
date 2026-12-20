@@ -2,7 +2,6 @@ package harness
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"os"
 	"os/exec"
@@ -40,8 +39,8 @@ func TestExeNameFor(t *testing.T) {
 }
 
 // startHarnessHelper 以测试二进制自身启动 helper 子进程，跨平台不依赖外部 sleep 命令。
-// 返回的 done 由 watchProcess 写入一次 Wait 结果，清理逻辑只读该通道，避免重复 Wait。
-func startHarnessHelper(t *testing.T, role string) (*exec.Cmd, string, chan error) {
+// 统一交给 Close 回收进程，避免测试清理时再次终止已退出的进程。
+func startHarnessHelper(t *testing.T, role string) *goServer {
 	t.Helper()
 	root := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestHelperProcess$")
@@ -49,34 +48,19 @@ func startHarnessHelper(t *testing.T, role string) (*exec.Cmd, string, chan erro
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("启动 helper: %v", err)
 	}
-	done := make(chan error, 1)
+	srv := &goServer{cmd: cmd, root: root, done: make(chan error, 1), exited: make(chan struct{})}
+	go srv.watchProcess()
 	t.Cleanup(func() {
-		if cmd.Process != nil {
-			killErr := cmd.Process.Kill() // 尽力清理：测试提前失败时结束 helper
-			if killErr != nil && !errors.Is(killErr, os.ErrProcessDone) {
-				t.Logf("Kill helper: %v", killErr)
-			}
-		}
-		select {
-		case waitErr := <-done:
-			if waitErr != nil && !errors.Is(waitErr, os.ErrProcessDone) {
-				var exitErr *exec.ExitError
-				if !errors.As(waitErr, &exitErr) {
-					t.Logf("Wait helper: %v", waitErr)
-				}
-			}
-		default:
-			// Close 或 watchProcess 已消费 done 中的 Wait 结果，不必再次阻塞。
+		if err := srv.Close(context.Background()); err != nil {
+			t.Errorf("清理 helper: %v", err)
 		}
 	})
-	return cmd, root, done
+	return srv
 }
 
 // TestGoServer_closeRunningProcess 运行中 Close 应返回 nil 并删除运行目录，重复 Close 也很快结束。
 func TestGoServer_closeRunningProcess(t *testing.T) {
-	cmd, root, done := startHarnessHelper(t, "sleep")
-	srv := &goServer{cmd: cmd, root: root, done: done, exited: make(chan struct{})}
-	go srv.watchProcess()
+	srv := startHarnessHelper(t, "sleep")
 	if err := srv.Alive(); err != nil {
 		t.Fatalf("运行中 Alive: %v", err)
 	}
@@ -84,7 +68,7 @@ func TestGoServer_closeRunningProcess(t *testing.T) {
 	if err := srv.Close(ctx); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
-	if _, err := os.Stat(root); !os.IsNotExist(err) {
+	if _, err := os.Stat(srv.root); !os.IsNotExist(err) {
 		t.Fatalf("运行目录应被删除: %v", err)
 	}
 	start := time.Now()
@@ -98,9 +82,7 @@ func TestGoServer_closeRunningProcess(t *testing.T) {
 
 // TestGoServer_aliveAfterSelfExit 子进程自行退出后 Alive 应报告退出码，Close 仍返回 nil。
 func TestGoServer_aliveAfterSelfExit(t *testing.T) {
-	cmd, root, done := startHarnessHelper(t, "exit3")
-	srv := &goServer{cmd: cmd, root: root, done: done, exited: make(chan struct{})}
-	go srv.watchProcess()
+	srv := startHarnessHelper(t, "exit3")
 	deadline := time.Now().Add(5 * time.Second)
 	var aliveErr error
 	for time.Now().Before(deadline) {
