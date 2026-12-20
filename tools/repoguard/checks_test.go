@@ -155,17 +155,6 @@ func TestCheckGoComments(t *testing.T) {
 	}
 }
 
-// TestCheckLicense 核对 sha256 对得上放行、对不上报错。
-func TestCheckLicense(t *testing.T) {
-	const abcSHA = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-	if got := CheckLicense([]byte("abc"), abcSHA); len(got) != 0 {
-		t.Fatalf("应通过: %v", got)
-	}
-	if got := CheckLicense([]byte("abd"), abcSHA); len(got) != 1 {
-		t.Fatalf("应报错: %v", got)
-	}
-}
-
 // TestFindNotice 核对 NOTICE 文件（不分大小写、含子目录）会被找出，tmp 与 .git 里的不算。
 func TestFindNotice(t *testing.T) {
 	root := t.TempDir()

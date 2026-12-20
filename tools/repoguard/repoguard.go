@@ -4,8 +4,6 @@
 package repoguard
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"go/parser"
@@ -252,15 +250,6 @@ func CheckGoComments(name string, src []byte) ([]string, error) {
 		}
 	}
 	return problems, nil
-}
-
-// CheckLicense 核对 LICENSE 内容的 sha256 与期望值一致，防止许可证被改动。
-func CheckLicense(data []byte, wantSHA256 string) []string {
-	sum := sha256.Sum256(data)
-	if got := hex.EncodeToString(sum[:]); got != wantSHA256 {
-		return []string{fmt.Sprintf("LICENSE 的 sha256 是 %s，应为 %s", got, wantSHA256)}
-	}
-	return nil
 }
 
 // FindNotice 在 root 下找名字以 NOTICE 开头（不分大小写）的文件，仓库不允许有它。
