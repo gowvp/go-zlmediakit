@@ -65,10 +65,12 @@ func (srv *Server) packetizer(out *live, desc *rtsp.SDPTrack) error {
 
 // sendFrames 订阅推流进程中的帧缓存，播放结束即退订，推流结束同步关闭播放连接。
 func (s *session) sendFrames(ctx context.Context) {
-	sub := s.source.SubscribeRTP()
-	if sub == nil {
+	mux, err := media.MuxerFromSource(s.source)
+	if err != nil {
+		s.srv.log.Debug("RTSP 播放源已不可用", "err", err)
 		return
 	}
+	sub := mux.SubscribeLive(media.SchemaRTSP)
 	defer sub.Close()
 	for {
 		select {

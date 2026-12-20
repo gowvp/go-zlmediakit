@@ -447,6 +447,28 @@ func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {
 	return m.ensureRing().Subscribe(opts)
 }
 
+// SubscribeLive 只给按需直播输出设置回放组，让其他协议、录像和 RTP 外发继续使用完整缓存。
+func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[Frame] {
+	opt := m.Option()
+	opts := ring.SubOptions{MaxGop: 1}
+	switch schema {
+	case SchemaRTSP:
+		if !opt.RTSPDemand {
+			return m.SubscribeRTP()
+		}
+		opts.DemandGroup = schema
+	case SchemaTS:
+		if opt.TSDemand {
+			opts.DemandGroup = schema
+		}
+	case SchemaFMP4:
+		if opt.FMP4Demand {
+			opts.DemandGroup = schema
+		}
+	}
+	return m.Subscribe(opts)
+}
+
 // SubscribeRTP 在纯音频源上回放两个相邻时间戳，让播放器按 RTP 整帧合批的时机发出上一帧。
 func (m *Muxer) SubscribeRTP() *ring.Subscriber[Frame] {
 	if m.cfg.RTCAudio && !m.haveVideo.Load() {

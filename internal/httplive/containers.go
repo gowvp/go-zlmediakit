@@ -13,7 +13,6 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/httpx"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/record"
-	"github.com/gowvp/go-zlmediakit/internal/ring"
 )
 
 // serveContainer 用 HTTP 核心的长响应发送媒体，管道写失败时同步结束订阅。
@@ -40,7 +39,7 @@ func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *m
 	})
 }
 
-// pumpContainer 从真实推流的帧环重放最近的 GOP，再跟随实时帧。每个读者独立封装，慢连接不会堵住推流。
+// pumpContainer 按协议的观看状态从真实推流的帧环取回可重放的 GOP，再跟随实时帧。每个读者独立封装，慢连接不会堵住推流。
 // 允许超长：取轨道、订阅和两种退出信号共用同一个读者生命周期。
 func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) error) error {
 	mux, err := media.MuxerFromSource(src)
@@ -55,10 +54,10 @@ func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) er
 		slices.Reverse(tracks)
 		slices.SortStableFunc(tracks, func(a, b media.Track) int { return int(a.Codec().TrackType()) - int(b.Codec().TrackType()) })
 	}
-	sub := mux.Subscribe(ring.SubOptions{MaxGop: 1})
-	defer sub.Close()
+	sub := mux.SubscribeLive(src.Schema())
 	src.AddReader()
 	defer src.RemoveReader()
+	defer sub.Close() // 先摘除订阅再公布零读者，避免立即复接时回放上一轮缓存。
 	var writeErr error
 	emit := func(data []byte, _ uint64, _ bool) {
 		if writeErr == nil {

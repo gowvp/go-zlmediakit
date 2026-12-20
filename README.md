@@ -292,7 +292,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-049 HTTP 客户端 API 请求器（测试：`internal/httpclient/requester_test.go`）
 - [x] PROTO-050 HTTP 客户端文件上传（测试：`internal/httpclient/upload_test.go`）
 - [ ] PROTO-051 虚拟主机(域名隔离)
-- [ ] PROTO-052 按需转协议(有人观看才转)
+- [x] PROTO-052 按需转协议（RTSP、TS、fMP4 按读者状态独立回放，HLS 与 RTMP 按需封装）（测试：`conformance/demand_test.go`、`internal/ring/demand_test.go`、`internal/hls/recorder_test.go`、`internal/rtmpmedia/rtc_output_test.go`）
 - [x] PROTO-053 RTMP/MP4/HLS 转 RTSP，RTMP 输入已验证 H.265 + AAC 双轨、PCMA 和 PCMU 单轨（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_codecs_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [x] PROTO-054 RTSP/MP4/HLS 转 RTMP（测试：`conformance/stream_proxy_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [x] PROTO-055 单流多轨道(多视频/多音频)，RTP/PS 按索引区分，HTTP-fMP4 保留双音轨，HTTP-FLV 只发首条音轨（测试：`conformance/rtp_multitrack_test.go`、`internal/media/indexed_test.go`、`internal/rtpsender/ps_sink_test.go`）

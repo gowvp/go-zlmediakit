@@ -31,13 +31,15 @@ var (
 
 // SubOptions 是订阅选项，零值表示「要缓存、重放全部缓存的 GOP、队列用默认长度」。
 type SubOptions struct {
-	NoCache   bool // 为真时不重放缓存，只收实时数据
-	MaxGop    int  // 重放最后几个 GOP；0 或负数表示缓存里有几个都重放
-	QueueSize int  // 实时数据队列长度；0 或负数用 DefaultQueueSize
+	DemandGroup string // 按需输出的协议名，只有同组读者连续观看时才回放最近一个 GOP。空值沿用普通回放。
+	NoCache     bool   // 为真时不重放缓存，只收实时数据
+	MaxGop      int    // 重放最后几个 GOP；0 或负数表示缓存里有几个都重放
+	QueueSize   int    // 实时数据队列长度；0 或负数用 DefaultQueueSize
 }
 
 // Subscriber 是环的一个读取者。数据从 C() 读出；channel 被关闭后用 Err() 查看原因。
 type Subscriber[T any] struct {
+	group    string // 退订和慢端被动断开都需要扣减本组读者。
 	ring     *Ring[T]
 	ch       chan Item[T]
 	replayed int   // 订阅时已放入队列的历史项数，实时写入不会改变它。
@@ -65,10 +67,17 @@ func (s *Subscriber[T]) Close() {
 	s.ring.flushEvents()
 }
 
+// demandGroup 只记录本组是否收到过关键帧，帧数据仍由同一份缓存保存。
+type demandGroup struct {
+	readers int
+	ready   bool
+}
+
 // Ring 是一路流的分发缓冲，可以被多个 goroutine 同时使用。
 type Ring[T any] struct {
 	mu        sync.Mutex
 	st        *storage[T]
+	groups    map[string]*demandGroup
 	subs      map[*Subscriber[T]]struct{}
 	closed    bool
 	onReaders func(int) // 订阅者数量变化回调，可能为空
@@ -107,6 +116,12 @@ func (r *Ring[T]) Write(data T, key bool) {
 		}
 	}
 	r.st.write(it)
+	if key {
+		// 只遍历有读者的按需输出，最多 RTSP、TS 和 fMP4 三组。
+		for _, group := range r.groups {
+			group.ready = true
+		}
+	}
 	r.mu.Unlock()
 	r.flushEvents()
 }
@@ -120,10 +135,15 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 	}
 	r.mu.Lock()
 	var replay []Item[T]
+	if opts.DemandGroup != "" && !r.closed {
+		ready := r.joinGroup(opts.DemandGroup)
+		opts.NoCache = opts.NoCache || !ready
+		opts.MaxGop = 1
+	}
 	if !opts.NoCache {
 		replay = r.st.replay(opts.gopLimit())
 	}
-	s := &Subscriber[T]{ring: r, ch: make(chan Item[T], len(replay)+queue)}
+	s := &Subscriber[T]{group: opts.DemandGroup, ring: r, ch: make(chan Item[T], len(replay)+queue)}
 	if r.closed {
 		s.err = ErrRingClosed
 		close(s.ch)
@@ -141,6 +161,20 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 	return s
 }
 
+// joinGroup 在订阅锁内判断本组已有的回放范围，防止末位读者同时退出时错误重放。
+func (r *Ring[T]) joinGroup(name string) bool {
+	if r.groups == nil {
+		r.groups = make(map[string]*demandGroup)
+	}
+	g := r.groups[name]
+	if g == nil {
+		g = &demandGroup{}
+		r.groups[name] = g
+	}
+	g.readers++
+	return g.ready
+}
+
 // gopLimit 把订阅选项里的 MaxGop 换成 storage.replay 的参数：0 或负数表示全部。
 func (o SubOptions) gopLimit() int {
 	if o.MaxGop <= 0 {
@@ -153,6 +187,9 @@ func (o SubOptions) gopLimit() int {
 func (r *Ring[T]) ClearCache() {
 	r.mu.Lock()
 	r.st.clear()
+	for _, group := range r.groups {
+		group.ready = false
+	}
 	r.mu.Unlock()
 }
 
@@ -188,6 +225,12 @@ func (r *Ring[T]) detach(s *Subscriber[T], reason error) {
 		return
 	}
 	delete(r.subs, s)
+	if g := r.groups[s.group]; g != nil {
+		g.readers--
+		if g.readers == 0 {
+			delete(r.groups, s.group)
+		}
+	}
 	s.err = reason
 	close(s.ch)
 	r.enqueue()
