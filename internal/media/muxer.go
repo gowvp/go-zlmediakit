@@ -99,8 +99,8 @@ type Muxer struct {
 	probe    *frameProbe // 和关闭状态共用 mu，避免采样跨过关流边界。
 
 	stampMu sync.Mutex
-	stamps  map[TrackType]*Stamp
-	order   []TrackType // 轨道就绪的先后顺序
+	stamps  map[int]*Stamp
+	order   []int // 轨道就绪的先后顺序
 
 	frameMu     sync.Mutex // 保护 videoKey，并保证写环的顺序
 	ringMu      sync.Mutex // 保护环的创建
@@ -129,7 +129,7 @@ func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]Out
 		tuple: tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
 		outputs: map[OutputKind]Output{},
 		done:    make(chan struct{}),
-		stamps:  map[TrackType]*Stamp{},
+		stamps:  map[int]*Stamp{},
 	}
 	m.sink = NewSink(cfg.Sink, SinkHandler{
 		OnTrackReady: m.onTrackReady, OnAllTrackReady: m.onAllTrackReady, OnFrame: m.onFrame,
@@ -282,17 +282,17 @@ func (m *Muxer) DurationSec() float64 { return m.cfg.DurationSec }
 
 // onTrackReady 在一条轨道就绪时按固定顺序交给各输出，并登记这条轨道的时间戳修正器。
 func (m *Muxer) onTrackReady(t Track) {
-	typ := t.Info().CodecType
+	index := TrackIndex(t)
 	m.stampMu.Lock()
 	st := NewStamp()
 	if m.cfg.DurationSec > pointOnDemandSec {
 		st.SetPlayback(true)
 	}
-	m.stamps[typ] = st
-	if typ == TrackVideo {
+	m.stamps[index] = st
+	if t.Codec().TrackType() == TrackVideo {
 		m.haveVideo.Store(true)
 	}
-	m.order = append(m.order, typ)
+	m.order = append(m.order, index)
 	m.stampMu.Unlock()
 	for _, o := range m.snapshot(trackReadyOrder) {
 		o.AddTrack(t)
@@ -329,8 +329,8 @@ func (m *Muxer) syncStamps() {
 		return
 	}
 	first := m.stamps[m.order[len(m.order)-1]]
-	for _, typ := range m.order[:len(m.order)-1] {
-		m.stamps[typ].SyncTo(first, 1)
+	for _, index := range m.order[:len(m.order)-1] {
+		m.stamps[index].SyncTo(first, 1)
 	}
 }
 
@@ -352,7 +352,7 @@ func (m *Muxer) onFrame(f Frame) {
 // reviseStamp 用这个轨道自己的修正器改写帧的 dts、pts。
 func (m *Muxer) reviseStamp(f Frame) Frame {
 	m.stampMu.Lock()
-	st := m.stamps[f.Codec.TrackType()]
+	st := m.stamps[f.TrackIndex()]
 	m.stampMu.Unlock()
 	if st == nil {
 		return f

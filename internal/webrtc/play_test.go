@@ -62,3 +62,17 @@ func TestH265ProfileWithoutValue(t *testing.T) {
 		t.Fatalf("H265 参数为 %q", got)
 	}
 }
+
+// TestPlayIndexed 两条相同编码的音轨只允许协商选中的一路进入打包器。
+func TestPlayIndexed(t *testing.T) {
+	var frames []int
+	tr := playTrack{codec: media.CodecG711A, index: 193, encode: func(f media.Frame) []*rtp.Packet { frames = append(frames, f.Index); return nil }}
+	for _, id := range []int{192, 193} {
+		if err := tr.write(media.Frame{Codec: media.CodecG711A, Index: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(frames) != 1 || frames[0] != 193 {
+		t.Fatalf("打包器收到 %v", frames)
+	}
+}

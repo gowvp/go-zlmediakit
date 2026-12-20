@@ -105,7 +105,7 @@ func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(medi
 		return nil, errors.New("rtsp: 没有对应的 RTP 打包器")
 	}
 	return func(f media.Frame) []*rtp.Packet {
-		if f.Codec != info.CodecID {
+		if f.Codec != info.CodecID || t.sourceIndex != 0 && f.TrackIndex() != t.sourceIndex {
 			return nil
 		}
 		return encode(f)

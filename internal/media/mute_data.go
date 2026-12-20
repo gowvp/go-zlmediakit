@@ -58,6 +58,7 @@ func NewMuteAudio() (*MuteAudio, error) {
 	if err != nil {
 		return nil, err
 	}
+	t.SetIndex(muteTrackIndex)
 	return &MuteAudio{track: t}, nil
 }
 

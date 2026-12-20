@@ -21,22 +21,30 @@ func SourceTracks(src *media.Source, stapA bool) []*SDPTrack {
 	var body strings.Builder
 	tracks := src.Tracks(true)
 	// RTMP 查询结果是音频在前，播放时按视频、音频排列，最多两条。
-	index := 0
+	indexes := make(map[media.TrackType]int)
 	for _, track := range slices.Backward(tracks) {
+		kind := track.Codec().TrackType()
+		if _, added := indexes[kind]; added {
+			continue
+		}
 		tr, ok := track.(playbackTrack)
 		if !ok {
 			continue
 		}
 		info, bitrate, params := tr.PlaybackConfig()
-		if !(MediaDescription{StapA: stapA}).WriteMedia(&body, index, info, bitrate, params) {
+		if !(MediaDescription{StapA: stapA}).WriteMedia(&body, len(indexes), info, bitrate, params) {
 			continue
 		}
-		index++
+		indexes[kind] = media.TrackIndex(track)
 	}
-	if index == 0 {
+	if len(indexes) == 0 {
 		return nil
 	}
-	return ParseSDP(body.String()).AvailableTracks()
+	out := ParseSDP(body.String()).AvailableTracks()
+	for _, tr := range out {
+		tr.sourceIndex = indexes[tr.Type]
+	}
+	return out
 }
 
 // packetSource 直接复用原生 RTP 包，转协议的流则从媒体帧环取样。

@@ -20,6 +20,7 @@ var ErrTrackNotReady = errors.New("轨道参数未就绪")
 type muxTrack struct {
 	typ    media.TrackType
 	index  int
+	source int // 来源轨道编号和文件内的连续编号互相独立。
 	stamp  *media.Stamp
 	merger *nalMerger
 }
@@ -95,7 +96,7 @@ func (m *MP4Muxer) SaveSegment() error {
 }
 
 // AddTrack 加一条轨道。轨道没就绪返回 ErrTrackNotReady，编码不支持返回 ErrUnsupportedCodec；
-// 失败不影响已加的轨道。同一类型（视频或音频）只保留一条。加完后重新让各轨道的时间戳向第一条对齐。
+// 失败不影响已加的轨道。每条输入轨道独立写入。加完后重新让各轨道的时间戳向第一条对齐。
 func (m *MP4Muxer) AddTrack(t media.Track) error {
 	cfg, err := trackConfig(t)
 	if err != nil {
@@ -105,7 +106,7 @@ func (m *MP4Muxer) AddTrack(t media.Track) error {
 	if err != nil {
 		return err
 	}
-	mt := &muxTrack{typ: t.Codec().TrackType(), index: index, stamp: media.NewStamp()}
+	mt := &muxTrack{source: media.TrackIndex(t), typ: t.Codec().TrackType(), index: index, stamp: media.NewStamp()}
 	if mt.typ == media.TrackVideo {
 		// 官方录制只把 H264、H265 的同一时刻帧合并成一个样本，其他视频编码原样逐帧写入。
 		if t.Codec() == media.CodecH264 || t.Codec() == media.CodecH265 {
@@ -126,7 +127,7 @@ func (m *MP4Muxer) HaveVideo() bool { return m.haveVideo }
 
 // InputFrame 输入一帧。没有对应轨道，或含视频时还没遇到关键帧，返回 false 表示这帧被丢弃。
 func (m *MP4Muxer) InputFrame(f media.Frame) (bool, error) {
-	t := m.find(f.Codec.TrackType())
+	t := m.find(f.TrackIndex())
 	if t == nil {
 		return false, nil
 	}
@@ -167,10 +168,10 @@ func (m *MP4Muxer) countNonKey(t *muxTrack, f media.Frame) error {
 	return nil
 }
 
-// find 按轨道类型找轨道，没有返回 nil。
-func (m *MP4Muxer) find(typ media.TrackType) *muxTrack {
+// find 按来源编号找轨道，没有返回 nil。
+func (m *MP4Muxer) find(index int) *muxTrack {
 	for _, t := range m.tracks {
-		if t.typ == typ {
+		if t.source == index {
 			return t
 		}
 	}

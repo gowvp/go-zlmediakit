@@ -169,3 +169,34 @@ func TestMPEGMuxer_OtherVideoCodec(t *testing.T) {
 		t.Fatalf("TS 时间戳 %+v", u)
 	}
 }
+
+// TestTSIndexed 同一编码的音频应进入不同 PID，未知编号和错误编码都不能写入已有轨道。
+func TestTSIndexed(t *testing.T) {
+	r := newMuxRecorder()
+	for _, id := range []int{192, 193} {
+		tr, err := media.NewAACTrack([]byte{0x12, 0x10}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr.SetIndex(id)
+		if !r.mux.addTrack(tr) {
+			t.Fatal("添加音频轨失败")
+		}
+	}
+	var pids []int
+	for _, id := range []int{192, 193} {
+		f := media.Frame{Index: id, Codec: media.CodecAAC, Prefix: 7, Data: []byte{0xff, 0xf1, 0x50, 0x80, 0x01, 0x1f, 0xfc, byte(id)}}
+		if !r.mux.inputFrame(f) {
+			t.Fatal("输入 AAC 失败")
+		}
+		data := r.outs[len(r.outs)-1].data
+		pkt := data[len(data)-tsPacketSize:]
+		pids = append(pids, int(pkt[1]&0x1f)<<8|int(pkt[2]))
+	}
+	if pids[0] == pids[1] {
+		t.Fatalf("两条轨道共用了 PID %v", pids)
+	}
+	if r.mux.inputFrame(media.Frame{Index: 194, Codec: media.CodecAAC, Prefix: 7}) || r.mux.inputFrame(media.Frame{Index: 192, Codec: media.CodecG711A}) {
+		t.Fatal("错误的轨道或编码不应进入 TS")
+	}
+}

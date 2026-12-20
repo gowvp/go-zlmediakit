@@ -96,11 +96,17 @@ func (d *psDecoder) onStream(info mpegps.StreamInfo) {
 	}
 }
 
-// addTrack 登记一路基本流的轨道，已经登记过的不重复加。
+// addTrack 在鉴权缓存前就把来源编号写入轨道，保证回放时各条轨道与帧一一对应。
 func (d *psDecoder) addTrack(stream int, t media.Track) {
 	if _, ok := d.tracks[stream]; ok {
 		return
 	}
+	indexed, ok := t.(interface{ SetIndex(int) })
+	if !ok {
+		slog.Warn("PS 轨道缺少基本流编号", "stream", stream)
+		return
+	}
+	indexed.SetIndex(stream)
 	d.tracks[stream] = &psTrack{track: t}
 	d.sink.AddTrack(t)
 	if t.Codec().TrackType() == media.TrackVideo {
@@ -124,6 +130,9 @@ func (d *psDecoder) onPacket(p mpegps.Packet) {
 		}
 		d.addTrack(p.Stream, nt)
 		t = d.tracks[p.Stream]
+		if t == nil {
+			return
+		}
 	}
 	data := make([]byte, len(p.Data))
 	copy(data, p.Data)

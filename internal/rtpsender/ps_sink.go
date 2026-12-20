@@ -14,11 +14,17 @@ const mp2tPayloadType = 33
 type psSink struct {
 	mux     *mpegps.Muxer
 	ts      *hls.RTPTransportStream
-	merge   hls.AnnexBMerger
+	videos  []*psStream
 	enc     *fragmentEncoder
-	streams map[media.TrackType]int
+	streams map[int]*psStream
 	stamp   uint64
 	onPkts  func([]*rtp.Packet)
+}
+
+// psStream 绑定 PS 流编号和独立的合帧器，避免两条视频的参数集交叉。
+type psStream struct {
+	sid   int
+	merge hls.AnnexBMerger
 }
 
 // newPSSink 限定 TS 载荷为 188 的倍数，接收方可以直接逐包解复用。
@@ -36,7 +42,7 @@ func newPSSink(args Args, onPkts func([]*rtp.Packet)) (*psSink, error) {
 		s.ts = hls.NewRTPTransportStream(s.send)
 	} else {
 		s.mux = mpegps.NewMuxer()
-		s.streams = make(map[media.TrackType]int)
+		s.streams = make(map[int]*psStream)
 	}
 	return s, nil
 }
@@ -59,15 +65,19 @@ func (s *psSink) AddTrack(t media.Track) bool {
 	if id < 0 {
 		return false
 	}
-	typ := t.Codec().TrackType()
-	if _, ok := s.streams[typ]; ok {
+	index := media.TrackIndex(t)
+	if _, ok := s.streams[index]; ok {
 		return true
 	}
 	sid, err := s.mux.AddStream(id)
 	if err != nil {
 		return false
 	}
-	s.streams[typ] = sid
+	stream := &psStream{sid: sid}
+	s.streams[index] = stream
+	if t.Codec().TrackType() == media.TrackVideo {
+		s.videos = append(s.videos, stream)
+	}
 	return true
 }
 
@@ -80,22 +90,22 @@ func (s *psSink) InputFrame(f media.Frame) bool {
 		return s.ts.InputFrame(f)
 	}
 	typ := f.Codec.TrackType()
-	sid, ok := s.streams[typ]
+	stream, ok := s.streams[f.TrackIndex()]
 	if !ok {
 		return false
 	}
 	if f.Codec == media.CodecH264 || f.Codec == media.CodecH265 {
-		merged, key := s.merge.Input(f)
+		merged, key := stream.merge.Input(f)
 		if merged == nil {
 			return true
 		}
 		s.stamp = merged.DTS
-		return s.writePS(sid, *merged, key)
+		return s.writePS(stream.sid, *merged, key)
 	}
-	if _, video := s.streams[media.TrackVideo]; !video || typ == media.TrackVideo {
+	if len(s.videos) == 0 || typ == media.TrackVideo {
 		s.stamp = f.DTS
 	}
-	return s.writePS(sid, f, f.IsKey())
+	return s.writePS(stream.sid, f, f.IsKey())
 }
 
 // writePS 按 90kHz 写入真实时间戳；音视频混排时，外层 RTP 只跟随视频时钟。
@@ -126,8 +136,10 @@ func (s *psSink) Flush() {
 		s.ts.Flush()
 		return
 	}
-	if f, key := s.merge.Flush(); f != nil {
-		s.stamp = f.DTS
-		s.writePS(s.streams[media.TrackVideo], *f, key)
+	for _, stream := range s.videos {
+		if f, key := stream.merge.Flush(); f != nil {
+			s.stamp = f.DTS
+			s.writePS(stream.sid, *f, key)
+		}
 	}
 }

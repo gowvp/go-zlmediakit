@@ -12,6 +12,7 @@ type esSink struct {
 	video   rtpVideo
 	audio   rtpAudio
 	onlyAud bool
+	index   int // ES 只有一个打包器，固定使用首条匹配的轨道。
 	ssrc    uint32
 }
 
@@ -38,7 +39,7 @@ func newESSink(args Args, onPkts func([]*rtp.Packet)) (*esSink, error) {
 // 允许超长：集中按 H264、H265、AAC、G711 等编码类型初始化打包器。
 func (s *esSink) AddTrack(t media.Track) bool {
 	c := t.Codec()
-	if (c.TrackType() == media.TrackAudio) != s.onlyAud {
+	if (c.TrackType() == media.TrackAudio) != s.onlyAud || s.video != nil || s.audio != nil {
 		return false
 	}
 	switch c {
@@ -103,6 +104,7 @@ func (s *esSink) AddTrack(t media.Track) bool {
 		}
 		s.video = &genericVideo{enc: enc}
 	}
+	s.index = media.TrackIndex(t)
 	return true
 }
 
@@ -111,7 +113,7 @@ func (s *esSink) AddTrackCompleted() {}
 
 // InputFrame 将单帧音视频数据送入对应的编码器打包成 RTP 包。
 func (s *esSink) InputFrame(f media.Frame) bool {
-	if s.onlyAud && f.Codec.TrackType() == media.TrackVideo {
+	if f.TrackIndex() != s.index || s.onlyAud && f.Codec.TrackType() == media.TrackVideo {
 		return false
 	}
 	var pkts []*rtp.Packet

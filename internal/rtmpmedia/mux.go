@@ -80,15 +80,15 @@ func (m *Muxer) OnTrack(t media.Track) {
 	addTrackToMeta(m.meta, t, m.cfg.Enhanced)
 }
 
-// OnFrame 编码并输出一帧。
+// OnFrame 只发送已创建编码器的轨道，RTMP 不能把同类型的第二条轨道混入首轨。
 func (m *Muxer) OnFrame(f media.Frame) error {
 	switch f.Codec.TrackType() {
 	case media.TrackVideo:
-		if m.vEnc != nil {
+		if m.vEnc != nil && media.TrackIndex(m.vEnc.Track()) == f.TrackIndex() {
 			return m.vEnc.Input(f)
 		}
 	case media.TrackAudio:
-		if m.aEnc != nil {
+		if m.aEnc != nil && media.TrackIndex(m.aEnc.Track()) == f.TrackIndex() {
 			return m.aEnc.Input(f)
 		}
 	}

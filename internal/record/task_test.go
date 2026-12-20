@@ -18,17 +18,28 @@ type taskVOD struct{ media.Origin }
 // Type 标明是点播，让测试能独立控制播放进度和墙钟，不依赖网络调度。
 func (taskVOD) Type() media.OriginType { return media.OriginMP4VOD }
 
-// taskSource 创建只含一条音轨的源，直接用帧下标和时间戳控制录制边界。
-func taskSource(t *testing.T) (*media.Muxer, *Env) {
+// taskSource 为每条测试音轨登记独立索引，默认只建一条，避免把其他轨道的帧误当成已登记的输入。
+func taskSource(t *testing.T, indexes ...int) (*media.Muxer, *Env) {
 	t.Helper()
-	cfg := media.MuxerConfig{GopCache: 4, NoneReaderDelay: time.Hour, Sink: media.SinkConfig{WaitTrackReady: time.Second}}
-	m := media.NewMuxer(media.MediaTuple{App: "live", Stream: "task"}, media.ProtocolOption{EnableAudio: true, MaxTrack: 1}, nil, cfg, media.MuxerEvents{})
-	t.Cleanup(m.Close)
-	tr, err := media.NewG711Track(media.CodecG711A, nil)
-	if err != nil || !m.Sink().AddTrack(tr) {
-		t.Fatalf("无法准备音轨 %v", err)
+	if len(indexes) == 0 {
+		indexes = []int{1}
 	}
-	taskAudio(t, m, 1, 100)
+	cfg := media.MuxerConfig{GopCache: 4, NoneReaderDelay: time.Hour, Sink: media.SinkConfig{WaitTrackReady: time.Second}}
+	m := media.NewMuxer(media.MediaTuple{App: "live", Stream: "task"}, media.ProtocolOption{EnableAudio: true, MaxTrack: uint64(len(indexes))}, nil, cfg, media.MuxerEvents{})
+	t.Cleanup(m.Close)
+	for _, index := range indexes {
+		tr, err := media.NewG711Track(media.CodecG711A, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr.SetIndex(index)
+		if !m.Sink().AddTrack(tr) {
+			t.Fatalf("无法添加音轨 %d", index)
+		}
+	}
+	for _, index := range indexes {
+		taskAudio(t, m, index, 100)
+	}
 	dir := filepath.ToSlash(t.TempDir()) + "/"
 	return m, &Env{Config: config.New(), AbsolutePath: func(string, string) string { return dir }}
 }
@@ -54,7 +65,7 @@ func taskReaders(t *testing.T, m *media.Muxer, want int) {
 // TestRecordTaskWindow 暂停点播超过直播兜底时间，再送入另一轨道和等于截止时间的帧，都不能提前收尾。
 func TestRecordTaskWindow(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		m, env := taskSource(t)
+		m, env := taskSource(t, 1, 2)
 		m.SetOrigin(taskVOD{})
 		path, err := env.StartTask(m, "vod.mp4", 1000, 200)
 		if err != nil {

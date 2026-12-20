@@ -237,3 +237,26 @@ func rtpPacket(o Options, seq uint16, stamp uint32, marker bool, payload []byte)
 func TCPFrame(pkt []byte) []byte {
 	return append([]byte{byte(len(pkt) >> 8), byte(len(pkt))}, pkt...)
 }
+
+// AudioTracks 把相同帧间隔的多路定长音频交织到同一个 PS，保留各路的样本值以便检查串轨。
+// 每个时刻依次封装所有轨道，时间和空间都与生成的总字节数成正比。
+func AudioTracks(o Options, tracks []Audio, count int) ([][]byte, error) {
+	p := &psPacketizer{o: fill(o), mux: mpegps.NewMuxer(), seq: o.StartSeq}
+	ids := make([]int, len(tracks))
+	for i, a := range tracks {
+		id, err := p.mux.AddStream(a.Stream)
+		if err != nil {
+			return nil, err
+		}
+		ids[i] = id
+	}
+	for n := range count {
+		for i := range tracks {
+			p.o.Audio = &tracks[i]
+			if err := p.push(ids[i], 0, audioStamp(p.o, n), audioFrame(p.o.Audio, n)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return p.pkts, nil
+}

@@ -55,12 +55,11 @@ type Sink struct {
 	clock   func() time.Time
 	started time.Time
 	tracks  []*sinkTrack
-	unread  map[TrackType][]Frame
-	// unreadOrder 记录各类型第一次被缓存的先后顺序：官方的缓存表是 unordered_map，
-	// 就绪时遍历顺序恰好和插入顺序相反，补发要照这个顺序（官方录制文件里能看到：先到视频、后到音频时，补发先音频后视频）。
-	// 适用范围：这里只有视频、音频两类键，「相反顺序」是对这两个键的哈希表遍历顺序的实测结论；
-	// 不是对任意多个键的 unordered_map 遍历顺序的通用模拟，以后出现第三类键时要重新对照官方版。
-	unreadOrder           []TrackType
+	unread  map[int][]Frame
+	// 就绪后按首次缓存的逆序回放，每个基本流独占一份缓存。
+	unreadOrder []int
+	// 补静音只跟随第一条送来视频帧的轨道，避免不同视频的时钟相互干扰。
+	muteVideo             *sinkTrack
 	maxTrack              int
 	allReady              bool
 	onlyAudio, audioAdded bool
@@ -76,7 +75,7 @@ func NewSink(cfg SinkConfig, h SinkHandler, clock func() time.Time) *Sink {
 	if clock == nil {
 		clock = time.Now
 	}
-	return &Sink{cfg: cfg, h: h, clock: clock, started: clock(), unread: map[TrackType][]Frame{}, maxTrack: defaultMaxTracks, muteAudio: true}
+	return &Sink{cfg: cfg, h: h, clock: clock, started: clock(), unread: map[int][]Frame{}, maxTrack: defaultMaxTracks, muteAudio: true}
 }
 
 // elapsed 返回自上一次重置计时（加入轨道或 ResetTracks）以来的时间。
@@ -107,7 +106,7 @@ func (s *Sink) SetMuteAudio(on bool) {
 }
 
 // AddTrack 加入一条轨道，返回是否被接受。被拒绝的情况和官方一致：只要音频时拒绝非音频、
-// 禁用音频时拒绝音频、所有轨道已就绪（来得太晚）、轨道数已满、同类型轨道已存在。
+// 禁用音频时拒绝音频、所有轨道已就绪（来得太晚）、轨道数已满、同索引轨道已存在。
 func (s *Sink) AddTrack(t Track) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -117,7 +116,7 @@ func (s *Sink) AddTrack(t Track) bool {
 		!s.cfg.EnableAudio && typ == TrackAudio,
 		s.allReady,
 		len(s.tracks) >= s.maxTrack,
-		s.find(typ) != nil:
+		s.find(TrackIndex(t)) != nil:
 		return false
 	}
 	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: typ})
@@ -128,10 +127,10 @@ func (s *Sink) AddTrack(t Track) bool {
 	return true
 }
 
-// find 按类型找轨道，没有返回 nil。
-func (s *Sink) find(typ TrackType) *sinkTrack {
+// find 按索引匹配一条轨道，默认上限只有两条，直接遍历即可。
+func (s *Sink) find(index int) *sinkTrack {
 	for _, st := range s.tracks {
-		if st.typ == typ {
+		if TrackIndex(st.track) == index {
 			return st
 		}
 	}
@@ -169,10 +168,10 @@ func (s *Sink) ResetTracks() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.audioAdded, s.haveVideo, s.allReady = false, false, false
-	s.mute = nil
+	s.mute, s.muteVideo = nil, nil
 	s.started = s.clock()
 	s.tracks = nil
-	s.unread = map[TrackType][]Frame{}
+	s.unread = map[int][]Frame{}
 	s.unreadOrder = nil
 }
 
@@ -191,9 +190,7 @@ func (s *Sink) HaveVideo() bool {
 }
 
 // Tracks 返回当前轨道；readyOnly 为真时只返回已就绪的。顺序和官方 getTracks 一致：
-// 官方用 unordered_map 存轨道，遍历顺序与加入顺序相反，所以先加视频、后加音频时音频排在前面
-// （官方各协议的 getMediaInfo 金样里都能看到）。适用范围同 unreadOrder：只有视频、音频（含补的静音音频）两类键，
-// 是对这种键的哈希表遍历顺序的实测结论，不是对任意多个键的通用模拟。
+// 按加入的逆序返回，与官方默认容量下的音视频和双音轨实测一致。
 func (s *Sink) Tracks(readyOnly bool) []Track {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -222,7 +219,7 @@ func (s *Sink) trackList(readyOnly bool) []Track {
 // sorted 返回按类型编号排序的轨道副本，让回调顺序稳定。
 func (s *Sink) sorted() []*sinkTrack {
 	out := slices.Clone(s.tracks)
-	slices.SortFunc(out, func(a, b *sinkTrack) int { return int(a.typ) - int(b.typ) })
+	slices.SortStableFunc(out, func(a, b *sinkTrack) int { return int(a.typ) - int(b.typ) })
 	return out
 }
 
@@ -238,29 +235,34 @@ func (s *Sink) InputFrame(f Frame) (bool, error) {
 func (s *Sink) InputDecodedFrame(f Frame) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	st := s.find(f.Codec.TrackType())
-	if st == nil {
+	st := s.find(f.TrackIndex())
+	if st == nil || st.track.Codec() != f.Codec {
 		return nil
 	}
 	st.got = true
-	s.forward(st.typ, f)
+	s.forward(f)
 	return s.check()
 }
 
 // input 是 InputFrame 的内部版本：标记轨道收到过数据，交给轨道处理，转发或缓存产出的帧，再检查是否就绪。
 func (s *Sink) input(f Frame) (bool, error) {
-	st := s.find(f.Codec.TrackType())
-	if st == nil {
+	st := s.find(f.TrackIndex())
+	if st == nil || st.track.Codec() != f.Codec {
 		return false, nil
 	}
 	st.got = true
 	out, err := st.track.Input(f)
 	for _, o := range out {
 		o.Index = f.Index // 拆出的 NAL 和补发的配置帧也属于输入轨道。
-		s.forward(st.typ, o)
+		s.forward(o)
 	}
 	if s.mute != nil && st.typ == TrackVideo {
-		s.feedMute(f)
+		if s.muteVideo == nil {
+			s.muteVideo = st
+		}
+		if s.muteVideo == st {
+			s.feedMute(f)
+		}
 	}
 	if cerr := s.check(); cerr != nil {
 		return err == nil, cerr
@@ -269,21 +271,22 @@ func (s *Sink) input(f Frame) (bool, error) {
 }
 
 // forward 把轨道产出的一帧往下游发；还没全部就绪时先缓存，缓存超过上限就整条轨道清空重来。
-func (s *Sink) forward(typ TrackType, f Frame) {
+func (s *Sink) forward(f Frame) {
 	if s.allReady {
 		if s.h.OnFrame != nil {
 			s.h.OnFrame(f)
 		}
 		return
 	}
-	q, seen := s.unread[typ]
+	index := f.TrackIndex()
+	q, seen := s.unread[index]
 	if !seen {
-		s.unreadOrder = append(s.unreadOrder, typ)
+		s.unreadOrder = append(s.unreadOrder, index)
 	}
 	if len(q) > s.cfg.UnreadyFrameCache {
 		q = nil
 	}
-	s.unread[typ] = append(q, f)
+	s.unread[index] = append(q, f)
 }
 
 // check 是就绪判断：先通知刚就绪的轨道，再丢弃长时间没数据的音频，最后判断是否可以宣布全部就绪。
@@ -358,19 +361,19 @@ func (s *Sink) emit() error {
 		s.addMuteTrack()
 	}
 	s.allReady = true
-	s.haveVideo = s.find(TrackVideo) != nil
+	s.haveVideo = slices.ContainsFunc(s.tracks, func(st *sinkTrack) bool { return st.typ == TrackVideo })
 	if s.h.OnAllTrackReady != nil {
 		s.h.OnAllTrackReady(s.trackList(false))
 	}
 	pending := s.unread
 	order := s.unreadOrder
-	s.unread = map[TrackType][]Frame{}
+	s.unread = map[int][]Frame{}
 	s.unreadOrder = nil
-	for _, typ := range slices.Backward(order) {
-		if s.find(typ) == nil {
+	for _, index := range slices.Backward(order) {
+		if s.find(index) == nil {
 			continue
 		}
-		for _, f := range pending[typ] {
+		for _, f := range pending[index] {
 			if _, err := s.input(f); err != nil {
 				return err
 			}
@@ -381,7 +384,7 @@ func (s *Sink) emit() error {
 
 // addMuteTrack 在没有音频轨道（且允许音频）时补一路静音 AAC，并像普通轨道一样通知「轨道就绪」。
 func (s *Sink) addMuteTrack() {
-	if !s.cfg.EnableAudio || s.find(TrackAudio) != nil {
+	if !s.cfg.EnableAudio || slices.ContainsFunc(s.tracks, func(st *sinkTrack) bool { return st.typ == TrackAudio }) {
 		return
 	}
 	m, err := NewMuteAudio()
@@ -399,6 +402,6 @@ func (s *Sink) addMuteTrack() {
 // feedMute 每收到一帧视频，就让静音音轨按它的 dts 补静音，补出的帧像普通音频帧一样往下游发。
 func (s *Sink) feedMute(v Frame) {
 	for _, o := range s.mute.Feed(v.DTS) {
-		s.forward(TrackAudio, o)
+		s.forward(o)
 	}
 }

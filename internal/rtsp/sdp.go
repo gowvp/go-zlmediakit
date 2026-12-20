@@ -43,7 +43,8 @@ type SDPTrack struct {
 	// Bandwidth 是 b= 行的内容。
 	Bandwidth string
 
-	attrs []sdpAttr
+	sourceIndex int // 只用于本地转协议，在线路上的 RTP 通道编号仍按类型分配。
+	attrs       []sdpAttr
 }
 
 // SDP 是解析后的会话描述。

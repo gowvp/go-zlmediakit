@@ -155,7 +155,7 @@ func PushSource(ctx context.Context, s proxy.PushSession, snap *config.Snapshot)
 	defer p.close()
 	p.src = s.Source
 	for i, t := range s.Source.Tracks(true) {
-		tr := &playTrack{codec: t.Codec(), active: true}
+		tr := &playTrack{codec: t.Codec(), index: media.TrackIndex(t), active: true}
 		rate := rtcClock(tr.codec)
 		if rate == 0 {
 			continue

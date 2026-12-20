@@ -34,6 +34,9 @@ func (o *origin) Tracks(ready bool) []media.Track {
 	return tracks
 }
 
+// Index 在读取快照时仍使用原始基本流的编号，供转协议时选择对应的帧。
+func (t playbackTrack) Index() int { return media.TrackIndex(t.Track) }
+
 // Ready 与快照中的编码参数保持一致，避免读到下一帧的状态。
 func (t playbackTrack) Ready() bool { return t.info.Ready }
 

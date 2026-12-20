@@ -54,3 +54,24 @@ func TestPublishNativeBypass(t *testing.T) {
 		t.Fatal("原生包的通道分配错误或发生了重复打包")
 	}
 }
+
+// TestEncoderIndexed 验证 SDP 只声明第一条音频时，同编码的第二条不会混入 RTP 包。
+func TestEncoderIndexed(t *testing.T) {
+	desc := ParseSDP("v=0\r\nm=audio 0 RTP/AVP 8\r\na=control:trackID=0\r\n").AvailableTracks()[0]
+	desc.sourceIndex = 192
+	maker, err := rtp.NewMaker(rtp.MakerConfig{SSRC: 1, MTU: 1400, PayloadType: 8, SampleRate: 8000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	encode, err := desc.NewEncoder(maker, rtp.VideoOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int{193, 192} {
+		data := make([]byte, 1600)
+		out := encode(media.Frame{Index: id, Codec: media.CodecG711A, Data: data})
+		if (len(out) > 0) != (id == 192) {
+			t.Fatalf("音轨 %d 输出了 %d 包", id, len(out))
+		}
+	}
+}

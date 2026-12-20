@@ -489,3 +489,19 @@ func TestMP4Muxer_duration(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestMP4Indexed 没有加入封装器的轨道即使编码相同，也不能落到已登记的轨道里。
+func TestMP4Indexed(t *testing.T) {
+	mux := NewFMP4Muxer(&bytes.Buffer{}, true)
+	tr, err := media.NewG711Track(media.CodecG711A, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr.SetIndex(192)
+	if err := mux.AddTrack(tr); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := mux.InputFrame(media.Frame{Codec: media.CodecG711A, Index: 193, Data: []byte{1}}); ok || err != nil {
+		t.Fatalf("未知轨道被写入 %v %v", ok, err)
+	}
+}

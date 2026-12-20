@@ -1,6 +1,7 @@
 package rtpsender
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -57,5 +58,38 @@ func TestPSSinkNoTrack(t *testing.T) {
 func TestAlignTSMTU(t *testing.T) {
 	if got := alignTSMTU(1500); got > 1500 || got < 12 {
 		t.Fatalf("对齐结果异常 %d", got)
+	}
+}
+
+// TestPSSinkIndexed 两条视频的 NAL 各自缓存，收尾时要分别发出两个 PS 包。
+func TestPSSinkIndexed(t *testing.T) {
+	var ids []byte
+	s, err := newPSSink(Args{SSRC: "4", DataType: DataPS, VideoMTU: 1400}, func(pkts []*rtp.Packet) {
+		for _, p := range pkts {
+			body := p.Payload()
+			if bytes.Contains(body, []byte{0, 0, 1, 0xe0}) {
+				ids = append(ids, 0xe0)
+			}
+			if bytes.Contains(body, []byte{0, 0, 1, 0xe1}) {
+				ids = append(ids, 0xe1)
+			}
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []int{224, 225} {
+		tr := media.NewH264Track(nil, nil, nil)
+		tr.SetIndex(id)
+		if !s.AddTrack(tr) {
+			t.Fatal("添加视频轨失败")
+		}
+		if !s.InputFrame(media.Frame{Codec: media.CodecH264, Index: id, DTS: 40, Data: []byte{0, 0, 0, 1, 0x65, 0x88, byte(id)}, Prefix: 4}) {
+			t.Fatal("视频帧被拒绝")
+		}
+	}
+	s.Flush()
+	if !bytes.Equal(ids, []byte{0xe0, 0xe1}) {
+		t.Fatalf("两路视频 PES 流编号 %x", ids)
 	}
 }

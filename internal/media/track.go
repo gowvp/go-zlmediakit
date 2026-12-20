@@ -36,6 +36,14 @@ type Frame struct {
 	forceKey bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 }
 
+// TrackIndex 取帧所属的基本流编号，未指定编号的协议沿用轨道类型。
+func (f Frame) TrackIndex() int {
+	if f.Index != 0 {
+		return f.Index
+	}
+	return int(f.Codec.TrackType())
+}
+
 // Payload 返回去掉前缀的数据。
 func (f Frame) Payload() []byte {
 	if f.Prefix < 0 || f.Prefix > len(f.Data) {
@@ -188,19 +196,34 @@ type BitRateTrack interface {
 // trackBase 是各轨道共用的部分：编码类型、码率和统计。
 type trackBase struct {
 	codec   CodecID
+	index   int
 	bitRate int // 推流端声明的码率（bit/s），0 表示没声明
 	stats   *trackStats
 }
 
 // newTrackBase 创建共用部分，now 用于 GOP 间隔计时，nil 表示系统时钟。
 func newTrackBase(codec CodecID, now func() time.Time) trackBase {
-	return trackBase{codec: codec, stats: newTrackStats(now)}
+	return trackBase{codec: codec, index: int(codec.TrackType()), stats: newTrackStats(now)}
 }
 
 // Codec 返回编码类型。
 func (b *trackBase) Codec() CodecID {
 	return b.codec
 }
+
+// TrackIndex 读取独立索引，只有类型信息的外部轨道沿用类型编号。
+func TrackIndex(t Track) int {
+	if indexed, ok := t.(interface{ Index() int }); ok {
+		return indexed.Index()
+	}
+	return int(t.Codec().TrackType())
+}
+
+// Index 让各协议共享同一个来源编号，避免同编码的两路数据混合。
+func (b *trackBase) Index() int { return b.index }
+
+// SetIndex 在轨道交给复用器前设置 PS 或静音轨的非零编号，发布后保持不变。
+func (b *trackBase) SetIndex(index int) { b.index = index }
 
 // BitRate 返回推流端声明的码率（bit/s），没声明时为 0。
 func (b *trackBase) BitRate() int { return b.bitRate }

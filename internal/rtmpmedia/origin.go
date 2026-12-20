@@ -154,6 +154,9 @@ type streamTrack struct {
 	mu *sync.Mutex
 }
 
+// Index 透传只读的轨道编号，让补出的静音轨和对应的帧使用同一索引。
+func (t streamTrack) Index() int { return media.TrackIndex(t.Track) }
+
 // Ready 在配置写入完成后再检查就绪状态，避免读取不完整的参数。
 func (t streamTrack) Ready() bool {
 	t.mu.Lock()

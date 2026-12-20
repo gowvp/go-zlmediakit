@@ -46,6 +46,7 @@ type playTrack struct {
 	configFrames           [][]byte
 	started                bool
 	nextAudio              uint32
+	index                  int // 协商选中的源轨道，防止相同编码的其他帧进入会话。
 	codec                  media.CodecID
 	plan                   sdp.Codec
 	active                 bool
@@ -146,6 +147,7 @@ func chooseTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, tracks
 		if err != nil || plan.ClockRate == 0 {
 			continue
 		}
+		out.index = media.TrackIndex(t)
 		out.codec, out.plan = t.Codec(), plan
 		out.active = !hasAttr(md.Attributes, "inactive") && !hasAttr(md.Attributes, "sendonly") && md.MediaName.Port.Value != 0
 		return out
@@ -245,7 +247,7 @@ func (tr *playTrack) packetizer(snap *config.Snapshot) error {
 
 // write 每个输入帧只交给对应的轨道，按分片顺序发送，写失败时退出这一条会话。
 func (tr *playTrack) write(f media.Frame) error {
-	if f.Codec != tr.codec {
+	if f.Codec != tr.codec || f.TrackIndex() != tr.index {
 		if tr.advance(f) {
 			for _, part := range tr.pending {
 				if err := tr.send(part); err != nil {

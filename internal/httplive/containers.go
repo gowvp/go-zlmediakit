@@ -51,6 +51,8 @@ func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) er
 	// 官方自动输出先写视频。手动开启时按 getTracks 的顺序补轨道，视频先到时反而先写音频。
 	dynamic, done := src.ContainerInfo()
 	if !dynamic {
+		// 查询列表是加入的逆序。自动封装时同类型按原顺序写入，双音轨和官方 fMP4 一致。
+		slices.Reverse(tracks)
 		slices.SortStableFunc(tracks, func(a, b media.Track) int { return int(a.Codec().TrackType()) - int(b.Codec().TrackType()) })
 	}
 	sub := mux.Subscribe(ring.SubOptions{MaxGop: 1})

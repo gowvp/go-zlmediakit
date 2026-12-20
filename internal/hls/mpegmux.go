@@ -8,6 +8,7 @@ const tsClock90k = 90
 // mpegTrack 是 mpegMuxer 里一条轨道：它在 TS 里的流序号，以及视频的 NAL 合并器。
 type mpegTrack struct {
 	stream int
+	codec  media.CodecID
 	merger frameMerger
 }
 
@@ -17,8 +18,8 @@ type mpegTrack struct {
 // 它不是并发安全的，由所在的 Recorder 持锁串行调用。
 type mpegMuxer struct {
 	ts        *tsMuxer
-	tracks    map[media.CodecID]*mpegTrack
-	order     []media.CodecID // 轨道加入的先后顺序，收尾时按这个顺序输出
+	tracks    map[int]*mpegTrack
+	order     []int // 轨道加入的先后顺序，收尾时按这个顺序输出
 	haveVideo bool
 	keyPos    bool
 	timestamp uint64
@@ -28,7 +29,7 @@ type mpegMuxer struct {
 
 // newMPEGMuxer 创建封装器，write 是数据出口。
 func newMPEGMuxer(write func(data []byte, timestamp uint64, key bool)) *mpegMuxer {
-	return &mpegMuxer{ts: newTSMuxer(), tracks: map[media.CodecID]*mpegTrack{}, write: write}
+	return &mpegMuxer{ts: newTSMuxer(), tracks: map[int]*mpegTrack{}, write: write}
 }
 
 // addTrack 加入一条轨道，返回是否被接受：TS 不支持的编码、超过 4 条流时拒绝。
@@ -41,17 +42,18 @@ func (m *mpegMuxer) addTrack(t media.Track) bool {
 	if c.TrackType() == media.TrackVideo {
 		m.haveVideo = true
 	}
-	if _, dup := m.tracks[c]; !dup {
-		m.order = append(m.order, c)
+	index := media.TrackIndex(t)
+	if _, dup := m.tracks[index]; !dup {
+		m.order = append(m.order, index)
 	}
-	m.tracks[c] = &mpegTrack{stream: stream}
+	m.tracks[index] = &mpegTrack{stream: stream, codec: c}
 	return true
 }
 
 // inputFrame 输入一帧，返回是否被处理：没有对应轨道的帧、没有 ADTS 头的 AAC 帧都不处理。
 func (m *mpegMuxer) inputFrame(f media.Frame) bool {
-	tr := m.tracks[f.Codec]
-	if tr == nil {
+	tr := m.tracks[f.TrackIndex()]
+	if tr == nil || tr.codec != f.Codec {
 		return false
 	}
 	m.keyPos = !m.haveVideo
@@ -99,15 +101,15 @@ func (m *mpegMuxer) resetTracks() {
 	m.haveVideo = false
 	m.write(nil, m.timestamp, false)
 	m.ts = newTSMuxer()
-	m.tracks = map[media.CodecID]*mpegTrack{}
+	m.tracks = map[int]*mpegTrack{}
 	m.order = nil
 }
 
 // flush 把各视频轨道合并器里还没输出的最后一个访问单元输出，关闭录制前调用。
 func (m *mpegMuxer) flush() {
-	for _, c := range m.order {
-		if mf := m.tracks[c].merger.flush(); mf != nil {
-			m.emitMerged(m.tracks[c], mf)
+	for _, index := range m.order {
+		if mf := m.tracks[index].merger.flush(); mf != nil {
+			m.emitMerged(m.tracks[index], mf)
 		}
 	}
 }
