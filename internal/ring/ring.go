@@ -38,10 +38,14 @@ type SubOptions struct {
 
 // Subscriber 是环的一个读取者。数据从 C() 读出；channel 被关闭后用 Err() 查看原因。
 type Subscriber[T any] struct {
-	ring *Ring[T]
-	ch   chan Item[T]
-	err  error // 关闭原因，由环的锁保护；channel 关闭后才会被读取
+	ring     *Ring[T]
+	ch       chan Item[T]
+	replayed int   // 订阅时已放入队列的历史项数，实时写入不会改变它。
+	err      error // 关闭原因，由环的锁保护；channel 关闭后才会被读取
 }
+
+// ReplayLen 返回订阅瞬间的历史项数，避免把并发到达的实时帧算进回溯窗口。
+func (s *Subscriber[T]) ReplayLen() int { return s.replayed }
 
 // C 返回数据 channel。订阅者被关闭、踢掉或环关闭后，已入队的数据读完会看到 channel 关闭。
 func (s *Subscriber[T]) C() <-chan Item[T] { return s.ch }
@@ -126,6 +130,7 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 		r.mu.Unlock()
 		return s
 	}
+	s.replayed = len(replay)
 	for _, it := range replay {
 		s.ch <- it
 	}

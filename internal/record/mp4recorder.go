@@ -2,6 +2,7 @@ package record
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -15,6 +16,8 @@ import (
 )
 
 const (
+	// recordNameAttempts 限制单帧尝试的文件名数量，避免大量重名文件长时间占用推流线程。
+	recordNameAttempts = 10
 	// keyMP4MaxSecond 是单个 MP4 文件的默认最长时长（秒）的配置键，startRecord 的 max_second 为 0 时用它。
 	keyMP4MaxSecond = "protocol.mp4_max_second"
 	// keyFastStart 是「写完后把 moov 挪到文件开头」开关的配置键。
@@ -107,10 +110,11 @@ var _ media.Output = (*MP4Recorder)(nil)
 
 // openFile 是正在写的一个文件和它将来要通知出去的信息。
 type openFile struct {
-	file *os.File
-	mux  *MP4Muxer
-	tmp  string
-	info hook.RecordInfo
+	start time.Time
+	file  *os.File
+	mux   *MP4Muxer
+	tmp   string
+	info  hook.RecordInfo
 }
 
 // AddTrack 记下轨道，等第一个文件创建时一起加进封装器；总是接受。
@@ -189,52 +193,62 @@ func (r *MP4Recorder) deltaFor(t media.TrackType) *media.DeltaStamp {
 	return d
 }
 
-// createFile 关掉上一个文件，创建新的临时文件并把轨道加进封装器；失败只记日志，
-// 下一帧到来时会再尝试（和官方一致）。文件名是 <日期>-<时分秒>-<序号>.mp4，放在 <目录>/<日期>/ 下。
+// createFile 先独占临时文件再创建封装器，失败时让下一帧继续尝试。
 func (r *MP4Recorder) createFile() {
 	r.closeFile()
-	now := r.env.now()
-	date := now.Format("2006-01-02")
-	name := date + "-" + now.Format("15-04-05") + "-" + strconv.Itoa(r.fileIndex) + ".mp4"
-	r.fileIndex++
-	dir := r.set.folder + date + "/"
-	info := hook.RecordInfo{
-		Tuple: r.tuple, StartTime: uint64(now.Unix()), FileName: name, FilePath: dir + name, Folder: r.set.folder,
-		URL: r.set.appName + "/" + r.tuple.App + "/" + r.tuple.Stream + "/" + date + "/" + name,
-	}
-	of, err := r.openMuxer(dir, name, info)
+	of, err := r.reserveFile(r.env.now())
 	if err != nil {
-		slog.Warn("创建 MP4 录像文件失败", "path", info.FilePath, "err", err)
+		slog.Warn("创建 MP4 录像文件失败", "folder", r.set.folder, "err", err)
 		return
+	}
+	of.mux, err = NewMP4Muxer(of.file, r.set.fastStart)
+	if err != nil {
+		slog.Warn("创建 MP4 封装器失败", "file", of.tmp, "err", errors.Join(err, of.discard()))
+		return
+	}
+	for _, t := range r.tracks {
+		if err := of.mux.AddTrack(t); err != nil {
+			slog.Warn("MP4 录像添加轨道失败", "codec", t.Codec().Name(), "err", err)
+		}
 	}
 	r.cur = of
 }
 
-// openMuxer 创建临时文件和封装器，并把已有轨道加进去；添加失败的轨道（编码不支持、参数不全）只记日志。
-func (r *MP4Recorder) openMuxer(dir, name string, info hook.RecordInfo) (*openFile, error) {
-	local := filepath.FromSlash(dir)
-	if err := os.MkdirAll(local, dirMode); err != nil {
+// reserveFile 事件和连续录像共用同一个临时路径，拿到独占权后再确认没有同名成片。
+// 每次最多检查 recordNameAttempts 个序号，回调使用实际占用的文件名。
+func (r *MP4Recorder) reserveFile(now time.Time) (*openFile, error) {
+	date := now.Format("2006-01-02")
+	dir := r.set.folder + date + "/"
+	if err := os.MkdirAll(filepath.FromSlash(dir), dirMode); err != nil {
 		return nil, err
 	}
-	tmp := filepath.Join(local, tmpPrefix+name)
-	file, err := os.OpenFile(tmp, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
-	if err != nil {
-		return nil, err
-	}
-	mux, err := NewMP4Muxer(file, r.set.fastStart)
-	if err != nil {
-		_ = file.Close() // 尽力清理：封装器创建失败，文件已无用
-		return nil, err
-	}
-	for _, t := range r.tracks {
-		if err := mux.AddTrack(t); err != nil {
-			slog.Warn("MP4 录像添加轨道失败", "codec", t.Codec().Name(), "err", err)
+	prefix := now.Format("2006-01-02-15-04-05-")
+	for range recordNameAttempts {
+		name := prefix + strconv.Itoa(r.fileIndex) + ".mp4"
+		r.fileIndex++
+		tmp := filepath.FromSlash(dir + tmpPrefix + name)
+		file, err := os.OpenFile(tmp, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0644)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		of := &openFile{file: file, tmp: tmp, start: now, info: hook.RecordInfo{
+			Tuple: r.tuple, StartTime: uint64(now.Unix()), FileName: name, FilePath: dir + name, Folder: r.set.folder,
+			URL: r.set.appName + "/" + r.tuple.App + "/" + r.tuple.Stream + "/" + date + "/" + name,
+		}}
+		if _, err = os.Lstat(filepath.FromSlash(of.info.FilePath)); errors.Is(err, os.ErrNotExist) {
+			return of, nil
+		}
+		if err = errors.Join(err, of.discard()); err != nil {
+			return nil, err
 		}
 	}
-	return &openFile{file: file, mux: mux, tmp: tmp, info: info}, nil
+	return nil, &os.PathError{Op: "create", Path: dir + prefix, Err: os.ErrExist}
 }
 
-// closeFile 收尾当前文件：写完 moov、关文件；小于 1024 字节的删掉不通知，其余改成正式名后异步发 on_record_mp4。
+// closeFile 只有写入成功且文件足够大才发布，收尾后才通知真实的成片路径。
 func (r *MP4Recorder) closeFile() {
 	of := r.cur
 	if of == nil {
@@ -242,19 +256,19 @@ func (r *MP4Recorder) closeFile() {
 	}
 	r.cur = nil
 	of.info.TimeLen = float32(of.mux.Duration()) / msPerSecond
-	if err := of.mux.Close(); err != nil {
-		slog.Warn("收尾 MP4 录像文件失败", "file", of.tmp, "err", err)
-	}
-	size := fileSize(of.file)
-	if err := of.file.Close(); err != nil {
-		slog.Warn("关闭 MP4 录像文件失败", "file", of.tmp, "err", err)
-	}
-	if size < minFileSize {
-		_ = os.Remove(of.tmp) // 尽力清理：录像太小，没有有效内容
+	err := of.mux.Close()
+	size, closeErr := of.closeOwned()
+	if err != nil || closeErr != nil || size < minFileSize {
+		if closeErr == nil {
+			err = errors.Join(err, os.Remove(of.tmp))
+		}
+		if err = errors.Join(err, closeErr); err != nil {
+			slog.Warn("收尾 MP4 录像文件失败", "file", of.tmp, "err", err)
+		}
 		return
 	}
-	if err := os.Rename(of.tmp, filepath.FromSlash(of.info.FilePath)); err != nil {
-		slog.Warn("录像文件改名失败", "file", of.tmp, "err", err)
+	if err := r.publish(of); err != nil {
+		slog.Warn("发布 MP4 录像文件失败", "file", of.tmp, "err", err)
 		return
 	}
 	of.info.FileSize = size
@@ -263,11 +277,46 @@ func (r *MP4Recorder) closeFile() {
 	}
 }
 
-// fileSize 返回已写入文件的字节数，读不出来按 0 处理（会被当成空文件删掉）。
-func fileSize(f *os.File) uint64 {
-	st, err := f.Stat()
-	if err != nil {
-		return 0
+// closeOwned 在关闭后检查临时文件身份，防止后续删除或发布其他任务换进来的文件。
+func (of *openFile) closeOwned() (uint64, error) {
+	written, err := of.file.Stat()
+	if err = errors.Join(err, of.file.Close()); err != nil {
+		return 0, err
 	}
-	return uint64(st.Size())
+	current, err := os.Lstat(of.tmp)
+	if err != nil {
+		return 0, err
+	}
+	if !os.SameFile(written, current) {
+		return 0, &os.PathError{Op: "close", Path: of.tmp, Err: os.ErrExist}
+	}
+	return uint64(written.Size()), nil
+}
+
+// discard 仅释放自己预留的文件，保留已由其他任务接管的路径。
+func (of *openFile) discard() error {
+	if _, err := of.closeOwned(); err != nil {
+		return err
+	}
+	return os.Remove(of.tmp)
+}
+
+// publish 录制期间若有人写入同名成片，重新独占下一个序号并同步回调信息。
+func (r *MP4Recorder) publish(of *openFile) error {
+	target := filepath.FromSlash(of.info.FilePath)
+	if _, err := os.Lstat(target); errors.Is(err, os.ErrNotExist) {
+		return os.Rename(of.tmp, target)
+	} else if err != nil {
+		return err
+	}
+	next, err := r.reserveFile(of.start)
+	if err != nil {
+		return err
+	}
+	err = os.Rename(of.tmp, filepath.FromSlash(next.info.FilePath))
+	if cleanupErr := next.discard(); cleanupErr != nil {
+		slog.Warn("释放 MP4 录像临时文件失败", "file", next.tmp, "err", cleanupErr)
+	}
+	of.info.FileName, of.info.FilePath, of.info.URL = next.info.FileName, next.info.FilePath, next.info.URL
+	return err
 }

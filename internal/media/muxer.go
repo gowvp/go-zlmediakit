@@ -94,6 +94,7 @@ type Muxer struct {
 	delegate MuxerDelegate
 	origin   Origin
 	closed   bool
+	done     chan struct{} // 让还没有订阅帧的延时任务在关流时退出。
 	sender   SenderController
 	probe    *frameProbe // 和关闭状态共用 mu，避免采样跨过关流边界。
 
@@ -127,6 +128,7 @@ func NewMuxer(tuple MediaTuple, opt ProtocolOption, factories map[OutputKind]Out
 	m := &Muxer{
 		tuple: tuple, cfg: cfg, ev: ev, factories: factories, opt: opt,
 		outputs: map[OutputKind]Output{},
+		done:    make(chan struct{}),
 		stamps:  map[TrackType]*Stamp{},
 	}
 	m.sink = NewSink(cfg.Sink, SinkHandler{
@@ -427,6 +429,15 @@ func (m *Muxer) ensureRing() *ring.Ring[Frame] {
 	m.ring.Store(r)
 	return r
 }
+
+// IsLive 优先看媒体时长，也识别只标记来源的文件点播，避免停帧时按直播超时关闭录像。
+func (m *Muxer) IsLive() bool {
+	origin := m.Origin()
+	return m.cfg.DurationSec < pointOnDemandSec && (origin == nil || origin.Type() != OriginMP4VOD)
+}
+
+// Done 在关流时关闭，让延时任务等待期间不用占用读者名额。
+func (m *Muxer) Done() <-chan struct{} { return m.done }
 
 // Subscribe 订阅帧（含最近的 GOP 缓存），用于 RTP 推送、GB28181 转发等；订阅者数量会计入总观看人数。
 func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {

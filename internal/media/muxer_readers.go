@@ -252,6 +252,7 @@ func (m *Muxer) Close() {
 		return
 	}
 	m.closed = true
+	close(m.done)
 	live := m.live
 	m.live = nil
 	outs := m.outputs

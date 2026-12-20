@@ -84,10 +84,13 @@ func TestSubscribe_ReplaysCacheThenLive(t *testing.T) {
 	r := New[string](100, 2, nil)
 	feed(r, "AaBb")
 	s := r.Subscribe(SubOptions{})
+	feed(r, "c")
+	if s.ReplayLen() != 4 {
+		t.Fatalf("实时写入改变了历史长度 %d", s.ReplayLen())
+	}
 	if got := recvN(t, s, 4); got != "AaBb" {
 		t.Fatalf("重放 got %q", got)
 	}
-	feed(r, "c")
 	it := recv(t, s)
 	if it.Data != "c" || it.Key {
 		t.Fatalf("实时 got %+v", it)
