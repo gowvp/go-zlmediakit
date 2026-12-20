@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -226,5 +228,129 @@ func TestRecordTargetAppeared(t *testing.T) {
 			t.Fatalf("覆盖了其他成片 %v", err)
 		}
 		checkNotice(t, n, dir, collisionName+"1.mp4")
+	})
+}
+
+// TestRecordFMP4Switch 两路录像并发收帧，配置在首帧之后切换，正在写的文件沿用旧格式，下次开文件才读新值。
+func TestRecordFMP4Switch(t *testing.T) {
+	src := loadFLVSource(t, filepath.Join(mediaDir, "h264_aac.mp4"))
+	root := t.TempDir()
+	cfg := config.New()
+	env := Env{Config: cfg, AbsolutePath: func(rel, base string) string { return filepath.ToSlash(filepath.Join(base, rel)) + "/" }}
+	var recorders []*MP4Recorder
+	for _, name := range []string{"left", "right"} {
+		recorders = append(recorders, env.newRecorder(media.MediaTuple{App: "live", Stream: name}, media.ProtocolOption{MP4SavePath: root}))
+	}
+	for _, flag := range []string{"1", "0", "invalid"} {
+		if _, err := cfg.Update(map[string]string{"record.enableFmp4": flag}, nil, filepath.Join(root, "config.ini")); err != nil {
+			t.Fatal(err)
+		}
+		var wg sync.WaitGroup
+		for _, r := range recorders {
+			wg.Go(func() {
+				r.ResetTracks()
+				for _, track := range src.tracks {
+					r.AddTrack(track)
+				}
+				for _, item := range src.frames {
+					r.InputFrame(item.frame)
+				}
+			})
+		}
+		wg.Wait()
+	}
+	for _, r := range recorders {
+		r.Close()
+		r.Close()
+		checkRecordSwitch(t, r.set.folder)
+	}
+}
+
+// checkRecordSwitch 同时检查两种写入器的收尾和临时文件清理，避免重复关闭产生多余的文件。
+func checkRecordSwitch(t *testing.T, folder string) {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join(folder, "*", "*"))
+	if err != nil || len(files) != 3 {
+		t.Fatalf("切换后的录像文件 %v，错误 %v", files, err)
+	}
+	for i, path := range files {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		boxes := topLevelTypes(t, data)
+		if filepath.Base(path)[0] == '.' || slices.Contains(boxes, "moof") != (i == 0) || slices.Contains(boxes, "mfra") != (i == 0) {
+			t.Errorf("文件 %s 结构异常 %v", path, boxes)
+		}
+	}
+}
+
+// TestRecordConfigTail 模拟换片时下一组 SPS、PPS 已经到达而 IDR 交给下一文件的场景，单独的参数集不能算一帧。
+func TestRecordConfigTail(t *testing.T) {
+	track, key, nonKey := splitVideoFrames(t)
+	var out bytes.Buffer
+	m := NewFMP4Muxer(&out, false)
+	if err := m.AddTrack(track); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range append(slices.Clone(key), nonKey) {
+		if _, err := m.InputFrame(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, f := range key {
+		if f.IsConfig() {
+			f.DTS, f.PTS = nonKey.DTS+1000, nonKey.DTS+1000
+			if _, err := m.InputFrame(f); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := m.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "segment.mp4")
+	if err := os.WriteFile(path, out.Bytes(), 0644); err != nil {
+		t.Fatal(err)
+	}
+	packets := probeFile(t, path).Packets
+	if len(packets) != 2 || !packets[0].Key || packets[1].Key {
+		t.Fatalf("应只包含关键帧及下一帧，实际 %+v", packets)
+	}
+}
+
+// TestRecordFragmentCollision 让零帧和同名的分片任务都碰到旧录像，确认事件任务和连续录像只发布自己写完的文件。
+func TestRecordFragmentCollision(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		m, env := taskSource(t)
+		if _, err := env.Config.Update(map[string]string{keyEnableFMP4: "1"}, nil, filepath.Join(t.TempDir(), "config.ini")); err != nil {
+			t.Fatal(err)
+		}
+		r, n := collisionRecorder(t, m, env)
+		dir := r.set.folder + collisionDate
+		if err := os.MkdirAll(dir, dirMode); err != nil {
+			t.Fatal(err)
+		}
+		old := collisionName + "0.mp4"
+		if err := os.WriteFile(dir+old, []byte("previous"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.StartTask(m, collisionDate+old, 0, 0); err != nil {
+			t.Fatal(err)
+		}
+		recordAudio(t, r, 16)
+		if _, err := env.StartTask(m, collisionDate+collisionName+"1.mp4", 1000, 0); !errors.Is(err, os.ErrExist) {
+			t.Fatalf("事件录像没有避开连续录像 %v", err)
+		}
+		r.Close()
+		taskReaders(t, m, 0)
+		if b, err := os.ReadFile(dir + old); err != nil || string(b) != "previous" {
+			t.Fatalf("旧录像被改写 %v", err)
+		}
+		checkNotice(t, n, dir, collisionName+"1.mp4")
+		b, err := os.ReadFile(dir + collisionName + "1.mp4")
+		if err != nil || !slices.Contains(topLevelTypes(t, b), "moof") {
+			t.Fatalf("重选文件名后未生成分片录像 %v", err)
+		}
 	})
 }

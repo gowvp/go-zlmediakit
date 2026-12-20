@@ -208,11 +208,11 @@ func (m *MP4Muxer) Duration() int64 {
 	return d
 }
 
-// Close 把视频合并器里还没输出的样本写完，再收尾文件。
+// Close 写完最后一幅画面再收尾。换片时下一组参数集可能先于关键帧到达，单独写出会生成无法解码的样本。
 func (m *MP4Muxer) Close() error {
 	var errs []error
 	for _, t := range m.tracks {
-		if t.merger != nil {
+		if t.merger != nil && t.merger.haveDecode {
 			errs = append(errs, m.writeMerged(t, t.merger.flush()))
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 )
@@ -25,7 +26,7 @@ func (e *Env) StartTask(m *media.Muxer, path string, back, forward int) (string,
 	if len(tracks) == 0 {
 		return "", errors.New("frame gop cache disabled, start record event video failed")
 	}
-	file, err := openTaskFile(path, tracks, snap.Bool(keyFastStart))
+	file, err := openTaskFile(path, tracks, snap)
 	if err != nil {
 		return "", err
 	}
@@ -64,7 +65,7 @@ type taskFile struct {
 }
 
 // openTaskFile 使用连续录制相同的临时文件名，独占创建，防止两份录像交错写入。
-func openTaskFile(path string, tracks []media.Track, fast bool) (*taskFile, error) {
+func openTaskFile(path string, tracks []media.Track, snap *config.Snapshot) (*taskFile, error) {
 	local := filepath.FromSlash(path)
 	dir := filepath.Dir(local)
 	if err := os.MkdirAll(dir, dirMode); err != nil {
@@ -84,7 +85,7 @@ func openTaskFile(path string, tracks []media.Track, fast bool) (*taskFile, erro
 		return nil, err
 	}
 	f := &taskFile{file: file, target: local, previous: previous}
-	f.mux, err = NewMP4Muxer(file, fast)
+	f.mux, err = newRecordMuxer(file, snap)
 	if err != nil {
 		return nil, f.finish(err)
 	}

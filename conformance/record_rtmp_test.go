@@ -63,6 +63,18 @@ func checkRecordNotice(t *testing.T, srv harness.Server, h *harness.HookServer) 
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkRecordFile(t, srv, calls[0].Body)
+}
+
+// recordClip 保留回调中的录像时长，便于与本地文件的最后一帧时间核对。
+type recordClip struct {
+	path    string
+	seconds float64
+}
+
+// checkRecordFile 逐个核对回调和实际文件，返回本地副本供检查分片结构。
+func checkRecordFile(t *testing.T, srv harness.Server, body []byte) recordClip {
+	t.Helper()
 	var info struct {
 		FilePath string  `json:"file_path"`
 		FileName string  `json:"file_name"`
@@ -73,19 +85,19 @@ func checkRecordNotice(t *testing.T, srv harness.Server, h *harness.HookServer) 
 		Stream   string  `json:"stream"`
 		App      string  `json:"app"`
 	}
-	if err := json.Unmarshal(calls[0].Body, &info); err != nil {
+	if err := json.Unmarshal(body, &info); err != nil {
 		t.Fatal(err)
 	}
 	rel := recordFileRE.FindString(info.FilePath)
 	if rel == "" || info.FilePath != info.Folder+rel || info.FileName != filepath.Base(rel) || info.URL != "record/live/"+recordLiveStream+"/"+rel || info.Size <= 0 || info.Duration <= 0 || info.Stream != recordLiveStream || info.App != "live" {
-		t.Fatalf("录制回调与推流不符 %s", calls[0].Body)
+		t.Fatalf("录制回调与推流不符 %s", body)
 	}
 	t.Logf("回调 %s %d 字节 %g 秒", info.URL, info.Size, info.Duration)
-	checkRecordDecode(t, srv, recordLiveRoot+rel, info.Size)
+	return recordClip{path: checkRecordDecode(t, srv, recordLiveRoot+rel, info.Size), seconds: info.Duration}
 }
 
 // checkRecordDecode 从服务器取回成品，分别检查双轨参数和完整解码，防止只有容器头的空文件通过。
-func checkRecordDecode(t *testing.T, srv harness.Server, remote string, size int64) {
+func checkRecordDecode(t *testing.T, srv harness.Server, remote string, size int64) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(t.Context(), recordLiveWait)
 	defer cancel()
@@ -117,6 +129,7 @@ func checkRecordDecode(t *testing.T, srv harness.Server, remote string, size int
 		t.Fatalf("解码失败 %v %s", err, out)
 	}
 	t.Logf("%s %d 字节，解码成功 %+v", remote, st.Size(), tracks)
+	return path
 }
 
 // recordPushCmd 让被测进程合成双轨直播，避免拉流任务依赖外部网络或绝对文件路径。

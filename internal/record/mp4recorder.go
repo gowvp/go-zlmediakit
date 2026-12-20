@@ -22,6 +22,8 @@ const (
 	keyMP4MaxSecond = "protocol.mp4_max_second"
 	// keyFastStart 是「写完后把 moov 挪到文件开头」开关的配置键。
 	keyFastStart = "record.fastStart"
+	// keyEnableFMP4 控制录像是否使用带独立媒体分片的单个 MP4 文件。
+	keyEnableFMP4 = "record.enableFmp4"
 	// minFileSize 是录像文件的最小字节数：小于它说明里面没有有效内容，删掉且不通知。
 	minFileSize = 1024
 	// tmpPrefix 是正在写的临时文件名前缀，写完才改成正式文件名，避免被当成完整录像访问。
@@ -70,7 +72,6 @@ type mp4Settings struct {
 	folder    string // 录像目录，以 / 结尾
 	appName   string // record.appName，拼进 url
 	maxSecond uint64 // 单个文件最长时长（秒）
-	fastStart bool
 }
 
 // newRecorder 创建一路流的 MP4 录像输出：目录、最长时长在创建时定下来。
@@ -80,7 +81,6 @@ func (e *Env) newRecorder(tuple media.MediaTuple, opt media.ProtocolOption) *MP4
 		folder:    MP4Dir(snap, e.AbsolutePath, tuple, opt.MP4SavePath),
 		appName:   snap.Get(keyAppName),
 		maxSecond: opt.MP4MaxSecond,
-		fastStart: snap.Bool(keyFastStart),
 	}
 	if set.maxSecond == 0 {
 		set.maxSecond = snap.Uint64(keyMP4MaxSecond)
@@ -201,7 +201,7 @@ func (r *MP4Recorder) createFile() {
 		slog.Warn("创建 MP4 录像文件失败", "folder", r.set.folder, "err", err)
 		return
 	}
-	of.mux, err = NewMP4Muxer(of.file, r.set.fastStart)
+	of.mux, err = newRecordMuxer(of.file, r.env.Config.Snapshot())
 	if err != nil {
 		slog.Warn("创建 MP4 封装器失败", "file", of.tmp, "err", errors.Join(err, of.discard()))
 		return
@@ -248,6 +248,15 @@ func (r *MP4Recorder) reserveFile(now time.Time) (*openFile, error) {
 	return nil, &os.PathError{Op: "create", Path: dir + prefix, Err: os.ErrExist}
 }
 
+// newRecordMuxer 在每次开文件时读取两个开关，运行中修改配置不会改变已经在写的文件。
+// 分片录像自带前置 moov，文件模式在关闭时写入 mfra，只有普通 MP4 需要处理 fastStart。
+func newRecordMuxer(file *os.File, snap *config.Snapshot) (*MP4Muxer, error) {
+	if snap.Bool(keyEnableFMP4) {
+		return NewFMP4Muxer(file, false), nil
+	}
+	return NewMP4Muxer(file, snap.Bool(keyFastStart))
+}
+
 // closeFile 只有写入成功且文件足够大才发布，收尾后才通知真实的成片路径。
 func (r *MP4Recorder) closeFile() {
 	of := r.cur
@@ -255,8 +264,9 @@ func (r *MP4Recorder) closeFile() {
 		return
 	}
 	r.cur = nil
-	of.info.TimeLen = float32(of.mux.Duration()) / msPerSecond
 	err := of.mux.Close()
+	// 合并器在关闭时才写入最后一幅画面，回调时长需要包含这一帧。
+	of.info.TimeLen = float32(of.mux.Duration()) / msPerSecond
 	size, closeErr := of.closeOwned()
 	if err != nil || closeErr != nil || size < minFileSize {
 		if closeErr == nil {
