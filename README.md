@@ -393,7 +393,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 ### RTC WebRTC
 
 - [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★（测试：`conformance/webrtc_media_test.go`）
-- [x] RTC-002 WebRTC 推流（测试：`conformance/whip_test.go`）
+- [x] RTC-002 WebRTC 推流，支持 H264、H265、VP8、VP9、AV1、Opus、PCMA、PCMU（测试：`conformance/whip_test.go`、`conformance/webrtc_codecs_test.go`）
 - [x] RTC-003 WHIP 推流端点及同名 RTMP 拉流解码 H264（测试：`conformance/whip_test.go`）
 - [x] RTC-004 WHEP 播放端点（测试：`conformance/whip_test.go`）
 - [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
@@ -407,7 +407,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
 - [x] RTC-014 Simulcast 推流（测试：`conformance/webrtc_simulcast_test.go`）
 - [ ] RTC-015 WebRTC GOP 缓冲秒开 ★
-- [x] RTC-016 ICE-full 客户端拉流/推流/P2P（测试：`conformance/webrtc_advanced_test.go`、`conformance/webrtc_p2p_test.go`、`internal/webrtc/p2p_test.go`）
+- [x] RTC-016 ICE-full 客户端拉流/推流/P2P（测试：`conformance/webrtc_advanced_test.go`、`conformance/webrtc_codecs_test.go`、`conformance/webrtc_p2p_test.go`、`internal/webrtc/p2p_test.go`）
 - [ ] RTC-017 TURN 穿透(与官方行为一致)
 - [ ] RTC-018 WebRTC 单端口多线程
 - [x] RTC-019 delete_webrtc 清理会话（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）

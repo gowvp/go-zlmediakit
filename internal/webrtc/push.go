@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -99,21 +100,15 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 // pushTrack 按输入方向和编码选择实际接收的轨道，保留未启用的媒体段编号。
 func pushTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, cfg Settings) *playTrack {
 	tr := &playTrack{inbound: true}
-	switch md.MediaName.Media {
-	case "video":
-		tr.codec = media.CodecH264
-	case "audio":
-		tr.codec = media.CodecOpus
-	default:
-		return tr
-	}
-	pt, ok := pickPayloadType(md, []string{tr.codec.Name()})
+	kind := media.TrackTypeByName(md.MediaName.Media)
+	pt, ok := pickPayloadType(md, cfg.receiveCodecs(kind))
 	if !ok {
 		tr.plan = inactiveCodec(offer, md, cfg, false)
 		return tr
 	}
 	plan, err := offer.GetCodecForPayloadType(pt)
-	if err != nil || plan.ClockRate == 0 {
+	tr.codec = media.CodecByName(plan.Name)
+	if err != nil || plan.ClockRate == 0 || plan.ClockRate != rtcClock(tr.codec) || tr.codec.TrackType() != kind {
 		return tr
 	}
 	tr.plan = plan
@@ -129,27 +124,29 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 	}
 	codec := remote.Codec()
 	input := rtp.NewTrack(p.push.snap.Uint32("rtp.rtpMaxSize"), nil)
-	var kind media.TrackType
-	switch strings.ToLower(codec.MimeType) {
-	case "video/h264":
-		kind = media.TrackVideo
-		p.push.videoSSRC.Store(uint32(remote.SSRC()))
-		dec := rtp.NewH264Decoder()
-		// GOP 边界由复用器识别，此处只保留解包出的帧和实际轨道。
-		forward := func(frames []media.Frame, _ bool) { p.sendFrames(remote, frames) }
-		input.OnSorted = func(pkt *rtp.Packet) { forward(dec.Input(pkt)) }
-	case "audio/opus":
-		kind = media.TrackAudio
-		dec := rtp.NewOpusDecoder()
-		input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(remote, dec.Input(pkt)) }
-	default:
+	_, name, _ := strings.Cut(codec.MimeType, "/")
+	id := media.CodecByName(name)
+	decode := rtcDecoder(id)
+	if decode == nil || codec.ClockRate != rtcClock(id) {
 		return
 	}
+	// 主动 WHEP 由 Pion 按对端 answer 过滤。WHIP 还需核对公开应答所选的唯一主编码。
+	if len(p.push.plans) > 0 && !slices.ContainsFunc(p.push.plans, func(tr *playTrack) bool {
+		return tr.active && tr.codec == id && tr.plan.PayloadType == uint8(codec.PayloadType)
+	}) {
+		return
+	}
+	kind := id.TrackType()
+	if kind == media.TrackVideo {
+		p.push.videoSSRC.Store(uint32(remote.SSRC()))
+	}
+	input.SetPayloadType(uint8(codec.PayloadType))
+	input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(remote, decode(pkt)) }
 	send := func(raw []byte) error {
 		_, err := input.Input(kind, int(codec.ClockRate), raw)
 		return err
 	}
-	if kind == media.TrackVideo && remote.RID() != "" {
+	if id == media.CodecH264 && remote.RID() != "" {
 		send = layerStart(send)
 	}
 	last, bitrate := time.Now(), p.push.videoBitrate(codec)
@@ -230,11 +227,15 @@ func (pub *publisher) open() error {
 			continue
 		}
 		var err error
-		switch tr.codec {
-		case media.CodecH264:
+		switch tr.codec.TrackType() {
+		case media.TrackVideo:
 			_, err = source.InitVideo(media.PublisherVideo{Codec: tr.codec})
-		case media.CodecOpus:
-			_, err = source.InitAudio(media.PublisherAudio{Codec: tr.codec, SampleRate: int(tr.plan.ClockRate), Channels: 2, SampleBit: 16})
+		case media.TrackAudio:
+			channels := 1
+			if tr.codec == media.CodecOpus {
+				channels = 2
+			}
+			_, err = source.InitAudio(media.PublisherAudio{Codec: tr.codec, SampleRate: int(tr.plan.ClockRate), Channels: channels, SampleBit: 16})
 		}
 		if err != nil {
 			return err

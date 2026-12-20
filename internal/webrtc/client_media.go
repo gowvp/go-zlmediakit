@@ -3,7 +3,6 @@ package webrtc
 import (
 	"context"
 	"errors"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -36,20 +35,26 @@ func (r *Puller) Run(ctx context.Context, sink proxy.MediaSink) error {
 	defer p.close()
 	p.push = &publisher{pc: p.pc, snap: r.Config, frames: make(chan inboundFrame)}
 	p.pc.OnTrack(p.receiveTrack)
+	cfg := LoadSettings(r.Config)
 	for _, kind := range []pion.RTPCodecType{pion.RTPCodecTypeVideo, pion.RTPCodecTypeAudio} {
+		names := cfg.receiveCodecs(media.TrackTypeByName(kind.String()))
+		if len(names) == 0 {
+			continue
+		}
 		tr, err := p.pc.AddTransceiverFromKind(kind, pion.RTPTransceiverInit{Direction: pion.RTPTransceiverDirectionRecvonly})
 		if err != nil {
 			return err
 		}
-		var codecs []pion.RTPCodecParameters
-		for _, c := range tr.Receiver().GetParameters().Codecs {
-			if strings.EqualFold(c.MimeType, pion.MimeTypeH264) || strings.EqualFold(c.MimeType, pion.MimeTypeOpus) {
-				codecs = append(codecs, c)
-			}
+		codecs := proxyCodecs(tr.Receiver().GetParameters().Codecs, names)
+		if len(codecs) == 0 {
+			return errors.New(noActiveMedia)
 		}
 		if err := tr.SetCodecPreferences(codecs); err != nil {
 			return err
 		}
+	}
+	if len(p.pc.GetTransceivers()) == 0 {
+		return errors.New(noActiveMedia)
 	}
 	if err = p.connectClient(r.URL, false); err != nil {
 		return err
@@ -57,6 +62,31 @@ func (r *Puller) Run(ctx context.Context, sink proxy.MediaSink) error {
 	r.peer.Store(p)
 	defer r.peer.Store(nil)
 	return p.pullFrames(sink)
+}
+
+// pullTracks 根据远端实际发送的媒体段一次声明轨道，避免首个视频包提前结束建轨而丢掉音频。
+func pullTracks(raw string, cfg Settings) (map[media.CodecID]media.Track, error) {
+	answer, err := NormalizeOffer(raw)
+	if err != nil {
+		return nil, err
+	}
+	factory := media.NewFactory()
+	tracks := make(map[media.CodecID]media.Track)
+	for _, md := range answer.MediaDescriptions {
+		tr := pushTrack(answer, md, cfg)
+		if !tr.active {
+			continue
+		}
+		t, err := factory.NewTrack(tr.codec, media.TrackParams{}, nil)
+		if err != nil {
+			return nil, err
+		}
+		tracks[tr.codec] = t
+	}
+	if len(tracks) == 0 {
+		return nil, errors.New(noActiveMedia)
+	}
+	return tracks, nil
 }
 
 // pullFrames 只在当前协程写代理输出，避免音视频轨道同时修改编码器和时间戳。
@@ -68,8 +98,11 @@ func (p *player) pullFrames(sink proxy.MediaSink) error {
 			writeErr = sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.Payload)
 		}
 	})
-	video := media.NewH264Track(nil, nil, nil)
-	tracks := map[media.CodecID]media.Track{media.CodecH264: video, media.CodecOpus: media.NewOpusTrack(nil)}
+	tracks, err := pullTracks(p.pc.RemoteDescription().SDP, LoadSettings(p.push.snap))
+	if err != nil {
+		return err
+	}
+	started := false
 	timer := time.NewTimer(p.timeout)
 	defer timer.Stop()
 	for writeErr == nil {
@@ -80,20 +113,28 @@ func (p *player) pullFrames(sink proxy.MediaSink) error {
 			return errors.New("WebRTC receive timeout")
 		case item := <-p.push.frames:
 			f := item.frame
+			t := tracks[f.Codec]
+			if t == nil {
+				continue
+			}
 			timer.Reset(p.timeout)
-			if t := tracks[f.Codec]; t != nil {
-				mux.OnTrack(t)
+			if !started {
+				started = true
+				for _, track := range tracks {
+					mux.OnTrack(track)
+				}
 				if err := sink.SetMetaData(mux.Metadata()); err != nil {
 					return err
 				}
 				mux.OnTracksDone()
-				delete(tracks, f.Codec)
 			}
-			if f.IsConfig() {
-				if _, err := video.Input(f); err != nil {
+			if f.IsConfig() || !t.Ready() {
+				if _, err := t.Input(f); err != nil {
 					return err
 				}
-				if video.Ready() {
+			}
+			if f.IsConfig() {
+				if t.Ready() {
 					mux.RemakeConfig(rtmp.TypeVideo)
 				}
 			} else if err := mux.OnFrame(f); err != nil {
@@ -115,15 +156,18 @@ func PushSource(ctx context.Context, s proxy.PushSession, snap *config.Snapshot)
 	p.src = s.Source
 	for i, t := range s.Source.Tracks(true) {
 		tr := &playTrack{codec: t.Codec(), active: true}
-		switch tr.codec {
-		case media.CodecH264:
-			tr.plan = sdp.Codec{Name: "H264", ClockRate: 90000, PayloadType: 102, Fmtp: "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"}
-		case media.CodecOpus:
-			tr.plan = sdp.Codec{Name: "opus", ClockRate: 48000, PayloadType: 111}
-		default:
+		rate := rtcClock(tr.codec)
+		if rate == 0 {
 			continue
 		}
+		tr.plan = sdp.Codec{Name: tr.codec.Name(), ClockRate: rate}
+		if tr.codec == media.CodecH264 {
+			tr.plan.Fmtp = "level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f"
+		}
 		if err := tr.bind(p.pc, i, snap); err != nil {
+			return err
+		}
+		if err := tr.offerSourceCodec(p.pc); err != nil {
 			return err
 		}
 		p.outputs = append(p.outputs, tr)
@@ -132,6 +176,10 @@ func PushSource(ctx context.Context, s proxy.PushSession, snap *config.Snapshot)
 		return errors.New(noActiveMedia)
 	}
 	if err := p.connectClient(s.URL, true); err != nil {
+		return err
+	}
+	p.outputs, err = acceptedOutputs(p.pc.RemoteDescription().SDP, p.outputs)
+	if err != nil {
 		return err
 	}
 	if native, ok := s.Source.Attachment().(rtspPackets); ok {
@@ -158,14 +206,14 @@ func (p *player) forwardPackets(src rtspPackets, s proxy.PushSession) error {
 	defer sub.Close()
 	for _, tr := range p.outputs {
 		for _, md := range tracks {
-			if tr.codec != media.CodecH264 || md.Type != media.TrackVideo {
+			if (tr.codec != media.CodecH264 && tr.codec != media.CodecH265) || md.Type != media.TrackVideo {
 				continue
 			}
 			track, err := md.DecodeTrack(tr.codec)
 			if err != nil {
 				return err
 			}
-			for _, f := range track.(*media.H264Track).ConfigFrames() {
+			for _, f := range track.(interface{ ConfigFrames() []media.Frame }).ConfigFrames() {
 				tr.configFrames = append(tr.configFrames, f.Payload())
 			}
 		}
@@ -209,7 +257,7 @@ func (tr *playTrack) forwardNative(item ring.Item[*rtp.Packet], counter *proxy.P
 }
 
 // nativePackets 在每组关键帧前补发参数集，首包丢失后接收端可以在下一组恢复。
-// 每次最多插入 SPS 和 PPS 两个包，序号按 RTP 的 16 位计数自然回绕。
+// 每次最多插入 VPS、SPS 和 PPS 三个包，序号按 RTP 的 16 位计数自然回绕。
 func (tr *playTrack) nativePackets(packet pionrtp.Packet, key bool) []pionrtp.Packet {
 	packet.SequenceNumber += tr.inserted
 	if !key || len(tr.configFrames) == 0 {
