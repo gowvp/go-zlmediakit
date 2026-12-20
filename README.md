@@ -161,7 +161,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-021 获取全部会话 (/index/api/getAllSession)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-022 获取 API 列表 (/index/api/getApiList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-023 获取媒体流详情 (/index/api/getMediaInfo)（测试：`conformance/media_tracks_test.go`、`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`）
+- [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`、`conformance/rtp_traffic_test.go`）
 - [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
 - [x] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
@@ -229,7 +229,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`、`conformance/statistic_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
-- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`）
+- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`、`conformance/rtp_traffic_test.go`）
 - [x] HOOK-016 on_stream_none_reader：流无人观看 ★（测试：`conformance/muxer_test.go`）
 - [x] HOOK-017 on_stream_not_found：播放流不存在 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-018 hook.enable：Webhook 总开关（测试：`internal/hook/hook_test.go`）

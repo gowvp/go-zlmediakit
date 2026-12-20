@@ -325,8 +325,9 @@ func (p *Process) onNoneReader(autoClose bool) {
 // 同名的流已经存在时（别的推流者占着）只告警，不抢占。
 func (p *Process) registerSources(opt media.ProtocolOption) {
 	for _, schema := range outputSchemas(opt) {
-		// RTMP 在首包入环、HLS 在首片写出后自行登记，不能提前用空壳占用同一个名字。
-		if schema == media.SchemaRTMP && p.env.Outputs[media.OutputRTMP] != nil ||
+		// RTSP、RTMP 在首包写出、HLS 在首片写出后自行登记，不能提前用空壳占用同一个名字。
+		if schema == media.SchemaRTSP && p.env.Outputs[media.OutputRTSP] != nil ||
+			schema == media.SchemaRTMP && p.env.Outputs[media.OutputRTMP] != nil ||
 			schema == media.SchemaHLS && p.env.Outputs[media.OutputHLS] != nil ||
 			schema == media.SchemaHLSFMP4 && p.env.Outputs[media.OutputHLSFMP4] != nil {
 			continue
@@ -426,7 +427,8 @@ func (p *Process) LossRate() float32 {
 	if expected == 0 {
 		return -1
 	}
-	return float32(p.recv.LostInterval()) * 100 / float32(expected)
+	// 官方 RtpProcess 在转成浮点数前先用整数计算百分比。
+	return float32(p.recv.LostInterval() * 100 / expected)
 }
 
 // SockInfo 返回当前连接的两端地址，没收到过包时返回 nil。

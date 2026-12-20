@@ -27,7 +27,7 @@ func ListenTCP(ctx context.Context, host string, port uint16) (net.Listener, err
 // （官方版每个事件线程各绑一个套接字，靠它共用同一个端口），Windows 上不设置。
 func ListenUDP(ctx context.Context, host string, port uint16) (net.PacketConn, error) {
 	lc := net.ListenConfig{Control: reuseControl}
-	return lc.ListenPacket(ctx, "udp", hostPort(host, port))
+	return lc.ListenPacket(ctx, udpNetwork(host), hostPort(host, port))
 }
 
 // DialTCPFrom 主动连接对端，并且用指定的本地端口（通配地址）发起连接，对端据此认出是同一个收流端口。
@@ -46,5 +46,13 @@ func DialTCPFrom(ctx context.Context, localPort uint16, remote string, timeout t
 // 官方版在 re_use_port 为假时就是这样绑定的。
 func ListenUDPPlain(ctx context.Context, host string, port uint16) (net.PacketConn, error) {
 	var lc net.ListenConfig
-	return lc.ListenPacket(ctx, "udp", hostPort(host, port))
+	return lc.ListenPacket(ctx, udpNetwork(host), hostPort(host, port))
+}
+
+// udpNetwork 保留显式配置的 IPv4 通配地址。Go 用 udp 监听 0.0.0.0 时可能选用双栈套接字，导致本机地址变成 ::。
+func udpNetwork(host string) string {
+	if host == "0.0.0.0" {
+		return "udp4"
+	}
+	return "udp"
 }

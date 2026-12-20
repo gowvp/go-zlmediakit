@@ -3,6 +3,7 @@ package rtpserver
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"sync"
 
@@ -43,6 +44,10 @@ func NewManager(env *Env) *Manager {
 	if env.Sessions == nil {
 		env.Sessions = netx.NewRegistry()
 	}
+	// WebRTC 与国标共用传入的输出表，单独复制后再添加国标的 RTSP 统计。
+	outputs := map[media.OutputKind]media.OutputFactory{media.OutputRTSP: env.rtspOutput}
+	maps.Copy(outputs, env.Outputs)
+	env.Outputs = outputs
 	return &Manager{
 		env:     env,
 		pool:    newPortPool(env.Config.Snapshot().Get("rtp_proxy.port_range")),
