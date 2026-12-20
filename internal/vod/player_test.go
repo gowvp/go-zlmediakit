@@ -186,3 +186,31 @@ func assertLocalFirst(t *testing.T, reg *media.Registry, info media.MediaInfo) {
 		t.Fatal("缺失文件未交给回源")
 	}
 }
+
+// TestPlaybackPause 让同一来源同时接收暂停、恢复、跳转和调速，确保控制始终转到共享时钟。
+func TestPlaybackPause(t *testing.T) {
+	reg, streams, opt := playbackEnv(t)
+	opt.Repeat = true
+	if _, err := Load(t.Context(), streams, opt); err != nil {
+		t.Fatal(err)
+	}
+	src := reg.FindAny(opt.Vhost, opt.App, opt.Stream)
+	if src == nil || !src.Pause(true) || !src.Pause(true) {
+		t.Fatal("暂停未传给点播源")
+	}
+	var group sync.WaitGroup
+	for i := range 4 {
+		group.Go(func() {
+			for j := range 20 {
+				if !src.Pause(j%2 == 0) || !src.SetSpeed(float32(i+1)) || !src.Seek(uint32(j*50)) {
+					t.Error("并发控制失败")
+					return
+				}
+			}
+		})
+	}
+	group.Wait()
+	if !src.Pause(false) || !src.Close(true) {
+		t.Fatal("恢复或释放失败")
+	}
+}

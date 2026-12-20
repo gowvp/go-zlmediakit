@@ -48,8 +48,14 @@ func (p *Publisher) Source() *media.Source {
 // Playback 由点播文件提供，转协议后的媒体源也通过同一个控制器操作播放时钟。
 type Playback interface {
 	media.Seeker
+	media.Pauser
 	media.SpeedSetter
 }
 
 // SetPlayback 在写入首包、对外登记之前绑定点播控制器，直播源默认不支持跳转和倍速。
-func (p *Publisher) SetPlayback(control Playback) { p.stream.playback = control }
+func (p *Publisher) SetPlayback(control Playback, durationSec float64) {
+	p.stream.playback = control
+	if m := p.stream.outputs; m != nil {
+		m.SetDurationSec(durationSec)
+	}
+}

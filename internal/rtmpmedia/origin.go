@@ -245,3 +245,8 @@ func (s *Stream) Seek(stamp uint32) bool { return s.playback != nil && s.playbac
 
 // SetSpeed 调整实际读取样本的速度，让各个播放端共享播放时钟。
 func (s *Stream) SetSpeed(speed float32) bool { return s.playback != nil && s.playback.SetSpeed(speed) }
+
+// Pause 通过发布时绑定的文件播放器暂停共享时钟，直播源没有这个能力。
+func (s *Stream) Pause(paused bool) bool {
+	return s.playback != nil && s.playback.Pause(paused)
+}

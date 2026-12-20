@@ -2,7 +2,9 @@ package rtspserver
 
 import (
 	"context"
+	"fmt"
 	"math/rand/v2"
+	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
@@ -14,7 +16,8 @@ func (s *session) playbackStream() *live {
 	if stream, ok := s.source.Attachment().(*live); ok {
 		return stream
 	}
-	if _, err := media.MuxerFromSource(s.source); err != nil {
+	mux, err := media.MuxerFromSource(s.source)
+	if err != nil {
 		return nil
 	}
 	out := &live{tracks: rtsp.SourceTracks(s.source, s.srv.cfg.StapA)}
@@ -22,6 +25,10 @@ func (s *session) playbackStream() *live {
 		return nil
 	}
 	out.sdp = rtsp.LiveSDP(out.tracks)
+	if duration := mux.DurationSec(); duration > vodMinDuration && s.source.OriginType() == media.OriginMP4VOD {
+		s.vod = mux
+		out.sdp = strings.Replace(out.sdp, "a=range:npt=now-", fmt.Sprintf("a=range:npt=0-%g", duration), 1)
+	}
 	for _, desc := range out.tracks {
 		if err := s.srv.packetizer(out, desc); err != nil {
 			s.srv.log.Debug("RTSP 打包器初始化失败", "err", err)
@@ -38,8 +45,15 @@ func (srv *Server) packetizer(out *live, desc *rtsp.SDPTrack) error {
 	if kind == media.TrackAudio {
 		mtu = srv.cfg.AudioMTU
 	}
-	ssrc := (rand.Uint32()|1)*2 + uint32(kind)
-	maker, err := rtp.NewMaker(rtp.MakerConfig{MTU: mtu, PayloadType: uint8(desc.PT), SSRC: ssrc,
+	ssrc := out.ssrc[kind]
+	var seq uint16
+	if ssrc == 0 {
+		ssrc = (rand.Uint32()|1)*2 + uint32(kind)
+	} else if prev := out.latest[kind].Load(); prev != nil {
+		// 跳转后不能发送打包器中未发出的旧帧，重建时延续原有同步源和序号。
+		seq = prev.Seq() + 1
+	}
+	maker, err := rtp.NewMaker(rtp.MakerConfig{MTU: mtu, Seq: seq, PayloadType: uint8(desc.PT), SSRC: ssrc,
 		SampleRate: uint32(desc.SampleRate), Interleaved: uint8(kind * 2)})
 	if err != nil {
 		return err
@@ -68,8 +82,8 @@ func (s *session) sendFrames(ctx context.Context) {
 	}
 }
 
-// sendFrame 只打包 SDP 宣告的编码，分片后每个 RTP 包仍走同一套 TCP 或 UDP 发送逻辑。
-func (s *session) sendFrame(f media.Frame) error {
+// encodeFrame 只打包 SDP 宣告的编码，直播和点播使用相同的 RTP 分片规则。
+func (s *session) encodeFrame(f media.Frame) []*rtp.Packet {
 	kind := f.Codec.TrackType()
 	if kind != media.TrackAudio && kind != media.TrackVideo {
 		return nil
@@ -78,7 +92,12 @@ func (s *session) sendFrame(f media.Frame) error {
 	if encode == nil {
 		return nil
 	}
-	for _, p := range encode(f) {
+	return encode(f)
+}
+
+// sendFrame 分片后每个 RTP 包仍走同一套 TCP 或 UDP 发送逻辑。
+func (s *session) sendFrame(f media.Frame) error {
+	for _, p := range s.encodeFrame(f) {
 		s.stream.latest[p.Type].Store(p)
 		if err := s.send(p); err != nil {
 			return err

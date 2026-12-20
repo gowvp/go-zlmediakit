@@ -114,11 +114,36 @@ func (p *Player) Play(base string) error {
 
 // ReadFrame 在 timeout 内读一个交织帧；超时返回的错误满足 net.Error 的 Timeout()，对端关闭返回 io.EOF。
 func (p *Player) ReadFrame(timeout time.Duration) (RTPFrame, error) {
-	if err := p.c.conn.SetReadDeadline(time.Now().Add(timeout)); err != nil {
+	return p.c.ReadFrame(timeout)
+}
+
+// ReadControl 跳过请求前已经发出的交织包，保证连续 PLAY 和 PAUSE 读到对应的控制响应。
+func (c *Client) ReadControl(timeout time.Duration) (*Response, error) {
+	deadline := time.Now().Add(timeout)
+	if err := c.conn.SetReadDeadline(deadline); err != nil {
+		return nil, err
+	}
+	for {
+		h, err := c.r.Peek(1)
+		if err != nil {
+			return nil, err
+		}
+		if h[0] != interleavedMagic {
+			return c.ReadResponse(time.Until(deadline))
+		}
+		if _, err := c.ReadFrame(time.Until(deadline)); err != nil {
+			return nil, err
+		}
+	}
+}
+
+// ReadFrame 让自定义控制请求也能复用播放器的交织包分帧检查。
+func (c *Client) ReadFrame(timeout time.Duration) (RTPFrame, error) {
+	if err := c.conn.SetReadDeadline(time.Now().Add(timeout)); err != nil {
 		return RTPFrame{}, err
 	}
 	var hdr [4]byte
-	if _, err := io.ReadFull(p.c.r, hdr[:]); err != nil {
+	if _, err := io.ReadFull(c.r, hdr[:]); err != nil {
 		return RTPFrame{}, err
 	}
 	if hdr[0] != interleavedMagic {
@@ -129,7 +154,7 @@ func (p *Player) ReadFrame(timeout time.Duration) (RTPFrame, error) {
 		return RTPFrame{}, errors.New("rtspwire: 交织帧过长")
 	}
 	data := make([]byte, n)
-	if _, err := io.ReadFull(p.c.r, data); err != nil {
+	if _, err := io.ReadFull(c.r, data); err != nil {
 		return RTPFrame{}, err
 	}
 	return RTPFrame{Channel: int(hdr[1]), Data: data}, nil

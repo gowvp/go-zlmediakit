@@ -120,13 +120,16 @@ func (s *session) readUDP(tr *transport) {
 }
 
 // play 先发送带实时序号的控制响应，再开始写媒体，确保客户端先收到 PLAY。
+// 官方组播从 SETUP 开始发送，PLAY 没有新的读者触发回复，见 TestMulticastSetup。
 func (s *session) play(r *rtsp.Request) error {
 	if s.publisher {
 		return s.reject(r, "404 Stream Not Found", "")
 	}
-	// 官方组播从 SETUP 开始发送，PLAY 没有新的读者触发回复，见 TestMulticastSetup。
 	if s.group != nil {
 		return nil
+	}
+	if s.vod != nil {
+		return s.playVOD(r)
 	}
 	var urls []string
 	for _, tr := range s.tracks {

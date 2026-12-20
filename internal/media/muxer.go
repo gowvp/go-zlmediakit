@@ -272,6 +272,12 @@ func (m *Muxer) getDelegate() MuxerDelegate {
 	return m.delegate
 }
 
+// SetDurationSec 只在写入首轨和登记来源前设置，保证音视频都沿用文件时间轴。
+func (m *Muxer) SetDurationSec(seconds float64) { m.cfg.DurationSec = seconds }
+
+// DurationSec 让播放协议读取文件原始时长，直播沿用零值。
+func (m *Muxer) DurationSec() float64 { return m.cfg.DurationSec }
+
 // onTrackReady 在一条轨道就绪时按固定顺序交给各输出，并登记这条轨道的时间戳修正器。
 func (m *Muxer) onTrackReady(t Track) {
 	typ := t.Info().CodecType

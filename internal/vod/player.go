@@ -39,6 +39,7 @@ type player struct {
 	start    time.Time
 	position time.Duration
 	speed    float32
+	paused   bool
 	next     int
 }
 
@@ -62,7 +63,7 @@ func start(ctx context.Context, streams *rtmpmedia.Registry, opt Options, m *mov
 		return 0, duplicate(opt)
 	}
 	p.pub = pub
-	pub.SetPlayback(p)
+	pub.SetPlayback(p, float64(m.duration)/1000)
 	if err = p.prime(); err != nil {
 		cancel()
 		p.close()
@@ -138,7 +139,7 @@ func (p *player) close() {
 	p.closeFiles()
 }
 
-// Seek 通过二分定位目标之前最近的同步样本，纯音频则取目标后的第一个样本，复杂度 O(log n)。
+// Seek 通过二分定位与目标最接近的同步样本，纯音频则取目标后的第一个样本，复杂度 O(log n)。
 func (p *player) Seek(stamp uint32) bool {
 	if uint64(stamp) >= p.duration {
 		return false
@@ -146,8 +147,7 @@ func (p *player) Seek(stamp uint32) bool {
 	pos := time.Duration(stamp) * time.Millisecond
 	i := sort.Search(len(p.samples), func(i int) bool { return p.samples[i].dts >= pos })
 	if len(p.keys) > 0 {
-		j := sort.Search(len(p.keys), func(i int) bool { return p.samples[p.keys[i]].dts > pos })
-		i = p.keys[max(0, j-1)]
+		i = p.nearestKey(pos)
 	}
 	if i == len(p.samples) {
 		return false
@@ -155,8 +155,53 @@ func (p *player) Seek(stamp uint32) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.next = i
+	p.paused = false
 	p.reset(time.Now(), p.samples[i].dts)
 	return true
+}
+
+// nearestKey 按官方 mov_stss_seek 的二分顺序比较距离，等距时保留最后探测到的样本，耗时 O(log n)。
+func (p *player) nearestKey(pos time.Duration) int {
+	lo, hi, best := 0, len(p.keys), 0
+	for lo < hi {
+		mid := (lo + hi) / 2
+		best = p.keys[mid]
+		stamp := p.samples[best].dts
+		if stamp == pos {
+			return best
+		}
+		if stamp < pos {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+	}
+	for _, idx := range p.keys[max(0, lo-1):min(len(p.keys), lo+1)] {
+		if (p.samples[idx].dts - pos).Abs() < (p.samples[best].dts - pos).Abs() {
+			best = idx
+		}
+	}
+	return best
+}
+
+// Pause 在切换时锁住文件时钟，所有协议读者看到同一个暂停位置。
+func (p *player) Pause(paused bool) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.paused != paused {
+		now := time.Now()
+		p.reset(now, p.current(now))
+		p.paused = paused
+	}
+	return true
+}
+
+// current 在控制锁内读取播放位置，恢复或调速时不把暂停时间算进进度。
+func (p *player) current(now time.Time) time.Duration {
+	if p.paused {
+		return p.position
+	}
+	return p.position + time.Duration(float64(now.Sub(p.start))*float64(p.speed))
 }
 
 // SetSpeed 按原倍速计算切换瞬间的播放位置，避免变速时突然跳帧。
@@ -167,7 +212,8 @@ func (p *player) SetSpeed(speed float32) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	now := time.Now()
-	p.reset(now, p.position+time.Duration(float64(now.Sub(p.start))*float64(p.speed)))
+	p.reset(now, p.current(now))
+	p.paused = false
 	p.speed = speed
 	return true
 }
@@ -185,6 +231,10 @@ func (p *player) reset(now time.Time, pos time.Duration) {
 func (p *player) due(now time.Time, repeat bool) (sample, time.Duration, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.paused {
+		// 暂停期间只等控制命令或来源关闭，避免空转。
+		return sample{}, time.Duration(math.MaxInt64), true
+	}
 	if p.next == len(p.samples) {
 		delay := p.delay(now, time.Duration(p.duration)*time.Millisecond)
 		if delay > 0 || !repeat || p.duration == 0 {

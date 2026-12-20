@@ -341,7 +341,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] REC-006 MP4 点播 seek（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [x] REC-007 HTTP-FLV 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
 - [x] REC-008 WS-FLV 点播 MP4（测试：`conformance/mp4_vod_test.go`）
-- [x] REC-009 RTSP 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
+- [x] REC-009 RTSP 点播 MP4，支持 PLAY 跳转、倍速和 PAUSE 暂停后续播（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`、`conformance/rtsp_vod_test.go`）
 - [x] REC-010 RTMP 点播 MP4（测试：`conformance/mp4_vod_test.go`、`conformance/mp4_demand_test.go`）
 - [x] REC-011 on_record_mp4 回调负载 ★（测试：`conformance/record_mp4_test.go`、`internal/hook/record_test.go`）
 - [x] REC-012 on_record_ts 切片通知（测试：`internal/hls/recorder_test.go`、`conformance/hls_test.go`）

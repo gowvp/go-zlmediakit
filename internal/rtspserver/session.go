@@ -38,6 +38,7 @@ type session struct {
 	id, base, nonce, realm string
 	info                   media.MediaInfo
 	source                 *media.Source
+	vod                    *media.Muxer
 	stream                 *live
 	tracks                 []*transport
 	publisher, recording   bool
@@ -118,6 +119,9 @@ func (s *session) cleanup() {
 		tr.close()
 	}
 	s.workers.Wait()
+	if s.vod != nil && s.stopPlay != nil {
+		s.source.RemoveReader()
+	}
 	if s.publisher && s.stream != nil && s.stream.pub != nil {
 		s.stream.pub.release(s)
 	}
@@ -144,6 +148,11 @@ func (s *session) request(r *rtsp.Request) error {
 		}
 		if r.Method == "PLAY" {
 			return s.play(r)
+		}
+		if s.vod != nil && s.stopPlay != nil {
+			// 保留订阅，同一文件的其他会话也可以恢复这个读者。
+			s.source.Pause(true)
+			return s.ok(r, nil)
 		}
 		if s.stopPlay != nil {
 			s.stopPlay()
