@@ -173,6 +173,7 @@ func New(hs *httpx.Server, opts Options) (*API, error) {
 		snap:    snap.New(opts.Config, opts.ExeDir, nil),
 		routes:  map[string]route{},
 	}
+	opts.Rooms.Media = webrtc.RoomMedia{RTC: opts.RTC, Hooks: opts.Hooks, Registry: opts.Media, Outputs: opts.RTCOutputs}
 	a.pushers = proxy.NewPusherManager(opts.PushCtx, opts.Media, a.pushLocal)
 	a.registerAll()
 	hs.Handle(httpx.StageEvent, a.handle)

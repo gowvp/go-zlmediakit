@@ -60,6 +60,8 @@ type StartOptions struct {
 	EnableRTSPS bool
 	// EnableSignaling 复用已映射的 Shell 端口，让两种目标都能接收信令连接。
 	EnableSignaling bool
+	// SignalingTLS 让同一端口单独验证加密信令，不影响默认的明文测试。
+	SignalingTLS bool
 	// EnableTURN 让独立的 TURN 用例复用已映射的 RTC 端口，默认不暴露额外服务。
 	EnableTURN bool
 }
@@ -172,6 +174,7 @@ func buildMergedConfig(base string, opt StartOptions, p Ports, target Target) (s
 	return ApplyConfigOverlays(base, overlays)
 }
 
+// 允许超长：Shell、RTMPS、RTSPS 和信令共用一个映射端口，集中核对互斥条件和覆盖顺序。
 // buildOverlays 组装端口、Shell 端口（按需）、额外覆盖与 Hook 回调地址。
 func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]ConfigOverlay, error) {
 	overlays := DefaultPortOverlays(p)
@@ -189,7 +192,11 @@ func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]Con
 		if opt.EnableShell || opt.EnableRTMPS {
 			return nil, errors.New("信令测试不能和 Shell、RTMPS 共用端口")
 		}
-		overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: "signalingPort", Value: strconv.Itoa(p.Shell)})
+		key := "signalingPort"
+		if opt.SignalingTLS {
+			key = "signalingSslPort"
+		}
+		overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: key, Value: strconv.Itoa(p.Shell)})
 	}
 	if opt.EnableRTMPS {
 		if opt.EnableShell {

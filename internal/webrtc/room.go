@@ -33,6 +33,7 @@ const (
 
 // RoomManager 在进程内共享信令连接与保活任务，锁只覆盖索引和成员关系。
 type RoomManager struct {
+	Media   RoomMedia
 	ctx     context.Context
 	cfg     *config.Config
 	mu      sync.Mutex
@@ -49,6 +50,7 @@ type room struct {
 	localIP       string
 	order         uint64
 	guests, tours map[string]*room
+	pending       map[string]string
 }
 
 // NewRoomManager 让监听和主动连接共用进程生命周期，关闭时无需等待远端断开。
@@ -166,6 +168,7 @@ func (m *RoomManager) register(p *room, id string) (string, string) {
 	m.order++
 	p.order = m.order
 	p.id = id
+	p.pending = make(map[string]string)
 	m.rooms[id] = p
 	return id, ""
 }
@@ -216,9 +219,11 @@ func (m *RoomManager) leave(p *room) {
 	}
 	for guest, other := range p.tours {
 		delete(other.guests, guest)
+		delete(other.pending, guest)
 		pending = append(pending, notice{guest, other.id, other.conn})
 	}
 	clear(p.guests)
+	clear(p.pending)
 	clear(p.tours)
 	p.id = ""
 	m.mu.Unlock()
@@ -252,6 +257,7 @@ func (m *RoomManager) ListRooms() []map[string]any {
 	return out
 }
 
+// 允许超长：事务匹配和双向关系清理放在同一个临界区，防止并发离开时误删其他呼叫。
 // destination 原子维护双方的成员关系，断开与呼叫同时发生时也不会留下单边记录。
 func (m *RoomManager) destination(p *room, msg map[string]any, id, guest string) *room {
 	m.mu.Lock()
@@ -262,29 +268,56 @@ func (m *RoomManager) destination(p *room, msg map[string]any, id, guest string)
 	} else if dst != nil && dst.id != id {
 		dst = nil
 	}
-	if msg["class"] == "request" && msg["method"] == "call" {
-		dst = m.rooms[id]
-		if p.id == "" || dst == nil {
-			msg["class"], msg["reason"] = "reject", fmt.Sprintf("room_id: \"%s\" unregistered", id)
-			if p.id == "" {
-				msg["reason"] = "should register first"
-			}
-			delete(msg, "sdp")
-			return p
-		}
-		if dst.guests[guest] != nil || p.tours[guest] != nil {
+	if msg["method"] == "call" {
+		tx, _ := msg["transaction_id"].(string)
+		if tx == "" {
 			return nil
 		}
-		p.tours[guest], dst.guests[guest] = dst, p
+		if msg["class"] == "request" {
+			return m.routeCall(p, msg, id, guest)
+		}
+		if id != p.id || p.pending[guest] != tx || dst == nil {
+			return nil
+		}
+		if msg["class"] == "accept" {
+			delete(p.pending, guest)
+			return dst
+		}
+		if msg["class"] != "reject" {
+			return nil
+		}
+	} else if msg["class"] != "indication" {
+		return nil
 	}
-	if dst != nil && msg["method"] == "bye" {
+	if dst != nil && (msg["method"] == "bye" || msg["class"] == "reject") {
 		if id == p.id {
 			delete(p.guests, guest)
+			delete(p.pending, guest)
 			delete(dst.tours, guest)
 		} else {
 			delete(p.tours, guest)
 			delete(dst.guests, guest)
+			delete(dst.pending, guest)
 		}
 	}
+	return dst
+}
+
+// routeCall 在持有房间锁时登记双向索引和事务号，避免被旧应答删除新成员。
+func (m *RoomManager) routeCall(p *room, msg map[string]any, id, guest string) *room {
+	dst := m.rooms[id]
+	if p.id == "" || dst == nil {
+		msg["class"], msg["reason"] = "reject", fmt.Sprintf("room_id: \"%s\" unregistered", id)
+		if p.id == "" {
+			msg["reason"] = "should register first"
+		}
+		delete(msg, "sdp")
+		return p
+	}
+	if dst.guests[guest] != nil || p.tours[guest] != nil {
+		return nil
+	}
+	p.tours[guest], dst.guests[guest] = dst, p
+	dst.pending[guest] = msg["transaction_id"].(string)
 	return dst
 }

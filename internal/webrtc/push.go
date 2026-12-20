@@ -121,6 +121,7 @@ func pushTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, cfg Sett
 	return tr
 }
 
+// 允许超长：每路 RTP 的解码、首包和反馈状态都由同一读取协程独占。
 // receiveTrack 由 pion 解密，复用 RTP 收流的排序和解包逻辑，每条轨道维护独立序号和时钟。
 func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 	codec := remote.Codec()
@@ -141,6 +142,13 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 	default:
 		return
 	}
+	send := func(raw []byte) error {
+		_, err := input.Input(kind, int(codec.ClockRate), raw)
+		return err
+	}
+	if kind == media.TrackVideo && remote.RID() != "" {
+		send = layerStart(send)
+	}
 	last, bitrate := time.Now(), p.push.videoBitrate(codec)
 	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
 	for p.ctx.Err() == nil {
@@ -154,7 +162,7 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, _ *pion.RTPReceiver) {
 			p.push.sendVideoFeedback(bitrate)
 			last = time.Now()
 		}
-		if _, err := input.Input(kind, int(codec.ClockRate), buf[:n]); err != nil {
+		if err := send(buf[:n]); err != nil {
 			slog.Debug("WebRTC 推流报文无效", "err", err)
 			p.cancel()
 			return

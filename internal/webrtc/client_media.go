@@ -24,7 +24,7 @@ import (
 type Puller struct {
 	URL    string
 	Config *config.Snapshot
-	peer   atomic.Pointer[pion.PeerConnection]
+	peer   atomic.Pointer[player]
 }
 
 // Run 为一次 WHEP 拉流创建接收器，复用推流会话的 RTP 排序、解包和 RTCP 反馈。
@@ -54,7 +54,7 @@ func (r *Puller) Run(ctx context.Context, sink proxy.MediaSink) error {
 	if err = p.connectClient(r.URL, false); err != nil {
 		return err
 	}
-	r.peer.Store(p.pc)
+	r.peer.Store(p)
 	defer r.peer.Store(nil)
 	return p.pullFrames(sink)
 }
@@ -171,7 +171,9 @@ func (p *player) forwardPackets(src rtspPackets, s proxy.PushSession) error {
 		}
 		go p.receiveReports(tr.sender)
 	}
-	s.Published()
+	if s.Published != nil {
+		s.Published()
+	}
 	for {
 		select {
 		case <-p.ctx.Done():

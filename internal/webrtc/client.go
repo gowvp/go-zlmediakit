@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -46,11 +47,12 @@ func clientPeer(ctx context.Context, snap *config.Snapshot) (*player, error) {
 		p.timeout = idleFallback
 	}
 	p.ctx, p.cancel = context.WithCancel(ctx)
+	p.enableVhost = snap.Bool("general.enableVhost")
 	pc.OnConnectionStateChange(p.state)
 	return p, nil
 }
 
-// clientURL 把代理地址拆成官方 WHEP 或 WHIP 参数，保留原查询串让鉴权信息随请求到达源站。
+// clientURL 选择信令协议，房间呼叫保留媒体路径，普通代理把路径转为 WHIP 或 WHEP 参数。
 func clientURL(raw string, push bool) (string, error) {
 	if len(raw) > maxClientURL {
 		return "", errors.New("illegal webrtc url")
@@ -62,6 +64,20 @@ func clientURL(raw string, push bool) (string, error) {
 	app, stream, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
 	if app == "" || stream == "" {
 		return "", errors.New("illegal webrtc url")
+	}
+	if protocol := u.Query().Get("signaling_protocols"); protocol != "" {
+		mode, err := strconv.Atoi(protocol)
+		if err != nil {
+			return "", errors.New("stoi")
+		}
+		switch mode {
+		case 1:
+			u.Scheme = "ws" + strings.TrimPrefix(u.Scheme, "webrtc")
+			return u.String(), nil
+		case 0:
+		default:
+			return "", fmt.Errorf("not support signaling_protocols: %d", mode)
+		}
 	}
 	u.Scheme = "http" + strings.TrimPrefix(u.Scheme, "webrtc")
 	u.Path, u.RawPath, u.Fragment = "/index/api/whep", "", ""
@@ -82,6 +98,13 @@ func (p *player) connectClient(raw string, push bool) error {
 	endpoint, err := clientURL(raw, push)
 	if err != nil {
 		return err
+	}
+	if strings.HasPrefix(endpoint, "ws") {
+		u, err := url.Parse(endpoint)
+		if err != nil {
+			return err
+		}
+		return p.connectRoom(u, push)
 	}
 	offer, err := p.pc.CreateOffer(nil)
 	if err != nil {

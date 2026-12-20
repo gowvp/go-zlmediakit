@@ -12,6 +12,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/ice/v4"
 	"github.com/pion/rtcp"
@@ -234,6 +235,8 @@ func (m *Manager) Delete(id, token string) (bool, bool) {
 
 // player 独占 PeerConnection 与打包器，避免不同播放端争用 RTP 序号和订阅状态。
 type player struct {
+	enableVhost  bool
+	roomPeer     bool
 	pc           *pion.PeerConnection
 	ctx          context.Context
 	cancel       context.CancelFunc
@@ -279,6 +282,12 @@ func (p *player) run() {
 	}
 	if p.push != nil {
 		p.push.run(p)
+		return
+	}
+	if native, ok := p.src.Attachment().(rtspPackets); p.roomPeer && ok {
+		if err := p.forwardPackets(native, proxy.PushSession{}); err != nil && !errors.Is(err, context.Canceled) {
+			slog.Debug("房间媒体发送结束", "err", err)
+		}
 		return
 	}
 	p.play(timer)

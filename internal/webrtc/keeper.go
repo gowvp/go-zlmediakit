@@ -7,13 +7,20 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/http"
+	"net/http/httptrace"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
+	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/tlsconf"
+	pion "github.com/pion/webrtc/v4"
 )
 
 const (
@@ -25,6 +32,10 @@ const (
 
 // keeper 让一个协程独占远端连接，删除和心跳共用其生命周期。
 type keeper struct {
+	rooms    *RoomManager
+	calls    map[string]*inboundCall
+	sock     media.SockInfo
+	ice      []pion.ICEServer
 	endpoint string
 	id       string
 	ready    chan struct{}
@@ -53,7 +64,7 @@ func (m *RoomManager) AddKeeper(ctx context.Context, key, id string, secure bool
 		}
 		endpoint := url.URL{Scheme: scheme, Host: key, Path: signalPath}
 		run, stop := context.WithCancel(m.ctx)
-		k = &keeper{endpoint: endpoint.String(), id: id, ready: make(chan struct{}), stop: stop, remove: make(chan chan error), done: make(chan struct{})}
+		k = &keeper{rooms: m, calls: make(map[string]*inboundCall), endpoint: endpoint.String(), id: id, ready: make(chan struct{}), stop: stop, remove: make(chan chan error), done: make(chan struct{})}
 		m.keepers[key] = k
 		go m.keep(run, key, k)
 	}
@@ -147,7 +158,19 @@ func (m *RoomManager) keep(ctx context.Context, key string, k *keeper) {
 func (k *keeper) connect(ctx context.Context) (*websocket.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, signalTimeout)
 	defer cancel()
-	conn, _, err := websocket.Dial(ctx, k.endpoint, nil)
+	var options websocket.DialOptions
+	if strings.HasPrefix(k.endpoint, "wss://") {
+		options.HTTPClient = &http.Client{Transport: &http.Transport{TLSClientConfig: tlsconf.ClientConfig()}}
+	}
+	ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: func(g httptrace.GotConnInfo) {
+		if a, ok := g.Conn.RemoteAddr().(*net.TCPAddr); ok {
+			k.sock.PeerIP, k.sock.PeerPort = a.IP.String(), uint16(a.Port)
+		}
+		if a, ok := g.Conn.LocalAddr().(*net.TCPAddr); ok {
+			k.sock.LocalIP, k.sock.LocalPort = a.IP.String(), uint16(a.Port)
+		}
+	}})
+	conn, _, err := websocket.Dial(ctx, k.endpoint, &options)
 	if err != nil {
 		return nil, err
 	}
@@ -185,6 +208,7 @@ func (k *keeper) exchange(ctx context.Context, conn *websocket.Conn, method stri
 			if len(servers) == 0 {
 				return errors.New(`no ice server found in "ice_servers" point`)
 			}
+			k.ice = peerServers(servers[0])
 			return nil
 		case "reject":
 			return fmt.Errorf("%s refuses by server, reason: %v", method, msg["reason"])
@@ -195,6 +219,8 @@ func (k *keeper) exchange(ctx context.Context, conn *websocket.Conn, method stri
 // watch 保持一个读取者处理心跳应答和对端断开，注销时复用该读取者以免竞争 WebSocket 读锁。
 func (k *keeper) watch(ctx context.Context, conn *websocket.Conn) error {
 	ctx, cancel := context.WithCancel(ctx)
+	var calls sync.WaitGroup
+	defer calls.Wait()
 	defer cancel()
 	frames := make(chan map[string]any)
 	go readKeeper(ctx, conn, frames)
@@ -205,12 +231,16 @@ func (k *keeper) watch(ctx context.Context, conn *websocket.Conn) error {
 		case <-ctx.Done():
 			return nil
 		case reply := <-k.remove:
-			reply <- k.unregister(ctx, conn, frames)
+			err := k.unregister(ctx, conn, frames)
+			cancel()
+			calls.Wait()
+			reply <- err
 			return nil
-		case _, ok := <-frames:
+		case msg, ok := <-frames:
 			if !ok {
 				return errors.New("信令对端断开")
 			}
+			k.dispatch(ctx, conn, msg, &calls)
 		case <-tick.C:
 			deadline, stop := context.WithTimeout(ctx, signalTimeout)
 			err := conn.Ping(deadline)
@@ -275,7 +305,13 @@ func (m *RoomManager) ListKeepers() []map[string]any {
 	var out []map[string]any
 	for key, k := range m.keepers {
 		if k.online {
-			out = append(out, map[string]any{"room_id": k.id, "room_key": key, "guests": []any{}, "tours": []any{}})
+			guests := []map[string]string{}
+			for guest, call := range k.calls {
+				if call.transport != "" {
+					guests = append(guests, map[string]string{"guest_id": guest, "transport_identifier": call.transport})
+				}
+			}
+			out = append(out, map[string]any{"room_id": k.id, "room_key": key, "guests": guests, "tours": []any{}})
 		}
 	}
 	slices.SortFunc(out, func(a, b map[string]any) int { return strings.Compare(b["room_key"].(string), a["room_key"].(string)) })

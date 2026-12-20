@@ -10,10 +10,11 @@ import (
 
 // TransportInfo 从正在拉流的真实传输读取状态，关闭或重连期间不能返回过期的候选对。
 func (r *Puller) TransportInfo() (map[string]any, error) {
-	pc := r.peer.Load()
-	if pc == nil {
+	p := r.peer.Load()
+	if p == nil {
 		return nil, errors.New("WebRTC transport not available")
 	}
+	pc := p.pc
 	receivers := pc.GetReceivers()
 	if len(receivers) == 0 || receivers[0].Transport() == nil {
 		return nil, errors.New("WebRTC transport not available")
@@ -35,9 +36,13 @@ func (r *Puller) TransportInfo() (map[string]any, error) {
 	if !ok {
 		return nil, errors.New("WebRTC transport not available")
 	}
+	protocol := "whep_whip"
+	if p.roomPeer {
+		protocol = "websocket"
+	}
 	connected := dtls.State() == pion.DTLSTransportStateConnected
 	return map[string]any{
-		"transport_id": params.UsernameFragment, "role": "client", "signaling_protocol": "whep_whip",
+		"transport_id": params.UsernameFragment, "role": "client", "signaling_protocol": protocol,
 		"has_offer_sdp": pc.LocalDescription() != nil, "has_answer_sdp": pc.RemoteDescription() != nil,
 		"dtls_state": dtls.State().String(), "srtp_send_ready": connected, "srtp_recv_ready": connected,
 		"ice_checklists": selectedChecklist(pair, stats),
