@@ -10,7 +10,6 @@ import (
 	"github.com/coder/websocket"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
-	pion "github.com/pion/webrtc/v4"
 )
 
 // maxPendingCandidates 限制单路等待鉴权期间缓存的候选数，慢呼叫不能阻塞其他成员和心跳。
@@ -95,7 +94,7 @@ func (k *keeper) answer(link, ctx context.Context, c *inboundCall, msg map[strin
 		slog.Debug("呼叫应答失败", "err", err)
 		return
 	}
-	if err := c.sendCandidates(link, p.pc); err != nil {
+	if err := c.sendCandidates(link, p); err != nil {
 		slog.Debug("发送候选失败", "err", err)
 		return
 	}
@@ -126,7 +125,7 @@ func (c *inboundCall) serve(p *player) {
 			<-done
 			return
 		case candidate := <-c.candidates:
-			if err := c.addCandidate(p.pc, candidate); err != nil {
+			if err := c.addCandidate(p, candidate); err != nil {
 				slog.Debug("接收候选失败", "err", err)
 				p.cancel()
 			}
@@ -150,7 +149,7 @@ func (k *keeper) accept(ctx context.Context, msg map[string]any) (*player, strin
 	if err != nil {
 		return nil, "", err
 	}
-	if err = p.pc.SetConfiguration(pion.Configuration{ICEServers: k.ice}); err == nil {
+	if err = p.configureRoomICE(k.ice); err == nil {
 		err = svc.prepare(p, k.sock, msg)
 	}
 	if err != nil {
@@ -159,7 +158,7 @@ func (k *keeper) accept(ctx context.Context, msg map[string]any) (*player, strin
 	}
 	p.roomPeer = true
 	svc.RTC.bindDataChannels(p)
-	id, _, err := p.negotiate(msg["sdp"].(string), k.sock.LocalIP, LoadSettings(snap), snap)
+	id, _, err := p.negotiate(p.roomSDP(msg["sdp"].(string)), k.sock.LocalIP, LoadSettings(snap), snap)
 	if err != nil {
 		p.close()
 		return nil, "", err

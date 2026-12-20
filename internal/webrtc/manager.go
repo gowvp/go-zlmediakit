@@ -245,6 +245,8 @@ type player struct {
 	flow         *rtcFlow
 	enableVhost  bool
 	roomPeer     bool
+	icePolicy    int
+	roomICE      roomICE
 	pc           *pion.PeerConnection
 	ctx          context.Context
 	cancel       context.CancelFunc
@@ -273,6 +275,7 @@ func (p *player) state(s pion.PeerConnectionState) {
 // close 同时终止 RTCP 读取和 ICE 传输，协商中途失败也走这里。
 func (p *player) close() {
 	p.cancel()
+	p.finishRoomAllocation()
 	if err := p.pc.Close(); err != nil {
 		slog.Warn("关闭 WebRTC 播放失败", "err", err)
 	}

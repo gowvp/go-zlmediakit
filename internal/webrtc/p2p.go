@@ -62,8 +62,8 @@ func (p *player) connectRoom(u *url.URL, push bool) error {
 	}
 	link := peerLink{conn: conn, room: room, guest: k.id + "_" + rand.Text()[:roomSuffixLen]}
 	link.sender = link.guest
-	if err = p.pc.SetConfiguration(pion.Configuration{ICEServers: k.ice}); err == nil {
-		err = link.call(ctx, p.pc, info, push)
+	if err = p.configureRoomICE(k.ice); err == nil {
+		err = link.call(ctx, p, info, push)
 	}
 	if err != nil {
 		_ = conn.CloseNow() // 尽力清理：协商失败时注销临时房间
@@ -81,7 +81,8 @@ func (p *player) connectRoom(u *url.URL, push bool) error {
 
 // 允许超长：一次协商只读到匹配应答为止，避免并发读取同一连接。
 // call 先用事务号、目标和来宾匹配应答，收到正确的应答后才发送本地候选。
-func (l peerLink) call(ctx context.Context, pc *pion.PeerConnection, info media.MediaInfo, push bool) error {
+func (l peerLink) call(ctx context.Context, p *player, info media.MediaInfo, push bool) error {
+	pc := p.pc
 	offer, err := pc.CreateOffer(nil)
 	if err != nil {
 		return err
@@ -114,10 +115,10 @@ func (l peerLink) call(ctx context.Context, pc *pion.PeerConnection, info media.
 			return fmt.Errorf("call refuses by server, reason: %v", msg["reason"])
 		case "accept":
 			answer, _ := msg["sdp"].(string)
-			if err = pc.SetRemoteDescription(pion.SessionDescription{Type: pion.SDPTypeAnswer, SDP: answer}); err != nil {
+			if err = pc.SetRemoteDescription(pion.SessionDescription{Type: pion.SDPTypeAnswer, SDP: p.roomSDP(answer)}); err != nil {
 				return err
 			}
-			return l.sendCandidates(ctx, pc)
+			return l.sendCandidates(ctx, p)
 		}
 	}
 }
@@ -140,7 +141,8 @@ func bundleCredentials(desc *sdp.SessionDescription) (string, string, bool) {
 }
 
 // sendCandidates 只转发 BUNDLE 共用的第一组候选，凭证取自同一个真实的 ICE 传输。
-func (l peerLink) sendCandidates(ctx context.Context, pc *pion.PeerConnection) error {
+func (l peerLink) sendCandidates(ctx context.Context, p *player) error {
+	pc := p.pc
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -168,7 +170,7 @@ func (l peerLink) sendCandidates(ctx context.Context, pc *pion.PeerConnection) e
 }
 
 // addCandidate 只处理同一通话的有效候选。对端断线或挂断时通知媒体循环立即收尾。
-func (l peerLink) addCandidate(pc *pion.PeerConnection, msg map[string]any) error {
+func (l peerLink) addCandidate(p *player, msg map[string]any) error {
 	if msg["class"] != "indication" || msg["room_id"] != l.room || msg["guest_id"] != l.guest {
 		return nil
 	}
@@ -180,15 +182,15 @@ func (l peerLink) addCandidate(pc *pion.PeerConnection, msg map[string]any) erro
 	if msg["method"] != "candidate" || candidate == "" || tx == "" {
 		return nil
 	}
-	remote, err := NormalizeOffer(pc.RemoteDescription().SDP)
+	remote, err := NormalizeOffer(p.pc.RemoteDescription().SDP)
 	if err != nil {
 		return err
 	}
 	user, pwd, ok := bundleCredentials(remote)
-	if !ok || msg["ufrag"] != user || msg["pwd"] != pwd {
+	if !ok || msg["ufrag"] != user || msg["pwd"] != pwd || !p.allowRoomCandidate(candidate) {
 		return nil
 	}
-	return pc.AddICECandidate(pion.ICECandidateInit{Candidate: candidate})
+	return p.pc.AddICECandidate(pion.ICECandidateInit{Candidate: candidate})
 }
 
 // listen 用独立的读取上下文保证代理退出时还能发送离开通知，远端断开也会同步停止媒体。
@@ -211,7 +213,7 @@ func (l peerLink) listen(p *player, id string) {
 			if !ok {
 				return
 			}
-			if err := l.addCandidate(p.pc, msg); err != nil {
+			if err := l.addCandidate(p, msg); err != nil {
 				slog.Debug("房间呼叫结束", "err", err)
 				return
 			}

@@ -34,6 +34,12 @@ func clientPeer(ctx context.Context, snap *config.Snapshot) (*player, error) {
 	}
 	se.SetLite(false)
 	se.SetIncludeLoopbackCandidate(true)
+	p := &player{icePolicy: cfg.IceTransportPolicy}
+	if p.icePolicy == roomRelayOnly {
+		if err := p.roomICE.prepareRelayNetwork(&se); err != nil {
+			return nil, err
+		}
+	}
 	api, err := transportAPI(se, cfg, nil)
 	if err != nil {
 		return nil, err
@@ -42,7 +48,9 @@ func clientPeer(ctx context.Context, snap *config.Snapshot) (*player, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &player{pc: pc, ready: make(chan struct{}, 1), alive: make(chan struct{}, 1), timeout: time.Duration(cfg.TimeoutSec) * time.Second}
+	p.pc = pc
+	p.ready, p.alive = make(chan struct{}, 1), make(chan struct{}, 1)
+	p.timeout = time.Duration(cfg.TimeoutSec) * time.Second
 	if p.timeout <= 0 {
 		p.timeout = idleFallback
 	}

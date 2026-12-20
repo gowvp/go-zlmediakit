@@ -39,6 +39,12 @@ func p2pStart(t *testing.T, secure bool, h *harness.HookServer) p2pPair {
 	overlays := []harness.ConfigOverlay{hlsOverlay("general", "wait_add_track_ms", "0"), hlsOverlay("general", "maxStreamWaitMS", "500"), hlsOverlay("protocol", "continue_push_ms", "0")}
 	host := harness.StartServer(t, harness.StartOptions{EnableSignaling: true, SignalingTLS: secure, ExtraOverlays: overlays, Hook: h, HookNames: []string{"on_play", "on_publish"}})
 	caller := harness.StartServer(t, harness.StartOptions{ExtraOverlays: overlays})
+	return p2pRegister(t, host, caller, secure)
+}
+
+// p2pRegister 让不同 ICE 策略和信令测试共用同一个真实注册入口。
+func p2pRegister(t *testing.T, host, caller harness.Server, secure bool) p2pPair {
+	t.Helper()
 	ip := "127.0.0.1"
 	if host.Target() == harness.TargetOracle {
 		ip = "host.docker.internal"
