@@ -200,9 +200,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_task_test.go`、`internal/record/task_test.go`）
-- [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
-- [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
-- [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
+- [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
+- [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
+- [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 - [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
@@ -379,9 +379,9 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-012 listRtpServer 列表（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-013 connectRtpServer 连远端（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [x] RTP-014 startSendRtp 主动发送（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
-- [x] RTP-015 startSendRtpPassive 被动发送（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`）
-- [x] RTP-016 startSendRtpTalk 语音对讲（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_talk_close_test.go`）
+- [x] RTP-014 startSendRtp 主动发送（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
+- [x] RTP-015 startSendRtpPassive 被动发送（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`）
+- [x] RTP-016 startSendRtpTalk 语音对讲（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 - [x] RTP-017 stopSendRtp 停止发送（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
 - [x] RTP-018 listRtpSender 列表（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
 - [x] RTP-019 getRtpInfo 查询（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）

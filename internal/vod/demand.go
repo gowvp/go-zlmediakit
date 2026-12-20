@@ -26,17 +26,8 @@ func Demand(ctx context.Context, cfg *config.Config, streams *rtmpmedia.Registry
 		}
 		opt := Options{MediaTuple: info.MediaTuple, Protocol: Protocol(snap), SampleMS: snap.Uint32("record.sampleMS"), Repeat: snap.Bool("record.fileRepeat")}
 		opt.Protocol.EnableHLS, opt.Protocol.EnableHLSFMP4 = false, false
-		prefix := info.App
-		if snap.Bool("general.enableVhost") {
-			prefix = info.Vhost + "/" + prefix
-		}
-		root := httpfile.AbsolutePath(prefix, opt.Protocol.MP4SavePath, exeDir)
-		dir, err := os.OpenRoot(filepath.FromSlash(root))
-		if err != nil {
-			return false
-		}
-		defer func() { _ = dir.Close() }() // 尽力清理：打开样本后文件独立持有句柄
-		file, err := dir.OpenFile(filepath.FromSlash(info.Stream), os.O_RDWR, 0)
+		root := httpfile.AbsolutePath("", opt.Protocol.MP4SavePath, exeDir)
+		file, err := openDemandFile(root, info.MediaTuple, snap.Bool("general.enableVhost"))
 		if err != nil {
 			return false
 		}
@@ -50,4 +41,41 @@ func Demand(ctx context.Context, cfg *config.Config, streams *rtmpmedia.Registry
 		}
 		return err == nil
 	}
+}
+
+// openDemandFile 从配置的根目录逐层打开虚拟主机和应用，防止请求里的目录名或链接指向其他录像。
+// 最多打开两层子目录，核对目录项与已打开的句柄，文件本身仍由应用目录限制访问范围。
+func openDemandFile(root string, tuple media.MediaTuple, enableVhost bool) (*os.File, error) {
+	dir, err := os.OpenRoot(filepath.FromSlash(root))
+	if err != nil {
+		return nil, err
+	}
+	defer dir.Close() // 尽力清理：文件句柄不依赖根目录
+	parts := []string{tuple.App}
+	if enableVhost {
+		parts = []string{tuple.Vhost, tuple.App}
+	}
+	for _, name := range parts {
+		if name == "." || !filepath.IsLocal(name) || strings.ContainsAny(name, `/\`) {
+			return nil, os.ErrInvalid
+		}
+		child, err := dir.OpenRoot(name)
+		if err != nil {
+			return nil, err
+		}
+		defer child.Close() // 尽力清理：最多两个目录句柄，返回文件后一起释放
+		entry, err := dir.Lstat(name)
+		if err != nil {
+			return nil, err
+		}
+		opened, err := child.Stat(".")
+		if err != nil {
+			return nil, err
+		}
+		if !entry.IsDir() || !os.SameFile(entry, opened) {
+			return nil, os.ErrInvalid
+		}
+		dir = child
+	}
+	return dir.OpenFile(filepath.FromSlash(tuple.Stream), os.O_RDWR, 0)
 }

@@ -36,9 +36,19 @@ func (a *API) registerSendRtpAPIs() {
 	a.register("/index/api/listRtpSender", (*call).listRtpSender)
 }
 
-// findSourceStream 在鉴权和必填校验完成后查流，避免重复下发登录 Cookie。
-func (c *call) findSourceStream() (*media.Source, error) {
-	src := c.api.opts.Media.FindAny(c.Value("vhost"), c.Value("app"), c.Value("stream"))
+// findSourceStream 优先复用已登记的流，只有启动发送时才允许按需加载本地录像。
+func (c *call) findSourceStream(allowMP4 bool) (*media.Source, error) {
+	reg := c.api.opts.Media
+	tuple := c.vodTuple()
+	src := reg.FindAny(tuple.Vhost, tuple.App, tuple.Stream)
+	if src == nil && allowMP4 && config.Int(c.Value("from_mp4")) != 0 && reg.LoadVOD != nil {
+		if !c.api.cfg.Snapshot().Bool("general.enableVhost") {
+			tuple.Vhost = media.DefaultVhost
+		}
+		// 点播会同步登记多个协议。即使本次加载重名，也要复查并发请求刚登记的源。
+		reg.LoadVOD(media.MediaInfo{Schema: media.SchemaRTMP, MediaTuple: tuple})
+		src = reg.FindAny(tuple.Vhost, tuple.App, tuple.Stream)
+	}
 	if src == nil {
 		return nil, notSourceStream()
 	}
@@ -112,7 +122,7 @@ func (c *call) startSendRtpMode(passive bool) error {
 	if err := c.require(text); err != nil {
 		return err
 	}
-	src, err := c.findSourceStream()
+	src, err := c.findSourceStream(true)
 	if err != nil {
 		return err
 	}
@@ -135,7 +145,7 @@ func (c *call) startSendRtpTalk() error {
 	if err := c.require(argsSendRtpTalk); err != nil {
 		return err
 	}
-	src, err := c.findSourceStream()
+	src, err := c.findSourceStream(true)
 	if err != nil {
 		return err
 	}
@@ -248,7 +258,7 @@ func (c *call) listRtpSender() error {
 	if err := c.require(argsListRtpSender); err != nil {
 		return err
 	}
-	src, err := c.findSourceStream()
+	src, err := c.findSourceStream(false)
 	if err != nil {
 		return err
 	}
