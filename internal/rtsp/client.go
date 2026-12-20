@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -13,7 +12,6 @@ import (
 	"github.com/bluenviron/gortsplib/v5/pkg/base"
 	"github.com/bluenviron/gortsplib/v5/pkg/description"
 	"github.com/bluenviron/gortsplib/v5/pkg/format"
-	"github.com/bluenviron/gortsplib/v5/pkg/headers"
 	pion "github.com/pion/rtp"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -33,9 +31,7 @@ const (
 // Puller 每次运行独立建连，代理可以复用地址重试。
 type Puller struct {
 	rawURL  string
-	client  atomic.Pointer[gortsplib.Client]
-	seeking atomic.Bool
-	seekMu  sync.Mutex
+	control atomic.Pointer[clientControl]
 	// RTPType 按代理参数取值，0 走 TCP，1 先试 UDP，2 请求组播。
 	RTPType int
 }
@@ -57,7 +53,9 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	}
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	c := &gortsplib.Client{Scheme: u.Scheme, Host: u.address(), ReadTimeout: mediaTimeout, WriteTimeout: clientTimeout, UserAgent: version.ServerName(), OnRequest: p.playerRequest}
+	c := &gortsplib.Client{Scheme: u.Scheme, Host: u.address(), ReadTimeout: mediaTimeout, WriteTimeout: clientTimeout, UserAgent: version.ServerName()}
+	control := &clientControl{client: c}
+	c.OnRequest = control.playerRequest
 	switch p.RTPType {
 	case 0:
 		c.Protocol = new(gortsplib.ProtocolTCP)
@@ -80,54 +78,22 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	defer c.Close()
 	stop := context.AfterFunc(ctx, c.Close)
 	defer stop()
-	p.client.Store(c)
-	defer p.client.Store(nil)
-	err = receiveStream(c, u.uri, sink, cancel)
+	defer p.control.Store(nil)
+	err = p.receiveStream(control, u.uri, sink, cancel)
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
 	return err
 }
 
-// SeekTo 先暂停再携带 NPT 范围重新播放，串行处理并发定位以免交叉发送。
-func (p *Puller) SeekTo(ms uint32) error {
-	p.seekMu.Lock()
-	defer p.seekMu.Unlock()
-	c := p.client.Load()
-	if c == nil {
-		return errors.New("rtsp: not playing")
-	}
-	if _, err := c.Pause(); err != nil {
-		return err
-	}
-	p.seeking.Store(true)
-	defer p.seeking.Store(false)
-	_, err := c.Play(&headers.Range{Value: &headers.RangeNPT{Start: time.Duration(ms) * time.Millisecond}})
-	return err
-}
-
-// playerRequest 按官方 TCP 握手金样修正库默认的模式和首次播放范围。
-func (p *Puller) playerRequest(req *base.Request) {
-	switch req.Method {
-	case base.Setup:
-		h := req.Header["Transport"]
-		if len(h) > 0 && !strings.Contains(h[0], "mode=") {
-			h[0] += `;mode="PLAY"`
-		}
-	case base.Play:
-		if !p.seeking.Load() {
-			delete(req.Header, "Range")
-		}
-	}
-}
-
 // receiveStream 用原始 SDP 确定配置帧和媒体类型，库负责会话、重排、反馈和保活。
-func receiveStream(c *gortsplib.Client, u *base.URL, sink proxy.MediaSink, cancel context.CancelCauseFunc) error {
+func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.MediaSink, cancel context.CancelCauseFunc) error {
+	c := control.client
 	desc, res, err := c.Describe(u)
 	if err != nil {
 		return err
 	}
-	receiver := &clientReceiver{c: c, cancel: cancel, tracks: make(map[uint8]*clientTrack)}
+	receiver := &clientReceiver{c: c, control: control, cancel: cancel, tracks: make(map[uint8]*clientTrack)}
 	receiver.mux = rtmpmedia.NewMuxer(rtmpmedia.Config{DirectProxy: true}, func(pkt *rtmp.Packet) {
 		if err := sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.Payload); err != nil {
 			cancel(err)
@@ -147,27 +113,35 @@ func receiveStream(c *gortsplib.Client, u *base.URL, sink proxy.MediaSink, cance
 	if _, err := c.Play(nil); err != nil {
 		return err
 	}
+	p.control.Store(control)
 	return c.Wait()
 }
 
 // clientReceiver 串行写入同一媒体源，UDP 的不同轨道回调可以来自不同协程。
 type clientReceiver struct {
-	mu     sync.Mutex
-	c      *gortsplib.Client
-	cancel context.CancelCauseFunc
-	mux    *rtmpmedia.Muxer
-	tracks map[uint8]*clientTrack
+	mu      sync.Mutex
+	control *clientControl
+	c       *gortsplib.Client
+	cancel  context.CancelCauseFunc
+	mux     *rtmpmedia.Muxer
+	tracks  map[uint8]*clientTrack
 }
 
 type clientTrack struct {
-	track media.Track
-	video func(*rtp.Packet) ([]media.Frame, bool)
-	audio *rtp.AACDecoder
+	track   media.Track
+	first   uint32
+	started bool
+	video   func(*rtp.Packet) ([]media.Frame, bool)
+	audio   *rtp.AACDecoder
 }
 
 // configure 用已验证的 SDP 解析器还原参数集，忽略不参与转协议的轨道。
 func (r *clientReceiver) configure(body []byte) error {
-	for _, s := range ParseSDP(string(body)).AvailableTracks() {
+	desc := ParseSDP(string(body))
+	if ranges := desc.Tracks[0].attrValues("range"); len(ranges) > 0 {
+		r.control.parseRange(ranges[0])
+	}
+	for _, s := range desc.AvailableTracks() {
 		info, ok, err := s.TrackInfo()
 		if err != nil {
 			return err
@@ -210,6 +184,10 @@ func (r *clientReceiver) packet(m *description.Media, f format.Format, pkt *pion
 	if t == nil || f.ClockRate() <= 0 {
 		return
 	}
+	if !t.started {
+		t.first, t.started = pkt.Timestamp, true
+	}
+	r.control.progress.Store(uint32(uint64(pkt.Timestamp-t.first) * 1000 / uint64(f.ClockRate())))
 	pts, ok := r.c.PacketPTS(m, pkt)
 	if !ok {
 		return

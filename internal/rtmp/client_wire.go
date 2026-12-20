@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -128,7 +130,7 @@ func (cmd clientReply) status(action string) error {
 }
 
 // deliverClientMessage 处理流开始后的状态与元数据，解码和写入失败都交回调用方。
-func deliverClientMessage(m *message, sink proxy.MediaSink) error {
+func (c *Client) deliverClientMessage(m *message, sink proxy.MediaSink) error {
 	if sink != nil && (m.typ == TypeData || m.typ == msgDataAMF3) {
 		d := newAMFDecoder(m.body, startPos(m.typ == msgDataAMF3))
 		name, err := d.loadString()
@@ -142,16 +144,61 @@ func deliverClientMessage(m *message, sink proxy.MediaSink) error {
 		if err != nil {
 			return err
 		}
+		duration, err := field(meta, "duration")
+		if err != nil {
+			return err
+		}
+		if seconds, ok := duration.(float64); ok && seconds >= 0 && seconds*1000 <= math.MaxUint32 {
+			c.durationMS.Store(uint32(seconds * 1000))
+		}
 		return sink.SetMetaData(meta)
 	}
 	cmd, err := clientCommand(m)
 	if err != nil {
 		return err
 	}
+	if cmd.name == "onStatus" && m.stream == c.streamID && !c.publishing && c.playbackStatus(cmd) {
+		return nil
+	}
 	if cmd.name == "onStatus" || cmd.name == "_error" {
 		return cmd.status("onStatus")
 	}
 	return nil
+}
+
+// playbackStatus 只消费对应控制的通知。暂停和定位被拒后保持原状态，恢复或播放失败仍交回读循环。
+// 按事务号查找的复杂度为 O(n)，每个连接最多保留 maxPendingControls 条未确认命令。
+func (c *Client) playbackStatus(cmd clientReply) bool {
+	level, err := field(cmd.value, "level")
+	if err != nil {
+		return false
+	}
+	code, err := field(cmd.value, "code")
+	if err != nil {
+		return false
+	}
+	c.controlMu.Lock()
+	defer c.controlMu.Unlock()
+	index := slices.IndexFunc(c.pending, func(req playbackRequest) bool {
+		return cmd.id == 0 || cmd.id == float64(req.id)
+	})
+	if index < 0 {
+		return false
+	}
+	req := c.pending[index]
+	prefix := "NetStream." + req.action
+	switch {
+	case level == "status" && code == prefix+".Notify":
+		if req.action != "Seek" {
+			c.paused.Store(req.action == "Pause")
+		}
+	case level == "error" && req.action != "Unpause" && code == prefix+".Failed":
+		// 直播源不支持控制时仍会继续发送媒体。
+	default:
+		return false
+	}
+	c.pending = slices.Delete(c.pending, index, index+1)
+	return true
 }
 
 // writeMessage 按五个 RTMP 消息字段组包，串行发送以免控制消息和媒体包交错。

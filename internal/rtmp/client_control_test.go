@@ -196,3 +196,80 @@ func TestClientHandshakeShortReply(t *testing.T) {
 		}
 	}
 }
+
+// playbackTestConn 只接收客户端的控制写入，让测试能精确安排应答顺序。
+type playbackTestConn struct{ net.Conn }
+
+// Write 模拟控制命令已成功送达，暂停状态仍要等待上游确认。
+func (playbackTestConn) Write(data []byte) (int, error) { return len(data), nil }
+
+// 允许超长：同一连接上连续发送与消费确认，必须保留完整操作顺序才能检查一次性匹配。
+// TestClientPlaybackStatus 只允许消费当前流内对应请求的一次拒绝，其他错误仍须报告。
+func TestClientPlaybackStatus(t *testing.T) {
+	c := &Client{conn: playbackTestConn{}, streamID: 1, chunkOut: defaultChunkSize, requestID: playTransaction}
+	p := new(Puller)
+	p.client.Store(c)
+	reply := func(stream uint32, id int, level, code string, wantErr bool) {
+		t.Helper()
+		body := EncodeAMF0("onStatus", id, nil, Object{"level": level, "code": code})
+		err := c.deliverClientMessage(&message{typ: TypeCmd, stream: stream, body: body}, &clientMockSink{})
+		if (err != nil) != wantErr {
+			t.Fatalf("流 %d 事务 %d %s，错误 %v", stream, id, code, err)
+		}
+	}
+	if err := p.Pause(true); err != nil {
+		t.Fatal(err)
+	}
+	if c.paused.Load() {
+		t.Fatal("上游尚未确认暂停")
+	}
+	reply(1, 0, "error", "NetStream.Play.BadAuth", true)
+	reply(1, 0, "error", "NetStream.Play.Failed", true)
+	reply(1, 0, "error", "NetStream.Seek.Failed", true)
+	reply(2, 0, "error", "NetStream.Pause.Failed", true)
+	reply(1, 5, "error", "NetStream.Pause.Failed", true)
+	reply(1, 4, "error", "NetStream.Pause.Failed", false)
+	reply(1, 0, "error", "NetStream.Pause.Failed", true)
+	if c.paused.Load() {
+		t.Fatal("拒绝后错误进入暂停状态")
+	}
+	if err := p.Pause(true); err != nil {
+		t.Fatal(err)
+	}
+	reply(1, 0, "status", "NetStream.Pause.Notify", false)
+	if !c.paused.Load() {
+		t.Fatal("确认后没有暂停")
+	}
+	if err := p.Pause(false); err != nil {
+		t.Fatal(err)
+	}
+	reply(1, 0, "error", "NetStream.Pause.Failed", true)
+	if !c.paused.Load() {
+		t.Fatal("恢复失败后错误清除了暂停状态")
+	}
+}
+
+// TestClientPendingControls 验证不回应的上游不会让待确认请求无限增长，已确认的槽位可以复用。
+func TestClientPendingControls(t *testing.T) {
+	c := &Client{conn: playbackTestConn{}, streamID: 1, chunkOut: defaultChunkSize, requestID: playTransaction}
+	p := new(Puller)
+	p.client.Store(c)
+	for range maxPendingControls {
+		if err := p.SeekTo(10); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := p.SeekTo(20); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.pending) != maxPendingControls || c.pending[0].id != playTransaction+2 {
+		t.Fatal("未限制待确认队列或错误丢弃新命令")
+	}
+	body := EncodeAMF0("onStatus", 0, nil, Object{"level": "error", "code": "NetStream.Seek.Failed"})
+	if err := c.deliverClientMessage(&message{typ: TypeCmd, stream: 1, body: body}, &clientMockSink{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.SeekTo(20); err != nil {
+		t.Fatal(err)
+	}
+}

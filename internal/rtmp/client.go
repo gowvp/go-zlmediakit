@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"net"
+	"os"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -17,11 +18,21 @@ import (
 )
 
 const (
+	// playTransaction 是建流后的第一条播放或发布命令，后续控制继续递增。
+	playTransaction = 3
+	// 只追踪最近的未确认命令，避免上游不回应时无限增长或阻塞新的控制。
+	maxPendingControls = 64
 	// clientTimeout 限制从拨号到收到播放或发布确认的总时间，和官方客户端保持一致。
 	clientTimeout = 10 * time.Second
 	// mediaTimeout 限制播放过程中没有音视频数据的时间，控制消息不续期。
 	mediaTimeout = 5 * time.Second
 )
+
+// playbackRequest 记录已发出的命令，事务号为零的 onStatus 需要按发送顺序匹配。
+type playbackRequest struct {
+	id     uint32
+	action string
+}
 
 // Client 维护一条连接的协议状态，每次代理运行独占一个实例。
 type Client struct {
@@ -36,6 +47,12 @@ type Client struct {
 	chunkOut                int
 	publishing              bool
 	onPublished             func()
+	onPlaying               func()
+	controlMu               sync.Mutex
+	paused                  atomic.Bool
+	durationMS              atomic.Uint32
+	requestID               uint32
+	pending                 []playbackRequest
 	counter                 *proxy.PushCounter
 	pullSink                proxy.MediaSink
 	handshakeTimeout        time.Duration
@@ -179,7 +196,7 @@ func (c *Client) start(action string, arg any) error {
 		return errors.New("rtmp: 无效的流 ID")
 	}
 	c.streamID = uint32(sid)
-	body := EncodeAMF0(action, 3, nil, c.u.streamName(), arg)
+	body := EncodeAMF0(action, playTransaction, nil, c.u.streamName(), arg)
 	if err = c.writeMessage(TypeCmd, c.streamID, body, 0, chunkSystem); err != nil {
 		return err
 	}
@@ -203,12 +220,16 @@ func (c *Client) start(action string, arg any) error {
 	}
 }
 
-// Play 在每个媒体包到达时刷新接收期限，保证静默断线可以被发现。
+// Play 在每个媒体包到达时刷新接收期限，暂停时用心跳维持连接。
+// 允许超长：建流、接收超时和暂停后的心跳共用同一个读循环，避免不同协程竞争连接期限。
 func (c *Client) Play(ctx context.Context, sink proxy.MediaSink) error {
 	stop := context.AfterFunc(ctx, c.shutdown)
 	defer stop()
 	if err := c.start("play", -2000); err != nil {
 		return c.result(ctx, err)
+	}
+	if c.onPlaying != nil {
+		c.onPlaying()
 	}
 	deadline := time.Now().Add(mediaTimeout)
 	for ctx.Err() == nil {
@@ -216,6 +237,15 @@ func (c *Client) Play(ctx context.Context, sink proxy.MediaSink) error {
 			return c.result(ctx, err)
 		}
 		m, err := c.readNextMessage()
+		if errors.Is(err, os.ErrDeadlineExceeded) && c.paused.Load() {
+			c.readErr = nil
+			body := binary.BigEndian.AppendUint16(nil, ucPingRequest)
+			if err := c.writeControl(msgUserControl, binary.BigEndian.AppendUint32(body, uint32(time.Now().Unix()))); err != nil {
+				return c.result(ctx, err)
+			}
+			deadline = time.Now().Add(mediaTimeout)
+			continue
+		}
 		if err != nil {
 			return c.result(ctx, err)
 		}
@@ -223,7 +253,10 @@ func (c *Client) Play(ctx context.Context, sink proxy.MediaSink) error {
 			deadline = time.Now().Add(mediaTimeout)
 			err = sink.WritePacket(m.typ, m.timestamp, m.body)
 		} else {
-			err = deliverClientMessage(m, sink)
+			err = c.deliverClientMessage(m, sink)
+			if c.paused.Load() {
+				deadline = time.Now().Add(mediaTimeout)
+			}
 		}
 		if err != nil {
 			return err
@@ -275,7 +308,7 @@ func (c *Client) watchPublisher() error {
 		if err != nil {
 			return err
 		}
-		if err := deliverClientMessage(m, nil); err != nil {
+		if err := c.deliverClientMessage(m, nil); err != nil {
 			return err
 		}
 	}
@@ -309,13 +342,53 @@ type Puller struct {
 	client    atomic.Pointer[Client]
 }
 
-// SeekTo 通过已建立的消息流发出定位请求，与心跳共用发送锁。
-func (p *Puller) SeekTo(ms uint32) error {
+// Pause 通过已建立的消息流控制上游，暂停期间由读循环发送心跳。
+func (p *Puller) Pause(paused bool) error {
 	c := p.client.Load()
 	if c == nil {
-		return errors.New("rtmp: not playing")
+		return nil
 	}
-	return c.writeMessage(TypeCmd, c.streamID, EncodeAMF0("seek", 0, nil, float64(ms)), 0, chunkSystem)
+	c.controlMu.Lock()
+	defer c.controlMu.Unlock()
+	return c.sendPlayback("pause", paused)
+}
+
+// sendPlayback 在控制锁内先写命令再登记，读循环拿到同一把锁时能看到对应请求。
+func (c *Client) sendPlayback(name string, value any) error {
+	c.requestID++
+	body := EncodeAMF0(name, float64(c.requestID), nil, value)
+	if err := c.writeMessage(TypeCmd, c.streamID, body, 0, chunkSystem); err != nil {
+		return err
+	}
+	action := "Seek"
+	if name == "pause" {
+		action = "Pause"
+		if value == false {
+			action = "Unpause"
+		}
+	}
+	if len(c.pending) == maxPendingControls {
+		c.pending = c.pending[1:]
+	}
+	c.pending = append(c.pending, playbackRequest{id: c.requestID, action: action})
+	return nil
+}
+
+// SeekTo 将接口秒数限制在元数据时长内，官方 RTMP 对未知时长的直播流发送零毫秒。
+func (p *Puller) SeekTo(seconds uint32) error {
+	c := p.client.Load()
+	if c == nil {
+		return nil
+	}
+	c.controlMu.Lock()
+	defer c.controlMu.Unlock()
+	if c.paused.Load() {
+		if err := c.sendPlayback("pause", false); err != nil {
+			return err
+		}
+	}
+	ms := min(uint64(seconds)*1000, uint64(c.durationMS.Load()))
+	return c.sendPlayback("seek", float64(ms))
 }
 
 // NewPuller 保存原始地址，避免重试时重编码查询串。
@@ -340,7 +413,7 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	if p.Connected != nil {
 		p.Connected(Peer{Local: cli.conn.LocalAddr(), Remote: cli.conn.RemoteAddr()})
 	}
-	p.client.Store(cli)
+	cli.onPlaying = func() { cli.requestID = playTransaction; p.client.Store(cli) }
 	defer p.client.Store(nil)
 	return cli.Play(ctx, sink)
 }

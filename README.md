@@ -190,14 +190,14 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-050 开启 RTP 收流服务 (/index/api/openRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`、`conformance/owl_media_test.go`）
 - [x] API-051 开启 RTP 复用收流服务 (/index/api/openRtpServerMultiplex)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-052 暂停 RTP 超时检查 (/index/api/pauseRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
-- [ ] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)
+- [x] API-053 暂停或恢复拉流代理播放 (/index/api/pauseStream)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-054 重启服务 (/index/api/restartServer) ★（测试：`internal/app/process_test.go`、`conformance/owl_setup_test.go`）
 - [x] API-055 恢复 RTP 超时检查 (/index/api/resumeRtpCheck)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
-- [ ] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)
+- [x] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
-- [ ] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)
+- [x] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`）
 - [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（测试：`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）

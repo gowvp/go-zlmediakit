@@ -312,3 +312,8 @@ func (c *chunkCtx) commit(h chunkHeader) {
 	}
 	c.started = true
 }
+
+// NewMessageDecoder 为独立的测试对端保留分块状态，让它也能检查客户端发来的命令。
+func NewMessageDecoder() func([]byte) []Message {
+	return newChunkReader().Feed
+}

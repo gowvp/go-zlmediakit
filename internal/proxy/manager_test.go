@@ -140,45 +140,53 @@ func TestManagerRetry(t *testing.T) {
 // testSeek 用通道记录实际发送的位置，防止仅凭控制接口的返回值判成功。
 type testSeek struct {
 	playFunc
-	pos chan uint32
+	pos    chan uint32
+	paused atomic.Bool
+	speed  atomic.Int32
 }
 
 // SeekTo 将定位请求送到模拟上游，验证位置单位和透传值。
 func (s *testSeek) SeekTo(pos uint32) error { s.pos <- pos; return nil }
 
-// TestManagerControls 检查暂停时停止写入、恢复后的时间戳及实际向上游发出的跳转请求。
+// Pause 记录上游的状态，确保命令确实发往拉流器。
+func (s *testSeek) Pause(paused bool) error { s.paused.Store(paused); return nil }
+
+// SetSpeed 记录整倍速，测试只使用整数以便并发核对次数。
+func (s *testSeek) SetSpeed(speed float64) error { s.speed.Add(int32(speed)); return nil }
+
+// TestManagerControls 并发控制上游，确认不支持暂停的直播源继续输出原始数据。
 func TestManagerControls(t *testing.T) {
 	opt := testOptions()
 	out := &testOutput{src: media.NewSource(media.SchemaRTMP, opt.MediaTuple, true, nil)}
 	s := &testSeek{pos: make(chan uint32, 1)}
-	p := &stream{opt: opt, src: out.src, control: playback{seeker: s}}
+	p := &stream{opt: opt, src: out.src, puller: s}
 	m := NewManager(nil)
 	key := opt.ShortURL()
 	m.entries[key] = p
 	sink := &proxySink{Output: out, p: p, ready: true}
-	if err := m.Control(key, new(true), nil, nil); err != nil {
-		t.Fatal(err)
+	if err := m.Control(key, new(true), nil, nil); err != nil || !s.paused.Load() {
+		t.Fatal("暂停失败", err)
 	}
-	if err := sink.WritePacket(9, 50, nil); err != nil || out.packets.Load() != 0 {
-		t.Fatal("没有暂停", err)
+	if err := sink.WritePacket(9, 50, nil); err != nil || out.packets.Load() != 1 {
+		t.Fatal("丢弃了上游数据", err)
 	}
-	if err := m.Control(key, new(false), nil, nil); err != nil {
-		t.Fatal(err)
+	if err := m.Control(key, new(false), nil, nil); err != nil || s.paused.Load() {
+		t.Fatal("恢复失败", err)
 	}
-	if err := m.Control(key, nil, nil, new(2.0)); err != nil {
-		t.Fatal(err)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			if err := m.Control(key, nil, nil, new(2.0)); err != nil {
+				t.Error(err)
+			}
+		})
 	}
-	if ts, paused := p.timestamp(150); paused || ts != 50 {
-		t.Fatal("倍速错误", ts, paused)
+	wg.Wait()
+	if s.speed.Load() != 16 {
+		t.Fatal("上游未收到全部倍速命令")
 	}
-	if err := sink.WritePacket(9, 170, nil); err != nil || out.packets.Load() != 1 {
-		t.Fatal("没有恢复", err)
-	}
-	if err := m.Control(key, nil, new(uint32(2500)), nil); err != nil || <-s.pos != 2500 {
-		t.Fatal("跳转错误", err)
-	}
-	if err := m.Control(key, nil, nil, new(0.0)); err == nil {
-		t.Fatal("接受了无效倍速")
+	if err := m.Control(key, nil, new(uint32(10)), nil); err != nil || <-s.pos != 10 {
+		t.Fatal("跳转失败", err)
 	}
 	if err := m.Control("missing", nil, nil, new(1.0)); !errors.Is(err, ErrProxyNotFound) {
 		t.Fatal(err)

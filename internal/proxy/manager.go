@@ -67,7 +67,6 @@ type stream struct {
 	elapsed time.Duration
 	retries int
 	status  string
-	control playback
 	puller  Puller
 }
 
@@ -193,7 +192,7 @@ func (m *Manager) attempt(p *stream) (bool, error) {
 	p.mu.Lock()
 	p.puller = puller
 	p.mu.Unlock()
-	sink := &proxySink{Output: out, p: p, puller: puller}
+	sink := &proxySink{Output: out, p: p}
 	sink.timer = time.AfterFunc(timeout, func() { cancel(playTimeout(p.opt.URL)) })
 	err = puller.Run(ctx, sink)
 	sink.timer.Stop()
@@ -238,7 +237,6 @@ func (p *stream) disconnected(played bool, err error) {
 	defer p.mu.Unlock()
 	p.src = nil
 	p.recv = nil
-	p.control.seeker = nil
 	p.puller = nil
 	p.status = "play failed: " + err.Error()
 	if played {
