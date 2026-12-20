@@ -29,7 +29,7 @@ const (
 
 type headers = [][2]string
 
-// session 的控制状态只由读协程管理，发送协程与它共用写锁，避免信令和 RTP 互相穿插。
+// session 串行处理控制状态，发送协程与控制请求共用写锁，避免信令和 RTP 互相穿插。
 type session struct {
 	group                  *cast
 	srv                    *Server
@@ -61,6 +61,14 @@ func (s *session) read(buf []byte) (int, error) {
 	if s.stopPlay == nil {
 		return s.conn.Read(buf)
 	}
+	if err := s.conn.SetReadDeadline(s.playDeadline()); err != nil {
+		return 0, err
+	}
+	return s.conn.Conn.Read(buf)
+}
+
+// playDeadline 让原生连接和 HTTP 隧道共用同一套播放保活规则。
+func (s *session) playDeadline() time.Time {
 	var deadline time.Time
 	// TCP 观众可以只收媒体。只要有已启用的 UDP 轨道，仍须定期保活，通常只检查音视频两轨。
 	for _, tr := range s.tracks {
@@ -69,41 +77,57 @@ func (s *session) read(buf []byte) (int, error) {
 			break
 		}
 	}
-	if err := s.conn.SetReadDeadline(deadline); err != nil {
-		return 0, err
-	}
-	return s.conn.Conn.Read(buf)
+	return deadline
 }
 
-// 允许超长：同一读循环必须按收到的顺序处理请求和交织包，避免状态切换时乱序。
-// run 按连接顺序处理控制请求和媒体包，网络出错后统一回收。
+// run 只允许首次请求建立 HTTP 隧道，避免给已鉴权的会话重新绑定控制连接。
 func (s *session) run() {
 	defer s.cleanup()
 	buf := make([]byte, readSize)
+	s.splitter.EnableTunnel()
+	first := true
 	for {
 		n, err := s.read(buf)
 		s.total.Add(uint64(n))
 		pkts, splitErr := s.splitter.Feed(buf[:n])
-		for _, p := range pkts {
-			if p.Kind == rtsp.PacketRequest {
-				if e := s.request(p.Request); e != nil {
-					return
-				}
-			} else if s.recording && len(p.Frame) > 4 {
-				for _, tr := range s.tracks {
-					if tr.channel == p.Frame[1] && tr.udp == nil {
-						if e := s.receive(tr, p.Frame[4:]); e != nil {
-							return
-						}
-					}
-				}
+		if first && len(pkts) > 0 {
+			first = false
+			if r := pkts[0].Request; r != nil && (r.Method == "GET" || r.Method == "POST") {
+				s.serveTunnel(r, buf)
+				return
 			}
+		}
+		if err := s.handlePackets(pkts); err != nil {
+			return
 		}
 		if err != nil || splitErr != nil {
 			s.disconnected = err != nil && splitErr == nil
 			return
 		}
 	}
+}
+
+// handlePackets 按输入顺序处理信令和交织帧，确保切换状态后才消费后面的数据。
+func (s *session) handlePackets(pkts []rtsp.Packet) error {
+	for _, p := range pkts {
+		if p.Kind == rtsp.PacketRequest {
+			if err := s.request(p.Request); err != nil {
+				return err
+			}
+			continue
+		}
+		if !s.recording || len(p.Frame) <= 4 {
+			continue
+		}
+		for _, tr := range s.tracks {
+			if tr.channel == p.Frame[1] && tr.udp == nil {
+				if err := s.receive(tr, p.Frame[4:]); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }
 
 // cleanup 先阻止新的读写，再等正在收发的工作退出，最后按断开原因释放或保留发布源。

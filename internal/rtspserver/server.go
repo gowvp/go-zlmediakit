@@ -3,6 +3,7 @@ package rtspserver
 
 import (
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
@@ -25,6 +26,7 @@ const (
 type ServerConfig struct {
 	Multicast              *Multicast
 	KeepAliveSeconds       int
+	HandshakeSeconds       int
 	AuthBasic, EnableVhost bool
 	Transport              int
 	MaxRTPSize             uint32
@@ -40,8 +42,9 @@ type ServerConfig struct {
 
 // Server 是 RTSP 服务端，挂载在 netx.TCPServer 上运行。
 type Server struct {
-	cfg ServerConfig
-	log *slog.Logger
+	cfg     ServerConfig
+	log     *slog.Logger
+	getters sync.Map // 只保存等待 POST 的连接，键是 x-sessioncookie，值是 *tunnel。
 }
 
 // NewServer 创建 RTSP 服务端实例。

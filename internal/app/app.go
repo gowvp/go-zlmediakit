@@ -357,7 +357,8 @@ func listenRTSP(env rtmpEnv, streams *rtmpmedia.Registry) ([]io.Closer, error) {
 				return c.Muxer
 			},
 			Secure: secure, Media: env.media, Hooks: env.hooks, KeepAliveSeconds: snap.Int("rtsp.keepAliveSecond"),
-			AuthBasic: snap.Bool("rtsp.authBasic"), EnableVhost: snap.Bool("general.enableVhost"),
+			HandshakeSeconds: snap.Int("rtsp.handshakeSecond"),
+			AuthBasic:        snap.Bool("rtsp.authBasic"), EnableVhost: snap.Bool("general.enableVhost"),
 			Transport: snap.Int("rtsp.rtpTransportType"), MaxRTPSize: snap.Uint32("rtp.rtpMaxSize"),
 			VideoMTU: snap.Int("rtp.videoMtuSize"), AudioMTU: snap.Int("rtp.audioMtuSize"),
 			StapA: snap.Bool("rtp.h264_stap_a"), LowLatency: snap.Bool("rtp.lowLatency"),

@@ -45,6 +45,7 @@ type Packet struct {
 type Splitter struct {
 	buf        []byte
 	interleave bool
+	tunnel     bool
 	// contentLen 是正在等待的正文长度：0 表示在找请求头，大于 0 是定长正文，小于 0 表示
 	// "之后收到的数据全部是正文"（Content-Length 为负数时官方版这样处理，并且不会恢复）。
 	contentLen int
@@ -56,6 +57,11 @@ type Splitter struct {
 // 没打开时 "$" 开头的数据按普通文本处理。
 func (s *Splitter) EnableInterleaved(on bool) {
 	s.interleave = on
+}
+
+// EnableTunnel 让服务端的第一条 POST 只取当前粘包的正文，后续交给隧道连续解码。
+func (s *Splitter) EnableTunnel() {
+	s.tunnel = true
 }
 
 // Feed 输入新收到的数据，返回切出的完整包。返回错误表示连接应当断开，错误之前已经切出的包
@@ -174,6 +180,12 @@ func (s *Splitter) onHead(head []byte, out *[]Packet) (contentLen int, err error
 		return 0, err
 	}
 	n := req.contentLength()
+	if s.tunnel {
+		s.tunnel = false
+		if req.Method == "POST" {
+			n = len(s.buf)
+		}
+	}
 	if n == 0 {
 		*out = append(*out, Packet{Kind: PacketRequest, Request: req})
 		return 0, nil
