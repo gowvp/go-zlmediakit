@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/pion/sdp/v3"
@@ -65,6 +66,8 @@ type publisher struct {
 	mux     *media.Muxer
 	sources []*media.Source
 	cancel  context.CancelFunc
+	// stats 是整个推流会话共用的丢包统计，各层 simulcast 发布者共享同一份。
+	stats *lossStats
 }
 
 // negotiatePush 只接受可以解包的媒体，复用播放端的单端口 ICE 和候选生成逻辑。
@@ -144,14 +147,9 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 		p.push.videoSSRC.Store(uint32(remote.SSRC()))
 	}
 	input.SetPayloadType(uint8(codec.PayloadType))
+	input.OnBeforeSort = func(pkt *rtp.Packet) { p.push.stats.onPacket(kind, pkt) }
 	input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(remote, decode(pkt)) }
-	send := func(raw []byte) error {
-		_, err := input.Input(kind, int(codec.ClockRate), raw)
-		return err
-	}
-	if id == media.CodecH264 && remote.RID() != "" {
-		send = layerStart(send)
-	}
+	send := pushInput(input, id, int(codec.ClockRate))
 	last, bitrate := time.Now(), p.push.videoBitrate(codec)
 	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
 	for p.ctx.Err() == nil {
@@ -171,6 +169,18 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 			return
 		}
 	}
+}
+
+// pushInput 为每条 H264 推流轨道恢复开头的参数集顺序，防止重推时 PPS 先到导致排序器丢弃 SPS。
+func pushInput(input *rtp.Track, id media.CodecID, rate int) func([]byte) error {
+	send := func(raw []byte) error {
+		_, err := input.Input(id.TrackType(), rate, raw)
+		return err
+	}
+	if id == media.CodecH264 {
+		return layerStart(send)
+	}
+	return send
 }
 
 // sendFrames 只在会话仍有效时向复用器交帧，避免关闭后读协程堵在通道里。
@@ -297,3 +307,29 @@ func (pub *publisher) Muxer() *media.Muxer { return pub.mux }
 
 // Tracks 交给复用器统一返回当前已识别的轨道信息。
 func (pub *publisher) Tracks(ready bool) []media.Track { return pub.mux.Tracks(ready) }
+
+// LossRate 返回某类轨道最近一个统计区间的丢包率，实现 media.LossRater。
+func (pub *publisher) LossRate(t media.TrackType) float32 { return pub.stats.rate(t) }
+
+// RegistLoss 实现 media.RegistLossRater：WebRTC 推流的注册通知总是带 loss。
+func (pub *publisher) RegistLoss() bool { return true }
+
+// RegistLossRate 返回注册通知里某类轨道的丢包率，实现 media.RegistLossRater。
+func (pub *publisher) RegistLossRate(t media.TrackType, schema string) float32 {
+	snap := pub.snap
+	if pub.manager != nil {
+		snap = pub.manager.cfg.Snapshot()
+	}
+	var first, frame string
+	if pub.Option.EnableRTSP && hook.StreamChangedAllowed(snap, media.SchemaRTSP) {
+		first = media.SchemaRTSP
+	} else if pub.Option.EnableFMP4 && hook.StreamChangedAllowed(snap, media.SchemaFMP4) {
+		first = media.SchemaFMP4
+	}
+	if pub.Option.EnableRTMP && hook.StreamChangedAllowed(snap, media.SchemaRTMP) {
+		frame = media.SchemaRTMP
+	} else if pub.Option.EnableTS && hook.StreamChangedAllowed(snap, media.SchemaTS) {
+		frame = media.SchemaTS
+	}
+	return pub.stats.registRate(t, schema, first, frame)
+}

@@ -62,6 +62,9 @@ func newProxies(reg *rtmpmedia.Registry, cfg *config.Config, stats *stat.Registr
 		if player, ok := puller.(*rtmp.Puller); ok {
 			player.Connected = out.SetPullPeer
 		}
+		if player, ok := puller.(*rtsp.Puller); ok {
+			out.SetLossRate(player.LossRate)
+		}
 		return puller, out, nil
 	})
 }

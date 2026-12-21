@@ -157,7 +157,7 @@ func (m *Manager) Push(req PublishRequest, offer Offer, hooks *hook.Client) (str
 	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
 		return "", "", errors.New("already publishing")
 	}
-	p := &player{flow: m.newFlow(req.Info, hooks), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame)}}
+	p := &player{flow: m.newFlow(req.Info, hooks), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame), stats: newLossStats()}}
 	return m.start(p, req.Sock.LocalIP, offer)
 }
 

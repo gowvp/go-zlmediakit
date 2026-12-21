@@ -1,0 +1,25 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "loss",
+			"value": {
+				"hook": {
+					"fmp4": -1,
+					"rtmp": 0,
+					"rtsp": 100,
+					"ts": -1
+				},
+				"info1": {
+					"audio": 10,
+					"video": 10
+				},
+				"info2": {
+					"audio": -1,
+					"video": -1
+				}
+			}
+		}
+	]
+}

@@ -104,12 +104,12 @@ func (pub *publisher) newLayer(item inboundFrame) *publisher {
 	req := pub.PublishRequest
 	req.Info.Stream = req.outputTuple().Stream + "_" + item.rid
 	req.Option.StreamReplace = ""
-	layer := &publisher{manager: pub.manager, pc: pub.pc, PublishRequest: req, snap: pub.snap, plans: pub.plans, cancel: pub.cancel}
+	layer := &publisher{manager: pub.manager, pc: pub.pc, PublishRequest: req, snap: pub.snap, plans: pub.plans, cancel: pub.cancel, stats: pub.stats}
 	layer.videoSSRC.Store(item.ssrc)
 	return layer
 }
 
-// layerStart 只在多层 H264 首包为 PPS 时等同一帧的前一号 SPS，防止排序器丢掉迟到的参数集。
+// layerStart 只在 H264 首包为 PPS 时等同一帧的前一号 SPS，防止排序器丢掉迟到的参数集。
 // 正常首包立即透传。只在开头执行一次，最多缓存 maxLayerStartPackets-1 份报文，释放时按包数线性遍历。
 // 允许超长：缓存、首包归位和透传共享同一个轨道的读取闭包，释放后不再解析 RTP。
 func layerStart(send func([]byte) error) func([]byte) error {

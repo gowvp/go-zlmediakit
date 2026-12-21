@@ -11,7 +11,7 @@ import (
 	pionrtp "github.com/pion/rtp"
 )
 
-// TestSimulcastFirstPair 按真实多层首包顺序回放同一份 H264 素材，确认排序后参数集齐全，首个 IDR 就能让轨道就绪。
+// TestSimulcastFirstPair 按单层重推和多层推流共用的入口回放 H264 首包乱序，确认排序后参数集齐全，首个 IDR 就能让轨道就绪。
 func TestSimulcastFirstPair(t *testing.T) {
 	raw, err := os.ReadFile("../../testdata/media/h264_320x240_15.h264")
 	if err != nil {
@@ -37,7 +37,7 @@ func TestSimulcastFirstPair(t *testing.T) {
 				}
 			}
 		}
-		send := layerStart(func(raw []byte) error { _, err := input.Input(media.TrackVideo, 90000, raw); return err })
+		send := pushInput(input, media.CodecH264, 90000)
 		for _, seq := range order {
 			if err := send(layerPacket(t, seq, units[seq-1])); err != nil {
 				t.Fatal(err)
@@ -161,6 +161,26 @@ func TestLayerStartWindow(t *testing.T) {
 		}
 		if !slices.Equal(seen, want) {
 			t.Fatal(seen, want)
+		}
+	}
+}
+
+// TestPushInputSinglePacket 单层无 RID 的 SPS 和单包关键帧必须当场交给解包器，不能等第二包。
+func TestPushInputSinglePacket(t *testing.T) {
+	for _, nal := range []byte{0x67, 0x65} {
+		input := rtp.NewTrack(rtp.DefaultMaxSizeKB, nil)
+		var seen []uint16
+		input.OnSorted = func(pkt *rtp.Packet) { seen = append(seen, pkt.Seq()) }
+		pkt := pionrtp.Packet{Header: pionrtp.Header{
+			Version: 2, Marker: true, SequenceNumber: 1, PayloadType: 102, SSRC: 123,
+		}, Payload: []byte{nal, 1}}
+		raw, err := pkt.Marshal()
+		if err != nil {
+			t.Fatal(err)
+		}
+		send := pushInput(input, media.CodecH264, 90000)
+		if err := send(raw); err != nil || !slices.Equal(seen, []uint16{1}) {
+			t.Fatalf("NAL %x 应立即输出一次，实际 %v，错误 %v", nal, seen, err)
 		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -34,6 +35,8 @@ type Puller struct {
 	control atomic.Pointer[clientControl]
 	// RTPType 按代理参数取值，0 走 TCP，1 先试 UDP，2 请求组播。
 	RTPType int
+	// receiver 是当前这次运行的媒体接收端，丢包率统计从它读取；还没连上时为空。
+	receiver atomic.Pointer[clientReceiver]
 }
 
 // NewPuller 按官方代理的默认配置走 TCP 交织传输。
@@ -99,7 +102,7 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 			cancel(err)
 		}
 	})
-	if err := receiver.configure(res.Body); err != nil {
+	if err := p.publishReceiver(receiver, res.Body); err != nil {
 		return err
 	}
 	if err := c.SetupAll(desc.BaseURL, desc.Medias); err != nil {
@@ -117,6 +120,17 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 	return c.Wait()
 }
 
+// publishReceiver 先清掉上一次连接留下的统计，等新接收端配置完成后才对外发布，
+// 这样丢包率查询不会读到配置到一半的轨道，也不会读到上一次连接的数据。
+func (p *Puller) publishReceiver(r *clientReceiver, body []byte) error {
+	p.receiver.Store(nil)
+	if err := r.configure(body); err != nil {
+		return err
+	}
+	p.receiver.Store(r)
+	return nil
+}
+
 // clientReceiver 串行写入同一媒体源，UDP 的不同轨道回调可以来自不同协程。
 type clientReceiver struct {
 	mu      sync.Mutex
@@ -125,10 +139,14 @@ type clientReceiver struct {
 	cancel  context.CancelCauseFunc
 	mux     *rtmpmedia.Muxer
 	tracks  map[uint8]*clientTrack
+	// order 按 SDP 里的顺序保存轨道，丢包率按轨道类型找第一条。
+	order []*clientTrack
 }
 
 type clientTrack struct {
-	track   media.Track
+	track media.Track
+	// recv 统计这一路收到的 RTP 序号，用来算累计丢包率。
+	recv    *rtp.RecvContext
 	first   uint32
 	started bool
 	video   func(*rtp.Packet) ([]media.Frame, bool)
@@ -156,7 +174,7 @@ func (r *clientReceiver) configure(body []byte) error {
 		if tr == nil {
 			continue
 		}
-		t := &clientTrack{track: tr}
+		t := &clientTrack{track: tr, recv: rtp.NewRecvContext(nil)}
 		switch tr.Codec() {
 		case media.CodecH264:
 			t.video = rtp.NewH264Decoder().Input
@@ -168,6 +186,7 @@ func (r *clientReceiver) configure(body []byte) error {
 			continue
 		}
 		r.tracks[uint8(s.PT)] = t
+		r.order = append(r.order, t)
 		r.mux.OnTrack(tr)
 	}
 	if len(r.tracks) == 0 {
@@ -184,6 +203,8 @@ func (r *clientReceiver) packet(m *description.Media, f format.Format, pkt *pion
 	if t == nil || f.ClockRate() <= 0 {
 		return
 	}
+	// 丢包统计只看原始到达情况，放在时钟同步之前，第一批没有 NTP 的包也要算。
+	t.recv.OnRTP(pkt.SequenceNumber, pkt.Timestamp, 0, uint32(f.ClockRate()), pkt.MarshalSize())
 	if !t.started {
 		t.first, t.started = pkt.Timestamp, true
 	}
@@ -233,4 +254,35 @@ func (r *clientReceiver) writeFrames(t *clientTrack, frames []media.Frame, marke
 	if t.video != nil && marker {
 		r.mux.Flush()
 	}
+}
+
+// LossRate 返回某类轨道从开始拉流以来的累计丢包比例（0 到 1，不是百分数），用于 getMediaInfo。
+// 还没连上、没有任何轨道时是 0，和官方一致。
+func (p *Puller) LossRate(t media.TrackType) float32 {
+	if r := p.receiver.Load(); r != nil {
+		return r.lossRate(t)
+	}
+	return 0
+}
+
+// lossRate 按轨道类型找第一条轨道算累计丢包比例；没有这个类型但只有一条轨道时用那一条，
+// 有多条却没有这个类型时把所有轨道加在一起算。没有应收的包时是 0。
+func (r *clientReceiver) lossRate(t media.TrackType) float32 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	picked := r.order
+	if i := slices.IndexFunc(r.order, func(c *clientTrack) bool { return c.track.Codec().TrackType() == t }); i >= 0 {
+		picked = r.order[i : i+1]
+	} else if len(r.order) == 1 {
+		picked = r.order
+	}
+	var lost, expected uint64
+	for _, c := range picked {
+		lost += c.recv.Lost()
+		expected += c.recv.Expected()
+	}
+	if expected == 0 {
+		return 0
+	}
+	return float32(float64(lost) / float64(expected))
 }

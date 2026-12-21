@@ -248,6 +248,11 @@ func (r *RecvContext) ExpectedInterval() uint64 {
 	return ret
 }
 
+// SetIntervalBase 把区间统计的起点设成「应收 expected 个、累计丢 lost 个」，下次读取区间值时从这里算起。
+func (r *RecvContext) SetIntervalBase(expected uint64, lost int64) {
+	r.lastExpected, r.lastLost = expected, lost
+}
+
 // lostSigned 返回带符号的累计丢包数，重复包会让它变成负数。
 func (r *RecvContext) lostSigned() int64 { return int64(r.Expected()) - int64(r.packets) }
 

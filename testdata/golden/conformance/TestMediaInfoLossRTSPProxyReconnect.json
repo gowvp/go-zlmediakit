@@ -1,0 +1,30 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "loss",
+			"value": {
+				"clean": {
+					"audio": 0,
+					"video": 0
+				},
+				"hook": [
+					{
+						"audio": "number",
+						"video": "number"
+					},
+					"unregist",
+					{
+						"audio": "number",
+						"video": "number"
+					}
+				],
+				"lossy": {
+					"audio": 0.095238097012043,
+					"video": 0.095238097012043
+				}
+			}
+		}
+	]
+}

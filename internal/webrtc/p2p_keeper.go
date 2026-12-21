@@ -199,7 +199,7 @@ func (svc RoomMedia) prepare(p *player, sock media.SockInfo, msg map[string]any)
 		if svc.Registry.Find(media.SchemaRTSP, tuple.Vhost, tuple.App, tuple.Stream) != nil {
 			return errors.New("already publishing")
 		}
-		p.push = &publisher{manager: svc.RTC, PublishRequest: req, frames: make(chan inboundFrame)}
+		p.push = &publisher{manager: svc.RTC, PublishRequest: req, frames: make(chan inboundFrame), stats: newLossStats()}
 	default:
 		return errors.New("the type can not supported")
 	}

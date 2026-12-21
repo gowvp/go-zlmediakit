@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "loss",
+			"value": {
+				"first": 9,
+				"second": -1
+			}
+		}
+	]
+}

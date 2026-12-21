@@ -41,7 +41,7 @@ func (r *Puller) Run(ctx context.Context, sink proxy.MediaSink) error {
 		return err
 	}
 	defer p.close()
-	p.push = &publisher{pc: p.pc, snap: r.Config, frames: make(chan inboundFrame)}
+	p.push = &publisher{pc: p.pc, snap: r.Config, frames: make(chan inboundFrame), stats: newLossStats()}
 	p.pc.OnTrack(p.receiveTrack)
 	cfg := LoadSettings(r.Config)
 	for _, kind := range []pion.RTPCodecType{pion.RTPCodecTypeVideo, pion.RTPCodecTypeAudio} {

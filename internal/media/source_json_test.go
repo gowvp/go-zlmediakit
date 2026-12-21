@@ -201,12 +201,60 @@ func TestSourceJSONWithoutLoss(t *testing.T) {
 	}
 }
 
-// TestTrackLossFallback 丢包率取不到（-1）时沿用上一条取到的值，和官方「rtp 只有一个统计器」的处理一致。
+// TestTrackLossFallback 官方把 codec_type 当编码 ID 换轨道类型，音频（1）被当成 H265 换成视频，
+// 所以音频和视频轨道都取到视频的丢包率 0.5（官方版 getMediaInfo 实测两条轨道 loss 相同）。
 func TestTrackLossFallback(t *testing.T) {
 	s := videoOnlySource(t)
 	tracks := s.JSON(true)["tracks"].([]any)
-	// 轨道顺序是音频、视频；音频取不到丢包率（-1），此时没有上一个值，保持 -1；视频是 0.5。
-	if tracks[0].(map[string]any)["loss"] != float64(-1) || tracks[1].(map[string]any)["loss"] != 0.5 {
+	// 轨道顺序是音频、视频。
+	if tracks[0].(map[string]any)["loss"] != 0.5 || tracks[1].(map[string]any)["loss"] != 0.5 {
 		t.Errorf("loss = %v %v", tracks[0].(map[string]any)["loss"], tracks[1].(map[string]any)["loss"])
+	}
+}
+
+// registOrigin 是实现了 RegistLossRater 的来源：on 控制注册通知是否带 loss，取值固定。
+type registOrigin struct {
+	fakeOrigin
+	on bool
+}
+
+// LossRate 返回普通查询的丢包率。
+func (o *registOrigin) LossRate(TrackType) float32 { return 3 }
+
+// RegistLoss 返回注册通知是否带 loss。
+func (o *registOrigin) RegistLoss() bool { return o.on }
+
+// RegistLossRate 返回注册通知里的丢包率。
+func (o *registOrigin) RegistLossRate(TrackType, string) float32 { return 100 }
+
+// TestRegistJSONLoss 注册通知的 loss：来源实现了 RegistLossRater 且声明带 loss 时用它的取值，
+// 声明不带时轨道里没有 loss 字段；没有实现的来源，国标推流带当前丢包率（假来源固定返回 0.5），其余不带。
+func TestRegistJSONLoss(t *testing.T) {
+	loss := func(s *Source) any {
+		tracks := s.RegistJSON()["tracks"].([]any)
+		v, ok := tracks[0].(map[string]any)["loss"]
+		if !ok {
+			return "absent"
+		}
+		return v
+	}
+	s := videoOnlySource(t)
+	o := &registOrigin{fakeOrigin: *s.getOrigin().(*fakeOrigin), on: true}
+	s.SetOrigin(o)
+	if got := loss(s); got != 100.0 {
+		t.Errorf("带 loss 的来源应取注册取值 100，实际 %v", got)
+	}
+	o.on = false
+	if got := loss(s); got != "absent" {
+		t.Errorf("声明不带 loss 时应没有该字段，实际 %v", got)
+	}
+	rtp := videoOnlySource(t)
+	if got := loss(rtp); got != "absent" {
+		t.Errorf("RTMP 推流的注册通知不带 loss，实际 %v", got)
+	}
+	gb := videoOnlySource(t)
+	gb.SetOrigin(&fakeOrigin{typ: OriginRTPPush, tracks: rtp.getOrigin().(*fakeOrigin).tracks})
+	if got := loss(gb); got != 0.5 {
+		t.Errorf("国标推流的注册通知应带当前丢包率 0.5，实际 %v", got)
 	}
 }

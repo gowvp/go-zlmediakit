@@ -1,0 +1,19 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "loss",
+			"value": {
+				"rtmp": {
+					"audio": 0,
+					"video": 0
+				},
+				"rtsp": {
+					"audio": 0,
+					"video": 0
+				}
+			}
+		}
+	]
+}

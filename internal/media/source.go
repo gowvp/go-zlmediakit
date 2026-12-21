@@ -83,6 +83,14 @@ type TotalReaderCounter interface{ TotalReaders() int }
 // LossRater 返回某类轨道的丢包率，没有统计时返回 -1。
 type LossRater interface{ LossRate(t TrackType) float32 }
 
+// RegistLossRater 由注册通知里带 loss 的来源实现。官方在流所属线程里生成注册通知才有 loss，
+// WebRTC 推流在收到第一个包、还没统计它时就发出通知，只有来源自己知道这个时序，所以由来源提供取值；
+// 读取的同时也会开始下一个统计区间。RegistLoss 为假时通知里不带 loss。
+type RegistLossRater interface {
+	RegistLoss() bool
+	RegistLossRate(t TrackType, schema string) float32
+}
+
 // SubscribeRTP 让不同协议的推流共用同一份帧缓存。来源还没有复用器时，播放端不会建立空订阅。
 func (s *Source) SubscribeRTP() *ring.Subscriber[Frame] {
 	mux, err := MuxerFromSource(s)

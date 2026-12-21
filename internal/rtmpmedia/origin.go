@@ -21,6 +21,7 @@ var (
 	_ media.PlayerLister  = (*Stream)(nil)
 	_ media.TrackProvider = (*Stream)(nil)
 	_ media.RecordState   = (*Stream)(nil)
+	_ media.LossRater     = (*Stream)(nil)
 )
 
 // sockInfo 把推流或播放连接的两端地址转成 media.SockInfo；地址缺失或写法不对时返回 nil。
@@ -56,6 +57,29 @@ func (p *Publisher) SetPullPeer(peer rtmp.Peer) {
 	}
 	s.sock = sock
 }
+
+// SetLossRate 绑定拉流端的丢包率统计。每次重连换新的拉流端，由代理在建好输出后重新绑定；传 nil 表示没有统计。
+func (p *Publisher) SetLossRate(rate func(media.TrackType) float32) {
+	if rate == nil {
+		p.stream.loss.Store(nil)
+		return
+	}
+	p.stream.loss.Store(&rate)
+}
+
+// LossRate 实现 media.LossRater：有拉流端统计就返回它的值，没有统计（推流、点播、其他协议的代理）时是 -1，和官方一致。
+func (s *Stream) LossRate(t media.TrackType) float32 {
+	if fn := s.loss.Load(); fn != nil {
+		return (*fn)(t)
+	}
+	return -1
+}
+
+// RegistLoss 实现 media.RegistLossRater：只有绑定了拉流端统计的代理，注册通知才带 loss。
+func (s *Stream) RegistLoss() bool { return s.loss.Load() != nil }
+
+// RegistLossRate 实现 media.RegistLossRater：代理的注册通知直接读拉流端当前的累计值。
+func (s *Stream) RegistLossRate(t media.TrackType, _ string) float32 { return s.LossRate(t) }
 
 // parsePort 把端口文字转成数字，不是合法端口时返回 0。
 func parsePort(s string) uint16 {

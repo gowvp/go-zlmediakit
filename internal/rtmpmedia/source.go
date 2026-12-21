@@ -23,7 +23,8 @@ type Stream struct {
 	playback     Playback
 	reg          *Registry
 	key          string
-	pullURL      string // 代理和点播填写上游地址或文件路径。
+	pullURL      string                                        // 代理和点播填写上游地址或文件路径。
+	loss         atomic.Pointer[func(media.TrackType) float32] // 代理拉流端提供的丢包率统计，没有时为空。
 	cfg          Config
 	mu           sync.Mutex
 	meta         any

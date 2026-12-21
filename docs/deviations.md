@@ -36,6 +36,8 @@
 | WebRTC `[rtc]` 内部调优项 | `nackMaxSize`、`nackMaxMS`、`nackMaxCount`、`nackIntervalRatio`、`nackRtpSize`、`nackAudioRtpSize`、`maxRtpCacheMS`、`maxRtpCacheSize`、`jitterAudioMaxCache`、`jitterAudioMaxJump`、`jitterAudioMaxMS`、`max_stun_retry`、`datachannel_echo`、`rembBitRate`（与 TWCC 切换）、`iceTransportPolicy`（候选对过滤）、`iceSessionTimeoutSec`（UDP ICE 会话空闲踢线）等键驱动 C++ `Nack`、`RtpTrack`、`IceTransport`、`IceSession` 内部队列与定时器 | 键与默认值在 `getServerConfig`/`setServerConfig` 中与官方版一致，值读入 `internal/webrtc.Settings`；pion `SettingEngine` 只映射 NAT、网卡、ICE 凭证、端口范围、lite 等网络项；播放会话另按 `timeoutSec` 检查握手和 RTCP 活动 | pion 不提供与 ZLM 一模一样的 NACK/jitter 实现；对外配置必须保留以便 owl 与运维脚本不改键名；行为差异属 C 级（客户端看不到），由后续 WebRTC 卡用黑盒与媒体对照补齐 |
 | FFmpeg 子进程：启动前失败 | `ffmpeg.bin` 不存在或命令行切分失败时，官方版已经 fork 出子进程，日志文件名是 `ffmpeg.log.<子进程号>`，里面有日志头，再加 `execv` 失败原因或 `parse cmd line failed: …, pos: …` | Go 版没有这个子进程，日志由 MediaServer 自己写，文件名里的数字是 MediaServer 自己的进程号，日志头和失败原因的内容与官方版一致；响应（默认图或占位文件）与磁盘上的截图占位也与官方一致 | Go 用 `os/exec` 直接启动，启动失败时没有子进程可用；只有日志文件名里的数字不同（`internal/ffmpeg/childlog.go` 的 `logStartFailure`、`logParseFailure`，对应用例 `internal/ffmpeg/process_unix_test.go`） |
 | deleteSnapDirectory 递归删除 | `opendir` 会跟随符号链接进入其它目录 | 不跟随符号链接，只删路径上的真实目录项 | 截图目录内正常情况下不会有符号链接；只有人为放置时可见（`internal/snap/delete.go` 的 `deletePath`，用例 `internal/snap/delete_unix_test.go`） |
+| WHIP 只推视频的注册通知 | RTSP 只有未就绪的视频，fMP4、RTMP 和 TS 有就绪的视频和静音音轨，HLS 的 tracks 为空 | 这五种协议都带就绪的视频和静音音轨 | Go 的 publisher.register 等复用器触发 AllTrackReady 后才登记 RTSP、TS 和 fMP4，RTMP 在媒体包入环后登记，HLS 也保留轨道。两端轨道对照见 ZLM-146 评论 3397 |
+| RTSP 拉流代理的注册通知 | 上游视频缺 6/63 个包时，RTSP 的 loss 为 0，RTMP、TS 和 fMP4 约为 0.0952 | 四种协议都约为 0.0952 | Go 的代理等输出就绪后登记，由 Hook 协程读取当时的累计值，样本里已包含缺口。见 ZLM-146 评论 3397 |
 
 ## 测试里如何放宽
 
@@ -43,6 +45,8 @@
 
 | 模块 | 测试里如何放宽 |
 |------|----------------|
+| WHIP 只推视频的注册通知 | conformance/media_loss_test.go 的 lossHookEvents 和 lossRegistrations 比较视频轨道 loss，不比静音轨和 ready。默认配置核对停推前四种协议，HLS 在停推后注册，不影响在播查询 |
+| RTSP 拉流代理的注册通知 | conformance/media_loss_test.go 的 lossRegistEvents 只检查注册通知的 loss 字段存在且为数字，详情和重连仍对照具体数值 |
 | 日志 | 不把日志格式和文字纳入金样或逐字对照。`internal/logx/logx_test.go` 验证 0～4 到 slog 级别的映射和级别过滤，`internal/logx/rolling_test.go` 验证按天、按大小滚动，`internal/cli/cli_test.go` 的 `TestParseHelpAndVersionText` 验证 `--help` 与日志选项解析。没有官方日志文字对照，也不需要。 |
 | 请求体 / Hook 响应体的 JSON 解析 | `internal/jsonx/parse_test.go` 的 `parseDeviations` 列出 9 个接受/拒绝结论与官方版不同的畸形用例；`TestParseGoldenReader` 用 Go 版结论替换这些用例的期望，其余金样用例仍按官方版接受/拒绝并比对写出；`TestParseDeviationsStillDeviate` 防止差异表过时。 |
 | 解析后再写回的 JSON | `TestParseGoldenReader` 对名称以 `cmt_` 开头及 `num_leading_zero` 的用例不比对写回文本，只检查是否接受；`internal/jsonx/marshal_test.go` 的 `TestMarshalGoldenWrite` 跳过带注释输入，对其余输入逐字节比对写回文本（至少 170 条）。响应和 Hook 请求体不产生注释。 |
