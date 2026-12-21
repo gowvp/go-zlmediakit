@@ -265,6 +265,7 @@ func (s *session) onPublishResult(alive bool, saved uint32, pub Publisher, err e
 		s.log.Info("RTMP 推流开始", "url", s.info.ShortURL())
 		s.fail(s.sendStatus("level", "status", "code", "NetStream.Publish.Start",
 			"description", "Started publishing stream.", "clientid", clientID))
+		s.setSocketFlags()
 	}
 }
 
@@ -389,6 +390,7 @@ func (s *session) startPlaying(src Source) error {
 		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
 	}
 	s.subC = s.sub.C()
+	s.setSocketFlags()
 	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
 	return nil
 }

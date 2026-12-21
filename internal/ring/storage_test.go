@@ -10,7 +10,7 @@ import (
 func gopShape[T any](s *storage[T]) []int {
 	var out []int
 	for _, g := range s.gops {
-		out = append(out, len(g))
+		out = append(out, len(g.items))
 	}
 	return out
 }
@@ -19,7 +19,7 @@ func gopShape[T any](s *storage[T]) []int {
 func writeSeq(s *storage[string], seq string) {
 	for _, c := range seq {
 		isKey := c >= 'A' && c <= 'Z'
-		s.write(Item[string]{Data: string(c), Key: isKey})
+		s.write([]string{string(c)}, isKey)
 	}
 }
 

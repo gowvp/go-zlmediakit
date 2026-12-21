@@ -41,6 +41,7 @@ type Config struct {
 	HandshakeSeconds int          // rtmp.handshakeSecond：连接建立后这么久既没推流也没播放就断开
 	KeepAliveSeconds int          // rtmp.keepAliveSecond：推流端这么久没有数据就断开，也是发送超时
 	EnableVhost      bool         // general.enableVhost：是否按域名区分虚拟主机
+	MergeWriteMS     int          // general.mergeWriteMS：推流或播放成功时为正就开启连接级合并发送
 	FlowThresholdKB  int          // general.flowThreshold：流量统计的上报阈值，单位 KB
 	Secure           bool         // 是否是 RTMPS 连接（只影响 MediaInfo.Protocol 和会话类型名）
 	Logger           *slog.Logger // 日志，为空时使用 slog.Default()
@@ -56,12 +57,13 @@ func DefaultConfig() Config {
 }
 
 // ConfigFrom 从配置快照读出 RTMP 服务的各项：rtmp.handshakeSecond、rtmp.keepAliveSecond、
-// general.enableVhost、general.flowThreshold；secure 为真表示这是 RTMPS 监听。
+// general.enableVhost、general.mergeWriteMS、general.flowThreshold；secure 为真表示这是 RTMPS 监听。
 func ConfigFrom(snap *config.Snapshot, secure bool) Config {
 	return Config{
 		HandshakeSeconds: snap.Int("rtmp.handshakeSecond"),
 		KeepAliveSeconds: snap.Int("rtmp.keepAliveSecond"),
 		EnableVhost:      snap.Bool("general.enableVhost"),
+		MergeWriteMS:     snap.Int("general.mergeWriteMS"),
 		FlowThresholdKB:  snap.Int("general.flowThreshold"),
 		Secure:           secure,
 	}

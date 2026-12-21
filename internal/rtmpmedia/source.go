@@ -457,8 +457,45 @@ func (s *Stream) countPacketLocked(pkt *rtmp.Packet) {
 
 // cachePacketLocked 经合并写缓冲把包写入环；调用方须持有 s.mu。
 func (s *Stream) cachePacketLocked(pkt *rtmp.Packet) {
-	flush, keyPos := s.pktCache.inputPacket(pkt)
+	s.ensureRingLocked()
+	flush, keyPos := s.pktCache.inputPacket(pkt, s.mergeWriteMS())
 	s.writeBatchToRingLocked(flush, keyPos)
+}
+
+// ensureRingLocked 在第一个包进缓冲时就建好 GOP 环，并在元数据已到时登记这路流，和官方 onWrite 先建环再入缓冲的顺序一致；
+// 这样开了合并写，播放端也不必等第一批刷出才能找到流。调用方须持有 s.mu。
+func (s *Stream) ensureRingLocked() {
+	if s.proxyRing != nil {
+		return
+	}
+	s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
+	if s.hasMeta {
+		s.reg.register(s)
+	}
+}
+
+// mergeWriteMS 重新取一次当前的 general.mergeWriteMS，让热加载对已在推的流立即生效。
+func (s *Stream) mergeWriteMS() int {
+	return s.reg.cfg().MergeWriteMS
+}
+
+// flushCacheLocked 把合并写缓冲里还没发出的包写进环，关环之前调用，保证尾包不丢；环还没建立时缓冲里的包无人可读，直接丢弃。
+// 调用方须持有 s.mu。
+func (s *Stream) flushCacheLocked() {
+	pkts, keyPos := s.pktCache.flush()
+	if s.proxyRing != nil {
+		s.writeBatchToRingLocked(pkts, keyPos)
+	}
+}
+
+// clearCache 同时清掉合并写缓冲和 GOP 环，和官方 clearCache 一样，让下一批观众从新的关键帧开始。
+func (s *Stream) clearCache() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pktCache.clear()
+	if s.proxyRing != nil {
+		s.proxyRing.ClearCache()
+	}
 }
 
 // writeBatchToRingLocked 把一批缓冲包写入 GOP 环；与官方 onFlush 里 key_pos 语义一致。
@@ -466,23 +503,9 @@ func (s *Stream) writeBatchToRingLocked(pkts []*rtmp.Packet, keyPos bool) {
 	if len(pkts) == 0 {
 		return
 	}
-	if s.proxyRing == nil {
-		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
-		if s.hasMeta {
-			s.reg.register(s)
-		}
-	}
-	ringKey := keyPos
-	if !s.haveVideo {
-		ringKey = true
-	}
-	for i, pkt := range pkts {
-		k := ringKey && i == 0
-		if s.haveVideo && pkt.Type != rtmp.TypeVideo {
-			k = false
-		}
-		s.proxyRing.Write(pkt, k)
-	}
+	s.ensureRingLocked()
+	// 和 RtmpMediaSource::onFlush 一样按批占用环容量，纯音频只保留最新的一批。
+	s.proxyRing.WriteBatch(pkts, keyPos || !s.haveVideo)
 }
 
 // addConfig 保存配置帧：同类型后来的包替换先前的，调用方须持有 s.mu。
@@ -588,6 +611,7 @@ func (s *Stream) Stop(hold time.Duration) {
 // closeRing 关闭 GOP 环，订阅它的播放连接随之结束；环还没建立时什么也不做。
 func (s *Stream) closeRing() {
 	s.mu.Lock()
+	s.flushCacheLocked()
 	r := s.proxyRing
 	s.mu.Unlock()
 	if r != nil {

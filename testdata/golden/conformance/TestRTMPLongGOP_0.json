@@ -1,0 +1,35 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"audio": 374,
+					"first": 0,
+					"packets": 751,
+					"video": 375
+				},
+				{
+					"audio": 374,
+					"first": 0,
+					"packets": 751,
+					"video": 375
+				},
+				{
+					"audio": 374,
+					"first": 0,
+					"packets": 751,
+					"video": 375
+				},
+				{
+					"audio": 75,
+					"first": 12020,
+					"packets": 151,
+					"video": 0
+				}
+			]
+		}
+	]
+}

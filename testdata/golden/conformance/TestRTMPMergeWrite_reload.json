@@ -1,0 +1,37 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"after": {
+						"batched": true,
+						"complete": true
+					},
+					"before": {
+						"batched": false,
+						"complete": true
+					}
+				},
+				{
+					"after": {
+						"batched": true,
+						"complete": true
+					},
+					"before": {
+						"batched": false,
+						"complete": true
+					}
+				},
+				{
+					"late": {
+						"batched": true,
+						"complete": true
+					}
+				}
+			]
+		}
+	]
+}

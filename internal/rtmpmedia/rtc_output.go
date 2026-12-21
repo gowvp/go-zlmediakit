@@ -74,7 +74,7 @@ func (o *rtcOutput) InputFrame(f media.Frame) bool {
 
 // clearCache 在最后一名观众离开后清掉旧帧，让按需播放从新的关键帧开始。
 func (o *rtcOutput) clearCache() {
-	o.stream.proxyRing.ClearCache()
+	o.stream.clearCache()
 }
 
 // ReaderCount 提供当前包环的读者数，让复用器可以合计各协议观众。

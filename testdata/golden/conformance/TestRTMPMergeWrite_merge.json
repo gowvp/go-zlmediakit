@@ -1,0 +1,25 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"run": {
+						"batched": true,
+						"complete": true,
+						"first_delayed": true
+					}
+				},
+				{
+					"run": {
+						"batched": true,
+						"complete": true,
+						"first_delayed": true
+					}
+				}
+			]
+		}
+	]
+}

@@ -39,6 +39,9 @@ type Config struct {
 	Muxer media.MuxerConfig
 	// Sink 是首帧识别和转协议共用的轨道等待和缓存设置。
 	Sink media.SinkConfig
+	// MergeWriteMS 对应 general.mergeWriteMS：为正时播放端按这个时间窗成批收到数据，0 或负数表示逐包发出。
+	// 每个包到来时都重新取一次配置，所以热加载后立即对已在推的流生效。
+	MergeWriteMS int
 }
 
 // ConfigFrom 从配置快照读出 RTMP 媒体源用到的各项：rtmp.directProxy、rtmp.enhanced、
@@ -51,6 +54,7 @@ func ConfigFrom(snap *config.Snapshot) Config {
 		ContinuePushMS: snap.Int("protocol.continue_push_ms"),
 		MaxStreamWait:  snap.Duration("general.maxStreamWaitMS", time.Millisecond),
 		EnableVhost:    snap.Bool("general.enableVhost"),
+		MergeWriteMS:   snap.Int("general.mergeWriteMS"),
 		Muxer: media.MuxerConfig{
 			NoneReaderDelay: snap.Duration("general.streamNoneReaderDelayMS", time.Millisecond),
 			GopCache:        snap.Int("rtp_proxy.gop_cache"),

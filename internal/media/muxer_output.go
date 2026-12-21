@@ -75,16 +75,20 @@ func (d *Demand) OnReaderChanged(size int) {
 }
 
 // Admit 在输入一帧之前调用，返回这帧是否要处理。需要清缓存时调用 clear 清一次（不再处理旧数据）。
+// clear 在释放 Demand 锁之后才调用：它通常要拿输出自己的锁，而输出持锁时会反过来通知 OnReaderChanged，
+// 在持有 Demand 锁时回调会造成两把锁次序相反而互等。Admit 由推流协程逐帧串行调用，标记在解锁前已复位，所以不会重复清。
 func (d *Demand) Admit(clear func()) bool {
 	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.clearCache && d.demand {
+	needClear := d.clearCache && d.demand
+	if needClear {
 		d.clearCache = false
-		if clear != nil {
-			clear()
-		}
 	}
-	return d.enabled || !d.demand
+	admit := d.enabled || !d.demand
+	d.mu.Unlock()
+	if needClear && clear != nil {
+		clear()
+	}
+	return admit
 }
 
 // Enabled 返回输出现在是否需要数据：缓存还没清掉时仍返回真，好让帧进来触发清理。

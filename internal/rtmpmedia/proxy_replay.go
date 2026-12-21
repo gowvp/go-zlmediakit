@@ -25,6 +25,7 @@ func (p *Publisher) DetachProxy(direct string) bool {
 	p.replay = proxyReplay{waiting: true, last: p.replay.last}
 	if direct == media.SchemaRTMP {
 		s.mu.Lock()
+		s.flushCacheLocked()
 		r := s.proxyRing
 		s.proxyRing = nil
 		s.reg.mu.Lock()
@@ -136,6 +137,7 @@ func (s *Stream) resetProxyTracks() error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.pktCache.clear()
 	if s.proxyRing != nil {
 		s.proxyRing.ClearCache()
 	}

@@ -280,7 +280,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [ ] PROTO-010 RTSP 异步可配置鉴权
 - [x] PROTO-011 RTSP/RTSPS 直播输出 ★（测试：`conformance/rtsp_live_test.go`）
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
-- [x] PROTO-013 RTMP 播放服务器（测试：`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`）
+- [x] PROTO-013 RTMP 播放服务器，支持 general.mergeWriteMS 合并发送，GOP 缓存按批次计数，已有连接保留开播时的套接字设置（测试：`internal/rtmp/socket_flags_test.go`、`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`conformance/rtmp_merge_write_test.go`、`conformance/rtmp_long_gop_test.go`、`internal/rtmpmedia/packet_cache_test.go`）
 - [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
 - [x] PROTO-015 RTMP 播放器客户端（测试：`conformance/rtmp_client_test.go`）
 - [x] PROTO-016 RTMP 推流客户端（测试：`conformance/rtmp_client_test.go`）

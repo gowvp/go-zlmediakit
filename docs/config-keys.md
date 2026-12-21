@@ -26,7 +26,7 @@
 | `general.listen_ip` | general | :: | ZLM-63 | `internal/netx/layout_test.go:TestLayout_FromLoadedConfig` |
 | `general.maxStreamWaitMS` | general | 15000 | ZLM-51 |  |
 | `general.mediaServerId` | general | 启动时随机生成 16 位 | ZLM-67 |  |
-| `general.mergeWriteMS` | general | 0 | ZLM-63 |  |
+| `general.mergeWriteMS` | general | 0 | ZLM-63 | `conformance/rtmp_merge_write_test.go:TestRTMPMergeWrite`（RTMP 播放；其他协议见各自用例） |
 | `general.resetWhenRePlay` | general | 1 | ZLM-52 |  |
 | `general.streamNoneReaderDelayMS` | general | 20000 | ZLM-50 | `internal/rtpserver/process_test.go:TestProcessNoneReaderClose` |
 | `general.unready_frame_cache` | general | 100 | ZLM-52 |  |

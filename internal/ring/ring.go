@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	// DefaultMaxSize 是缓存总条数上限的常用默认值（官方版 RingBuffer 的默认值）。
+	// DefaultMaxSize 是缓存总批数上限的常用默认值（官方版 RingBuffer 的默认值）。
 	DefaultMaxSize = 1024
 	// DefaultMaxGop 是缓存 GOP 个数上限的常用默认值（官方版 RingBuffer 的默认值）。
 	DefaultMaxGop = 1
@@ -85,7 +85,7 @@ type Ring[T any] struct {
 	draining  bool      // 是否已有 goroutine 在依次执行 pending 里的回调
 }
 
-// New 创建一个环。maxSize 是缓存总条数上限（小于 MinSize 会抬到 MinSize），maxGop 是缓存 GOP 个数上限，
+// New 创建一个环。maxSize 是缓存总批数上限（小于 MinSize 会抬到 MinSize），maxGop 是缓存 GOP 个数上限，
 // onReaders 在订阅者数量变化时被回调（可以为 nil）：创建时先回调一次 0，之后每次增减都回调最新的数量，
 // 所有回调按发生顺序依次执行，回调里可以再调用本环的方法。
 func New[T any](maxSize, maxGop int, onReaders func(int)) *Ring[T] {
@@ -102,20 +102,26 @@ func New[T any](maxSize, maxGop int, onReaders func(int)) *Ring[T] {
 
 // Write 写入一条数据：先非阻塞地投递给所有订阅者（队列满的订阅者被踢掉），再写入 GOP 缓存。
 func (r *Ring[T]) Write(data T, key bool) {
-	it := Item[T]{Data: data, Key: key}
+	r.WriteBatch([]T{data}, key)
+}
+
+// WriteBatch 把整批作为一个缓存单位，读者仍逐条收到数据。写入和订阅共用锁，避免订阅者只看到半批。
+// 时间复杂度为 O(批内条数 × (订阅数 + 1))，队列满时只移除对应的慢读者。
+func (r *Ring[T]) WriteBatch(batch []T, key bool) {
+	if len(batch) == 0 {
+		return
+	}
 	r.mu.Lock()
 	if r.closed {
 		r.mu.Unlock()
 		return
 	}
 	for s := range r.subs {
-		select {
-		case s.ch <- it:
-		default:
+		if !s.offerBatch(batch, key) {
 			r.detach(s, ErrSlowSubscriber)
 		}
 	}
-	r.st.write(it)
+	r.st.write(batch, key)
 	if key {
 		// 只遍历有读者的按需输出，最多 RTSP、TS 和 fMP4 三组。
 		for _, group := range r.groups {
@@ -124,6 +130,18 @@ func (r *Ring[T]) Write(data T, key bool) {
 	}
 	r.mu.Unlock()
 	r.flushEvents()
+}
+
+// offerBatch 非阻塞地逐条投递，首条数据沿用批次的 GOP 标记，让实时播放与回放顺序一致。
+func (s *Subscriber[T]) offerBatch(batch []T, key bool) bool {
+	for i, data := range batch {
+		select {
+		case s.ch <- Item[T]{Data: data, Key: key && i == 0}:
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // Subscribe 加入一个订阅者：先把缓存里的 GOP 放进它的队列，再接收实时数据，两者在同一把锁里衔接，不会漏也不会重。
