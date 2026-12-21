@@ -115,7 +115,7 @@
 | `record.fileBufSize` | record | 65536 | ZLM-25 |  |
 | `record.fileRepeat` | record | 0 | ZLM-22 |  |
 | `record.sampleMS` | record | 500 | ZLM-22 |  |
-| `rtc.bfilter` | rtc | 0 | ZLM-19 |  |
+| `rtc.bfilter` | rtc | 0 | ZLM-19 | `conformance/webrtc_bfilter_test.go:TestWebRTCBFilter` |
 | `rtc.datachannel_echo` | rtc | 1 | ZLM-15 | `conformance/webrtc_room_test.go:TestRTCDataChannel` |
 | `rtc.enableTurn` | rtc | 1 | ZLM-14 |  |
 | `rtc.externIP` | rtc |  | ZLM-19 |  |

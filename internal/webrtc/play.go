@@ -53,6 +53,7 @@ type playTrack struct {
 	inbound                bool
 	duplex                 bool
 	aac                    []byte
+	bfilter                *bFrameFilter // 仅 rtc.bfilter 与 rtsp.directProxy 同时开启且来源为 H.264 时存在。
 	sender                 *pion.RTPSender
 	local                  *pion.TrackLocalStaticRTP
 	encode                 func(media.Frame) []*rtp.Packet
@@ -208,6 +209,10 @@ func (tr *playTrack) bind(pc *pion.PeerConnection, index int, snap *config.Snaps
 	tr.lowLatency = snap.Bool("rtp.lowLatency")
 	tr.immediate = snap.Bool("rtsp.lowLatency")
 	tr.mergeMS = uint64(max(0, snap.Int("general.mergeWriteMS")))
+	// 官方版的 B 帧过滤挂在直通 RTP 的发送路径上，directProxy 关闭时不会生效。
+	if tr.codec == media.CodecH264 && snap.Bool(KeyBFilter) && snap.Bool("rtsp.directProxy") {
+		tr.bfilter = &bFrameFilter{}
+	}
 	return tr.packetizer(snap)
 }
 
@@ -301,7 +306,7 @@ func (tr *playTrack) batch(pkt *rtp.Packet) []*rtp.Packet {
 	return ready
 }
 
-// send 写入当前会话的 SRTP 轨道，首帧前补发配置，音频按采样数保持时钟连续。
+// send 写入当前会话的 SRTP 轨道，首帧前补发配置，音频按采样数保持时钟连续；开启 B 帧过滤时在配置之后过滤视频包。
 func (tr *playTrack) send(pkt *rtp.Packet) error {
 	var packet pionrtp.Packet
 	if err := packet.Unmarshal(pkt.RTP()); err != nil {
@@ -320,6 +325,9 @@ func (tr *playTrack) send(pkt *rtp.Packet) error {
 		tr.nextAudio = packet.Timestamp + uint32(len(packet.Payload))
 	}
 	tr.started = true
+	if tr.bfilter != nil && !tr.bfilter.process(&packet) {
+		return nil
+	}
 	return tr.local.WriteRTP(&packet)
 }
 

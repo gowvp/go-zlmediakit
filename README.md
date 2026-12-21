@@ -419,7 +419,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### RTC WebRTC
 
-- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★（测试：`conformance/webrtc_media_test.go`）
+- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★，支持 rtc.bfilter 过滤 H.264 B 帧（测试：`conformance/webrtc_media_test.go`、`conformance/webrtc_bfilter_test.go`、`internal/webrtc/bfilter_test.go`）
 - [x] RTC-002 WebRTC 推流，支持 H264、H265、VP8、VP9、AV1、Opus、PCMA、PCMU（测试：`conformance/whip_test.go`、`conformance/webrtc_codecs_test.go`）
 - [x] RTC-003 WHIP 推流端点及同名 RTMP 拉流解码 H264（测试：`conformance/whip_test.go`）
 - [x] RTC-004 WHEP 播放端点（测试：`conformance/whip_test.go`）

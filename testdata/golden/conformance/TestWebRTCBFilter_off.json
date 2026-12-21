@@ -1,0 +1,23 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"fragmented": true,
+					"keyframe": true,
+					"paramSets": true,
+					"sliceB": true
+				},
+				{
+					"fragmented": true,
+					"keyframe": true,
+					"paramSets": true,
+					"sliceB": true
+				}
+			]
+		}
+	]
+}
