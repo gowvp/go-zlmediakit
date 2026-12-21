@@ -424,7 +424,8 @@ func flowCases() []flowCase {
 		{"推流连接达到阈值", 1, true, false, true, false},
 		{"没达到阈值不上报", 100, false, false, false, false},
 		{"阈值为零时没发数据也上报", 0, false, true, true, true},
-		{"阈值为负数按零处理", -3, false, true, true, true},
+		{"负阈值转成大额无符号字节数", -3, false, false, false, false},
+		{"阈值乘 1024 后溢出为零", 1 << 22, false, true, true, true},
 	}
 }
 
@@ -459,7 +460,7 @@ func runFlowCase(t *testing.T, tc flowCase) *FlowReport {
 	return &r
 }
 
-// TestFlowReportThreshold 连接结束时收发的总量达到 general.flowThreshold 才上报流量统计；阈值为 0 或负数时每条连接都上报。
+// TestFlowReportThreshold 连接结束时收发的总量达到 general.flowThreshold 才上报流量统计；阈值换算成 32 位字节数为零时每条连接都上报。
 func TestFlowReportThreshold(t *testing.T) {
 	t.Parallel()
 	for _, tc := range flowCases() {
@@ -527,5 +528,25 @@ func TestSessionStateHelpers(t *testing.T) {
 	failed.fail(first)
 	if !failed.closing || failed.endKind != endShutdown || !errors.Is(failed.endErr, first) {
 		t.Errorf("出错时应该按主动关闭结束: kind=%v err=%v", failed.endKind, failed.endErr)
+	}
+}
+
+// TestManagerUnsignedMillis 用已建立四秒的会话核对冷启动时限，避免靠调度和长时间等待判断溢出。
+func TestManagerUnsignedMillis(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		seconds int
+		expired bool
+	}{
+		{-1, false}, {0, true}, {1, true}, {15, false},
+		{4294967, false}, {4294968, true},
+	} {
+		cfg := DefaultConfig()
+		cfg.HandshakeSeconds = tc.seconds
+		s := session{srv: NewServer(cfg, nil), created: time.Now().Add(-4 * time.Second)}
+		s.onManager()
+		if s.closing != tc.expired {
+			t.Errorf("握手时限 %d 秒，关闭=%t，期望 %t", tc.seconds, s.closing, tc.expired)
+		}
 	}
 }

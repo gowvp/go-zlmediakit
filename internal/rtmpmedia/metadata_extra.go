@@ -1,6 +1,8 @@
 package rtmpmedia
 
 import (
+	"maps"
+
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
@@ -63,12 +65,13 @@ func trackMediaReady(t media.Track) bool {
 	}
 }
 
-// ensureStandardMetaFields 为 onMetaData 补上官方版常见的 duration/fileSize 缺省字段，避免 AMF 长度与金样不一致。
+// ensureStandardMetaFields 在副本上补齐重封装需要的默认字段，避免影响原包直通的元数据。
 func ensureStandardMetaFields(meta any) any {
 	m, err := amfObject(meta)
 	if err != nil {
 		return meta
 	}
+	m = maps.Clone(m)
 	if _, ok := m["duration"]; !ok {
 		m["duration"] = 0.0
 	}

@@ -1,0 +1,41 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "未握手、推流、TLS 推流、三路仍登记",
+			"value": {
+				"-1/-1": [
+					true,
+					true,
+					true,
+					true
+				],
+				"-1/1": [
+					true,
+					false,
+					false,
+					false
+				],
+				"0/0": [
+					false,
+					false,
+					false,
+					false
+				],
+				"1/-1": [
+					false,
+					true,
+					true,
+					false
+				],
+				"1/1": [
+					false,
+					false,
+					false,
+					false
+				]
+			}
+		}
+	]
+}

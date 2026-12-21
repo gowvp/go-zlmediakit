@@ -18,6 +18,12 @@ type ByteCounter interface {
 	AddBytes(t media.TrackType, n uint64)
 }
 
+// initialConfigs 记录首个媒体包之前的配置。重复配置都算字节，播放只需要每轨最后一份。
+type initialConfigs struct {
+	frames       []*rtmp.Packet
+	video, audio uint64
+}
+
 // Stream 是一路 RTMP 媒体源：元数据、配置帧缓存、GOP 环与可选的解复用/复用桥接。
 type Stream struct {
 	playback     Playback
@@ -28,12 +34,14 @@ type Stream struct {
 	cfg          Config
 	mu           sync.Mutex
 	meta         any
+	rawMeta      any // 原包先登记时，首播使用推流端声明，不能由重封装轨道信息覆盖。
 	hasMeta      bool
 	haveVideo    bool
 	recreateMeta bool
 
-	configs []*rtmp.Packet
-	players []media.Player
+	configs              []*rtmp.Packet
+	rawConfig, muxConfig initialConfigs // 直通与重封装可能先后启用，首个媒体包决定对外可见的来源。
+	players              []media.Player
 
 	demand        *media.Demand // 只有帧转 RTMP 时按订阅人数决定是否继续封包。
 	proxyRing     *ring.Ring[*rtmp.Packet]
@@ -62,9 +70,10 @@ type Stream struct {
 	lost            atomic.Bool // 登记时发现同名流已被别的推流连接抢先登记，这一路被淘汰；之后的写入都返回 errSourceExists，推流连接随之断开
 
 	// trackMu 保护轨道内容；写入时先拿它再拿 mu，登记回调前必须释放，允许回调立即读轨道。
-	trackMu sync.Mutex
-	tracks  []media.Track    // 解复用识别出的轨道，按出现顺序，由 s.mu 保护
-	mute    *media.MuteAudio // 没有音频、开着 add_mute_audio 时补的静音 AAC，没补时为 nil；只在推流 goroutine 里写（OnTracksDone），读 Tracks 时由 s.mu 保护
+	trackMu  sync.Mutex
+	rawFirst bool             // 重封装流热开直通后，如果原包先建环，重封装首个媒体包才会触发同名冲突。
+	tracks   []media.Track    // 解复用识别出的轨道，按出现顺序，由 s.mu 保护
+	mute     *media.MuteAudio // 没有音频、开着 add_mute_audio 时补的静音 AAC，没补时为 nil；只在推流 goroutine 里写（OnTracksDone），读 Tracks 时由 s.mu 保护
 
 	pendingMetaRing bool // 缺省元数据已重建，待音视频首帧齐备后补写 onMetaData
 
@@ -246,7 +255,8 @@ func (s *Stream) lostErr() error {
 	return fmt.Errorf("%w: rtmp://%s", errSourceExists, s.key)
 }
 
-// setMetaData 是 SetMetaData 持锁部分的实现。
+// setMetaData 保存推流端声明和重封装元数据，确保首播使用实际登记来源的字段。
+// 允许超长：轨道就绪回调、来源选择和已登记流的元数据广播需要按同一次写入顺序在轨道锁内完成。
 func (s *Stream) setMetaData(meta any) error {
 	s.trackMu.Lock()
 	defer s.trackMu.Unlock()
@@ -254,6 +264,7 @@ func (s *Stream) setMetaData(meta any) error {
 	if err != nil {
 		return err
 	}
+	raw := titled
 	if !s.cfg.DirectProxy {
 		titled = ensureStandardMetaFields(titled)
 	}
@@ -272,7 +283,13 @@ func (s *Stream) setMetaData(meta any) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.cfg.DirectProxy && s.allReady {
+	if !s.cfg.DirectProxy {
+		s.rawMeta = raw
+	}
+	if s.rawFirst {
+		titled = raw
+	}
+	if !s.cfg.DirectProxy && !s.rawFirst && s.allReady {
 		s.setMetaLocked(s.mux.Metadata())
 	} else {
 		s.setMetaLocked(titled)
@@ -302,14 +319,19 @@ func (s *Stream) WritePacket(pkt *rtmp.Packet) error {
 func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 	s.trackMu.Lock()
 	defer s.trackMu.Unlock()
+	// 建流时决定是否重封装，运行中的开关只控制原包直通，其他协议仍要解包。
+	direct := s.cfg.DirectProxy
+	if s.pullURL == "" && s.reg.svc.DirectProxy != nil {
+		direct = s.reg.svc.DirectProxy()
+	}
 	s.mu.Lock()
 	if pkt.Type == rtmp.TypeVideo {
 		s.haveVideo = true
 	}
-	if pkt.IsConfigFrame() && s.cfg.DirectProxy {
-		s.addConfig(pkt)
+	if pkt.IsConfigFrame() && direct && s.cfg.DirectProxy {
+		s.configs = addConfig(s.configs, pkt)
 	}
-	skipProxy := pkt.IsConfigFrame() && s.proxyRing == nil && s.cfg.DirectProxy
+	skipProxy := pkt.IsConfigFrame() && s.proxyRing == nil && s.cfg.DirectProxy && direct
 	// 元数据只声明了有哪些轨道，纯直通也要继续解析配置帧才能得到实际宽高和采样率。
 	needDemux := pkt.IsConfigFrame() || !s.allReady || !s.cfg.DirectProxy || s.cfg.ProtocolDemux || convertsToOtherProtocols(s.option)
 	if s.probe != nil {
@@ -354,7 +376,7 @@ func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 		}
 		s.afterDemux()
 	}
-	if directProxy {
+	if direct {
 		return s.onProxyWrite(pkt)
 	}
 	return nil
@@ -366,6 +388,10 @@ func (s *Stream) guardAACPacket(pkt *rtmp.Packet) error {
 		return nil
 	}
 	if rtmpAudioCodecID(pkt.Payload) != rtmpCodecAAC || len(pkt.Payload) < 2 || pkt.Payload[1] != rtmpAACRaw {
+		return nil
+	}
+	// 关闭原包直通只会暂停播放缓存，解码器仍能从配置帧得到可用的 AAC 参数。
+	if dec, ok := s.demux.audioDec.(*aacDecoder); ok && dec.track.Ready() {
 		return nil
 	}
 	s.mu.Lock()
@@ -407,6 +433,18 @@ func (s *Stream) afterDemux() {
 func (s *Stream) onProxyWrite(pkt *rtmp.Packet) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !s.cfg.DirectProxy {
+		if s.proxyRing != nil && !s.rawFirst {
+			if pkt.IsConfigFrame() {
+				return nil
+			}
+			return fmt.Errorf("%w: rtmp://%s", errSourceExists, s.key)
+		}
+		if s.stageConfigLocked(pkt, &s.rawConfig) {
+			return nil
+		}
+		s.rawFirst = true
+	}
 	s.countPacketLocked(pkt)
 	if pkt.IsConfigFrame() && s.proxyRing == nil {
 		return nil
@@ -417,18 +455,28 @@ func (s *Stream) onProxyWrite(pkt *rtmp.Packet) error {
 
 // onMuxPacket 重新封装模式下把复用器输出写入环；由 mux 在推流 goroutine 里回调。
 func (s *Stream) onMuxPacket(pkt *rtmp.Packet) {
-	if !s.cfg.DirectProxy {
-		s.writeMuxPacket(pkt)
+	if s.cfg.DirectProxy {
+		return
 	}
+	if s.rawFirst {
+		if !pkt.IsConfigFrame() {
+			s.lost.Store(true)
+		}
+		return
+	}
+	s.writeMuxPacket(pkt)
 }
 
 // writeMuxPacket 把已封装的包直接写入播放缓存，避免将转协议产生的包再次解包。
 func (s *Stream) writeMuxPacket(pkt *rtmp.Packet) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.stageConfigLocked(pkt, &s.muxConfig) {
+		return
+	}
 	s.countPacketLocked(pkt)
 	if pkt.IsConfigFrame() {
-		s.addConfig(pkt)
+		s.configs = addConfig(s.configs, pkt)
 		return
 	}
 	s.cachePacketLocked(pkt)
@@ -508,22 +556,49 @@ func (s *Stream) writeBatchToRingLocked(pkts []*rtmp.Packet, keyPos bool) {
 	s.proxyRing.WriteBatch(pkts, keyPos || !s.haveVideo)
 }
 
-// addConfig 保存配置帧：同类型后来的包替换先前的，调用方须持有 s.mu。
-func (s *Stream) addConfig(pkt *rtmp.Packet) {
-	for i, c := range s.configs {
-		if c.Type == pkt.Type {
-			s.configs[i] = pkt
-			return
-		}
+// stageConfigLocked 在两种来源竞争建环时分开暂存配置，等首个媒体包确定来源再计数。
+// 返回 true 表示当前配置已经处理。调用方持有 s.mu。
+func (s *Stream) stageConfigLocked(pkt *rtmp.Packet, pending *initialConfigs) bool {
+	if s.cfg.DirectProxy || s.pullURL != "" || s.reg.svc.DirectProxy == nil || s.proxyRing != nil {
+		return false
 	}
-	s.configs = append(s.configs, pkt)
+	if pkt.IsConfigFrame() {
+		pending.frames = addConfig(pending.frames, pkt)
+		if pkt.Type == rtmp.TypeVideo {
+			pending.video += uint64(len(pkt.Payload))
+		} else {
+			pending.audio += uint64(len(pkt.Payload))
+		}
+		return true
+	}
+	s.configs = pending.frames
+	if s.counter != nil {
+		s.counter.AddBytes(media.TrackVideo, pending.video)
+		s.counter.AddBytes(media.TrackAudio, pending.audio)
+	}
+	s.rawConfig, s.muxConfig = initialConfigs{}, initialConfigs{}
+	return false
 }
 
-// MetaData 实现 rtmp.Source。
+// addConfig 保存每轨最新的配置帧，最多检查音视频各一份，保留首次到达的顺序。
+func addConfig(configs []*rtmp.Packet, pkt *rtmp.Packet) []*rtmp.Packet {
+	for i, c := range configs {
+		if c.Type == pkt.Type {
+			configs[i] = pkt
+			return configs
+		}
+	}
+	return append(configs, pkt)
+}
+
+// MetaData 按实际建环的来源返回首播声明，只有重封装来源才补全轨道字段。
 func (s *Stream) MetaData() (any, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if !s.cfg.DirectProxy && s.hasMeta {
+	if s.rawFirst && s.rawMeta != nil {
+		return s.rawMeta, true
+	}
+	if !s.cfg.DirectProxy && !s.rawFirst && s.hasMeta {
 		s.mux.EnsureMuteTrack()
 		return metaForRing(s), true
 	}
@@ -536,11 +611,11 @@ func (s *Stream) MetaData() (any, bool) {
 // ConfigFrames 回调配置帧：直通模式按入队逆序（与官方 map 在直推场景下一致），转协议模式先发视频再发音频。
 func (s *Stream) ConfigFrames(fn func(*rtmp.Packet)) {
 	s.mu.Lock()
-	if !s.cfg.DirectProxy {
+	if !s.cfg.DirectProxy && !s.rawFirst {
 		s.mux.EnsureMuteTrack()
 	}
 	frames := append([]*rtmp.Packet(nil), s.configs...)
-	direct := s.cfg.DirectProxy
+	direct := s.cfg.DirectProxy || s.rawFirst
 	s.mu.Unlock()
 	if direct {
 		for i := len(frames) - 1; i >= 0; i-- {
@@ -608,8 +683,13 @@ func (s *Stream) Stop(hold time.Duration) {
 	r.finishDrop(s, ms)
 }
 
-// closeRing 关闭 GOP 环，订阅它的播放连接随之结束；环还没建立时什么也不做。
+// closeRing 在结束订阅前送出重封装器暂存的末帧，使播放器与流量回调都能收到这部分数据。
 func (s *Stream) closeRing() {
+	if !s.cfg.DirectProxy && s.mux != nil {
+		s.trackMu.Lock()
+		s.mux.Flush()
+		s.trackMu.Unlock()
+	}
 	s.mu.Lock()
 	s.flushCacheLocked()
 	r := s.proxyRing

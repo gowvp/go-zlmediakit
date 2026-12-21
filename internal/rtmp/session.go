@@ -15,6 +15,12 @@ import (
 type endKind int
 
 const (
+	// 管理时限和流量阈值都先在 32 位无符号数内换算，保留负值和乘法溢出的官方行为。
+	millisPerSecond = uint32(time.Second / time.Millisecond)
+	bytesPerKB      = uint32(1024)
+)
+
+const (
 	// endShutdown 是会话自己决定关闭（鉴权失败、协议错误、deleteStream、被管理接口关闭等），不保留流。
 	endShutdown endKind = iota
 
@@ -258,8 +264,8 @@ func (s *session) flush() {
 // 超过握手时限仍然既没推流也没播放的连接，以及推流后太久没收到任何数据的连接，都被断开。
 func (s *session) onManager() {
 	cfg := s.srv.cfg() // 同一次检查用同一份配置，避免热更新时混用两套时限。
-	hs := time.Duration(cfg.HandshakeSeconds) * time.Second
-	ka := time.Duration(cfg.KeepAliveSeconds) * time.Second
+	hs := time.Duration(uint32(cfg.HandshakeSeconds)*millisPerSecond) * time.Millisecond
+	ka := time.Duration(uint32(cfg.KeepAliveSeconds)*millisPerSecond) * time.Millisecond
 	if time.Since(s.created) > hs && s.sub == nil && s.publisher == nil {
 		s.shutdown(endTimeout, errors.New("rtmp: 非法连接，握手后长时间没有推流或播放"))
 	}
@@ -313,7 +319,7 @@ func (s *session) stopPublisher() {
 // reportFlow 在断开时只按当时生效的阈值判断一次，收发总量达标后，把流量统计交给 Handler（Handler 没实现 FlowReporter 就跳过）。
 func (s *session) reportFlow(duration time.Duration) {
 	r, ok := s.srv.handler.(FlowReporter)
-	if !ok || s.totalBytes < uint64(max(s.srv.cfg().FlowThresholdKB, 0))*1024 {
+	if !ok || s.totalBytes < uint64(uint32(s.srv.cfg().FlowThresholdKB)*bytesPerKB) {
 		return
 	}
 	r.FlowReport(FlowReport{

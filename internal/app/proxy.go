@@ -27,7 +27,10 @@ const resetWhenRePlay = "general.resetWhenRePlay"
 // registry 让代理与 RTMP 监听共用登记表，先播放后建流的连接也能被唤醒。
 func (env rtmpEnv) registry() *rtmpmedia.Registry {
 	return rtmpmedia.NewServiceRegistry(func() rtmpmedia.Config { return rtmpmedia.ConfigFrom(env.cfg.Snapshot()) },
-		rtmpmedia.Services{Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4, MP4: env.mp4})
+		rtmpmedia.Services{
+			Hooks: env.hooks, Media: env.media, HLS: env.hls, HLSFMP4: env.hlsFMP4, MP4: env.mp4,
+			DirectProxy: func() bool { return env.cfg.Snapshot().Bool("rtmp.directProxy") },
+		})
 }
 
 // newProxies 每次重连创建独立的协议客户端，按断线时的设置接回已有转换输出。

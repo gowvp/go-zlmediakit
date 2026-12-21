@@ -1,0 +1,23 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "强关流量报告",
+			"value": [
+				"flowfalse1/false/11134",
+				"flowfalse1/true/11573",
+				"flowfalse2/false/11134",
+				"flowfalse2/true/11573",
+				"flowtrue1/false/11133",
+				"flowtrue1/true/11569",
+				"flowtrue2/false/11133",
+				"flowtrue2/true/11569",
+				"remuxfalse/false/26574",
+				"remuxfalse/true/26823",
+				"remuxtrue/false/26573",
+				"remuxtrue/true/26819"
+			]
+		}
+	]
+}

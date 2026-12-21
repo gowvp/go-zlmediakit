@@ -1,0 +1,819 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "各批字节、推流状态与首播 AMF 和媒体包",
+			"value": {
+				"false/0000": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						null
+					],
+					[
+						"audio",
+						false,
+						201
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"fileSize": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 1635148593,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 337,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 6,
+							"head_hex": "af01dc004c61766336332e312e313032",
+							"len": 153,
+							"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						}
+					]
+				],
+				"false/0011": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						27
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						true,
+						null
+					]
+				],
+				"false/0100": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						null
+					],
+					[
+						"audio",
+						false,
+						201
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"fileSize": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 1635148593,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 337,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 6,
+							"head_hex": "af01dc004c61766336332e312e313032",
+							"len": 153,
+							"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						}
+					]
+				],
+				"false/0111": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						75
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						true,
+						null
+					]
+				],
+				"false/1011": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						27
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						false,
+						180
+					]
+				],
+				"false/1111": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						75
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						false,
+						228
+					]
+				],
+				"true/0000": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						null
+					],
+					[
+						"audio",
+						false,
+						201
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"fileSize": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 1635148593,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 337,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 6,
+							"head_hex": "af01dc004c61766336332e312e313032",
+							"len": 153,
+							"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						}
+					]
+				],
+				"true/0011": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						27
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						true,
+						null
+					]
+				],
+				"true/0100": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						null
+					],
+					[
+						"audio",
+						false,
+						201
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"fileSize": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 1635148593,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 337,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 6,
+							"head_hex": "af01dc004c61766336332e312e313032",
+							"len": 153,
+							"sha256": "e2b402c2cc59f4f96469885b5a5c8109522449ef23ed925c16d5c9871bd051ea",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						}
+					]
+				],
+				"true/0111": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						75
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						true,
+						null
+					]
+				],
+				"true/1011": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						27
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						false,
+						180
+					]
+				],
+				"true/1111": [
+					[
+						"meta",
+						false,
+						null
+					],
+					[
+						"config",
+						false,
+						null
+					],
+					[
+						"key",
+						false,
+						75
+					],
+					[
+						{
+							"amf": [
+								"onMetaData",
+								{
+									"audiocodecid": 10,
+									"audiosamplerate": 44100,
+									"audiosamplesize": 16,
+									"duration": 0,
+									"framerate": 25,
+									"height": 48,
+									"stereo": false,
+									"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+									"videocodecid": 7,
+									"width": 64
+								}
+							],
+							"csid": 4,
+							"len": 318,
+							"stream": 1,
+							"ts": 0,
+							"type": 18
+						},
+						{
+							"csid": 6,
+							"head_hex": "af001208",
+							"len": 4,
+							"sha256": "ddd7e6def67e6c985d169bbdd84a5d5744a191cb46b4cb6d6ca18b0911d85b46",
+							"stream": 1,
+							"ts": 0,
+							"type": 8
+						},
+						{
+							"csid": 7,
+							"head_hex": "17000000000142c00affe100176742c0",
+							"len": 44,
+							"sha256": "083a6169f11f111654207b7a45cc2990d9b9a2d0d8baa3e94a71c78eb6a669e0",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						},
+						{
+							"csid": 7,
+							"head_hex": "1701000000000000126588840bf26280",
+							"len": 27,
+							"sha256": "0c495b24fe8f33bcd994321bd16af70b0fe430ef848aa47b7ffea21c4c2c3324",
+							"stream": 1,
+							"ts": 0,
+							"type": 9
+						}
+					],
+					[
+						"audio",
+						false,
+						228
+					]
+				]
+			}
+		}
+	]
+}
