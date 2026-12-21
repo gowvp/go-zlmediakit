@@ -239,6 +239,37 @@ func TestSinkMuteAudioFrames(t *testing.T) {
 	}
 }
 
+// TestSinkDecodedFrameMute 已解包的帧（如 RTMP 直通）全部就绪后同样按 128 毫秒补静音：
+// 同一个 128 毫秒区间重复输入不多补，补出的帧和普通输入一样送到下游。
+func TestSinkDecodedFrameMute(t *testing.T) {
+	cfg := testSinkConfig()
+	cfg.EnableAudio = true
+	s, rec := newTestSink(t, cfg, CodecH264)
+	feedAll(t, s, h264Config(t)[:3])
+	rec.clk.advance(cfg.WaitAddTrack + time.Millisecond)
+	inter := func(dts uint64) Frame {
+		return Frame{Codec: CodecH264, DTS: dts, PTS: dts, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4}
+	}
+	feedAll(t, s, []Frame{inter(10)})
+	if !s.AllTrackReady() {
+		t.Fatal("视频轨道应已就绪")
+	}
+	for _, dts := range []uint64{130, 140, 300, 300} {
+		if err := s.InputDecodedFrame(inter(dts)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var mute []uint64
+	for _, f := range rec.frames {
+		if f.Codec == CodecAAC {
+			mute = append(mute, f.DTS)
+		}
+	}
+	if len(mute) != 2 || mute[0] != 128 || mute[1] != 256 {
+		t.Errorf("静音帧时间戳 = %v，期望 [128 256]", mute)
+	}
+}
+
 // TestSinkTimeoutNoValidTrack 视频轨道一直没有参数集，等待超时后没有任何有效轨道，返回 ErrNoValidTrack。
 func TestSinkTimeoutNoValidTrack(t *testing.T) {
 	cfg := testSinkConfig()

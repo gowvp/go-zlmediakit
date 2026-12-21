@@ -1,0 +1,32 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "录像内容",
+			"value": {
+				"continuous": {
+					"audioDeltaMs": [
+						1,
+						128
+					],
+					"audioMatchesVideo": true,
+					"audioStartsNearZero": true,
+					"quiet": true,
+					"streams": [
+						{
+							"channels": 1,
+							"codec": "aac",
+							"sampleRate": 8000,
+							"type": "audio"
+						},
+						{
+							"codec": "h264",
+							"type": "video"
+						}
+					]
+				}
+			}
+		}
+	]
+}

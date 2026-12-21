@@ -360,7 +360,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### REC 录制与点播
 
-- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`internal/record/recorder_test.go`）
+- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4，纯视频推流开启 `protocol.add_mute_audio` 时连续录像和事件录像带静音 AAC 音轨（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`conformance/record_mute_test.go`、`internal/record/recorder_test.go`、`internal/media/sink_test.go`）
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）

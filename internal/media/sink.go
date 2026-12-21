@@ -241,6 +241,7 @@ func (s *Sink) InputDecodedFrame(f Frame) error {
 	}
 	st.got = true
 	s.forward(f)
+	s.followMute(st, f)
 	return s.check()
 }
 
@@ -256,14 +257,7 @@ func (s *Sink) input(f Frame) (bool, error) {
 		o.Index = f.Index // 拆出的 NAL 和补发的配置帧也属于输入轨道。
 		s.forward(o)
 	}
-	if s.mute != nil && st.typ == TrackVideo {
-		if s.muteVideo == nil {
-			s.muteVideo = st
-		}
-		if s.muteVideo == st {
-			s.feedMute(f)
-		}
-	}
+	s.followMute(st, f)
 	if cerr := s.check(); cerr != nil {
 		return err == nil, cerr
 	}
@@ -396,6 +390,20 @@ func (s *Sink) addMuteTrack() {
 	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true})
 	if s.h.OnTrackReady != nil {
 		s.h.OnTrackReady(t)
+	}
+}
+
+// followMute 在补了静音音轨时，让第一条送来视频帧的轨道带着静音一起走：帧经过轨道处理的输入和已解包的输入
+// 两条路径都要补，否则直通来源（如 RTMP）的复用器收不到静音帧；调用方须持有 s.mu。
+func (s *Sink) followMute(st *sinkTrack, f Frame) {
+	if s.mute == nil || st.typ != TrackVideo {
+		return
+	}
+	if s.muteVideo == nil {
+		s.muteVideo = st
+	}
+	if s.muteVideo == st {
+		s.feedMute(f)
 	}
 }
 

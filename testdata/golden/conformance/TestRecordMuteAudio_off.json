@@ -1,0 +1,27 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "录像内容",
+			"value": {
+				"continuous": {
+					"streams": [
+						{
+							"codec": "h264",
+							"type": "video"
+						}
+					]
+				},
+				"task": {
+					"streams": [
+						{
+							"codec": "h264",
+							"type": "video"
+						}
+					]
+				}
+			}
+		}
+	]
+}
