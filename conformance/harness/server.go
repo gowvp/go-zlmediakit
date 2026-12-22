@@ -45,6 +45,10 @@ func serverHostPort(srv Server) string {
 type StartOptions struct {
 	// LinuxFFmpeg 让 Go 版也使用官方镜像里的 FFmpeg，供断言 Linux 退出码的用例使用。
 	LinuxFFmpeg bool
+	// WarmFFmpeg 在服务就绪后先在容器里执行一次 ffmpeg -version，把可执行文件和依赖库读进缓存。
+	// 给「1 秒内必须看到 FFmpeg 退出」的用例用：冷启动的第一次执行可能超过 1 秒，
+	// 这和被测实现无关，预热不改变请求、断言和观察时间。只对镜像里的服务（官方版或 LinuxFFmpeg）有效。
+	WarmFFmpeg bool
 
 	ExtraOverlays []ConfigOverlay
 	Hook          *HookServer
@@ -109,8 +113,21 @@ func StartServer(t *testing.T, opt StartOptions) Server {
 	if err := waitServerReady(srv); err != nil {
 		t.Fatalf("等待就绪: %v", err)
 	}
+	warmFFmpeg(t, srv, opt)
 	t.Logf("MediaServer 已就绪 target=%v http=%s ports_offset=%d", target, srv.HTTPBaseURL(), ports.BlockOffset)
 	return srv
+}
+
+// warmFFmpeg 按 opt.WarmFFmpeg 在镜像里的服务上预热 ffmpeg；其他服务没有容器，什么也不做。
+func warmFFmpeg(t *testing.T, srv Server, opt StartOptions) {
+	t.Helper()
+	o, ok := srv.(*oracleServer)
+	if !ok || !opt.WarmFFmpeg {
+		return
+	}
+	if err := dockerWarmFFmpeg(o.cid); err != nil {
+		t.Fatalf("预热容器里的 ffmpeg: %v", err)
+	}
 }
 
 // prepareOracle 确认 Docker 可用并拉好官方版镜像；没有 Docker 时跳过用例。

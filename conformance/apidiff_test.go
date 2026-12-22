@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -73,6 +74,9 @@ type apiDiffRunner struct {
 	target harness.Target
 	// slots 限制同时自启的服务个数；外部地址目标不自启服务，用例也不并行，不使用它。
 	slots chan struct{}
+	// quiet 让对时间敏感的叶子独占本机：普通叶子并行运行时持读锁，对时间敏感的叶子持写锁，
+	// 写锁拿到时其他叶子都已跑完，且在它结束前不会有新的叶子启动。
+	quiet *sync.RWMutex
 }
 
 // newAPIDiffRunner 按当前 ZLM_TARGET 创建运行器。
@@ -82,7 +86,7 @@ func newAPIDiffRunner(t *testing.T, plan apiDiffPlan) apiDiffRunner {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return apiDiffRunner{plan: plan, target: target, slots: make(chan struct{}, apiDiffMaxParallel)}
+	return apiDiffRunner{plan: plan, target: target, slots: make(chan struct{}, apiDiffMaxParallel), quiet: new(sync.RWMutex)}
 }
 
 // TestAPIDiff 把规格表生成的全部请求发给被测服务，和官方版金样（或另一台服务）逐字节比对。
@@ -132,12 +136,13 @@ func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, case
 	r.skipUnlessRunnable(t, api)
 	if !r.target.External() {
 		t.Parallel()
-		r.slots <- struct{}{}
-		defer func() { <-r.slots }()
+		defer r.enter(isFFmpegSourceLeaf(api, group))()
 	}
 	opt := harness.CaseOptions{Package: apiDiffPackage, Mutates: mutatesText(api, group)}
 	// 拒绝连接和文件名过长的 FFmpeg 退出值取决于系统 errno，必须和官方金样使用同一套 Linux 环境。
-	opt.Start.LinuxFFmpeg = r.target == harness.TargetGo && api.Name == "addFFmpegSource" && group == apidiff.GroupMutating
+	opt.Start.LinuxFFmpeg = r.target == harness.TargetGo && isFFmpegSourceLeaf(api, group)
+	// 第一次执行 ffmpeg 要读入可执行文件和依赖库，冷启动可能超过这个用例的 1 秒时限，所以先预热。
+	opt.Start.WarmFFmpeg = isFFmpegSourceLeaf(api, group)
 	c := harness.NewCase(t, opt)
 	for _, tc := range cases {
 		rules, err := apiDiffRules(api, tc)
@@ -150,6 +155,33 @@ func (r apiDiffRunner) runLeaf(t *testing.T, api apidiff.API, group string, case
 			if code, ok := resp.JSONString("code"); ok && code == "0" && !validUDPCount(resp.Body) {
 				t.Fatalf("UdpServer 缺失或不是非负整数：%s", resp.Body)
 			}
+		}
+	}
+}
+
+// isFFmpegSourceLeaf 判断是不是 addFFmpegSource 会改状态的那个叶子：它只给 FFmpeg 1 秒（timeout_ms=1000），
+// 到点才判断进程有没有退出，官方版和 Go 版都一样，所以本机同时有很多服务和容器在启动时，
+// 进程来不及在 1 秒内退出就会得到「等待超时」，这是负载造成的，不是实现不一致。
+func isFFmpegSourceLeaf(api apidiff.API, group string) bool {
+	return api.Name == "addFFmpegSource" && group == apidiff.GroupMutating
+}
+
+// enter 占用并行名额并返回释放函数。exclusive 为真时独占本机：等其他叶子都跑完才开始，
+// 期间不放新的叶子进来，用来保证 1 秒时限的用例不受并行负载影响，断言和观察时间都不变。
+// 先拿 quiet 再拿 slots：独占者拿到写锁时已没有叶子占着名额，不会互相等待。
+func (r apiDiffRunner) enter(exclusive bool) func() {
+	if exclusive {
+		r.quiet.Lock()
+	} else {
+		r.quiet.RLock()
+	}
+	r.slots <- struct{}{}
+	return func() {
+		<-r.slots
+		if exclusive {
+			r.quiet.Unlock()
+		} else {
+			r.quiet.RUnlock()
 		}
 	}
 }

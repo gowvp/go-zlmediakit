@@ -22,28 +22,41 @@ const (
 
 // sourceChild 保存一代进程的结果，done 关闭后才读取退出值和日志回收结果。
 type sourceChild struct {
-	stop chan struct{}
-	done chan struct{}
-	err  error
+	stop   chan struct{}
+	done   chan struct{}
+	err    error
+	notify *runNotify // 启动完成和进程退出的通知，不必等日志收尾
 }
 
 // launch 复用截图的启动、日志和回收实现，进程的运行时长由任务生命周期决定。
+// 返回时子进程已经启动完成：官方版先同步启动命令再开始计时，这里同样等启动动作做完，
+// 机器负载高、拉起进程慢时不会把启动耗时算进等待时限。
 func (s *FFmpegSource) launch(m *SourceManager) *sourceChild {
 	logBase := m.cfg.Snapshot().Get("ffmpeg.log")
 	if logBase != "" {
 		logBase = httpfile.AbsolutePath("", logBase, m.exeDir)
 	}
-	child := &sourceChild{stop: make(chan struct{}), done: make(chan struct{})}
+	child := &sourceChild{stop: make(chan struct{}), done: make(chan struct{}), notify: newRunNotify()}
 	go func() {
 		defer close(child.done)
-		result, err := runProcess(RunOptions{CmdLine: s.FullCmd, LogBase: logBase}, child.stop)
+		result, err := runProcess(RunOptions{CmdLine: s.FullCmd, LogBase: logBase, notify: child.notify}, child.stop)
 		if err != nil {
 			child.err = err
 			return
 		}
 		child.err = fmt.Errorf("ffmpeg已经退出,exit code = %d", result.ExitCode)
 	}()
+	<-child.notify.started
 	return child
+}
+
+// exitError 返回进程已退出时的错误：系统错误原样给出，否则是「ffmpeg已经退出,exit code = N」。
+// 只能在 notify.exited 关闭之后调用。
+func (child *sourceChild) exitError() error {
+	if child.notify.err != nil {
+		return child.notify.err
+	}
+	return fmt.Errorf("ffmpeg已经退出,exit code = %d", child.notify.code)
 }
 
 // finish 先通知进程退出，再等日志和句柄回收完，下一代才能启动。
@@ -103,10 +116,11 @@ func (s *FFmpegSource) waitReady(ctx context.Context, reg *media.Registry, child
 			continue
 		case <-timer.C:
 			select {
-			case <-child.done:
-				return nil, child.err
+			case <-child.notify.exited:
+				return nil, child.exitError()
 			default:
 			}
+			slog.Debug("FFmpeg 到点时进程仍在运行", "key", s.Key, "timeout", timeout, "local", s.local)
 			if s.local {
 				return nil, errors.New("等待超时")
 			}

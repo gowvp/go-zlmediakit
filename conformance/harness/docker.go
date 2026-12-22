@@ -144,6 +144,20 @@ func dockerStart(ctx context.Context, cid string) error {
 	return nil
 }
 
+// dockerWarmFFmpegTimeout 是预热 ffmpeg 的时间上限，只防止 docker 卡死时测试无限等待。
+const dockerWarmFFmpegTimeout = 30 * time.Second
+
+// dockerWarmFFmpeg 在容器里执行一次 ffmpeg -version，让它和依赖库进入文件缓存，之后的执行不再有冷启动耗时。
+func dockerWarmFFmpeg(cid string) error {
+	ctx, cancel := contextWithTimeout(dockerWarmFFmpegTimeout)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, "docker", "exec", cid, "ffmpeg", "-version").CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("docker exec ffmpeg -version: %w\n%s", err, out)
+	}
+	return nil
+}
+
 // dockerLogs 读取容器最近 tail 行日志并合并 stdout/stderr 文本。
 func dockerLogs(cid string, tail int) string {
 	if tail <= 0 {

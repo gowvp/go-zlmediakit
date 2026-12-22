@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"sync"
 	"time"
 )
 
@@ -26,6 +27,48 @@ type RunOptions struct {
 	CmdLine string        // 已经展开好的整条命令行
 	LogBase string        // 日志路径前缀（已是绝对路径）；空串表示丢弃子进程的输出
 	Timeout time.Duration // 从启动算起最多跑多久，到点终止子进程；0 表示一启动就终止
+	notify  *runNotify    // 可选：持续拉流任务用它在日志收尾之前得知启动完成和进程退出
+}
+
+// runNotify 让调用方不必等日志收尾，就能知道子进程什么时候启动完成、什么时候退出。
+// 官方版到点用非阻塞 waitpid 只看进程有没有退出，日志收尾耗时不该算进「进程还在运行」。
+type runNotify struct {
+	started             chan struct{} // 启动动作（成功或失败）完成后关闭，调用方据此开始计时
+	exited              chan struct{} // 进程退出（或启动失败）后关闭，关闭后 code、err 才可读
+	code                int           // 进程退出码，口径同 RunResult.ExitCode
+	err                 error         // 没能走到启动阶段的系统错误（比如创建不了管道）
+	startOnce, exitOnce sync.Once
+}
+
+// newRunNotify 创建通知对象，两个通道都未关闭。
+func newRunNotify() *runNotify {
+	return &runNotify{started: make(chan struct{}), exited: make(chan struct{})}
+}
+
+// markStarted 标记启动动作已完成，可重复调用；n 为 nil 时什么也不做。
+func (n *runNotify) markStarted() {
+	if n != nil {
+		n.startOnce.Do(func() { close(n.started) })
+	}
+}
+
+// markExited 记录退出码并标记进程已退出，可重复调用，只有第一次生效；n 为 nil 时什么也不做。
+func (n *runNotify) markExited(code int, err error) {
+	if n == nil {
+		return
+	}
+	n.exitOnce.Do(func() {
+		n.code, n.err = code, err
+		close(n.exited)
+	})
+}
+
+// onWait 返回给等待协程用的回调：Wait 一返回就登记退出码；n 为 nil 时返回 nil。
+func (n *runNotify) onWait() func(error) {
+	if n == nil {
+		return nil
+	}
+	return func(err error) { n.markExited(exitCode(err, false), nil) }
 }
 
 // RunResult 是一次外部进程执行的结果。
@@ -44,14 +87,18 @@ func Run(opt RunOptions) (RunResult, error) {
 
 // runProcess 共用命令解析、启动和日志回收。截图按执行时限结束，持续拉流则等任务主动取消。
 func runProcess(opt RunOptions, stop <-chan struct{}) (RunResult, error) {
+	defer opt.notify.markStarted()
 	cmd, args, perr := planCommand(opt.CmdLine)
 	if perr != nil {
 		logParseFailure(opt.LogBase, opt.CmdLine, perr)
+		opt.notify.markExited(startFailedExit, nil)
 		return RunResult{ExitCode: startFailedExit}, nil
 	}
 	pipeR, pipeW, err := os.Pipe()
 	if err != nil {
-		return RunResult{}, fmt.Errorf("创建子进程输出管道失败: %w", err)
+		err = fmt.Errorf("创建子进程输出管道失败: %w", err)
+		opt.notify.markExited(0, err)
+		return RunResult{}, err
 	}
 	cmd.Stdout, cmd.Stderr = pipeW, pipeW
 	startErr := cmd.Start()
@@ -59,8 +106,10 @@ func runProcess(opt RunOptions, stop <-chan struct{}) (RunResult, error) {
 	if startErr != nil {
 		closeQuietly(pipeR)
 		logStartFailure(opt.LogBase, opt.CmdLine, args, startErr)
+		opt.notify.markExited(startFailedExit, nil)
 		return RunResult{ExitCode: startFailedExit}, nil
 	}
+	opt.notify.markStarted()
 	return supervise(cmd, args, pipeR, opt, stop), nil
 }
 
@@ -75,7 +124,7 @@ func supervise(cmd *exec.Cmd, args []string, pipeR *os.File, opt RunOptions, sto
 	if stop == nil {
 		killed, waitErr = waitOrKill(cmd, opt.Timeout, killGrace)
 	} else {
-		killed, waitErr = waitForStop(cmd, stop, killGrace)
+		killed, waitErr = waitForStop(cmd, stop, killGrace, opt.notify.onWait())
 	}
 	finishLog(lg, pipeR, drained, drainWait)
 	return RunResult{ExitCode: exitCode(waitErr, killed)}
@@ -93,13 +142,20 @@ func finishLog(lg *childLog, pipeR *os.File, drained <-chan struct{}, wait time.
 func waitOrKill(cmd *exec.Cmd, timeout, grace time.Duration) (killed bool, err error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	return waitForStop(cmd, ctx.Done(), grace)
+	return waitForStop(cmd, ctx.Done(), grace, nil)
 }
 
 // waitForStop 由唯一协程负责 Wait，取消时先请求退出，超过宽限期再强制终止并回收。
-func waitForStop(cmd *exec.Cmd, stop <-chan struct{}, grace time.Duration) (killed bool, err error) {
+// onWait 不为 nil 时，Wait 一返回就先调用它，让调用方不必等后面的日志收尾就知道进程退出了。
+func waitForStop(cmd *exec.Cmd, stop <-chan struct{}, grace time.Duration, onWait func(error)) (killed bool, err error) {
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() {
+		err := cmd.Wait()
+		if onWait != nil {
+			onWait(err)
+		}
+		done <- err
+	}()
 	select {
 	case err = <-done:
 		return false, err
