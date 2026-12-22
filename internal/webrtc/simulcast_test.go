@@ -37,12 +37,13 @@ func TestSimulcastFirstPair(t *testing.T) {
 				}
 			}
 		}
-		send := pushInput(input, media.CodecH264, 90000)
+		entry := manualPushInput(t, input, media.CodecH264)
 		for _, seq := range order {
-			if err := send(layerPacket(t, seq, units[seq-1])); err != nil {
+			if err := entry.Input(layerPacket(t, seq, units[seq-1])); err != nil {
 				t.Fatal(err)
 			}
 		}
+		entry.onTimer()
 		info := track.Info()
 		if !slices.Equal(seen, []uint16{1, 2, 3, 4}) || !started || !info.Ready || info.Width != 320 || info.Height != 240 || info.KeyFrames != 1 {
 			t.Errorf("输入 %v，排序后 %v，SPS %d 字节，PPS %d 字节，ready=%t，关键帧 %d", order, seen, len(track.SPS()), len(track.PPS()), info.Ready, info.KeyFrames)
@@ -165,7 +166,7 @@ func TestLayerStartWindow(t *testing.T) {
 	}
 }
 
-// TestPushInputSinglePacket 单层无 RID 的 SPS 和单包关键帧必须当场交给解包器，不能等第二包。
+// TestPushInputSinglePacket 单层无 RID 的 SPS 和单包关键帧在整理窗口结束时必须立即交给解包器，不能再等第二包。
 func TestPushInputSinglePacket(t *testing.T) {
 	for _, nal := range []byte{0x67, 0x65} {
 		input := rtp.NewTrack(rtp.DefaultMaxSizeKB, nil)
@@ -178,9 +179,13 @@ func TestPushInputSinglePacket(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		send := pushInput(input, media.CodecH264, 90000)
-		if err := send(raw); err != nil || !slices.Equal(seen, []uint16{1}) {
-			t.Fatalf("NAL %x 应立即输出一次，实际 %v，错误 %v", nal, seen, err)
+		entry := manualPushInput(t, input, media.CodecH264)
+		if err := entry.Input(raw); err != nil {
+			t.Fatal(err)
+		}
+		entry.onTimer()
+		if !slices.Equal(seen, []uint16{1}) {
+			t.Fatalf("NAL %x 整理窗口结束后应立即输出一次，实际 %v", nal, seen)
 		}
 	}
 }

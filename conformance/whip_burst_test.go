@@ -20,8 +20,9 @@ const (
 	burstOnlineWait = 8 * time.Second
 	// burstPollInterval 是轮询在线状态的间隔，是否上线由接口内容判断。
 	burstPollInterval = 50 * time.Millisecond
-	// burstRounds 是每个用例反复建流的轮数。回环上首批包偶发乱序，单轮失败概率不到一成，
-	// 轮数取 30 才能让修复前的实现几乎必然暴露（修复前实测 30 轮里偶发失败（约 4% 到 9% 的轮次））。
+	// burstRounds 是每个用例反复建流的轮数。回环上首批包偶发乱序，单轮失败概率只有约 4% 到 9%，
+	// 轮数取 30 时，修复前的实现每次运行约 60% 的概率失败（Go 版连跑 10 次实测 6 次失败），所以黑盒只是概率性保护；
+	// 确定性保护在 internal/webrtc 的单元用例（TestPushInputReordersFirstBurst、TestPushInputCopiesBufferedPackets）。
 	burstRounds = 30
 )
 

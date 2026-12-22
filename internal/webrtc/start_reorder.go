@@ -26,6 +26,7 @@ const (
 // 读取协程和定时器协程都会调用 send，所以用互斥锁保证放出的顺序，并让 send 之间不并发。
 type startReorder struct {
 	mu      sync.Mutex
+	window  time.Duration
 	send    func([]byte) error
 	fail    func(error)
 	pending [][]byte
@@ -34,8 +35,9 @@ type startReorder struct {
 }
 
 // newStartReorder 创建开头整理器：send 接收排好的报文，fail 在定时放出时 send 出错时调用。
+// 窗口默认取 startReorderWindow；window 字段单独成项，是为了让测试把窗口拉长后手动触发放出，不依赖真实时钟。
 func newStartReorder(send func([]byte) error, fail func(error)) *startReorder {
-	return &startReorder{send: send, fail: fail}
+	return &startReorder{window: startReorderWindow, send: send, fail: fail}
 }
 
 // Input 接收一个 RTP 包：窗口内先攒起来，窗口结束后直接透传。
@@ -48,7 +50,7 @@ func (r *startReorder) Input(raw []byte) error {
 	}
 	r.pending = append(r.pending, slices.Clone(raw))
 	if len(r.pending) == 1 {
-		r.timer = time.AfterFunc(startReorderWindow, r.onTimer)
+		r.timer = time.AfterFunc(r.window, r.onTimer)
 	}
 	if len(r.pending) >= maxStartReorderPackets {
 		return r.flushLocked()

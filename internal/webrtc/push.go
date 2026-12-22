@@ -172,7 +172,7 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 			p.sendItem(inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), pkt: pkt, key: key})
 		}
 	}
-	reorder := newStartReorder(pushInput(input, id, int(codec.ClockRate)), func(err error) {
+	reorder := pushInput(input, id, int(codec.ClockRate), func(err error) {
 		slog.Debug("WebRTC 推流报文无效", "err", err)
 		p.cancel()
 	})
@@ -199,16 +199,19 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 	}
 }
 
-// pushInput 为每条 H264 推流轨道恢复开头的参数集顺序，防止重推时 PPS 先到导致排序器丢弃 SPS。
-func pushInput(input *rtp.Track, id media.CodecID, rate int) func([]byte) error {
+// pushInput 是每条推流轨道进入排序器的唯一入口：先在开头按序号整理一小段首批包，
+// 再（H264）恢复开头的参数集顺序，最后交给排序器。
+// 排序器把第一个到达的包当起点，首批包乱序或 PPS 先到都会让 SPS 被当成迟到包丢掉，所以整理放在入口里，
+// 调用方拿不到绕过整理的发送函数。fail 在窗口到期定时放出出错时调用；会话结束要调用返回值的 Close。
+func pushInput(input *rtp.Track, id media.CodecID, rate int, fail func(error)) *startReorder {
 	send := func(raw []byte) error {
 		_, err := input.Input(id.TrackType(), rate, raw)
 		return err
 	}
 	if id == media.CodecH264 {
-		return layerStart(send)
+		send = layerStart(send)
 	}
-	return send
+	return newStartReorder(send, fail)
 }
 
 // sendFrames 只在会话仍有效时向复用器交帧，避免关闭后读协程堵在通道里。
