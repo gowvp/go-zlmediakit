@@ -29,10 +29,16 @@ const (
 	idleFallback = 5 * time.Second
 	// icePasswordLength 与官方版生成的单次播放密码长度相同。
 	icePasswordLength = 24
+	// sessionKind 是观看者列表里 WebRTC 连接的类型名。
+	sessionKind = "mediakit::WebRtcSession"
 )
 
 // Manager 在进程里共享传输端口。每个播放器独立协商，关闭时等待所有订阅和连接退出。
 type Manager struct {
+	// Sessions 是全进程共用的会话登记表：播放中的 WebRTC 观看者登记进去，getAllSession 能列出、kick_session 能踢掉。
+	// 启动监听后、接受请求前由调用方设置；为空时不登记。
+	Sessions *netx.Registry
+
 	cfg      *config.Config
 	udp      ice.UDPMux
 	tcp      ice.TCPMux
@@ -43,7 +49,8 @@ type Manager struct {
 	mu       sync.Mutex
 	sessions sync.WaitGroup
 	flowSeq  atomic.Uint64
-	writers  sync.Map // 只记录已收到首帧、正在创建或使用输出的推流。
+	viewSeq  atomic.Uint64 // 观看者列表里会话编号的序号
+	writers  sync.Map      // 只记录已收到首帧、正在创建或使用输出的推流。
 	active   map[string]*player
 	channels sync.Map // 保存零号数据通道和实际订阅源，连接关闭时摘除。
 }
@@ -179,6 +186,7 @@ func (m *Manager) start(p *player, ip string, offer Offer) (string, string, erro
 		return "", "", err
 	}
 	p.pc = pc
+	p.registry = m.Sessions
 	p.ctx, p.cancel = context.WithCancel(m.ctx)
 	p.ready, p.alive = make(chan struct{}, 1), make(chan struct{}, 1)
 	p.timeout = time.Duration(cfg.TimeoutSec) * time.Second
@@ -194,6 +202,7 @@ func (m *Manager) start(p *player, ip string, offer Offer) (string, string, erro
 		return "", "", err
 	}
 	p.token = rand.Text()
+	p.viewID = m.viewSeq.Add(1)
 	m.mu.Lock()
 	m.active[id] = p
 	m.mu.Unlock()
@@ -255,6 +264,9 @@ type player struct {
 	timeout      time.Duration
 	outputs      []*playTrack
 	token        string
+	viewID       uint64          // 在观看者列表里的会话编号
+	registry     *netx.Registry  // 会话登记表，为空时观看者只出现在观看者列表里
+	kicked       <-chan struct{} // 被 kick_session 踢出观看者后关闭：停止下行，但不断开连接
 	push         *publisher
 	talk         *talkSession
 }
@@ -319,6 +331,7 @@ func (p *player) run() {
 // 允许超长：同一个循环串行处理两个方向，确保取消或设备下线后统一回收连接。
 func (p *player) play(timer *time.Timer) {
 	var down <-chan ring.Item[media.Frame]
+	var kicked <-chan struct{}
 	if len(p.outputs) > 0 {
 		sub := p.src.SubscribeRTP()
 		if sub == nil {
@@ -326,6 +339,8 @@ func (p *player) play(timer *time.Timer) {
 		}
 		defer sub.Close()
 		down = sub.C()
+		defer p.listViewer()()
+		kicked = p.kicked
 		// 官方对讲只给下行读者上报。纯话筒和订阅失败的会话不保留上报地址。
 		if p.talk != nil && p.flow != nil {
 			p.flow.rememberPeer(p.pc)
@@ -350,6 +365,9 @@ func (p *player) play(timer *time.Timer) {
 			timer.Reset(p.timeout)
 		case <-deviceDone:
 			return
+		case <-kicked:
+			// 官方版踢掉观看者只结束观看会话，不断开 DTLS 和 ICE；这里停止下行，连接留给对端或超时去结束。
+			down, kicked = nil, nil
 		case f := <-mic:
 			if !p.talk.sender.InputFrame(f) {
 				return

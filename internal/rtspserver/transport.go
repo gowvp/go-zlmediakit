@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
@@ -153,16 +154,31 @@ func (s *session) play(r *rtsp.Request) error {
 		return err
 	}
 	if s.stopPlay == nil {
-		ctx, cancel := context.WithCancel(context.Background())
-		s.stopPlay = cancel
-		s.workers.Go(func() {
-			s.sendLoop(ctx)
-			if ctx.Err() == nil {
-				s.Close()
-			}
-		})
+		s.startSend()
 	}
 	return nil
+}
+
+// startSend 启动单播发送协程并登记观看者；发送自行结束时关闭会话，被主动取消则不关。
+// 观看者在会话结束时才注销，暂停后再恢复不会重复登记。
+func (s *session) startSend() {
+	ctx, cancel := context.WithCancel(context.Background())
+	s.stopPlay = cancel
+	s.joinViewers()
+	s.workers.Go(func() {
+		s.sendLoop(ctx)
+		if ctx.Err() == nil {
+			s.Close()
+		}
+	})
+}
+
+// joinViewers 把本会话登记为所播放输出（rtsp）的观看者，已登记过就不再重复。
+// 官方版在第一次 PLAY 开始发送时才挂到输出上，PAUSE 后观看者仍保留，直到会话结束，所以点播和直播都这样处理。
+func (s *session) joinViewers() {
+	if s.viewer == nil {
+		s.viewer = s.source.AttachPlayer(media.Player{Sock: *s.Sock(), TypeID: s.srv.TCPOptions().Kind})
+	}
 }
 
 // sendLoop 单播每会话、组播每路流独立消费有界队列，暂停或断流时移除读者。

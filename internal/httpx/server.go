@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/version"
 	"github.com/gowvp/go-zlmediakit/internal/wsx"
 )
@@ -113,6 +114,7 @@ func (s *Server) Serve(ln net.Listener) error {
 		ReadHeaderTimeout: keepAlive,
 		ErrorLog:          slog.NewLogLogger(slog.Default().Handler(), slog.LevelWarn),
 		TLSNextProto:      map[string]func(*http.Server, *tls.Conn, http.Handler){},
+		ConnContext:       connContext,
 	}
 	s.mu.Lock()
 	if s.closed {
@@ -125,6 +127,14 @@ func (s *Server) Serve(ln net.Listener) error {
 		return err
 	}
 	return nil
+}
+
+// connContext 把连接在会话表里的 id 放进这条连接上所有请求的上下文，让请求能回答「我属于哪个会话」。
+func connContext(ctx context.Context, c net.Conn) context.Context {
+	if id := netx.ConnSessionID(c); id != "" {
+		return context.WithValue(ctx, sessionIDKey{}, id)
+	}
+	return ctx
 }
 
 // Close 关闭所有监听并断开所有连接；没有调用过 Serve 时什么也不做。

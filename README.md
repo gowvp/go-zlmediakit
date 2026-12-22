@@ -189,7 +189,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] API-022 获取 API 列表 (/index/api/getApiList)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-023 获取媒体流详情 (/index/api/getMediaInfo)（测试：`conformance/media_tracks_test.go`、`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/media_loss_test.go`、`internal/webrtc/loss_test.go`、`internal/rtsp/loss_test.go`）
 - [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`、`conformance/rtp_traffic_test.go`）
-- [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
+- [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/media_players_test.go`、`conformance/media_players_sessions_test.go`、`conformance/media_players_edge_test.go`、`internal/webrtc/viewer_test.go`、`internal/netx/session_test.go`）
 - [x] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)（测试：`conformance/mp4_vod_test.go`）
 - [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）

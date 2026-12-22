@@ -54,6 +54,7 @@ func (s *session) playVOD(r *rtsp.Request) error {
 	}
 	if first {
 		s.source.AddReader()
+		s.joinViewers()
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s.stopPlay = cancel

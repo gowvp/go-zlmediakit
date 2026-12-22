@@ -16,7 +16,7 @@ const (
 	SessionKind = "mediakit::RtspSession"
 
 	// SecureSessionKind 是 RTSPS 连接在会话表里的类型名。
-	SecureSessionKind = "mediakit::SessionWithSSL<mediakit::RtspSession>"
+	SecureSessionKind = "toolkit::SessionWithSSL<mediakit::RtspSession>"
 
 	// defaultKeepAlive 是 RTSP 读写超时默认时长（15秒）。
 	defaultKeepAlive = 15 * time.Second

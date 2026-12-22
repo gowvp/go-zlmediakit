@@ -31,6 +31,7 @@ type regEntry struct {
 	seq     uint64
 	kick    func()
 	release func()
+	keep    bool // 为真时踢人只执行踢人动作，不从表里摘除，由登记方自己决定何时注销
 }
 
 // Registry 是会话登记表，所有 TCP/UDP 服务共用一张，用来列出当前会话和按 id 踢人。
@@ -51,14 +52,33 @@ func NewRegistry() *Registry {
 // 序号保证唯一，所以 fd 被系统复用也不会重复。kick 是踢人时的动作（一般是关闭连接）。
 // 注销函数可以重复调用，只有第一次有效。
 func (r *Registry) Add(info SessionInfo, fd int, kick func()) (id string, remove func()) {
+	return r.add(info, fd, kick, true, false)
+}
+
+// Attach 登记一个已经被对象计数统计过的 TCP 连接（比如 TrackListener 接受的 HTTP 连接）：
+// 只进会话表，不再重复计入 TcpSession 和 Socket，否则 getStatistic 里的数字会翻倍。
+func (r *Registry) Attach(info SessionInfo, fd int, kick func()) (id string, remove func()) {
+	return r.add(info, fd, kick, false, false)
+}
+
+// AttachKeep 登记一个由登记方自己管理生命周期的会话：和 Attach 一样不重复计数，
+// 区别是 Kick 只执行踢人动作、不把会话从表里摘掉，重复踢人也会再次执行动作。
+// WebRTC 观看者用它：官方版踢出后会话还会保留一小段时间才消失。
+func (r *Registry) AttachKeep(info SessionInfo, fd int, kick func()) (id string, remove func()) {
+	return r.add(info, fd, kick, false, true)
+}
+
+// add 是 Add、Attach 和 AttachKeep 的共同实现，track 为真时按会话类型计入对象计数，keep 为真时踢人不摘除条目。
+// keep 在登记的同一把锁内写入：先登记再另取锁改标记，中间并发的 Kick 会把条目当普通会话摘走，随后取不到条目。
+func (r *Registry) add(info SessionInfo, fd int, kick func(), track, keep bool) (id string, remove func()) {
 	seq := r.seq.Add(1)
 	id = strconv.FormatUint(seq, 10) + "-" + strconv.Itoa(fd)
 	info.ID = id
 	r.mu.Lock()
-	e := &regEntry{info: info, seq: seq, kick: kick}
-	if info.Proto == UDP {
+	e := &regEntry{info: info, seq: seq, kick: kick, release: func() {}, keep: keep}
+	if track && info.Proto == UDP {
 		e.release = r.Stats.Track(stat.UdpSession)
-	} else {
+	} else if track {
 		e.release = r.Stats.Track(stat.TcpSession, stat.Socket)
 	}
 	r.m[id] = e
@@ -112,11 +132,19 @@ func (r *Registry) Len() int {
 	return len(r.m)
 }
 
-// Kick 踢掉指定会话，返回会话是否存在。同一个 id 踢第二次返回 false，不会重复执行踢人动作。
+// Kick 踢掉指定会话，返回会话是否存在。普通会话踢第二次返回 false，不会重复执行踢人动作；
+// AttachKeep 登记的保留会话不会被摘除，每次踢都执行踢人动作并返回 true。
 // 踢人动作在锁外执行，避免动作里又去操作登记表造成死锁。
 func (r *Registry) Kick(id string) bool {
-	e := r.take(id)
-	if e == nil {
+	r.mu.Lock()
+	e := r.m[id]
+	if e != nil && e.keep {
+		r.mu.Unlock()
+		e.kick()
+		return true
+	}
+	r.mu.Unlock()
+	if e = r.take(id); e == nil {
 		return false
 	}
 	e.kick()

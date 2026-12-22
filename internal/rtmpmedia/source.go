@@ -42,7 +42,6 @@ type Stream struct {
 
 	configs              []*rtmp.Packet
 	rawConfig, muxConfig initialConfigs // 直通与重封装可能先后启用，首个媒体包决定对外可见的来源。
-	players              []media.Player
 
 	demand        *media.Demand // 只有帧转 RTMP 时按订阅人数决定是否继续封包。
 	proxyRing     *ring.Ring[*rtmp.Packet]

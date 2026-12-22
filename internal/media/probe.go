@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 	"weak"
 )
@@ -37,12 +38,34 @@ type Prober interface {
 	Probe(ctx context.Context, ms uint32) ([]FrameInfo, error)
 }
 
-// Players 返回当前观看者；来源没有汇总能力时返回空。
-func (s *Source) Players() []Player {
-	if o, ok := s.getOrigin().(PlayerLister); ok {
-		return o.Players()
+// AttachPlayer 把一个正在观看这一路输出的网络会话登记为观看者，返回注销函数。
+// 观看者按协议登记在各自的输出上：RTSP 和 WebRTC 在 rtsp，HTTP-TS 在 ts，HTTP-fMP4 在 fmp4，
+// RTMP 和 HTTP-FLV 在 rtmp，互不串到别的协议。注销函数可以重复调用，只有第一次有效。
+func (s *Source) AttachPlayer(p Player) func() {
+	entry := &p
+	s.playersMu.Lock()
+	s.players = append(s.players, entry)
+	s.playersMu.Unlock()
+	return func() {
+		s.playersMu.Lock()
+		defer s.playersMu.Unlock()
+		s.players = slices.DeleteFunc(s.players, func(e *Player) bool { return e == entry })
 	}
-	return nil
+}
+
+// Players 返回当前观看者：先是登记在这一路输出上的会话，再是来源自带的列表（HLS 的观看者由它提供）。
+// 返回的是快照，调用方可以随意修改。没有任何观看者时返回 nil。
+func (s *Source) Players() []Player {
+	var out []Player
+	s.playersMu.Lock()
+	for _, e := range s.players {
+		out = append(out, *e)
+	}
+	s.playersMu.Unlock()
+	if o, ok := s.getOrigin().(PlayerLister); ok {
+		out = append(out, o.Players()...)
+	}
+	return out
 }
 
 // Probe 优先使用来源自己的探测能力，真实推流通过共用的复用器观察原始帧。

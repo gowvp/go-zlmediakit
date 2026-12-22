@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	w "github.com/gowvp/go-zlmediakit/conformance/scenarios/rtmpwire"
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
 
@@ -255,25 +256,33 @@ func TestDirectAV1HeaderOnly(t *testing.T) {
 	}
 }
 
-// TestStreamPlayers 验证返回列表是独立快照，退订一条连接不会影响另一条 RTMPS 播放连接。
+// TestStreamPlayers 验证返回列表是独立快照，退订一条连接不会影响另一条 RTMPS 播放连接，也不会列在别的协议下。
 func TestStreamPlayers(t *testing.T) {
-	s := new(Stream)
+	src := media.NewSource(media.SchemaRTMP, media.MediaTuple{Vhost: media.DefaultVhost, App: "live", Stream: "players"}, false, nil)
+	other := media.NewSource(media.SchemaRTSP, src.Tuple(), false, nil)
+	s := &Stream{mediaSrc: src}
 	peer := testPeer(nil)
 	stop := s.TrackPlayer(peer, rtmp.SessionKind)
 	peer.ID = "8-24"
 	stopTLS := s.TrackPlayer(peer, rtmp.SecureSessionKind)
-	got := s.Players()
+	got := src.Players()
 	if len(got) != 2 || got[0].Sock.Identifier != "7-23" || got[1].Sock.Identifier != peer.ID {
 		t.Fatalf("播放器信息不完整 %v", got)
+	}
+	if n := len(other.Players()); n != 0 {
+		t.Fatalf("RTMP 观看者不应出现在其他协议下 %d", n)
 	}
 	got[1].TypeID = ""
 	stop()
 	stop()
-	if live := s.Players(); len(live) != 1 || live[0].TypeID != rtmp.SecureSessionKind {
+	if live := src.Players(); len(live) != 1 || live[0].TypeID != rtmp.SecureSessionKind {
 		t.Fatalf("重复退订影响了其他连接 %v", live)
 	}
 	stopTLS()
-	if live := s.Players(); len(live) != 0 {
+	if live := src.Players(); len(live) != 0 {
 		t.Fatalf("退订后还存在播放器 %v", live)
+	}
+	if (&Stream{}).TrackPlayer(peer, rtmp.SessionKind) != nil {
+		t.Fatal("没有媒体源时不应登记观看者")
 	}
 }

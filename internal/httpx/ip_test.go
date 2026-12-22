@@ -1,12 +1,17 @@
 package httpx
 
 import (
+	"io"
+	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
 // TestIPAllowed IP 白名单：空表和全错的表不限制；单个 IP、区间、IPv6、写错的项。
@@ -93,5 +98,65 @@ func TestConnAllowedIgnoresForwarded(t *testing.T) {
 	}
 	if got := ConnIP(&http.Request{RemoteAddr: "bad"}); got != "bad" {
 		t.Errorf("取不出端口时原样返回: %q", got)
+	}
+}
+
+// TestSessionID_connSession 覆盖：登记过会话的连接上，同一条连接上的多个请求取到同一个会话 id，且等于会话表里的 id；
+// 不同连接的 id 不同；没登记的请求才临时生成「序号-对端端口」。
+func TestSessionID_connSession(t *testing.T) {
+	raw, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := netx.NewRegistry()
+	reg.Stats = stat.NewRegistry()
+	s := New(loadConfig(t))
+	s.Handle(StageFile, func(w http.ResponseWriter, r *Request) bool {
+		_, _ = io.WriteString(w, s.SessionID(r.Request)) // 尽力清理：写失败时客户端读取会报错
+		return true
+	})
+	done := make(chan error, 1)
+	go func() { done <- s.Serve(netx.SessionListener(raw, reg, "mediakit::HttpSession")) }()
+	t.Cleanup(func() {
+		if err := s.Close(); err != nil {
+			t.Errorf("Close: %v", err)
+		}
+		<-done
+	})
+	get := sessionIDGetter(t, raw.Addr().String())
+	first, second := get(), get()
+	if first != second {
+		t.Fatalf("同一条连接的两个请求会话 id 不同：%q %q", first, second)
+	}
+	if _, ok := reg.Get(first); !ok {
+		t.Fatalf("会话 id %q 不在会话表里", first)
+	}
+}
+
+// TestSessionID_unregistered 覆盖：没有登记会话的请求仍按「序号-对端端口」临时生成，序号递增。
+func TestSessionID_unregistered(t *testing.T) {
+	s := New(loadConfig(t))
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.RemoteAddr = "127.0.0.1:4321"
+	if a, b := s.SessionID(r), s.SessionID(r); a != "1-4321" || b != "2-4321" {
+		t.Fatalf("临时 id 不对：%q %q", a, b)
+	}
+}
+
+// sessionIDGetter 返回一个只用一条连接请求 /x 并返回响应体的函数，保证两次请求走同一条连接。
+func sessionIDGetter(t *testing.T, addr string) func() string {
+	t.Helper()
+	client := &http.Client{Transport: &http.Transport{MaxConnsPerHost: 1}}
+	return func() string {
+		resp, err := client.Get("http://" + addr + "/x")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close() //nolint:errcheck // 尽力清理：只读响应体
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(body)
 	}
 }

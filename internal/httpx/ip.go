@@ -32,9 +32,15 @@ func (s *Server) PeerIP(r *http.Request) string {
 // 所以接口的白名单判断和 downloadFile 回调请求体里的 ip 字段都用它。
 func ConnIP(r *http.Request) string { return remoteIP(r.RemoteAddr) }
 
-// SessionID 为一个请求生成会话标识，格式和官方版一样是「序号-数字」，用于 Hook 请求体的 id 字段；
-// Go 取不到套接字编号，第二段用对端端口代替。
+// sessionIDKey 是连接的会话 id 在请求上下文里的键。
+type sessionIDKey struct{}
+
+// SessionID 返回请求所在连接的会话标识，和 getAllSession、getMediaPlayerList 里的 id 是同一个，Hook 请求体的 id 字段也用它。
+// 连接没有登记过会话（比如测试里直接构造的请求）时临时生成一个「序号-对端端口」，格式和官方版一样是「序号-数字」。
 func (s *Server) SessionID(r *http.Request) string {
+	if id, ok := r.Context().Value(sessionIDKey{}).(string); ok {
+		return id
+	}
 	return strconv.FormatUint(s.sessionSeq.Add(1), 10) + "-" + strconv.Itoa(PeerPort(r))
 }
 

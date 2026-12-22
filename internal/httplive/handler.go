@@ -26,6 +26,10 @@ const (
 	liveSuffix = ".live.flv"
 	tsSuffix   = ".live.ts"
 	mp4Suffix  = ".live.mp4"
+
+	// SessionKind 和 SecureSessionKind 是会话表和观看者列表里 HTTP 连接的类型名，HTTPS 外面套了 SSL 会话。
+	SessionKind       = "mediakit::HttpSession"
+	SecureSessionKind = "toolkit::SessionWithSSL<mediakit::HttpSession>"
 )
 
 // Handler 挂在 httpx StageLive 与 StageWebSocket 上，按协议选择注册表里的媒体源。
@@ -64,6 +68,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 		h.hs.Respond(w, r.Request, httpx.Reply{Status: http.StatusNotFound, ContentType: "text/html", Body: []byte(h.cfg.Snapshot().Get("http.notFound")), Close: connectionClose(r)})
 		return true
 	}
+	defer src.AttachPlayer(media.Player{Sock: sock, TypeID: httpSessionKind(info.Protocol == "https")})()
 	if info.Schema != media.SchemaRTMP {
 		defer h.reportFlow(flow, info, sock)
 		h.serveContainer(w, r, src, flow)
@@ -132,6 +137,7 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 		flow.total = conn.SentBytes()
 		h.reportFlow(flow, info, sock)
 	}()
+	defer ms.AttachPlayer(media.Player{Sock: sock, TypeID: httpSessionKind(info.Protocol == "wss")})()
 	if info.Schema != media.SchemaRTMP {
 		if err := pumpContainer(ctx, ms, conn.WriteBinary); err != nil {
 			slog.Debug("WebSocket 直播结束", "err", err)
@@ -217,6 +223,14 @@ func (h *Handler) parseLive(r *httpx.Request) (media.MediaInfo, uint32, bool) {
 	starPts, _ := r.Query.Get("starPts") // 尽力清理：无 starPts 时 ParseStarPts 得到 0
 	startPTS := flv.ParseStarPts(starPts)
 	return info, startPTS, true
+}
+
+// httpSessionKind 返回观看者列表里 HTTP 连接的类型名：明文是 HttpSession，HTTPS 外面套 SSL 会话。
+func httpSessionKind(secure bool) string {
+	if secure {
+		return SecureSessionKind
+	}
+	return SessionKind
 }
 
 // streamProtocol 返回对外显示的协议名：http/https 或 ws/wss。

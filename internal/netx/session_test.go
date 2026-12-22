@@ -127,3 +127,57 @@ func TestIDFormat(t *testing.T) {
 		t.Fatalf("id %q 格式不对", id)
 	}
 }
+
+// TestRegistry_AttachKeepKick 覆盖：AttachKeep 登记的会话被踢时只执行踢人动作，不从表里摘除，重复踢人再次执行；
+// 登记方自己注销后才消失；它也不重复计入对象数。
+func TestRegistry_AttachKeepKick(t *testing.T) {
+	r := NewRegistry()
+	var kicks atomic.Int32
+	id, remove := r.AttachKeep(SessionInfo{Kind: "k", Proto: UDP}, 3, func() { kicks.Add(1) })
+	if !r.Kick(id) || !r.Kick(id) || kicks.Load() != 2 {
+		t.Fatalf("保留型会话应每次踢人都执行动作：%d", kicks.Load())
+	}
+	if _, ok := r.Get(id); !ok {
+		t.Fatal("踢人后保留型会话不应被摘除")
+	}
+	remove()
+	if _, ok := r.Get(id); ok || r.Kick(id) {
+		t.Fatal("注销后会话应消失，再踢返回 false")
+	}
+}
+
+// TestRegistry_attachKeepConcurrentKick 覆盖：批量踢人（先 List 再逐个 Kick）和 AttachKeep 并发时，
+// 刚登记的保留会话被踢人方取到也不能出现空指针；保留会话被踢只执行踢人动作，不从表里摘除。
+func TestRegistry_attachKeepConcurrentKick(t *testing.T) {
+	t.Parallel()
+	r := NewRegistry()
+	var stop atomic.Bool
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for !stop.Load() {
+				for _, s := range r.List() {
+					r.Kick(s.ID)
+				}
+			}
+		})
+	}
+	const rounds = 20000
+	for range rounds {
+		_, remove := r.AttachKeep(SessionInfo{Kind: "x", Proto: UDP}, 1, func() {})
+		remove()
+	}
+	stop.Store(true)
+	wg.Wait()
+	if r.Len() != 0 {
+		t.Fatalf("全部注销后表里应为空，实际 %d", r.Len())
+	}
+	id, remove := r.AttachKeep(SessionInfo{Kind: "x", Proto: UDP}, 1, func() {})
+	defer remove()
+	if !r.Kick(id) || !r.Kick(id) {
+		t.Fatal("保留会话可以重复踢，每次都应返回 true")
+	}
+	if _, ok := r.Get(id); !ok {
+		t.Fatal("保留会话被踢后应仍在表里，由登记方自己注销")
+	}
+}

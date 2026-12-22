@@ -48,8 +48,10 @@ type session struct {
 	workers                sync.WaitGroup
 	reportReaders          sync.WaitGroup
 	stopPlay               context.CancelFunc
-	total                  atomic.Uint64
-	started                time.Time
+	// viewer 是本会话在观看者列表里的注销函数，第一次 PLAY 开始发送时登记，会话结束才注销，PAUSE 期间保留。
+	viewer  func()
+	total   atomic.Uint64
+	started time.Time
 }
 
 // newSession 从 TCP 连接建立时计时，让流量上报包含握手时间。
@@ -160,6 +162,9 @@ func (s *session) cleanup() {
 	s.reportReaders.Wait()
 	if s.vod != nil && s.stopPlay != nil {
 		s.source.RemoveReader()
+	}
+	if s.viewer != nil {
+		s.viewer()
 	}
 	if s.publisher && s.stream != nil && s.stream.pub != nil {
 		s.stream.pub.release(s)

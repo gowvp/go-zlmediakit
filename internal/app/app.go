@@ -174,6 +174,7 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 		return fmt.Errorf("启动 WebRTC 监听失败: %w", err)
 	}
 	defer rtc.Close()
+	rtc.Sessions = sessions
 	rooms := webrtc.NewRoomManager(ctx, cfg)
 	closeSignaling, err := rooms.OpenListeners(store.ServerConfig(), stats)
 	if err != nil {
@@ -325,7 +326,7 @@ func statsData(stats *stat.Registry) map[string]any {
 // startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 RTP。
 func startListeners(env rtmpEnv, hs *httpx.Server, rtpMgr *rtpserver.Manager) error {
 	cfg := env.cfg
-	if err := listenHTTP(cfg, env.store, hs, env.pool, env.sessions.Stats); err != nil {
+	if err := listenHTTP(cfg, env.store, hs, env.pool, env.sessions); err != nil {
 		return err
 	}
 	snap := cfg.Snapshot()
@@ -352,7 +353,7 @@ func startShell(cfg *config.Config, shellSrv *shell.Server) error {
 // listenHTTP 按配置监听 HTTP 和 HTTPS 端口（端口为 0 表示不监听），任何一个监听失败都返回错误。
 // 监听器和接受到的每条连接都登记进负载统计分组，getThreadsLoad 的 fd_count 才能反映 HTTP 连接；
 // HTTPS 的登记放在 TLS 层下面，统计的是底层 TCP 连接。
-func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, stats *stat.Registry) error {
+func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool *loadgroup.Pool, sessions *netx.Registry) error {
 	snap := cfg.Snapshot()
 	ip := snap.Get("general.listen_ip")
 	var lns []net.Listener
@@ -361,7 +362,7 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 		if err != nil {
 			return err
 		}
-		lns = append(lns, netx.TrackListener(ln, pool, stats))
+		lns = append(lns, netx.SessionListener(netx.TrackListener(ln, pool, sessions.Stats), sessions, httplive.SessionKind))
 	}
 	if port := snap.Int("http.sslport"); port != 0 {
 		ln, err := listen(ip, port)
@@ -369,7 +370,7 @@ func listenHTTP(cfg *config.Config, store *tlsconf.Store, hs *httpx.Server, pool
 			closeAll(lns)
 			return err
 		}
-		lns = append(lns, tls.NewListener(netx.TrackListener(ln, pool, stats), store.ServerConfig()))
+		lns = append(lns, tls.NewListener(netx.SessionListener(netx.TrackListener(ln, pool, sessions.Stats), sessions, httplive.SecureSessionKind), store.ServerConfig()))
 	}
 	for _, ln := range lns {
 		go serve(hs, ln)

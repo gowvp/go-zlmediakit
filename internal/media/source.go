@@ -193,7 +193,10 @@ type Source struct {
 
 	speed   [2]*BytesSpeed // 下标是 TrackVideo、TrackAudio
 	readers atomic.Int64
-	owned   atomic.Bool
+	// players 是各协议的播放会话登记在这一路输出上的观看者，按登记先后排列。
+	playersMu sync.Mutex
+	players   []*Player
+	owned     atomic.Bool
 
 	mu          sync.RWMutex
 	origin      Origin
