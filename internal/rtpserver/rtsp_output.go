@@ -56,6 +56,8 @@ func (o *rtspOutput) AddTrack(t media.Track) bool {
 		o.encode[index] = rtp.NewAACEncoder(maker).Input
 	case media.CodecG711A, media.CodecG711U:
 		o.encode[index] = rtp.NewG711Encoder(maker, info.SampleRate, info.Channels, info.SampleBit).Input
+	case media.CodecOpus:
+		o.encode[index] = rtp.NewOpusEncoder(maker).Input
 	default:
 		return false
 	}
