@@ -70,6 +70,9 @@ func (s *session) sendFrames(ctx context.Context) {
 		s.srv.log.Debug("RTSP 播放源已不可用", "err", err)
 		return
 	}
+	// 关闭直通的 WebRTC 按需输出可能从 GOP 中间开始。先让音频通过，
+	// H.264 等到帧环标记的下一组参数集再发送，避免解码器先收到缺少 PPS 的预测帧。
+	waitH264 := mux.Option().RTSPDemand && s.source.OriginType() == media.OriginRTCPush
 	sub := mux.SubscribeLive(media.SchemaRTSP)
 	defer sub.Close()
 	for {
@@ -77,7 +80,14 @@ func (s *session) sendFrames(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case item, ok := <-sub.C():
-			if !ok || s.sendFrame(item.Data) != nil {
+			if !ok {
+				return
+			}
+			waitH264 = waitH264 && !item.Key
+			if waitH264 && item.Data.Codec == media.CodecH264 {
+				continue
+			}
+			if s.sendFrame(item.Data) != nil {
 				return
 			}
 		}

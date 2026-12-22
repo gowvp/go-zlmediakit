@@ -1,0 +1,42 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "播放结果",
+			"value": {
+				"afterStop": 404,
+				"describe": {
+					"media": [
+						"m=video 0 RTP/AVP 106",
+						"a=fmtp:106 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42000c",
+						"a=rtpmap:106 H264/90000",
+						"a=control:trackID=1",
+						"m=audio 0 RTP/AVP 111",
+						"a=rtpmap:111 opus/48000/2",
+						"a=control:trackID=0"
+					],
+					"status": 200
+				},
+				"play": {
+					"audioOk": true,
+					"streams": [
+						{
+							"codec": "h264",
+							"height": 240,
+							"type": "video",
+							"width": 320
+						},
+						{
+							"channels": 2,
+							"codec": "opus",
+							"sampleRate": 48000,
+							"type": "audio"
+						}
+					],
+					"videoOk": true
+				}
+			}
+		}
+	]
+}

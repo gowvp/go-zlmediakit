@@ -68,6 +68,8 @@ type publisher struct {
 	cancel  context.CancelFunc
 	// stats 是整个推流会话共用的丢包统计，各层 simulcast 发布者共享同一份。
 	stats *lossStats
+	// rtspSDP 是按应答里协商的编码生成的 RTSP 媒体段，协商完成后只读。
+	rtspSDP string
 }
 
 // negotiatePush 只接受可以解包的媒体，复用播放端的单端口 ICE 和候选生成逻辑。
@@ -99,6 +101,10 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 	}
 	if !active {
 		return "", "", errors.New(noActiveMedia)
+	}
+	// 官方只在直通时把应答里协商的描述当作 RTSP 描述；关闭直通后描述由复用器按轨道生成，负载类型和参数都不同。
+	if snap.Bool("rtsp.directProxy") {
+		pub.rtspSDP = pub.rtspMedia(offer, cfg)
 	}
 	return renderAnswer(offer, local, pub.plans, ip, cfg)
 }
@@ -232,7 +238,13 @@ func (pub *publisher) open() error {
 		WaitAudioData:     snap.Duration("general.wait_audio_track_data_ms", time.Millisecond),
 		UnreadyFrameCache: snap.Int("general.unready_frame_cache"),
 	}}
-	pub.mux = pub.Registry.NewMuxer(pub.Info.MediaTuple, pub.Option, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
+	// 官方 WebRtcPusher 直通时写入 RTSP 源本身，首播和复接都能读到已有 GOP。
+	// 只调整这一路的复用器选项，保留推流鉴权返回的原始配置。
+	opt := pub.Option
+	if pub.rtspSDP != "" {
+		opt.RTSPDemand = false
+	}
+	pub.mux = pub.Registry.NewMuxer(pub.Info.MediaTuple, opt, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
 	pub.mux.SetOrigin(pub)
 	source := media.NewPublisher(pub.mux.Sink(), nil, nil)
 	for _, tr := range pub.plans {

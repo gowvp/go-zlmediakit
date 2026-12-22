@@ -1,0 +1,29 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "DESCRIBE 结果",
+			"value": {
+				"afterStop": null,
+				"describeConsistent": true,
+				"media": [
+					"m=video 0 RTP/AVP 102",
+					"a=extmap:1 urn:ietf:params:rtp-hdrext:sdes:mid",
+					"a=extmap:2 urn:ietf:params:rtp-hdrext:sdes:rtp-stream-id",
+					"a=extmap:3 urn:ietf:params:rtp-hdrext:sdes:repaired-rtp-stream-id",
+					"a=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01",
+					"a=fmtp:102 level-asymmetry-allowed=1;packetization-mode=1;profile-level-id=42e01f",
+					"a=rtpmap:102 H264/90000",
+					"a=control:trackID=0",
+					"m=audio 0 RTP/AVP 111",
+					"a=extmap:4 http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01",
+					"a=fmtp:111 minptime=10;useinbandfec=1",
+					"a=rtpmap:111 opus/48000/2",
+					"a=control:trackID=2"
+				],
+				"offerHasExtmap": true
+			}
+		}
+	]
+}

@@ -16,10 +16,46 @@ type playbackTrack interface {
 	PlaybackConfig() (media.TrackInfo, int, [][]byte)
 }
 
-// SourceTracks 在源的锁内取配置，让播放和推流共用同一份轨道描述。
+// MediaProvider 由自己决定 RTSP 媒体段描述的来源实现，例如 WebRTC 推流按应答里协商好的编码和参数给出，
+// 而不是从轨道里重新推算；返回的文本只含 m= 段，没有可用媒体时返回空串。
+type MediaProvider interface {
+	RTSPMedia() string
+}
+
+// playbackProvider 由轨道没有实现 PlaybackConfig 的来源实现，例如 WebRTC 推流：
+// 在来源自己的输入锁内给出带参数快照的轨道，RTSP 才能按复用器的规则生成描述。
+type playbackProvider interface {
+	PlaybackTracks(ready bool) []media.Track
+}
+
+// sourceOrigin 取源所属复用器的来源，没有复用器时返回空。
+func sourceOrigin(src *media.Source) media.Origin {
+	mux, err := media.MuxerFromSource(src)
+	if err != nil {
+		return nil
+	}
+	return mux.Origin()
+}
+
+// providedTracks 取来源自己提供的媒体段描述，来源没有提供或没有可用媒体时返回空。
+func providedTracks(src *media.Source) []*SDPTrack {
+	p, ok := sourceOrigin(src).(MediaProvider)
+	if !ok {
+		return nil
+	}
+	return ParseSDP(p.RTSPMedia()).AvailableTracks()
+}
+
+// SourceTracks 在源的锁内取配置，让播放和推流共用同一份轨道描述；来源自带媒体段描述时直接采用。
 func SourceTracks(src *media.Source, stapA bool) []*SDPTrack {
+	if tracks := providedTracks(src); len(tracks) > 0 {
+		return tracks
+	}
 	var body strings.Builder
 	tracks := src.Tracks(true)
+	if p, ok := sourceOrigin(src).(playbackProvider); ok {
+		tracks = p.PlaybackTracks(true)
+	}
 	// RTMP 查询结果是音频在前，播放时按视频、音频排列，最多两条。
 	indexes := make(map[media.TrackType]int)
 	for _, track := range slices.Backward(tracks) {

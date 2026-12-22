@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "拒绝播放",
+			"value": {
+				"media": null,
+				"status": 401
+			}
+		}
+	]
+}

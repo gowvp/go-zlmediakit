@@ -1,0 +1,21 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "媒体段",
+			"value": {
+				"media": [
+					"m=video 0 RTP/AVP 96",
+					"a=fmtp:96 packetization-mode=1; profile-level-id=42C00C; sprop-parameter-sets=Z0LADNoFB+wEQAAAAwBAAAAHg8UKqA==,aM4PyA==",
+					"a=rtpmap:96 H264/90000",
+					"a=control:trackID=0",
+					"m=audio 0 RTP/AVP 97",
+					"a=rtpmap:97 opus/48000/2",
+					"a=control:trackID=1"
+				],
+				"status": 200
+			}
+		}
+	]
+}

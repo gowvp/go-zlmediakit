@@ -93,6 +93,14 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 	if md.MediaName.Media == "application" {
 		return
 	}
+	writeExtmaps(b, md, twcc)
+	fmt.Fprintf(b, "a=%s\r\n", tr.direction())
+	b.WriteString("a=rtcp-mux\r\n")
+}
+
+// writeExtmaps 把 offer 里官方支持的 RTP 头扩展原样写进应答；RTSP 播放的媒体段复用它，保证两处公布的扩展一致。
+// twcc 为假时不公布 transport-wide-cc；方向、朝向、依赖描述等官方不支持的扩展一律跳过。
+func writeExtmaps(b *strings.Builder, md *sdp.MediaDescription, twcc bool) {
 	for _, a := range md.Attributes {
 		if a.Key != "extmap" {
 			continue
@@ -106,8 +114,6 @@ func (tr *playTrack) describe(b *strings.Builder, md, local *sdp.MediaDescriptio
 		}
 		fmt.Fprintf(b, "a=%s\r\n", a.String())
 	}
-	fmt.Fprintf(b, "a=%s\r\n", tr.direction())
-	b.WriteString("a=rtcp-mux\r\n")
 }
 
 // direction 按协商结果公布收发方向，只有对讲话筒允许在同一媒体段收发。
@@ -130,15 +136,8 @@ func (tr *playTrack) formats(md *sdp.MediaDescription, cfg Settings) (string, st
 		return strings.Join(md.MediaName.Formats, " "), ""
 	}
 	pt := strconv.Itoa(int(tr.plan.PayloadType))
-	desc := tr.plan.Name + "/" + strconv.Itoa(int(tr.plan.ClockRate))
-	if tr.plan.EncodingParameters == "" && (tr.plan.Name == "PCMA" || tr.plan.Name == "PCMU") {
-		desc += "/1"
-	}
-	if tr.plan.EncodingParameters != "" {
-		desc += "/" + tr.plan.EncodingParameters
-	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "a=rtpmap:%s %s\r\n", pt, desc)
+	fmt.Fprintf(&b, "a=rtpmap:%s %s\r\n", pt, tr.rtpmapDesc())
 	fb := slices.Clone(tr.plan.RTCPFeedback)
 	slices.Sort(fb)
 	for _, v := range slices.Compact(fb) {

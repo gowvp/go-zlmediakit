@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "首播和复接的首帧灰度",
+			"value": [
+				255,
+				255
+			]
+		}
+	]
+}

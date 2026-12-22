@@ -18,6 +18,9 @@ const (
 	// PCMA 和 PCMU 的单声道 8000 Hz 使用 RFC 3551 静态负载号，不额外写 rtpmap。
 	pcmaPT = 8
 	pcmuPT = 0
+	// Opus 在 RTP 里固定按 48000 Hz 双声道声明，官方的 rtpmap 也是 opus/48000/2。
+	opusClockRate = 48000
+	opusChannels  = 2
 )
 
 // MediaDescription 让推流和转协议播放共用同一套 SDP 参数和负载分配。
@@ -68,6 +71,11 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 		}
 		mapping = fmt.Sprintf("mpeg4-generic/%d/%d", info.SampleRate, info.Channels)
 		fmtp = fmt.Sprintf("streamtype=5;profile-level-id=1;mode=AAC-hbr;sizelength=13;indexlength=3;indexdeltalength=3;config=%X", cfg)
+	case media.CodecOpus:
+		if info.SampleRate != opusClockRate || info.Channels != opusChannels {
+			return false
+		}
+		mapping = fmt.Sprintf("opus/%d/%d", opusClockRate, opusChannels)
 	default:
 		return false
 	}
@@ -76,7 +84,10 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 		fmt.Fprintf(b, "b=AS:%d\r\n", kbps)
 	}
 	if mapping != "" {
-		fmt.Fprintf(b, "a=rtpmap:%d %s\r\na=fmtp:%d %s\r\n", pt, mapping, pt, fmtp)
+		fmt.Fprintf(b, "a=rtpmap:%d %s\r\n", pt, mapping)
+	}
+	if fmtp != "" {
+		fmt.Fprintf(b, "a=fmtp:%d %s\r\n", pt, fmtp)
 	}
 	fmt.Fprintf(b, "a=control:trackID=%d\r\n", index)
 	return true
@@ -99,6 +110,8 @@ func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(medi
 		encode = rtp.NewH265Encoder(maker, opt).Input
 	case media.CodecAAC:
 		encode = rtp.NewAACEncoder(maker).Input
+	case media.CodecOpus:
+		encode = rtp.NewOpusEncoder(maker).Input
 	case media.CodecG711A, media.CodecG711U:
 		encode = rtp.NewG711Encoder(maker, info.SampleRate, info.Channels, info.SampleBit).Input
 	default:

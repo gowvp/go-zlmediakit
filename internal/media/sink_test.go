@@ -506,3 +506,45 @@ func TestSinkConcurrentInput(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// TestSinkPlaybackTracks 参数快照只含就绪轨道（readyOnly 时），带 H.264 的 SPS、PPS；
+// 之后轨道继续变化也不影响已取的快照，音频在前、视频在后。
+func TestSinkPlaybackTracks(t *testing.T) {
+	s, rec := newTestSink(t, testSinkConfig(), CodecH264, CodecG711A)
+	if rec.allCalls != 0 {
+		t.Fatalf("还没有数据，不该全部就绪：%d", rec.allCalls)
+	}
+	if got := s.PlaybackTracks(true); len(got) != 1 || got[0].Codec() != CodecG711A {
+		t.Fatalf("没有数据时只有参数固定的音频就绪：%d", len(got))
+	}
+	if got := s.PlaybackTracks(false); len(got) != 2 {
+		t.Fatalf("不限就绪应返回 2 条，实际 %d", len(got))
+	}
+	fr := h264Config(t)
+	feedAll(t, s, []Frame{fr[0], fr[1], fr[2], g711Frame(0)})
+	got := s.PlaybackTracks(true)
+	all := s.Tracks(true)
+	if len(got) != 2 || len(all) != 2 {
+		t.Fatalf("应有 2 条就绪轨道，实际 %d、%d", len(got), len(all))
+	}
+	for i, tr := range got {
+		if want := []CodecID{CodecG711A, CodecH264}[i]; tr.Codec() != want || !tr.Ready() {
+			t.Fatalf("第 %d 条应是 %v 且已就绪：%v", i, want, tr.Codec())
+		}
+	}
+	for _, tr := range got {
+		cfg, ok := tr.(interface {
+			PlaybackConfig() (TrackInfo, int, [][]byte)
+		})
+		if !ok {
+			t.Fatal("快照没有 PlaybackConfig")
+		}
+		info, rate, params := cfg.PlaybackConfig()
+		if tr.Codec() == CodecH264 && (len(params) != 2 || len(params[0]) == 0 || len(params[1]) == 0 || info.Width == 0) {
+			t.Fatalf("H.264 快照缺 SPS、PPS 或宽高：%+v %v", info, params)
+		}
+		if rate != 0 {
+			t.Fatalf("码率应为 0，实际 %d", rate)
+		}
+	}
+}
