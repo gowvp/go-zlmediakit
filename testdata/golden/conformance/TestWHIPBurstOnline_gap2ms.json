@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "上线",
+			"value": {
+				"online": 30,
+				"rounds": 30
+			}
+		}
+	]
+}
