@@ -9,8 +9,9 @@ import (
 
 const (
 	// startReorderWindow 是从轨道第一个 RTP 包到达起，攒包等待迟到的更小序号包的时间。
-	// 本机回环上首批连续发出的包会偶发乱序，20 毫秒足够覆盖一个关键帧样本，又不会让首帧明显变慢。
-	startReorderWindow = 20 * time.Millisecond
+	// 首批连续发出的包偶发乱序时，乱序的包只相差几十到几百微秒，2 毫秒足够。窗口再长，
+	// 首批音视频帧会成批同时放出，音视频的时间戳对齐就会偏离逐包到达的情形，RTSP 晚到的播放端看到的时间戳会错乱。
+	startReorderWindow = 2 * time.Millisecond
 	// maxStartReorderPackets 是攒包的上限，到了就立刻放出，防止高码率流在窗口内占用过多内存。
 	maxStartReorderPackets = 64
 	// rtpSeqOffset 和 rtpSeqSize 是 RTP 头里序号字段的位置，序号后面的字段这里不需要。
