@@ -516,4 +516,4 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ## 许可证
 
-MIT，详见 [LICENSE](LICENSE)。
+MITNC-1.0（MIT + NO CLAUDE License），详见 [LICENSE](LICENSE)。
