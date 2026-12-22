@@ -1,0 +1,12 @@
+{
+  "auto_close": {
+    "add": 0,
+    "after_e_exit": {
+      "listed": true,
+      "still_online": true
+    },
+    "auto_closed": true,
+    "listed": true,
+    "online": true
+  }
+}

@@ -59,3 +59,9 @@ func (p *Publisher) SetPlayback(control Playback, durationSec float64) {
 		m.SetDurationSec(durationSec)
 	}
 }
+
+// SetRawRTSP 在 rtsp.directProxy 直通时用上游原始 RTP 的 rtsp 源替换转封装生成的 rtsp 输出。
+// 每次连上上游、拿到 SDP 后调用；closeRaw 在断线、代理删除时关闭这个源的包环。
+func (p *Publisher) SetRawRTSP(src *media.Source, closeRaw func()) {
+	p.stream.setRawRTSP(src, closeRaw)
+}

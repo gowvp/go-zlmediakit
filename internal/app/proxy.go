@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync/atomic"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/flv"
@@ -16,7 +17,9 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 	"github.com/gowvp/go-zlmediakit/internal/rtmpmedia"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/rtspserver"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/gowvp/go-zlmediakit/internal/webrtc"
 )
@@ -85,7 +88,7 @@ func openProxyOutput(reg *rtmpmedia.Registry, cfg *config.Config, opt proxy.Opti
 	if err != nil {
 		return nil, err
 	}
-	out := &proxyOutput{Publisher: pub, cfg: cfg}
+	out := &proxyOutput{Publisher: pub, cfg: cfg, tuple: opt.MediaTuple}
 	switch scheme {
 	case "rtsp", "rtsps":
 		if opt.Protocol.EnableRTSP && snap.Bool("rtsp.directProxy") {
@@ -126,6 +129,31 @@ type proxyOutput struct {
 	*rtmpmedia.Publisher
 	cfg    *config.Config
 	direct string
+	tuple  media.MediaTuple
+	// raw 是 rtsp.directProxy 直通时当前这次连接的原始 RTSP 输出，每次连上上游重新创建。
+	raw atomic.Pointer[rtspserver.RawStream]
+}
+
+// WantRTP 只有 RTSP 拉流并且 rtsp.directProxy 打开、代理允许 RTSP 输出时，才让拉流器直通原始 RTP。
+func (o *proxyOutput) WantRTP() bool { return o.direct == media.SchemaRTSP }
+
+// SetSDP 按这次连接拿到的上游 SDP 创建原始 RTSP 输出，并替换转封装生成的 rtsp 输出；
+// 重连时上游轨道可能变化，所以每次都新建，旧的在断线时已关闭。
+func (o *proxyOutput) SetSDP(sdp string) error {
+	raw, err := rtspserver.NewRawStream(o.tuple, o.cfg.Snapshot().Bool("general.enableVhost"), sdp)
+	if err != nil {
+		return err
+	}
+	o.raw.Store(raw)
+	o.SetRawRTSP(raw.Source, raw.Close)
+	return nil
+}
+
+// WriteRTP 把上游原始 RTP 包写进当前的原始 RTSP 输出，还没有建立输出时丢弃。
+func (o *proxyOutput) WriteRTP(p *rtp.Packet, key bool) {
+	if raw := o.raw.Load(); raw != nil {
+		raw.Write(p, key)
+	}
 }
 
 // Detach 每次断线重新读取配置，重试期间只有转换输出可以保留。

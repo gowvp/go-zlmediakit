@@ -207,17 +207,25 @@ func (t *Track) Input(typ media.TrackType, sampleRate int, data []byte) (*Packet
 	return p, nil
 }
 
-// newPacket 加上 4 字节交织前缀并折算 NTP 时间戳。
-func (t *Track) newPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
+// NewPacket 给一个原始 RTP 报文加上 4 字节交织前缀，NTP 时间戳按 RTP 时间戳和采样率直接折算。
+// 拉流代理直通原始包时，包没有经过排序器，用它生成可以直接写进播放环的包。
+func NewPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
 	buf := make([]byte, tcpHeaderSize+len(data))
 	buf[0] = '$'
 	buf[1] = byte(2 * int(typ))
 	binary.BigEndian.PutUint16(buf[2:], uint16(len(data)))
 	copy(buf[tcpHeaderSize:], data)
 	p := &Packet{Data: buf, SampleRate: rate, Type: typ}
-	if t.disableNtp {
+	if rate > 0 {
 		p.NtpStamp = uint64(p.Stamp()) * 1000 / uint64(rate)
-	} else {
+	}
+	return p
+}
+
+// newPacket 加上 4 字节交织前缀并折算 NTP 时间戳。
+func (t *Track) newPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
+	p := NewPacket(typ, rate, data)
+	if !t.disableNtp {
 		p.NtpStamp = t.ntp.NtpStamp(p.Stamp(), rate)
 	}
 	return p

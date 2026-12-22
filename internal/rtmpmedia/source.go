@@ -52,7 +52,10 @@ type Stream struct {
 	mux           *Muxer
 	outputs       *media.Muxer // 转协议复用器与 RTMP 直通共用一次解包。
 	outputSources []*media.Source
-	outputReady   atomic.Bool // Sink 回调时还持有轨道锁，释放后再登记。
+	outMu         sync.Mutex    // 保护 outputSources、rawRTSP 和 rawClose，拉流协程换直通输出时登记线程会同时读取。
+	rawRTSP       *media.Source // rtsp.directProxy 直通时替换转封装 rtsp 输出的原始源，没有直通时为空
+	rawClose      func()        // 关闭原始源的包环，让正在播放的连接断开
+	outputReady   atomic.Bool   // Sink 回调时还持有轨道锁，释放后再登记。
 	allReady      bool
 
 	// 下面这组登记状态由 Registry.mu 保护（不是 s.mu），见 Registry 的锁规则。

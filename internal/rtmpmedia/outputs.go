@@ -3,6 +3,7 @@ package rtmpmedia
 import (
 	"context"
 	"log/slog"
+	"slices"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 )
@@ -15,7 +16,7 @@ func (s *Stream) initOutputs() {
 	}
 	cfg := s.cfg.Muxer
 	cfg.Sink = s.cfg.Sink
-	cfg.DirectReaders = s.mediaSrc.ReaderCount
+	cfg.DirectReaders = s.directReaders
 	factories := map[media.OutputKind]media.OutputFactory{media.OutputHLS: svc.HLS, media.OutputHLSFMP4: svc.HLSFMP4, media.OutputMP4: svc.MP4}
 	events := media.MuxerEvents{
 		AllTrackReady: func([]media.Track) { s.outputReady.Store(true) },
@@ -38,7 +39,52 @@ func (s *Stream) initOutputs() {
 		src := media.NewSource(output.schema, s.outputs.Tuple(), s.cfg.EnableVhost, nil)
 		src.SetOrigin(s)
 		src.SetAttachment(s.outputs)
+		s.outMu.Lock()
 		s.outputSources = append(s.outputSources, src)
+		s.outMu.Unlock()
+	}
+}
+
+// sources 返回转协议输出源的快照，登记和注销都在锁外操作，避免回调里再查询时死锁。
+func (s *Stream) sources() []*media.Source {
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
+	return slices.Clone(s.outputSources)
+}
+
+// directReaders 合计不经过转封装器的直通读者：RTMP 播放连接，以及直通的原始 RTSP 输出上的播放连接。
+func (s *Stream) directReaders() int {
+	n := s.mediaSrc.ReaderCount()
+	s.outMu.Lock()
+	raw := s.rawRTSP
+	s.outMu.Unlock()
+	if raw != nil {
+		n += raw.ReaderCount()
+	}
+	return n
+}
+
+// setRawRTSP 用拉流代理直通的原始 rtsp 源替换转封装生成的 rtsp 输出，登记、注销和读者计数沿用同一套流程。
+// 重连时再次调用会换成新的源，旧源由断线处理关闭和注销。
+func (s *Stream) setRawRTSP(src *media.Source, closeRaw func()) {
+	src.SetOrigin(s)
+	s.outMu.Lock()
+	defer s.outMu.Unlock()
+	s.rawRTSP, s.rawClose = src, closeRaw
+	if i := slices.IndexFunc(s.outputSources, func(o *media.Source) bool { return o.Schema() == media.SchemaRTSP }); i >= 0 {
+		s.outputSources[i] = src
+		return
+	}
+	s.outputSources = append(s.outputSources, src)
+}
+
+// closeRaw 关闭直通源的包环，上游断开或代理删除后播放连接不能继续等待不会再来的包。
+func (s *Stream) closeRaw() {
+	s.outMu.Lock()
+	closeRaw := s.rawClose
+	s.outMu.Unlock()
+	if closeRaw != nil {
+		closeRaw()
 	}
 }
 
@@ -73,7 +119,7 @@ func (s *Stream) announceOutputs() {
 		return
 	}
 	s.outputs.OnReaderChanged(nil, s.TotalReaders())
-	for _, src := range s.outputSources {
+	for _, src := range s.sources() {
 		if err := r.svc.Media.Register(src); err != nil {
 			slog.Warn("登记转协议流失败", "url", src.URL(), "err", err)
 			continue
@@ -113,7 +159,8 @@ func (s *Stream) closeOutputs() {
 	s.trackMu.Lock()
 	s.outputs.Close()
 	s.trackMu.Unlock()
-	for _, src := range s.outputSources {
+	s.closeRaw()
+	for _, src := range s.sources() {
 		s.reg.svc.Media.Unregister(src)
 	}
 }

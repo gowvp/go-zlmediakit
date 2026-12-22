@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
 
@@ -43,6 +44,27 @@ func (s *proxySink) WritePacket(typ uint8, ts uint32, data []byte) error {
 	p.mu.Unlock()
 	p.finish(nil)
 	return nil
+}
+
+// WantRTP 只在输出支持直通并且需要时为真，其余输出走转封装。
+func (s *proxySink) WantRTP() bool {
+	o, ok := s.Output.(RTPSink)
+	return ok && o.WantRTP()
+}
+
+// SetSDP 把上游 SDP 转交给支持直通的输出。
+func (s *proxySink) SetSDP(sdp string) error {
+	if o, ok := s.Output.(RTPSink); ok {
+		return o.SetSDP(sdp)
+	}
+	return nil
+}
+
+// WriteRTP 把上游 RTP 包转交给支持直通的输出。
+func (s *proxySink) WriteRTP(p *rtp.Packet, key bool) {
+	if o, ok := s.Output.(RTPSink); ok {
+		o.WriteRTP(p, key)
+	}
 }
 
 // Close 允许重试时把可复用的输出交还拉流循环，客户端和管理器重复关闭也只交接一次。

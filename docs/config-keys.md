@@ -175,7 +175,7 @@
 | `rtp_proxy.timeoutSec` | rtp_proxy | 15 | ZLM-37 | `conformance/rtp_server_test.go:TestRTP_timeoutHook` |
 | `rtp_proxy.udp_recv_socket_buffer` | rtp_proxy | 4194304 | ZLM-37 |  |
 | `rtsp.authBasic` | rtsp | 0 | ZLM-30 |  |
-| `rtsp.directProxy` | rtsp | 1 | ZLM-31 |  |
+| `rtsp.directProxy` | rtsp | 1 | ZLM-139 | `conformance/rtsp_proxy_direct_real_test.go:TestRTSPProxyDirectSource` |
 | `rtsp.handshakeSecond` | rtsp | 15 | ZLM-31 |  |
 | `rtsp.keepAliveSecond` | rtsp | 15 | ZLM-31 |  |
 | `rtsp.lowLatency` | rtsp | 0 | ZLM-31 |  |

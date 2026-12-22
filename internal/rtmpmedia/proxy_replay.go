@@ -41,7 +41,8 @@ func (p *Publisher) DetachProxy(direct string) bool {
 		s.reg.svc.Media.Unregister(s.mediaSrc)
 	}
 	if direct == media.SchemaRTSP {
-		for _, src := range s.outputSources {
+		s.closeRaw()
+		for _, src := range s.sources() {
 			if src.Schema() == direct {
 				s.reg.svc.Media.Unregister(src)
 			}

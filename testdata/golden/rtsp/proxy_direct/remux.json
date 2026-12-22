@@ -1,0 +1,8 @@
+{
+  "codecs": [
+    "H264/90000",
+    "mpeg4-generic/8000/1"
+  ],
+  "tracks_played": 2,
+  "ssrc_rewritten": true
+}

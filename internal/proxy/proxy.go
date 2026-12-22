@@ -2,6 +2,8 @@ package proxy
 
 import (
 	"context"
+
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
 // MediaSink 是拉流客户端把媒体数据写入的目标端（例如本地媒体源的写入端）。
@@ -14,6 +16,19 @@ type MediaSink interface {
 
 	// Close 关闭接收端。
 	Close() error
+}
+
+// RTPSink 是 MediaSink 的可选能力：拉流器同时把上游的 SDP 和原始 RTP 包交给它，
+// 用于 rtsp.directProxy 打开时 RTSP 输出直通上游原包。拉流器先用 WantRTP 判断这一路是否需要。
+type RTPSink interface {
+	// WantRTP 返回这一路输出是否要求直通原始 RTP。
+	WantRTP() bool
+
+	// SetSDP 在每次连上上游、拿到 DESCRIBE 的 SDP 后调用，开始一路新的直通输出。
+	SetSDP(sdp string) error
+
+	// WriteRTP 写入一个上游 RTP 包，key 表示它是新一组关键帧的开头。
+	WriteRTP(p *rtp.Packet, key bool)
 }
 
 // MediaSource 是推流客户端读取本地媒体数据的来源。

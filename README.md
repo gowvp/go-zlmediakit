@@ -375,7 +375,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 
 ### PROXY 拉流、推流代理与转发
 
-- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`）
+- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出，RTSP 上游按 rtsp.directProxy 直通原始 RTP（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`、`conformance/rtsp_proxy_direct_test.go`、`conformance/rtsp_proxy_direct_real_test.go`）
 - [x] PROXY-002 删除拉流代理 delStreamProxy（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-003 列出拉流代理 listStreamProxy，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-004 拉流代理详情 getProxyInfo，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
