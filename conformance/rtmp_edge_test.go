@@ -425,7 +425,8 @@ func edgeFirstPackets(t *testing.T, srv harness.Server, secure bool, name string
 }
 
 // edgeMetadata 在首个媒体源出现时接入播放器，按实际产生顺序区分原包直通和重封装的元数据。
-func edgeMetadata(t *testing.T, srv harness.Server, secure bool, seq string) []any {
+// omitMeta 为真时推流端不发 onMetaData，只在第一位开关处切换直通，其余批次照常发送。
+func edgeMetadata(t *testing.T, srv harness.Server, secure bool, seq string, omitMeta bool) []any {
 	const key = "rtmp.directProxy"
 	name := fmt.Sprintf("metadata%t%s", secure, seq)
 	rtmpApply(t, srv, key, seq[:1])
@@ -435,6 +436,9 @@ func edgeMetadata(t *testing.T, srv harness.Server, secure bool, seq string) []a
 	played := false
 	for i, batch := range []string{"meta", "config", "key", "audio"} {
 		rtmpApply(t, srv, key, seq[i:i+1])
+		if batch == "meta" && omitMeta {
+			continue
+		}
 		if batch == "audio" {
 			s.Send(w.Msg{Type: w.TypeAudio, Stream: w.MediaStream, Timestamp: edgeStepMS, Payload: w.AACFrame()}, 6)
 			s.Drain(batch, w.Quiet(rtmpQuiet))
@@ -466,7 +470,23 @@ func TestRTMPEdgeMetadata(t *testing.T) {
 		for _, secure := range []bool{false, true} {
 			for _, seq := range []string{"1111", "0111", "0011", "1011", "0100", "0000"} {
 				shellWaitFor(t, "旧连接释放", func() bool { return len(edgeSessions(t, srv)) == 0 })
-				out[fmt.Sprintf("%t/%s", secure, seq)] = edgeMetadata(t, srv, secure, seq)
+				out[fmt.Sprintf("%t/%s", secure, seq)] = edgeMetadata(t, srv, secure, seq, false)
+			}
+		}
+		return out, nil
+	})
+}
+
+// TestRTMPEdgeNoMetadata 推流端省略 onMetaData，对照开关恒定、首包前切换和切回重封装时的首播 AMF、配置和媒体包字节。
+func TestRTMPEdgeNoMetadata(t *testing.T) {
+	c := harness.NewCase(t, harness.CaseOptions{NeedsLocal: true, Mutates: "在推流期间切换直通并检查省略元数据时的首播应答", Start: harness.StartOptions{EnableRTMPS: true}})
+	c.Doc("各批字节、推流状态与首播 AMF 和媒体包", func(srv harness.Server) (any, error) {
+		rtmpApply(t, srv, "protocol.enable_hls", "0", "protocol.enable_rtsp", "0", "protocol.enable_fmp4", "0", "protocol.enable_ts", "0")
+		out := map[string][]any{}
+		for _, secure := range []bool{false, true} {
+			for _, seq := range []string{"1111", "0111", "0011", "1011", "0100", "0000"} {
+				shellWaitFor(t, "旧连接释放", func() bool { return len(edgeSessions(t, srv)) == 0 })
+				out[fmt.Sprintf("%t/%s", secure, seq)] = edgeMetadata(t, srv, secure, seq, true)
 			}
 		}
 		return out, nil

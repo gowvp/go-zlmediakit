@@ -145,7 +145,11 @@ func (m *Muxer) Flush() {
 }
 
 // RemakeConfig 在解复用收到配置帧后按包类型重发序列头，因 OnTracksDone 时轨道可能尚无 extra。
+// 轨道还没齐全时不发：官方只在全部轨道就绪时统一生成一次序列头，提前发会让配置被重复统计。
 func (m *Muxer) RemakeConfig(typ uint8) {
+	if !m.trackDone {
+		return
+	}
 	if typ == rtmp.TypeVideo && m.vEnc != nil {
 		m.vEnc.RemakeConfig()
 	}

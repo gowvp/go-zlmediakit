@@ -144,6 +144,7 @@ func (s *Stream) resetProxyTracks() error {
 	}
 	s.tracks, s.configs, s.stampOrder = nil, nil, nil
 	s.mute, s.startup, s.probe, s.startupErr = nil, nil, nil, nil
+	s.held, s.heldErr = heldFrames{}, nil
 	s.meta, s.hasMeta, s.haveVideo = nil, false, false
 	s.recreateMeta, s.pendingMetaRing, s.allReady = false, false, false
 	clear(s.stamps)

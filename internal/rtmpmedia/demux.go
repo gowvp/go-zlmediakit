@@ -24,6 +24,10 @@ type Demuxer struct {
 	audioDec  rtmpAudioDecoder
 	clock     func() time.Time
 	tracksOut bool
+	// videoSeen、audioSeen 记录对应轨道是否已经产出过帧（H.264、H.265 的配置包也会产出参数集帧）。
+	// 没有元数据时官方要等每条轨道都收到过帧才算轨道齐全，只有配置包的 AAC 还不算。
+	videoSeen, audioSeen bool
+	audioAt              time.Time // 音频轨建出的时间，音频迟迟没有帧时用来判断要不要不再等它
 }
 
 type rtmpVideoDecoder interface {
@@ -159,12 +163,24 @@ func (d *Demuxer) inputAudio(pkt *rtmp.Packet) error {
 	return nil
 }
 
+// holdingFrames 说明解复用器正在等轨道齐全：没有有效元数据、音视频轨都已建出、还没宣布齐全。
+// 这段时间产出的帧要先留着，等齐全之后再按官方顺序补发，和官方 MediaSink 缓存未就绪帧一致。
+func (d *Demuxer) holdingFrames() bool {
+	return !d.hasMeta && !d.tracksOut && d.videoDec != nil && d.audioDec != nil
+}
+
+// audioWaited 判断音频这一侧是否已经可以不再等：收到过音频帧，或者音频轨建出后超过
+// general.wait_audio_track_data_ms 仍没有帧（官方此时直接丢掉音频轨，只带视频就绪）。
+func (d *Demuxer) audioWaited() bool {
+	return d.audioSeen || d.clock().Sub(d.audioAt) > d.cfg.Sink.WaitAudioData
+}
+
 // maybeFinishTracksFromPackets 在无有效 onMetaData 时，音视频解复用器都就绪后触发 onAllTrackReady 等价逻辑。
 func (d *Demuxer) maybeFinishTracksFromPackets() {
 	if d.tracksOut || d.hasMeta {
 		return
 	}
-	if d.videoDec == nil || d.audioDec == nil {
+	if d.videoDec == nil || d.audioDec == nil || !d.videoSeen || !d.audioWaited() {
 		return
 	}
 	if !trackMediaReady(d.videoDec.Track()) {
@@ -176,7 +192,10 @@ func (d *Demuxer) maybeFinishTracksFromPackets() {
 // makeVideoDecoder 按编码创建视频解复用器并登记轨道；bitRate 是推流端声明的码率（bit/s），没声明为 0，
 // 要在轨道登记之前设好，和官方先 setBitRate 再 addTrack 的顺序一致。
 func (d *Demuxer) makeVideoDecoder(codec media.CodecID, bitRate int) {
-	emit := func(f media.Frame) error { return d.sink.OnFrame(f) }
+	emit := func(f media.Frame) error {
+		d.videoSeen = true
+		return d.sink.OnFrame(f)
+	}
 	switch codec {
 	case media.CodecH264:
 		d.videoDec = newH264Decoder(emit, d.clock)
@@ -202,7 +221,10 @@ type audioSpec struct {
 
 // makeAudioDecoder 按编码与采样参数创建音频解复用器。
 func (d *Demuxer) makeAudioDecoder(codec media.CodecID, spec audioSpec) {
-	emit := func(f media.Frame) error { return d.sink.OnFrame(f) }
+	emit := func(f media.Frame) error {
+		d.audioSeen = true
+		return d.sink.OnFrame(f)
+	}
 	switch codec {
 	case media.CodecAAC:
 		dec, err := newAACDecoder(emit, d.clock)
@@ -224,6 +246,7 @@ func (d *Demuxer) makeAudioDecoder(codec media.CodecID, spec audioSpec) {
 		return
 	}
 	setTrackBitRate(d.audioDec.Track(), spec.bitRate)
+	d.audioAt = d.clock()
 	d.sink.OnTrack(d.audioDec.Track())
 }
 

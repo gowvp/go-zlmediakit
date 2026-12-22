@@ -2,6 +2,7 @@ package rtmpmedia
 
 import (
 	"fmt"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -49,6 +50,8 @@ type Stream struct {
 	probe         *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
 	startup       *media.Sink // VPx 双轨重封装必须先等两路首帧，再按轨道回放
 	startupErr    error       // Sink 同步回调产生的写入错误由 OnFrame 交回推流端
+	held          heldFrames  // 没有元数据、轨道还没齐全时先留下的帧，齐全后补发
+	heldErr       error       // 补发留存帧时产生的错误，由 writePacket 交回推流端
 	mux           *Muxer
 	outputs       *media.Muxer // 转协议复用器与 RTMP 直通共用一次解包。
 	outputSources []*media.Source
@@ -137,6 +140,15 @@ func (s *Stream) OnFrame(f media.Frame) error {
 	if s.probe != nil {
 		return s.probe.InputDecodedFrame(f)
 	}
+	if s.demux.holdingFrames() {
+		s.held.add(f, s.cfg.Sink.UnreadyFrameCache)
+		return nil
+	}
+	return s.dispatchFrame(f)
+}
+
+// dispatchFrame 把已就绪的帧交给 VPx 双轨等待器或直接转发到复用器。
+func (s *Stream) dispatchFrame(f media.Frame) error {
 	if s.startup != nil {
 		if err := s.startup.InputDecodedFrame(f); err != nil {
 			return err
@@ -147,6 +159,15 @@ func (s *Stream) OnFrame(f media.Frame) error {
 		return s.startupErr
 	}
 	return s.forwardFrame(f)
+}
+
+// releaseHeld 在轨道齐全后补发先前留下的帧，顺序见 heldFrames.drain；出错时记下，由 writePacket 交回推流端。
+func (s *Stream) releaseHeld() {
+	for _, f := range s.held.drain() {
+		if err := s.dispatchFrame(f); err != nil && s.heldErr == nil {
+			s.heldErr = err
+		}
+	}
 }
 
 // forwardFrame 在轨道就绪后修正时间戳，确保缓存回放与实时数据的时间基准相同。
@@ -195,6 +216,7 @@ func (s *Stream) OnTracksDone() {
 		s.setMetaLocked(s.mux.Metadata())
 	}
 	s.mu.Unlock()
+	s.releaseHeld()
 }
 
 // waitVPxTracks 复用媒体层的首帧等待与反向回放顺序，避免按网络到达顺序发包导致 GOP 缓存多出音频帧。
@@ -378,6 +400,10 @@ func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 			s.mux.RemakeConfig(pkt.Type)
 		}
 		s.afterDemux()
+		if err := s.heldErr; err != nil {
+			s.heldErr = nil
+			return err
+		}
 	}
 	if direct {
 		return s.onProxyWrite(pkt)
@@ -743,4 +769,37 @@ func (s *Stream) writeMetaToRingLocked(meta any) {
 	pkt := rtmp.NewDataPacket(rtmp.EncodeAMF0("onMetaData", meta))
 	s.countPacketLocked(pkt)
 	s.cachePacketLocked(pkt)
+}
+
+// heldFrames 按轨道缓存还没法转发的帧：每条轨道各一份队列，超过上限就整条清空重来，
+// 补发时按轨道首次缓存的逆序，和官方 MediaSink 的 _frame_unread 一致。
+type heldFrames struct {
+	order []int
+	queue map[int][]media.Frame
+}
+
+// add 留下一帧；该轨道已缓存的帧数超过 limit 时先清空，防止轨道迟迟不就绪时占满内存。
+func (h *heldFrames) add(f media.Frame, limit int) {
+	if h.queue == nil {
+		h.queue = map[int][]media.Frame{}
+	}
+	index := f.TrackIndex()
+	q, seen := h.queue[index]
+	if !seen {
+		h.order = append(h.order, index)
+	}
+	if len(q) > limit {
+		q = nil
+	}
+	h.queue[index] = append(q, f)
+}
+
+// drain 取出全部留下的帧并清空：先补发最后出现的轨道，每条轨道内保持到达顺序。
+func (h *heldFrames) drain() []media.Frame {
+	var out []media.Frame
+	for _, index := range slices.Backward(h.order) {
+		out = append(out, h.queue[index]...)
+	}
+	h.order, h.queue = nil, nil
+	return out
 }
