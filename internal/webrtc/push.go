@@ -172,7 +172,12 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 			p.sendItem(inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), pkt: pkt, key: key})
 		}
 	}
-	send := pushInput(input, id, int(codec.ClockRate))
+	reorder := newStartReorder(pushInput(input, id, int(codec.ClockRate)), func(err error) {
+		slog.Debug("WebRTC 推流报文无效", "err", err)
+		p.cancel()
+	})
+	defer reorder.Close()
+	send := reorder.Input
 	last, bitrate := time.Now(), p.push.videoBitrate(codec)
 	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
 	for p.ctx.Err() == nil {
