@@ -209,6 +209,11 @@ func (s *Stream) Tracks(ready bool) []media.Track {
 	tracks := slices.Clone(s.tracks)
 	if s.mute != nil {
 		tracks = append(tracks, s.mute.Track())
+	} else if s.outputs != nil {
+		// 转协议时静音音轨由复用器的 Sink 补出，查询结果里也要有，和官方一致。
+		if mt := s.outputs.Sink().MuteTrack(); mt != nil {
+			tracks = append(tracks, mt)
+		}
 	}
 	s.mu.Unlock()
 	var audio, video []media.Track

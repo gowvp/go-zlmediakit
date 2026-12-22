@@ -1,0 +1,16 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "断流重推",
+			"value": {
+				"alive": true,
+				"first_viewer_closed_after_repush": true,
+				"first_viewer_closed_after_stop": true,
+				"online_after_stop": false,
+				"second_viewer_complete": true
+			}
+		}
+	]
+}

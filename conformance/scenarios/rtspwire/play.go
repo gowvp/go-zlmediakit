@@ -45,6 +45,9 @@ func NewPlayer(addr, url string) (*Player, error) {
 // Close 关闭连接。
 func (p *Player) Close() error { return p.c.Close() }
 
+// SetReadBuffer 缩小拉流连接的内核接收缓冲，在 PLAY 之前调用，让不读数据的观众尽快顶满服务端的发送缓冲。
+func (p *Player) SetReadBuffer(n int) error { return p.c.SetReadBuffer(n) }
+
 // do 发一个请求并读响应，状态码不是 200 时返回带响应内容的错误。
 func (p *Player) do(method, url string, headers [][2]string) (*Response, error) {
 	p.cseq++
@@ -158,4 +161,17 @@ func (c *Client) ReadFrame(timeout time.Duration) (RTPFrame, error) {
 		return RTPFrame{}, err
 	}
 	return RTPFrame{Channel: int(hdr[1]), Data: data}, nil
+}
+
+// SetupUDP 记录服务端分配的会话，让后续 PLAY 和 TCP 播放走相同的控制流程。
+func (p *Player) SetupUDP(trackURL string, port int) error {
+	tr := fmt.Sprintf("RTP/AVP;unicast;client_port=%d-%d", port, port+1)
+	resp, err := p.do("SETUP", trackURL, [][2]string{{"Transport", tr}})
+	if err != nil {
+		return err
+	}
+	if v, ok := resp.Header("Session"); ok {
+		p.session, _, _ = strings.Cut(v, ";")
+	}
+	return nil
 }

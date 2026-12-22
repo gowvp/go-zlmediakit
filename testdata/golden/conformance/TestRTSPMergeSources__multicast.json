@@ -1,0 +1,14 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "播放",
+			"value": [
+				"RTP/AVP;multicast;destination=239.0.0.0;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"RTP/AVP;multicast;destination=239.0.0.0;source=<ip>;port=<rtp>-<rtcp>;ttl=0;ssrc=<ssrc>",
+				"PLAY 无回复"
+			]
+		}
+	]
+}

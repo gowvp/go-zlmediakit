@@ -49,6 +49,15 @@ func Dial(addr string) (*Client, error) {
 // Close 关闭连接。
 func (c *Client) Close() error { return c.conn.Close() }
 
+// SetReadBuffer 缩小这条连接的内核接收缓冲，用来模拟读得很慢、很快就把对端发送缓冲顶满的客户端。
+func (c *Client) SetReadBuffer(n int) error {
+	tcp, ok := c.conn.(*net.TCPConn)
+	if !ok {
+		return errors.New("不是 TCP 连接")
+	}
+	return tcp.SetReadBuffer(n)
+}
+
 // Write 原样写出 b，不补任何字节。
 func (c *Client) Write(b []byte) error {
 	_, err := c.conn.Write(b)

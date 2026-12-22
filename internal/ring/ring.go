@@ -136,7 +136,7 @@ func (r *Ring[T]) WriteBatch(batch []T, key bool) {
 func (s *Subscriber[T]) offerBatch(batch []T, key bool) bool {
 	for i, data := range batch {
 		select {
-		case s.ch <- Item[T]{Data: data, Key: key && i == 0}:
+		case s.ch <- Item[T]{Data: data, Key: key && i == 0, More: i+1 < len(batch)}:
 		default:
 			return false
 		}

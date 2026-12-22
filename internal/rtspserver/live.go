@@ -20,9 +20,11 @@ type live struct {
 	sdp     string
 	tracks  []*rtsp.SDPTrack
 	packets *ring.Ring[*rtp.Packet]
-	latest  [2]atomic.Pointer[rtp.Packet]
-	ssrc    [2]uint32
-	encode  [2]func(media.Frame) []*rtp.Packet
+	// cache 是原生推流入环前的合并写缓冲。
+	cache  packetCache
+	latest [2]atomic.Pointer[rtp.Packet]
+	ssrc   [2]uint32
+	encode [2]func(media.Frame) []*rtp.Packet
 }
 
 // announce 先验证 SDP 并为每个媒体段准备接收轨道，避免重复发布覆盖已有流。
@@ -95,7 +97,13 @@ func (s *session) record(r *rtsp.Request) error {
 			s.workers.Go(func() { s.readUDP(tr) })
 		}
 	}
-	return s.ok(r, headers{{"RTP-Info", strings.Join(urls, ",")}})
+	if err := s.ok(r, headers{{"RTP-Info", strings.Join(urls, ",")}}); err != nil {
+		return err
+	}
+	if n := len(s.tracks); n > 0 && s.tracks[n-1].udp == nil {
+		s.setSocketFlags()
+	}
+	return nil
 }
 
 // receiver 只由这条轨道的接收协程写入，查询使用独立的统计快照。
@@ -187,7 +195,23 @@ func (rec *receiver) forward(s *session, p *rtp.Packet) {
 	}
 	s.source.AddBytes(p.Type, uint64(len(p.RTP())))
 	s.stream.latest[p.Type].Store(p)
-	s.stream.packets.Write(p, key)
+	key = key || s.idleVideo(p)
+	s.stream.cache.writeTo(s.stream.packets, p, key, s.srv.merge())
+}
+
+// idleVideo 复刻官方的怪癖：所有轨道就绪后，只要没有任何转协议输出、录像或帧订阅在用，
+// 原生推流的每个视频包都按关键帧起点处理，合并写缓冲因此逐包刷出。
+func (s *session) idleVideo(p *rtp.Packet) bool {
+	m := s.stream.pub.Muxer()
+	if p.Type != media.TrackVideo || m == nil {
+		return false
+	}
+	for _, tr := range s.tracks {
+		if tr.rec.track != nil && !tr.rec.Ready() {
+			return false
+		}
+	}
+	return !m.IsEnabled()
 }
 
 // Tracks 按官方的逆序提供已识别轨道，避免向查询接口暴露解包器的可变状态。

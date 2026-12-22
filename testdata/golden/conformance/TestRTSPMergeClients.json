@@ -1,0 +1,20 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "多观众",
+			"value": {
+				"alive": true,
+				"healthy_complete": [
+					true,
+					true,
+					true
+				],
+				"readers_after_drop": 4,
+				"readers_after_slow": 3,
+				"readers_all": 5
+			}
+		}
+	]
+}

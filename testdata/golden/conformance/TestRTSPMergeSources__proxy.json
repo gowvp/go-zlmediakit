@@ -1,0 +1,23 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "播放",
+			"value": [
+				{
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/relay"
+					}
+				},
+				{
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				}
+			]
+		}
+	]
+}

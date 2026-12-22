@@ -49,6 +49,9 @@ type Packet struct {
 	Type       media.TrackType
 	// NtpStamp 是 RTP 时间戳折算出的 NTP 毫秒时间。
 	NtpStamp uint64
+	// KeyStart 表示这是关键帧的第一个包。H.264、H.265 打包器会延后一帧出包，
+	// 出包时才知道属于哪一帧，所以由打包器带出，不能用当前输入帧推断。
+	KeyStart bool
 }
 
 // RTP 返回去掉交织前缀的原始 RTP 报文。

@@ -1,0 +1,25 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"run": {
+						"burst": "group",
+						"complete": true,
+						"held": true
+					}
+				},
+				{
+					"run": {
+						"burst": "group",
+						"complete": true,
+						"held": true
+					}
+				}
+			]
+		}
+	]
+}

@@ -2,6 +2,7 @@ package rtspserver
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
+	"github.com/gowvp/go-zlmediakit/internal/rtsp"
 )
 
 const (
@@ -22,10 +24,17 @@ const (
 )
 
 // startServer 运行真实 TCP 会话，让并发检查覆盖监听、注册、订阅和断开。
+// 这类用例只关心转发内容和生命周期，所以打开 rtsp.lowLatency，让每个包立即发出，不被合并写缓冲留住。
 func startServer(t *testing.T, groups *Multicast) (string, *media.Registry) {
 	t.Helper()
+	return startServerMerge(t, groups, func() MergeConfig { return MergeConfig{LowLatency: true} })
+}
+
+// startServerMerge 和 startServer 相同，但由调用方决定合并写配置；传 nil 表示官方默认值。
+func startServerMerge(t *testing.T, groups *Multicast, merge func() MergeConfig) (string, *media.Registry) {
+	t.Helper()
 	reg := media.NewRegistry(nil)
-	srv := NewServer(ServerConfig{Multicast: groups, Media: reg, MaxRTPSize: 10, Transport: -1})
+	srv := NewServer(ServerConfig{Multicast: groups, Media: reg, MaxRTPSize: 10, Transport: -1, Merge: merge})
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -126,4 +135,117 @@ func TestRtspServer_OptionsSecure(t *testing.T) {
 	if opt := NewServer(ServerConfig{Secure: true}).TCPOptions(); opt.Kind != SecureSessionKind {
 		t.Fatal(opt.Kind)
 	}
+}
+
+// rtpBytes 造一个带序号和时间戳的最小 H264 RTP 包（单个 IDR 之外的 NAL，不触发关键帧）。
+func rtpBytes(seq uint16, stamp uint32) []byte {
+	data := []byte{0x80, 0x60, 0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 0x41, 1, 2}
+	binary.BigEndian.PutUint16(data[2:], seq)
+	binary.BigEndian.PutUint32(data[4:], stamp)
+	return data
+}
+
+// TestMergedPlayback 用默认配置（mergeWriteMS=0、rtsp.lowLatency=0）走真实推流和播放：
+// 同一时间戳的包要等下一个时间戳的包到来才一起发出，推流结束时交出最后一组，和官方版合并写的出包时机一致。
+func TestMergedPlayback(t *testing.T) {
+	addr, reg := startServerMerge(t, nil, nil)
+	url := "rtsp://" + addr + "/live/merge"
+	pub, err := rtspwire.NewPublisher(addr, url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = pub.Close() // 尽力清理：结束推流
+	}()
+	if !pub.Announce(testSDP) || pub.SetupAll(testSDP) != 1 || !pub.Record() {
+		t.Fatal(pub.Steps)
+	}
+	if reg.Find(media.SchemaRTSP, "__defaultVhost__", "live", "merge") == nil {
+		t.Fatal("推流未登记")
+	}
+	player := subscribe(t, addr, url)
+	verifyMergedPlayback(t, pub, player)
+}
+
+// verifyMergedPlayback 对同一条订阅连接检查提前发送、批内顺序和断流尾包。
+func verifyMergedPlayback(t *testing.T, pub *rtspwire.Publisher, player *rtspwire.Player) {
+	for seq, stamp := range []uint32{9000, 9000} {
+		if err := pub.SendInterleaved(0, rtpBytes(uint16(seq), stamp)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if f, err := player.ReadFrame(300 * time.Millisecond); err == nil {
+		t.Fatalf("同一时间戳的包被提前发出 %x", f.Data)
+	}
+	if err := pub.SendInterleaved(0, rtpBytes(2, 18000)); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []uint16{0, 1} {
+		f := readMedia(t, player)
+		if binary.BigEndian.Uint16(f.Data[2:]) != want {
+			t.Fatalf("发出顺序不对，期望序号 %d 实际 %x", want, f.Data)
+		}
+	}
+	if f, err := player.ReadFrame(300 * time.Millisecond); err == nil {
+		t.Fatalf("最后一组被提前发出 %x", f.Data)
+	}
+	if err := pub.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if f := readMedia(t, player); binary.BigEndian.Uint16(f.Data[2:]) != 2 {
+		t.Fatalf("推流结束时没有交出最后一组 %x", f.Data)
+	}
+}
+
+// readMedia 读到下一个 RTP 媒体帧（通道 0），跳过 RTCP 报告。
+func readMedia(t *testing.T, p *rtspwire.Player) rtspwire.RTPFrame {
+	t.Helper()
+	for {
+		f, err := p.ReadFrame(testWait)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.Channel == 0 {
+			return f
+		}
+	}
+}
+
+// batchSink 只统计实际连接写入次数和原始字节，避免把 TCP 拆包结果误当成系统调用次数。
+type batchSink struct {
+	net.Conn
+	writes int
+	data   []byte
+}
+
+// SetWriteDeadline 接受 netx 设置的截止时间，内存接收端不会阻塞。
+func (b *batchSink) SetWriteDeadline(time.Time) error { return nil }
+
+// Write 保存一次交织写，检查发送端是否只调用一次连接写入。
+func (b *batchSink) Write(p []byte) (int, error) {
+	b.writes++
+	b.data = append(b.data, p...)
+	return len(p), nil
+}
+
+// TestBatchWrites 验证同批的三条 RTP 只写一次，交织头和载荷仍按原顺序保留。
+func TestBatchWrites(t *testing.T) {
+	dst := &batchSink{}
+	tr := &transport{desc: rtsp.ParseSDP(testSDP).AvailableTracks()[0], ready: true}
+	s := &session{conn: &netx.Conn{Conn: dst}, tracks: []*transport{tr}}
+	var packets []*rtp.Packet
+	var want []byte
+	for seq := range 3 {
+		raw := rtpBytes(uint16(seq), 9000)
+		b := append([]byte{'$', 0, 0, byte(len(raw))}, raw...)
+		packets = append(packets, &rtp.Packet{Type: media.TrackVideo, Data: b})
+		want = append(want, b...)
+	}
+	if err := s.sendBatch(packets); err != nil {
+		t.Fatal(err)
+	}
+	if dst.writes != 1 || !bytes.Equal(want, dst.data) {
+		t.Fatalf("写入次数 %d，内容 %x", dst.writes, dst.data)
+	}
+	t.Logf("RTP 包数 %d，TCP Write %d 次，交织字节 %d", len(packets), dst.writes, len(dst.data))
 }

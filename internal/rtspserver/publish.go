@@ -123,6 +123,7 @@ func (p *publication) finish(s *session) {
 		m.Close()
 	}
 	s.source.Unregister()
+	s.stream.cache.flushTo(s.stream.packets)
 	s.stream.packets.Close()
 }
 

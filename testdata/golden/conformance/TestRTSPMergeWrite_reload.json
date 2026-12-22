@@ -1,0 +1,35 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "viewers",
+			"value": [
+				{
+					"after": {
+						"burst": "wide",
+						"complete": true,
+						"held": true
+					},
+					"before": {
+						"burst": "group",
+						"complete": true,
+						"held": true
+					}
+				},
+				{
+					"after": {
+						"burst": "wide",
+						"complete": true,
+						"held": true
+					},
+					"before": {
+						"burst": "group",
+						"complete": true,
+						"held": true
+					}
+				}
+			]
+		}
+	]
+}

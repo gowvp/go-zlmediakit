@@ -1,0 +1,22 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "播放",
+			"value": {
+				"gop": {
+					"连续P帧同批": false
+				},
+				"tracks": {
+					"rtmp": [
+						"0/H264/0/ready=true"
+					],
+					"rtsp": [
+						"0/H264/0/ready=true"
+					]
+				}
+			}
+		}
+	]
+}

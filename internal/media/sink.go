@@ -393,6 +393,17 @@ func (s *Sink) addMuteTrack() {
 	}
 }
 
+// MuteTrack 返回补出来的静音音轨，没补时返回 nil。转协议的流把静音音轨交给复用器管理，
+// 查询轨道和生成播放描述时需要把它一并列出。
+func (s *Sink) MuteTrack() Track {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.mute == nil {
+		return nil
+	}
+	return s.mute.Track()
+}
+
 // followMute 在补了静音音轨时，让第一条送来视频帧的轨道带着静音一起走：帧经过轨道处理的输入和已解包的输入
 // 两条路径都要补，否则直通来源（如 RTMP）的复用器收不到静音帧；调用方须持有 s.mu。
 func (s *Sink) followMute(st *sinkTrack, f Frame) {

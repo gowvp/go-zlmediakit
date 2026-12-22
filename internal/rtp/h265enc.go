@@ -80,7 +80,7 @@ func (e *H265Encoder) packFrame(f media.Frame, mark bool) []*Packet {
 			out = append(out, e.pack(c.Payload(), pts, false)...)
 		}
 	}
-	return append(out, e.pack(f.Payload(), pts, mark)...)
+	return markKeyStart(append(out, e.pack(f.Payload(), pts, mark)...), f.IsKey())
 }
 
 // pack 放得进一个包就发单 NAL 包，否则 FU 分片。

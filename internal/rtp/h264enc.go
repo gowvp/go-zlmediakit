@@ -82,7 +82,7 @@ func (e *H264Encoder) packFrame(f media.Frame, mark bool) []*Packet {
 		out = append(out, e.pack(e.sps.Payload(), pts, false)...)
 		out = append(out, e.pack(e.pps.Payload(), pts, false)...)
 	}
-	return append(out, e.pack(f.Payload(), pts, mark)...)
+	return markKeyStart(append(out, e.pack(f.Payload(), pts, mark)...), f.IsKey())
 }
 
 // pack 按长度选封装：放得进一个包就用小帧封装，否则用 FU-A 分片。
@@ -154,4 +154,13 @@ func framePTS(f media.Frame) uint64 {
 		return f.DTS
 	}
 	return f.PTS
+}
+
+// markKeyStart 把关键帧输出的第一个包（有参数集时是 VPS/SPS）标为关键帧起点，
+// 合并写缓冲据此在关键帧边界刷出，和官方把关键帧首包标成 key_pos 一致。
+func markKeyStart(pkts []*Packet, key bool) []*Packet {
+	if key && len(pkts) > 0 {
+		pkts[0].KeyStart = true
+	}
+	return pkts
 }

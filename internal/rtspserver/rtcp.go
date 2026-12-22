@@ -73,6 +73,12 @@ func (r *reports) update(p *rtp.Packet) []byte {
 
 // sendReport 分开发送报告和 CNAME，避免把官方的两个网络包合成一个。
 func (s *session) sendReport(tr *transport, data []byte, ssrc uint32) error {
+	return s.queueReport(tr, data, ssrc, s.write)
+}
+
+// queueReport 和 sendReport 做同样的事，只是 TCP 交织帧交给 emit 处理，让合并写的一批媒体包能把报告放在同一次写入里；
+// UDP 的报告仍然直接发往对端的 RTCP 端口。
+func (s *session) queueReport(tr *transport, data []byte, ssrc uint32, emit func([]byte) error) error {
 	if len(data) == 0 {
 		return nil
 	}
@@ -90,7 +96,7 @@ func (s *session) sendReport(tr *transport, data []byte, ssrc uint32) error {
 			continue
 		}
 		frame := append([]byte{'$', tr.channel + 1, byte(len(b) >> 8), byte(len(b))}, b...)
-		if err := s.write(frame); err != nil {
+		if err := emit(frame); err != nil {
 			return err
 		}
 	}

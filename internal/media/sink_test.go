@@ -214,6 +214,30 @@ func TestSinkMuteAudioDisabled(t *testing.T) {
 	}
 }
 
+// TestSinkMuteTrack 补静音前和关闭补静音时 MuteTrack 为空；视频单轨道就绪补出静音后返回这条 AAC 音轨。
+func TestSinkMuteTrack(t *testing.T) {
+	cfg := testSinkConfig()
+	cfg.EnableAudio = true
+	s, rec := newTestSink(t, cfg, CodecH264)
+	if s.MuteTrack() != nil {
+		t.Fatal("还没就绪不应有静音音轨")
+	}
+	feedAll(t, s, h264Config(t)[:3])
+	rec.clk.advance(cfg.WaitAddTrack + time.Millisecond)
+	feedAll(t, s, h264Config(t)[3:4])
+	if mt := s.MuteTrack(); mt == nil || mt.Codec() != CodecAAC {
+		t.Fatalf("应补出 AAC 静音音轨：%v", mt)
+	}
+	off, orec := newTestSink(t, cfg, CodecH264)
+	off.SetMuteAudio(false)
+	feedAll(t, off, h264Config(t)[:3])
+	orec.clk.advance(cfg.WaitAddTrack + time.Millisecond)
+	feedAll(t, off, h264Config(t)[3:4])
+	if off.MuteTrack() != nil {
+		t.Fatal("关闭补静音后不应有静音音轨")
+	}
+}
+
 // TestSinkMuteAudioFrames 补静音后，每 128 毫秒的视频时间补一帧静音 AAC，时间戳是序号乘 128。
 func TestSinkMuteAudioFrames(t *testing.T) {
 	cfg := testSinkConfig()

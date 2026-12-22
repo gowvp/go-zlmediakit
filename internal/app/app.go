@@ -424,6 +424,10 @@ func listenRTSP(env rtmpEnv, streams *rtmpmedia.Registry) ([]io.Closer, error) {
 			Transport: snap.Int("rtsp.rtpTransportType"), MaxRTPSize: snap.Uint32("rtp.rtpMaxSize"),
 			VideoMTU: snap.Int("rtp.videoMtuSize"), AudioMTU: snap.Int("rtp.audioMtuSize"),
 			StapA: snap.Bool("rtp.h264_stap_a"), LowLatency: snap.Bool("rtp.lowLatency"),
+			Merge: func() rtspserver.MergeConfig {
+				cur := env.cfg.Snapshot()
+				return rtspserver.MergeConfig{MergeWriteMS: cur.Int("general.mergeWriteMS"), LowLatency: cur.Bool("rtsp.lowLatency")}
+			},
 		})
 		opt := srv.TCPOptions()
 		opt.Groups = env.pool

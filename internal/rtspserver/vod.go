@@ -125,13 +125,13 @@ func (s *session) sendVOD(ctx context.Context, sub *ring.Subscriber[media.Frame]
 				}
 				reply.waitKey = false
 			}
-			for _, pkt := range s.encodeFrame(item.Data) {
+			for i, pkt := range s.encodeFrame(item.Data) {
 				if ctx.Err() != nil {
 					return
 				}
 				s.stream.latest[pkt.Type].Store(pkt)
 				if reply == nil {
-					if err := s.send(pkt); err != nil {
+					if s.sendCached(pkt, packetKey(item.Data, i, pkt)) != nil {
 						return
 					}
 					continue
@@ -183,10 +183,6 @@ func (v *vodReply) flush(s *session) error {
 	if err := s.ok(v.req, h); err != nil {
 		return err
 	}
-	for _, p := range v.packets {
-		if err := s.send(p); err != nil {
-			return err
-		}
-	}
-	return nil
+	s.setSocketFlags()
+	return s.sendBatch(v.packets)
 }

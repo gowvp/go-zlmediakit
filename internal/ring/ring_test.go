@@ -413,3 +413,45 @@ func TestOnReaders_PanicDoesNotWedge(t *testing.T) {
 		t.Fatalf("got %v", got)
 	}
 }
+
+// TestWriteBatch 验证一批写入：除最后一条外 More 为真，只有批首带 Key，新订阅者回放时批边界不变。
+func TestWriteBatch(t *testing.T) {
+	r := New[string](DefaultMaxSize, DefaultMaxGop, nil)
+	sub := r.Subscribe(SubOptions{})
+	defer sub.Close()
+	r.WriteBatch([]string{"k", "a", "b"}, true)
+	r.Write("c", false)
+	want := []Item[string]{{Data: "k", Key: true, More: true}, {Data: "a", More: true}, {Data: "b"}, {Data: "c"}}
+	for i, w := range want {
+		if got := recv(t, sub); got != w {
+			t.Fatalf("第 %d 条 %+v，期望 %+v", i, got, w)
+		}
+	}
+	late := r.Subscribe(SubOptions{})
+	defer late.Close()
+	for i, w := range want {
+		if got := recv(t, late); got != w {
+			t.Fatalf("回放第 %d 条 %+v，期望 %+v", i, got, w)
+		}
+	}
+}
+
+// TestWriteBatchEdge 验证空批什么也不做，关闭后的环丢弃整批，队列太小的订阅者被踢掉且不影响其他订阅者。
+func TestWriteBatchEdge(t *testing.T) {
+	r := New[string](DefaultMaxSize, DefaultMaxGop, nil)
+	slow := r.Subscribe(SubOptions{QueueSize: 1})
+	fast := r.Subscribe(SubOptions{QueueSize: 4})
+	r.WriteBatch(nil, false)
+	if len(fast.C()) != 0 {
+		t.Fatal("空批写入了数据")
+	}
+	r.WriteBatch([]string{"a", "b", "c"}, true)
+	if !errors.Is(slow.Err(), ErrSlowSubscriber) || fast.Err() != nil || len(fast.C()) != 3 {
+		t.Fatalf("慢订阅者处理不对 %v %d", slow.Err(), len(fast.C()))
+	}
+	r.Close()
+	r.WriteBatch([]string{"x"}, false)
+	if len(r.Cached()) != 3 {
+		t.Fatal("关闭后仍写入了缓存")
+	}
+}

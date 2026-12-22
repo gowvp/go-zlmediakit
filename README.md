@@ -278,7 +278,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [x] PROTO-009 RTSP Basic 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [ ] PROTO-010 RTSP 异步可配置鉴权
-- [x] PROTO-011 RTSP/RTSPS 直播输出 ★（测试：`conformance/rtsp_live_test.go`）
+- [x] PROTO-011 RTSP/RTSPS 直播输出 ★，支持 general.mergeWriteMS 合并发送和 rtsp.lowLatency（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_merge_write_test.go`、`conformance/rtsp_merge_udp_test.go`、`conformance/rtsp_merge_sources_test.go`、`conformance/rtsp_merge_rtcp_test.go`、`conformance/rtsp_merge_stall_test.go`、`conformance/rtsp_merge_replay_test.go`、`conformance/rtsp_merge_clients_test.go`、`internal/rtspserver/packet_cache_test.go`、`internal/rtspserver/bridge_test.go`、`internal/rtspserver/socket_flags_test.go`）
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
 - [x] PROTO-013 RTMP 播放服务器，支持 general.mergeWriteMS 合并发送，GOP 缓存按批次计数，已有连接保留开播时的套接字设置（测试：`internal/rtmp/socket_flags_test.go`、`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`conformance/rtmp_merge_write_test.go`、`conformance/rtmp_long_gop_test.go`、`internal/rtmpmedia/packet_cache_test.go`）
 - [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）

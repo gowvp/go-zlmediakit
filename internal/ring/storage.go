@@ -9,6 +9,8 @@ const MinSize = 32
 type Item[T any] struct {
 	Data T
 	Key  bool
+	// More 表示同批还有数据，读者可以等到批尾再一次发送。
+	More bool
 }
 
 // gop 将批次计数和逐包回放数据保存在一起，淘汰整段时只扣掉它占用的批数。
@@ -55,7 +57,7 @@ func (s *storage[T]) write(batch []T, key bool) {
 	last := &s.gops[len(s.gops)-1]
 	last.batches++
 	for i, data := range batch {
-		last.items = append(last.items, Item[T]{Data: data, Key: key && i == 0})
+		last.items = append(last.items, Item[T]{Data: data, Key: key && i == 0, More: i+1 < len(batch)})
 	}
 	s.size++
 	if s.size <= s.maxSize {

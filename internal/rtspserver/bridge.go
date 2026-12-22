@@ -107,13 +107,34 @@ func (s *session) encodeFrame(f media.Frame) []*rtp.Packet {
 	return encode(f)
 }
 
-// sendFrame 分片后每个 RTP 包仍走同一套 TCP 或 UDP 发送逻辑。
+// sendFrame 把一帧打包后逐包经合并写缓冲发送。
 func (s *session) sendFrame(f media.Frame) error {
-	for _, p := range s.encodeFrame(f) {
+	for i, p := range s.encodeFrame(f) {
 		s.stream.latest[p.Type].Store(p)
-		if err := s.send(p); err != nil {
+		if err := s.sendCached(p, packetKey(f, i, p)); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// packetKey 判断第 i 个包是不是关键帧的第一个包，和官方 RtspMuxer 传给合并写缓冲的标记一致。
+// H.264、H.265 打包器延后一帧出包，标记由打包器随包带出；其他视频编码立即出包，按输入帧判断。
+func packetKey(f media.Frame, i int, p *rtp.Packet) bool {
+	if p.Type != media.TrackVideo {
+		return false
+	}
+	if f.Codec == media.CodecH264 || f.Codec == media.CodecH265 {
+		return p.KeyStart
+	}
+	return i == 0 && f.IsKey()
+}
+
+// sendCached 让包先进合并写缓冲，缓冲刷出一批时才真正发送。
+func (s *session) sendCached(p *rtp.Packet, key bool) error {
+	items := s.stream.cache.input(p, key, s.srv.merge())
+	if len(items) == 0 {
+		return nil
+	}
+	return s.sendBatch(batchPackets(items))
 }

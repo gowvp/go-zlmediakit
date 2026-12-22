@@ -135,24 +135,14 @@ func (s *session) play(r *rtsp.Request) error {
 	if s.vod != nil {
 		return s.playVOD(r)
 	}
-	var urls []string
-	for _, tr := range s.tracks {
-		if !tr.ready {
-			continue
-		}
-		var seq uint16
-		var stamp uint32
-		if p := s.stream.latest[tr.desc.Type].Load(); p != nil {
-			seq, stamp = p.Seq(), p.Stamp()
-		}
-		urls = append(urls, fmt.Sprintf("url=%s;seq=%d;rtptime=%d", tr.url, seq, stamp))
-	}
+	urls := s.playRTPInfo()
 	if len(urls) == 0 {
 		return errors.New("RTSP 尚未 SETUP")
 	}
 	if err := s.ok(r, headers{{"Range", "npt=0.00-"}, {"RTP-Info", strings.Join(urls, ",")}}); err != nil {
 		return err
 	}
+	s.setSocketFlags()
 	if s.stopPlay == nil {
 		s.startSend()
 	}
@@ -181,7 +171,25 @@ func (s *session) joinViewers() {
 	}
 }
 
+// playRTPInfo 按已 SETUP 的轨道列出 PLAY 响应里的 RTP-Info 项，序号和时间戳取该轨道最近发出的包。
+func (s *session) playRTPInfo() []string {
+	var urls []string
+	for _, tr := range s.tracks {
+		if !tr.ready {
+			continue
+		}
+		var seq uint16
+		var stamp uint32
+		if p := s.stream.latest[tr.desc.Type].Load(); p != nil {
+			seq, stamp = p.Seq(), p.Stamp()
+		}
+		urls = append(urls, fmt.Sprintf("url=%s;seq=%d;rtptime=%d", tr.url, seq, stamp))
+	}
+	return urls
+}
+
 // sendLoop 单播每会话、组播每路流独立消费有界队列，暂停或断流时移除读者。
+// 环里同一批写入的包会合并成一次发送，对应官方版合并写刷出后的一次批量发送。
 func (s *session) sendLoop(ctx context.Context) {
 	s.source.AddReader()
 	defer s.source.RemoveReader()
@@ -196,17 +204,48 @@ func (s *session) sendLoop(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case item, ok := <-sub.C():
-			if !ok || s.send(item.Data) != nil {
+			if !ok {
+				return
+			}
+			batch, more := collectBatch(item, sub.C())
+			if s.sendBatch(batch) != nil || !more {
 				return
 			}
 		}
 	}
 }
 
-// send 按已协商的传输发送，UDP 不带 TCP 交织前缀。
-func (s *session) send(p *rtp.Packet) error {
+// collectBatch 从队列里取齐和 first 同一批写入的包。同一批数据在环的锁内一起入队，所以后续的包马上就在；
+// 队列中途被关闭时返回已取到的部分，并用第二个返回值告知队列已经结束。
+func collectBatch(first ring.Item[*rtp.Packet], ch <-chan ring.Item[*rtp.Packet]) ([]*rtp.Packet, bool) {
+	batch := []*rtp.Packet{first.Data}
+	for item := first; item.More; {
+		var ok bool
+		if item, ok = <-ch; !ok {
+			return batch, false
+		}
+		batch = append(batch, item.Data)
+	}
+	return batch, true
+}
+
+// trackOf 找到承载这个包的已协商轨道，没有就返回 nil。
+func (s *session) trackOf(p *rtp.Packet) *transport {
 	for _, tr := range s.tracks {
-		if tr.desc.Type != p.Type || !tr.ready {
+		if tr.desc.Type == p.Type && tr.ready {
+			return tr
+		}
+	}
+	return nil
+}
+
+// sendBatch 按已协商的传输发送一批包：TCP 的交织帧（含发送报告）合并成一次写入，UDP 逐包发出且不带交织前缀。
+func (s *session) sendBatch(pkts []*rtp.Packet) error {
+	var buf []byte
+	emit := func(b []byte) error { buf = append(buf, b...); return nil }
+	for _, p := range pkts {
+		tr := s.trackOf(p)
+		if tr == nil {
 			continue
 		}
 		// 组播的共享发送端没有单播报告上下文。
@@ -214,18 +253,24 @@ func (s *session) send(p *rtp.Packet) error {
 			tr.reports.mu.Lock()
 			report := tr.reports.update(p)
 			tr.reports.mu.Unlock()
-			if err := s.sendReport(tr, report, p.SSRC()); err != nil {
+			if err := s.queueReport(tr, report, p.SSRC(), emit); err != nil {
 				return err
 			}
 		}
 		if tr.udp == nil {
-			return s.write(p.Data)
+			buf = append(buf, p.Data...)
+			continue
 		}
 		n, err := tr.udp.WriteToUDP(p.RTP(), tr.peer)
 		s.total.Add(uint64(n))
-		return err
+		if err != nil {
+			return err
+		}
 	}
-	return nil
+	if len(buf) == 0 {
+		return nil
+	}
+	return s.write(buf)
 }
 
 // setupTCP 推流按客户端通道接收，播放按轨道类型分配通道，保证原始包能直接共享。

@@ -1,0 +1,18 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "背压",
+			"value": {
+				"bytes_pushed_over_buffers": "true",
+				"healthy_complete": [
+					true,
+					true,
+					true
+				],
+				"slow_evicted": true
+			}
+		}
+	]
+}

@@ -26,7 +26,7 @@
 | `general.listen_ip` | general | :: | ZLM-63 | `internal/netx/layout_test.go:TestLayout_FromLoadedConfig` |
 | `general.maxStreamWaitMS` | general | 15000 | ZLM-51 |  |
 | `general.mediaServerId` | general | 启动时随机生成 16 位 | ZLM-67 |  |
-| `general.mergeWriteMS` | general | 0 | ZLM-63 | `conformance/rtmp_merge_write_test.go:TestRTMPMergeWrite`（RTMP 播放；其他协议见各自用例） |
+| `general.mergeWriteMS` | general | 0 | ZLM-63、ZLM-152 | `conformance/rtmp_merge_write_test.go:TestRTMPMergeWrite`（RTMP 播放）、`conformance/rtsp_merge_write_test.go:TestRTSPMergeWrite`（RTSP 播放）、`conformance/rtsp_merge_udp_test.go:TestRTSPMergeUDP`、`TestRTSPMergeDemand`、`conformance/rtsp_merge_sources_test.go:TestRTSPMergeSources`、`conformance/rtsp_merge_rtcp_test.go:TestRTSPMergeRTCP`、`conformance/rtsp_merge_stall_test.go:TestRTSPMergeStall`、`conformance/rtsp_merge_replay_test.go:TestRTSPMergeReplay`、`conformance/rtsp_merge_clients_test.go:TestRTSPMergeClients` |
 | `general.resetWhenRePlay` | general | 1 | ZLM-52 |  |
 | `general.streamNoneReaderDelayMS` | general | 20000 | ZLM-50 | `internal/rtpserver/process_test.go:TestProcessNoneReaderClose` |
 | `general.unready_frame_cache` | general | 100 | ZLM-52 |  |
@@ -178,7 +178,7 @@
 | `rtsp.directProxy` | rtsp | 1 | ZLM-139 | `conformance/rtsp_proxy_direct_real_test.go:TestRTSPProxyDirectSource` |
 | `rtsp.handshakeSecond` | rtsp | 15 | ZLM-31 |  |
 | `rtsp.keepAliveSecond` | rtsp | 15 | ZLM-31 |  |
-| `rtsp.lowLatency` | rtsp | 0 | ZLM-31 |  |
+| `rtsp.lowLatency` | rtsp | 0 | ZLM-31、ZLM-152 | `conformance/rtsp_merge_write_test.go:TestRTSPMergeWrite/lowLatency` |
 | `rtsp.port` | rtsp | 554 | ZLM-31 |  |
 | `rtsp.rtpTransportType` | rtsp | -1 | ZLM-31 |  |
 | `rtsp.sslport` | rtsp | 332 | ZLM-31 | `internal/netx/layout_test.go:TestLayout_FromLoadedConfig` |
