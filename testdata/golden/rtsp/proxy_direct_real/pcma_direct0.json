@@ -81,7 +81,7 @@
     ],
     "viewer": {
       "sdp": [
-        "pcma/8000/1"
+        "pcma/8/8000/1"
       ],
       "tracks": {
         "pcma": {
@@ -99,7 +99,7 @@
   ],
   "viewer_a": {
     "sdp": [
-      "pcma/8000/1"
+      "pcma/8/8000/1"
     ],
     "tracks": {
       "pcma": {
@@ -113,7 +113,7 @@
   },
   "viewer_b": {
     "sdp": [
-      "pcma/8000/1"
+      "pcma/8/8000/1"
     ],
     "tracks": {
       "pcma": {

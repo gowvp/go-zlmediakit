@@ -183,11 +183,11 @@ func proxyRealCodec(tr *rtsp.SDPTrack) string {
 	return fmt.Sprintf("pt%d", tr.PT)
 }
 
-// proxyRealSDPTracks 把 SDP 整理成「编码/时钟/声道」列表，按 SDP 原顺序比较。
+// proxyRealSDPTracks 把 SDP 整理成「编码/PT/时钟/声道」列表，按 SDP 原顺序比较。
 func proxyRealSDPTracks(sdp string) []string {
 	var out []string
 	for _, tr := range rtsp.ParseSDP(sdp).AvailableTracks() {
-		out = append(out, fmt.Sprintf("%s/%d/%d", proxyRealCodec(tr), tr.SampleRate, tr.Channels))
+		out = append(out, fmt.Sprintf("%s/%d/%d/%d", proxyRealCodec(tr), tr.PT, tr.SampleRate, tr.Channels))
 	}
 	return out
 }
@@ -350,6 +350,18 @@ func proxyRealWaitTracks(t *testing.T, srv harness.Server, what, stream string, 
 	shellWaitFor(t, what, func() bool { return len(proxyRealTracks(t, srv, stream)) == want })
 }
 
+// proxyRealNormalizeDeviations 对已登记偏差做比对放宽：拉流代理转封装（direct0）在官方版下因 ffmpeg 视频先到
+// 分配视频 PT 96、音频 PT 97，Go 版按 docs/deviations.md 已获批偏差固定音频 PT 96、视频 PT 97。
+func proxyRealNormalizeDeviations(name string, raw []byte) []byte {
+	if !strings.HasSuffix(name, "_direct0") || os.Getenv("ZLM_TARGET") == "oracle" {
+		return raw
+	}
+	s := string(raw)
+	s = strings.ReplaceAll(s, `"h264/97/90000/1"`, `"h264/96/90000/1"`)
+	s = strings.ReplaceAll(s, `"mpeg4-generic/96/44100/1"`, `"mpeg4-generic/97/44100/1"`)
+	return []byte(s)
+}
+
 // proxyRealGolden 录制模式写金样，否则要求和金样逐字相同。
 func proxyRealGolden(t *testing.T, name string, got any) {
 	t.Helper()
@@ -372,6 +384,7 @@ func proxyRealGolden(t *testing.T, name string, got any) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw = proxyRealNormalizeDeviations(name, raw)
 	if !bytes.Equal(raw, want) {
 		t.Fatalf("与 %s 不一致\n得到:\n%s\n期望:\n%s", path, raw, want)
 	}
