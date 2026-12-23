@@ -139,14 +139,48 @@ func (s *session) play(r *rtsp.Request) error {
 	if len(urls) == 0 {
 		return errors.New("RTSP 尚未 SETUP")
 	}
+	if s.stopPlay != nil {
+		go func() {
+			if s.waitNextPacket() {
+				_ = s.ok(r, headers{{"Range", "npt=0.00-"}, {"RTP-Info", strings.Join(urls, ",")}}) // 尽力清理：会话断开时忽略
+			}
+		}()
+		return nil
+	}
 	if err := s.ok(r, headers{{"Range", "npt=0.00-"}, {"RTP-Info", strings.Join(urls, ",")}}); err != nil {
 		return err
 	}
 	s.setSocketFlags()
-	if s.stopPlay == nil {
-		s.startSend()
-	}
+	s.startSend()
 	return nil
+}
+
+// waitNextPacket 在直播流重复 PLAY 时等待下一个数据包到达再回应，对齐官方 _on_send_rtp 触发时机。
+func (s *session) waitNextPacket() bool {
+	if s.stream == nil {
+		return false
+	}
+	if s.stream.packets != nil {
+		sub := s.stream.packets.Subscribe(ring.SubOptions{NoCache: true})
+		defer sub.Close()
+		select {
+		case <-s.ctx.Done():
+			return false
+		case _, ok := <-sub.C():
+			return ok
+		}
+	}
+	if mux, err := media.MuxerFromSource(s.source); err == nil && mux != nil {
+		sub := mux.Subscribe(ring.SubOptions{NoCache: true})
+		defer sub.Close()
+		select {
+		case <-s.ctx.Done():
+			return false
+		case _, ok := <-sub.C():
+			return ok
+		}
+	}
+	return false
 }
 
 // startSend 启动单播发送协程并登记观看者；发送自行结束时关闭会话，被主动取消则不关。

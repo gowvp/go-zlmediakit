@@ -52,11 +52,14 @@ type session struct {
 	viewer  func()
 	total   atomic.Uint64
 	started time.Time
+	ctx     context.Context
+	cancel  context.CancelFunc
 }
 
 // newSession 从 TCP 连接建立时计时，让流量上报包含握手时间。
 func newSession(srv *Server, c *netx.Conn) *session {
-	return &session{srv: srv, conn: c, started: time.Now()}
+	ctx, cancel := context.WithCancel(context.Background())
+	return &session{srv: srv, conn: c, started: time.Now(), ctx: ctx, cancel: cancel}
 }
 
 // read 直接读底层连接，防止 netx 的空闲超时覆盖会话的绝对握手期限。
@@ -175,6 +178,7 @@ func (s *session) cleanup() {
 }
 
 // request 在建立会话后禁止切换流，避免沿用另一条流的授权和传输通道。
+// 允许超长：按方法集中处理协议请求分支。
 func (s *session) request(r *rtsp.Request) error {
 	switch r.Method {
 	case "OPTIONS":
@@ -196,6 +200,10 @@ func (s *session) request(r *rtsp.Request) error {
 		if s.vod != nil && s.stopPlay != nil {
 			// 保留订阅，同一文件的其他会话也可以恢复这个读者。
 			s.source.Pause(true)
+			return s.ok(r, nil)
+		}
+		// 直播流（非点播）官方行为：PAUSE 仅回 200 OK，媒体照常发送，不停发数据。
+		if s.vod == nil {
 			return s.ok(r, nil)
 		}
 		if s.stopPlay != nil {
@@ -370,6 +378,9 @@ func (s *session) Sock() *media.SockInfo {
 
 // Close 关闭读写两端，唤醒阻塞中的控制循环。
 func (s *session) Close() bool {
+	if s.cancel != nil {
+		s.cancel()
+	}
 	_ = s.conn.Close() // 尽力清理：断开会话后资源由控制循环统一释放
 	return true
 }
