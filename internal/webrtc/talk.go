@@ -131,7 +131,7 @@ func (p *player) receiveVoice(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 	input.SetPayloadType(t.audio.plan.PayloadType)
 	decode := rtcDecoder(t.audio.codec)
 	input.OnSorted = func(pkt *rtp.Packet) {
-		for _, frame := range decode(pkt) {
+		for _, frame := range onlyFrames(decode(pkt)) {
 			select {
 			case t.frames <- frame:
 			case <-p.ctx.Done():

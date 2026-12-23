@@ -1,0 +1,35 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "收到的包",
+			"value": [
+				{
+					"contiguous": true,
+					"enough": true,
+					"extensions": [
+						"none"
+					],
+					"keep_ssrc": true,
+					"kind": "video",
+					"pt": 102,
+					"smooth_ts": true,
+					"verbatim": true
+				},
+				{
+					"contiguous": true,
+					"enough": true,
+					"extensions": [
+						"none"
+					],
+					"keep_ssrc": true,
+					"kind": "audio",
+					"pt": 111,
+					"smooth_ts": true,
+					"verbatim": true
+				}
+			]
+		}
+	]
+}

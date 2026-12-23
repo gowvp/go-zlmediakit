@@ -12,13 +12,16 @@ import (
 // ErrNoRawTrack 表示上游 SDP 里没有可以直通的音视频轨道。
 var ErrNoRawTrack = errors.New("rtspserver: SDP 里没有可用的音视频轨道")
 
-// RawStream 是拉流代理直通用的 RTSP 输出：保存上游 SDP 里的轨道，原样接收上游的 RTP 包，
+// RawStream 是拉流代理和 WebRTC 推流直通用的 RTSP 输出：保存上游 SDP 里的轨道，原样接收上游的 RTP 包，
 // 播放端从它的包环里取包，序号、时间戳、同步源和负载都和上游一致。
 // 它复用推流源使用的播放描述，所以 DESCRIBE、SETUP、PLAY 走的是同一套服务端代码。
 type RawStream struct {
 	// Source 是要登记到全局媒体源表里的 rtsp 输出，来源由调用方设置。
 	Source *media.Source
-	live   *live
+	// Merge 返回当前的合并写配置，设置后包先进合并写缓冲再成批进环；为空时每个包立即进环。
+	// 要在第一次 Write 之前设置。
+	Merge func() MergeConfig
+	live  *live
 }
 
 // NewRawStream 按上游 DESCRIBE 返回的 SDP 创建直通输出。和官方版一样，只保留第一路音频和第一路视频，
@@ -42,8 +45,16 @@ func (r *RawStream) Tracks() []*rtsp.SDPTrack { return r.live.tracks }
 func (r *RawStream) Write(p *rtp.Packet, key bool) {
 	r.live.latest[p.Type].Store(p)
 	r.Source.AddBytes(p.Type, uint64(len(p.RTP())))
-	r.live.packets.Write(p, key)
+	if r.Merge == nil {
+		r.live.packets.Write(p, key)
+		return
+	}
+	r.live.cache.writeTo(r.live.packets, p, key, r.Merge())
 }
 
-// Close 关闭播放环，正在播放的连接随之断开。上游断开或代理被删除时调用，可以重复调用。
-func (r *RawStream) Close() { r.live.packets.Close() }
+// Close 先发出合并写缓冲里剩下的包，再关闭播放环，正在播放的连接随之断开。
+// 上游断开或代理被删除时调用，可以重复调用。
+func (r *RawStream) Close() {
+	r.live.cache.flushTo(r.live.packets)
+	r.live.packets.Close()
+}

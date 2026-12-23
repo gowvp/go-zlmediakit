@@ -132,6 +132,12 @@ func whipPionSDPFrame(n uint32) [][]byte {
 // whipPionSend 按轨道顺序发送 H.264 和 Opus，视频由用例选择，单轮耗时与分片总数成正比。
 func whipPionSend(t *testing.T, kinds string, tracks []*pion.TrackLocalStaticRTP, frame func(uint32) [][]byte) (stop func()) {
 	t.Helper()
+	return whipPionSendEdit(t, kinds, tracks, frame, nil)
+}
+
+// whipPionSendEdit 和 whipPionSend 一样发送，edit 不为空时在每个包发出前修改它，参数是轨道序号和包。
+func whipPionSendEdit(t *testing.T, kinds string, tracks []*pion.TrackLocalStaticRTP, frame func(uint32) [][]byte, edit func(int, *rtp.Packet)) (stop func()) {
+	t.Helper()
 	quit, done := make(chan struct{}), make(chan struct{})
 	go func() {
 		defer close(done)
@@ -147,6 +153,9 @@ func whipPionSend(t *testing.T, kinds string, tracks []*pion.TrackLocalStaticRTP
 			video := frame(n)
 			for i, track := range tracks {
 				for _, pkt := range whipPionPackets(kinds[i] == 'a', n, &seq[i], video) {
+					if edit != nil {
+						edit(i, pkt)
+					}
 					if err := track.WriteRTP(pkt); err != nil && !errClosedPipe(err) {
 						t.Error(err)
 						return

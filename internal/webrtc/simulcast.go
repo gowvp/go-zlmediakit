@@ -7,6 +7,7 @@ import (
 
 	"github.com/bluenviron/mediacommon/v2/pkg/codecs/h264"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	pionrtp "github.com/pion/rtp"
 	"github.com/pion/sdp/v3"
 )
@@ -21,8 +22,11 @@ const maxLayerStartPackets = 8
 const maxRIDLen = 16
 
 // inboundFrame 把解密轨道的 RID 和 SSRC 一起交给会话协程，避免多层视频交错到同一条流。
+// pkt 不为空时这一项是要原样写进 RTSP 直通输出的 RTP 包，frame 无效；key 表示它是一组关键帧的开头。
 type inboundFrame struct {
 	frame media.Frame
+	pkt   *rtp.Packet
+	key   bool
 	rid   string
 	ssrc  uint32
 }
@@ -67,6 +71,9 @@ func validRID(id string) bool {
 
 // distribute 视频只写自己的层，音频复制给已建立的每层，单帧开销最多与协商的层数成正比。
 func (pub *publisher) distribute(layers map[string]*publisher, item inboundFrame) error {
+	if item.pkt != nil && len(pub.rids) > 0 {
+		return nil // 多层推流的各层没有直通输出，由复用器重新打包
+	}
 	if len(pub.rids) > 0 && item.frame.Codec.TrackType() == media.TrackAudio {
 		for _, layer := range layers {
 			if _, err := layer.mux.Sink().InputFrame(item.frame); err != nil {
@@ -94,6 +101,10 @@ func (pub *publisher) distribute(layers map[string]*publisher, item inboundFrame
 		if err := layer.open(); err != nil {
 			return err
 		}
+	}
+	if item.pkt != nil {
+		layer.writeRaw(item.pkt, item.key)
+		return nil
 	}
 	_, err := layer.mux.Sink().InputFrame(item.frame)
 	return err

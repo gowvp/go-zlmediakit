@@ -40,26 +40,33 @@ func (cfg Settings) receiveCodecs(kind media.TrackType) []string {
 }
 
 // rtcDecoder 每条轨道独占解包状态。H26x 的 GOP 判定由复用器处理，与其他格式统一只交出帧。
-func rtcDecoder(id media.CodecID) func(*rtp.Packet) []media.Frame {
-	onlyFrames := func(f []media.Frame, _ bool) []media.Frame { return f }
+func rtcDecoder(id media.CodecID) func(*rtp.Packet) ([]media.Frame, bool) {
+	// 除 H.264、H.265 外的解包器不报告 GOP 起点，按解出的帧里有没有视频关键帧判断。
+	byFrames := func(input func(*rtp.Packet) []media.Frame) func(*rtp.Packet) ([]media.Frame, bool) {
+		return func(p *rtp.Packet) ([]media.Frame, bool) {
+			frames := input(p)
+			return frames, p.Type == media.TrackVideo && slices.ContainsFunc(frames, media.Frame.IsKey)
+		}
+	}
 	switch id {
 	case media.CodecH264:
-		d := rtp.NewH264Decoder()
-		return func(p *rtp.Packet) []media.Frame { return onlyFrames(d.Input(p)) }
+		return rtp.NewH264Decoder().Input
 	case media.CodecH265:
-		d := rtp.NewH265Decoder()
-		return func(p *rtp.Packet) []media.Frame { return onlyFrames(d.Input(p)) }
+		return rtp.NewH265Decoder().Input
 	case media.CodecG711A, media.CodecG711U, media.CodecOpus:
-		return rtp.NewCommonDecoder(id).Input
+		return byFrames(rtp.NewCommonDecoder(id).Input)
 	case media.CodecVP8:
-		return rtp.NewVP8Decoder().Input
+		return byFrames(rtp.NewVP8Decoder().Input)
 	case media.CodecVP9:
-		return rtp.NewVP9Decoder().Input
+		return byFrames(rtp.NewVP9Decoder().Input)
 	case media.CodecAV1:
-		return rtp.NewAV1Decoder().Input
+		return byFrames(rtp.NewAV1Decoder().Input)
 	}
 	return nil
 }
+
+// onlyFrames 丢掉解包结果里的 GOP 起点标记，给只关心帧的调用方用。
+func onlyFrames(frames []media.Frame, _ bool) []media.Frame { return frames }
 
 // proxyCodecs 从 Pion 已注册的格式中取交集，保留各个 profile 的负载号与参数。每种媒体最多五个偏好。
 func proxyCodecs(registered []pion.RTPCodecParameters, names []string) []pion.RTPCodecParameters {

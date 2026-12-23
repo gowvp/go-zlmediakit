@@ -13,6 +13,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
+	"github.com/gowvp/go-zlmediakit/internal/rtspserver"
 	"github.com/pion/sdp/v3"
 	pion "github.com/pion/webrtc/v4"
 )
@@ -70,6 +71,10 @@ type publisher struct {
 	stats *lossStats
 	// rtspSDP 是按应答里协商的编码生成的 RTSP 媒体段，协商完成后只读。
 	rtspSDP string
+	// raw 是 rtsp.directProxy 直通时的 RTSP 输出，推流端的 RTP 包原样写进去；没有直通时为空。
+	raw *rtspserver.RawStream
+	// rawMids 是 rtspSDP 里公布的各类轨道对应的 offer 媒体段编号，协商完成后只读。
+	rawMids map[media.TrackType]string
 }
 
 // negotiatePush 只接受可以解包的媒体，复用播放端的单端口 ICE 和候选生成逻辑。
@@ -105,6 +110,7 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 	// 官方只在直通时把应答里协商的描述当作 RTSP 描述；关闭直通后描述由复用器按轨道生成，负载类型和参数都不同。
 	if snap.Bool("rtsp.directProxy") {
 		pub.rtspSDP = pub.rtspMedia(offer, cfg)
+		pub.rawMids = pub.announcedMids(offer)
 	}
 	return renderAnswer(offer, local, pub.plans, ip, cfg)
 }
@@ -154,7 +160,16 @@ func (p *player) receiveTrack(remote *pion.TrackRemote, receiver *pion.RTPReceiv
 	}
 	input.SetPayloadType(uint8(codec.PayloadType))
 	input.OnBeforeSort = func(pkt *rtp.Packet) { p.push.stats.onPacket(kind, pkt) }
-	input.OnSorted = func(pkt *rtp.Packet) { p.sendFrames(remote, decode(pkt)) }
+	raw := p.push.rtspSDP != "" && p.announced(receiver, kind)
+	mid := midExtensionID(receiver.GetParameters().HeaderExtensions)
+	input.OnSorted = func(pkt *rtp.Packet) {
+		frames, key := decode(pkt)
+		p.sendFrames(remote, frames)
+		if raw {
+			clearExtension(pkt.RTP(), mid)
+			p.sendItem(inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), pkt: pkt, key: key})
+		}
+	}
 	send := pushInput(input, id, int(codec.ClockRate))
 	last, bitrate := time.Now(), p.push.videoBitrate(codec)
 	buf := make([]byte, rtp.DefaultMaxSizeKB*1024)
@@ -193,11 +208,15 @@ func pushInput(input *rtp.Track, id media.CodecID, rate int) func([]byte) error 
 // GOP 边界由复用器根据帧内容判断，不需要解包器的 GOP 标识。
 func (p *player) sendFrames(remote *pion.TrackRemote, frames []media.Frame) {
 	for _, f := range frames {
-		select {
-		case p.push.frames <- inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), frame: f}:
-		case <-p.ctx.Done():
-			return
-		}
+		p.sendItem(inboundFrame{rid: remote.RID(), ssrc: uint32(remote.SSRC()), frame: f})
+	}
+}
+
+// sendItem 把一帧或一个原始包交给会话协程，会话已结束时丢弃。
+func (p *player) sendItem(item inboundFrame) {
+	select {
+	case p.push.frames <- item:
+	case <-p.ctx.Done():
 	}
 }
 
@@ -229,6 +248,7 @@ func (pub *publisher) run(p *player) {
 	}
 }
 
+// 允许超长：复用器、直通输出和轨道要按固定顺序一次建好，拆开后中途失败的清理会分散。
 // open 让复用器在轨道参数齐备时登记流，使用与 RTP 推流一致的等待和缓存配置。
 func (pub *publisher) open() error {
 	snap := pub.snap
@@ -243,6 +263,12 @@ func (pub *publisher) open() error {
 	opt := pub.Option
 	if pub.rtspSDP != "" {
 		opt.RTSPDemand = false
+	}
+	if err := pub.openRaw(); err != nil {
+		return err
+	}
+	if pub.raw != nil {
+		cfg.DirectReaders = pub.raw.Source.ReaderCount
 	}
 	pub.mux = pub.Registry.NewMuxer(pub.Info.MediaTuple, opt, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
 	pub.mux.SetOrigin(pub)
@@ -303,6 +329,9 @@ func (pub *publisher) registerSources(enabled bool, schema string) bool {
 		return true
 	}
 	src := media.NewSource(schema, pub.mux.Tuple(), pub.snap.Bool("general.enableVhost"), nil)
+	if schema == media.SchemaRTSP && pub.raw != nil {
+		src = pub.raw.Source
+	}
 	src.SetOrigin(pub)
 	if err := pub.Registry.Register(src); err != nil {
 		slog.Warn("登记 WebRTC 推流失败", "err", err)
@@ -318,6 +347,9 @@ func (pub *publisher) registerSources(enabled bool, schema string) bool {
 func (pub *publisher) shutdown() {
 	if pub.mux != nil {
 		pub.mux.Close()
+	}
+	if pub.raw != nil {
+		pub.raw.Close()
 	}
 	for _, s := range pub.sources {
 		s.Unregister()

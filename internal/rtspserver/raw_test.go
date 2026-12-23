@@ -2,9 +2,11 @@ package rtspserver
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
@@ -39,4 +41,35 @@ func TestRawStreamWrite(t *testing.T) {
 	}
 	r.Close()
 	r.Close()
+}
+
+// TestRawStreamMerge 设置了合并写后，同一时间戳的包先留在缓冲里，时间戳变化时成批进环，关闭时补发剩下的包。
+func TestRawStreamMerge(t *testing.T) {
+	r, err := NewRawStream(media.MediaTuple{Vhost: "__defaultVhost__", App: "live", Stream: "merge"}, false, rawTestSDP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Merge = func() MergeConfig { return MergeConfig{} }
+	write := func(seq, ts byte, key bool) {
+		r.Write(rtp.NewPacket(media.TrackVideo, 90000, []byte{0x80, 96, 0, seq, 0, 1, ts, 0, 0, 0, 0, 2, 0x65}), key)
+	}
+	write(1, 1, true)
+	write(2, 1, false)
+	if n := len(r.live.packets.Cached()); n != 0 {
+		t.Fatalf("同一帧还没结束就进环 %d 个包", n)
+	}
+	write(3, 2, false)
+	if n := len(r.live.packets.Cached()); n != 2 {
+		t.Fatalf("时间戳变化后环里有 %d 个包，期望 2", n)
+	}
+	sub := r.live.packets.Subscribe(ring.SubOptions{})
+	defer sub.Close()
+	r.Close()
+	var got []uint16
+	for item := range sub.C() {
+		got = append(got, item.Data.Seq())
+	}
+	if !slices.Equal(got, []uint16{1, 2, 3}) {
+		t.Fatalf("播放端收到 %v，期望关闭前补发剩下的包", got)
+	}
 }
