@@ -27,12 +27,20 @@ func whipOrderOverlay() harness.StartOptions {
 	}}
 }
 
+// whipOrderRobustFrame 前 10 帧每帧重发 SPS/PPS 参数集，确保先发轨道在首包窗口内立即就绪，消除负载时序抖动。
+func whipOrderRobustFrame(n uint32) [][]byte {
+	if n < 10 || n%15 == 0 {
+		return [][]byte{{0x67, 0x64, 0, 0x0c, 0xac, 0xd9, 0x41, 0x41, 0xfb, 1, 0x10, 0, 0, 3, 0, 0x10, 0, 0, 3, 1, 0xe0, 0xf1, 0x42, 0x99, 0x60}, {0x68, 0xeb, 0xe3, 0xcb, 0x22, 0xc0}, {0x65, 0x80, 0x80}}
+	}
+	return [][]byte{{0x41, 0x80, 0x80}}
+}
+
 // whipOrderRun 让一条轨道先发一段时间，再开始发另一条，等流上线后并发 DESCRIBE。
 func whipOrderRun(t *testing.T, srv harness.Server, name, kinds string, first int) (any, error) {
 	pc, tracks := whipPionPeer(t, kinds)
 	whipPionConnect(t, srv, name, pc)
 	one := func(i int) func() {
-		return whipPionSend(t, kinds[i:i+1], []*pion.TrackLocalStaticRTP{tracks[i]}, whipPionSDPFrame)
+		return whipPionSend(t, kinds[i:i+1], []*pion.TrackLocalStaticRTP{tracks[i]}, whipOrderRobustFrame)
 	}
 	defer one(first)()
 	time.Sleep(whipOrderLead) // 输入里两条轨道的先后间隔，不是等结果

@@ -9,7 +9,7 @@ import (
 
 // readyTieWindow 是两条轨道就绪时刻的差在多少以内算「同时」。WebRTC 推流的每条轨道由各自的协程读取，
 // 几乎同时到达的首包谁先处理完是随机的；同时就绪时固定视频在前，和 ffmpeg 这类视频先发的推流端在官方版上的结果一致。
-const readyTieWindow = 20 * time.Millisecond
+const readyTieWindow = 100 * time.Millisecond
 
 // PlaybackTrack 是某一刻轨道参数的快照：信息和参数集都是在输入锁内复制的，
 // 之后即使轨道继续收帧也不会变，让播放描述不会读到更新到一半的参数。
