@@ -183,14 +183,12 @@ func proxyRealCodec(tr *rtsp.SDPTrack) string {
 	return fmt.Sprintf("pt%d", tr.PT)
 }
 
-// proxyRealSDPTracks 把 SDP 整理成排序后的「编码/时钟/声道」列表，轨道顺序不参与比较。
-// 转封装组的轨道顺序与官方不同，由 ZLM-160 对齐，对齐后去掉排序、按 SDP 原顺序比较。
+// proxyRealSDPTracks 把 SDP 整理成「编码/时钟/声道」列表，按 SDP 原顺序比较。
 func proxyRealSDPTracks(sdp string) []string {
 	var out []string
 	for _, tr := range rtsp.ParseSDP(sdp).AvailableTracks() {
 		out = append(out, fmt.Sprintf("%s/%d/%d", proxyRealCodec(tr), tr.SampleRate, tr.Channels))
 	}
-	slices.Sort(out)
 	return out
 }
 
@@ -201,7 +199,7 @@ type proxyRealFacts struct {
 	Playable bool                           `json:"playable"`
 }
 
-// proxyRealTrackFacts 是一条轨道上的事实。直通时负载类型和上游一致，转封装时负载类型随实现不同，所以只在直通时记录；转封装组的负载类型由 ZLM-160 对齐，对齐后去掉这个限制。
+// proxyRealTrackFacts 记录一条轨道上的事实：包存在性、同步源是否保留、是否直通上游以及关键帧起播。
 type proxyRealTrackFacts struct {
 	HasPackets bool `json:"has_packets"`
 	KeptSSRC   bool `json:"kept_ssrc"`
