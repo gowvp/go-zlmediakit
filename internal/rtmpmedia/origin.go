@@ -231,6 +231,12 @@ func (s *Stream) Tracks(ready bool) []media.Track {
 	return append(audio, video...)
 }
 
+// PlaybackTracks 实现 rtsp.playbackProvider：按官方拉流代理转封装规则（音频先就绪分配 trackID=0/PT 96，
+// 视频后就绪分配 trackID=1/PT 97），返回音频在前、视频在后的轨道列表。
+func (s *Stream) PlaybackTracks(ready bool) []media.Track {
+	return s.Tracks(ready)
+}
+
 // addMuteAudioLocked 在轨道全部识别完时，给有视频、没有音频的流补一路静音 AAC：推流选项里 enable_audio 和 add_mute_audio
 // 都开着才补，和官方 MediaSink 宣布全部就绪时的做法一致；调用方须持有 s.mu。
 func (s *Stream) addMuteAudioLocked() {

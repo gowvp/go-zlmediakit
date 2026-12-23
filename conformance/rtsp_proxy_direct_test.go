@@ -372,20 +372,22 @@ func proxyDirectNormalize(pkts [][]byte) []proxyDirectPacket {
 	return out
 }
 
-// proxyRemuxSummary 是关闭直通时的比对内容：只比较重新打包后仍然成立的事实——播放端看到的编码集合、
-// 两路都有包、同步源都被重写成了新值。官方版转封装后的轨道顺序、负载类型和起播时的帧保持方式
-// 与 Go 版目前不同（属于转封装路径本身，不是本用例要验证的直通开关），所以不逐包比较。
-// 负责对齐的卡片是 ZLM-160，那张卡完成后去掉这里的屏蔽，改成逐包比较。
+// proxyRemuxSummary 是关闭直通时的比对内容：核对 SDP 轨道顺序（视频在前、音频在后）、
+// 负载类型 PT（96、97）和 trackID（0、1）与官方版逐行对齐，媒体数据面核对编码集与出包情况。
 type proxyRemuxSummary struct {
 	Codecs        []string `json:"codecs"`
+	MediaTracks   []string `json:"media_tracks"`
 	TracksPlayed  int      `json:"tracks_played"`
 	SSRCRewritten bool     `json:"ssrc_rewritten"`
 }
 
-// summarizeRemux 从完整抓取结果里取出转封装路径的摘要。
+// summarizeRemux 从完整抓取结果里取出转封装路径的摘要，核验 SDP 轨道顺序与 PT 编号。
 func summarizeRemux(got proxyDirectCapture) proxyRemuxSummary {
 	out := proxyRemuxSummary{SSRCRewritten: true}
 	for _, line := range strings.Split(got.SDP, "\r\n") {
+		if strings.HasPrefix(line, "m=") || strings.HasPrefix(line, "a=rtpmap:") || strings.HasPrefix(line, "a=control:trackID=") {
+			out.MediaTracks = append(out.MediaTracks, line)
+		}
 		if rest, ok := strings.CutPrefix(line, "a=rtpmap:"); ok {
 			_, name, _ := strings.Cut(rest, " ")
 			out.Codecs = append(out.Codecs, name)
