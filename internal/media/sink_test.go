@@ -247,9 +247,11 @@ func TestSinkMuteAudioFrames(t *testing.T) {
 	fr := h264Config(t)
 	feedAll(t, s, fr[:3])
 	rec.clk.advance(cfg.WaitAddTrack + time.Millisecond)
-	feedAll(t, s, []Frame{{Codec: CodecH264, DTS: 130, PTS: 130, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4},
+	feedAll(t, s, []Frame{
+		{Codec: CodecH264, DTS: 130, PTS: 130, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4},
 		{Codec: CodecH264, DTS: 140, PTS: 140, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4},
-		{Codec: CodecH264, DTS: 300, PTS: 300, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4}})
+		{Codec: CodecH264, DTS: 300, PTS: 300, Data: append([]byte{0, 0, 0, 1, 0x41, 0x9a}, make([]byte, 10)...), Prefix: 4},
+	})
 	var mute []uint64
 	for _, f := range rec.frames {
 		if f.Codec == CodecAAC {
@@ -574,7 +576,6 @@ func TestSinkPlaybackTracks(t *testing.T) {
 	}
 }
 
-<<<<<<< HEAD
 // TestSinkTracksReadableInCallback 全部就绪回调里读轨道（不要求就绪状态）不会死锁，并且读到的是补好静音轨之后的列表。
 // 登记流并立刻生成通知的调用方（on_stream_changed）就在这个回调里读轨道。
 func TestSinkTracksReadableInCallback(t *testing.T) {
