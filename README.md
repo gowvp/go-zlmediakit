@@ -138,7 +138,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-010 [record] 章节：录制路径与 MP4 选项（测试：`internal/record/recorder_test.go`、`conformance/record_mp4_test.go`）
 - [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）
 - [x] CFG-012 [rtmp] 章节：RTMP 服务配置（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
-- [ ] CFG-013 [rtp] 章节：RTP 全局配置
+- [x] CFG-013 [rtp] 章节：RTP 全局配置（测试：`internal/config/config_test.go`、`internal/config/ini_test.go`）
 - [x] CFG-014 [rtp_proxy] 章节：GB28181/RTP 代理配置（测试：`internal/rtpserver/server_test.go`）
 - [ ] CFG-015 [rtsp] 章节：RTSP 服务配置
 - [x] CFG-016 [shell] 章节：Shell 调试服务配置（测试：`conformance/shell_test.go`、`internal/shell/server_test.go`、`internal/app/process_test.go`）
@@ -159,7 +159,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] CFG-031 http.allow_ip_range：HTTP 接口与文件访问允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
 - [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [ ] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存
+- [x] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存（测试：`internal/rtpserver/env_test.go`、`internal/media/muxer_test.go`）
 - [x] CFG-036 rtc.externIP：WebRTC 对外公告 IP（测试：`conformance/webrtc_play_test.go`）
 - [x] CFG-037 rtc.icePort：ICE UDP 端口（测试：`conformance/webrtc_turn_test.go`）
 

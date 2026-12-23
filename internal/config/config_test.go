@@ -387,3 +387,62 @@ func TestOnReload_Nil(t *testing.T) {
 		t.Fatalf("Load = %v, %v", loaded, err)
 	}
 }
+
+// TestConfig_RtpSectionDefaults 验证 CFG-013 中 [rtp] 章节 5 个配置项的默认值。
+func TestConfig_RtpSectionDefaults(t *testing.T) {
+	cfg := New()
+	snap := cfg.Snapshot()
+
+	if snap.Int("rtp.audioMtuSize") != 600 {
+		t.Fatalf("rtp.audioMtuSize 默认值期望 600，实际为 %d", snap.Int("rtp.audioMtuSize"))
+	}
+	if snap.Int("rtp.videoMtuSize") != 1400 {
+		t.Fatalf("rtp.videoMtuSize 默认值期望 1400，实际为 %d", snap.Int("rtp.videoMtuSize"))
+	}
+	if snap.Int("rtp.rtpMaxSize") != 10 {
+		t.Fatalf("rtp.rtpMaxSize 默认值期望 10，实际为 %d", snap.Int("rtp.rtpMaxSize"))
+	}
+	if snap.Int("rtp.lowLatency") != 0 {
+		t.Fatalf("rtp.lowLatency 默认值期望 0，实际为 %d", snap.Int("rtp.lowLatency"))
+	}
+	if snap.Int("rtp.h264_stap_a") != 1 {
+		t.Fatalf("rtp.h264_stap_a 默认值期望 1，实际为 %d", snap.Int("rtp.h264_stap_a"))
+	}
+}
+
+// TestConfig_RtpSectionLoad 验证 CFG-013 中 [rtp] 章节 INI 文件的自定义加载与生效行为。
+func TestConfig_RtpSectionLoad(t *testing.T) {
+	cfg := New()
+	iniContent := `
+[rtp]
+audioMtuSize=800
+videoMtuSize=1200
+rtpMaxSize=20
+lowLatency=1
+h264_stap_a=0
+`
+	p := filepath.Join(t.TempDir(), "rtp.ini")
+	if err := os.WriteFile(p, []byte(iniContent), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := cfg.Load(p); err != nil || !ok {
+		t.Fatalf("Load rtp.ini 失败: %v, %v", ok, err)
+	}
+
+	snap := cfg.Snapshot()
+	if snap.Int("rtp.audioMtuSize") != 800 {
+		t.Errorf("加载后 rtp.audioMtuSize 期望 800，实际 %d", snap.Int("rtp.audioMtuSize"))
+	}
+	if snap.Int("rtp.videoMtuSize") != 1200 {
+		t.Errorf("加载后 rtp.videoMtuSize 期望 1200，实际 %d", snap.Int("rtp.videoMtuSize"))
+	}
+	if snap.Int("rtp.rtpMaxSize") != 20 {
+		t.Errorf("加载后 rtp.rtpMaxSize 期望 20，实际 %d", snap.Int("rtp.rtpMaxSize"))
+	}
+	if snap.Int("rtp.lowLatency") != 1 {
+		t.Errorf("加载后 rtp.lowLatency 期望 1，实际 %d", snap.Int("rtp.lowLatency"))
+	}
+	if snap.Int("rtp.h264_stap_a") != 0 {
+		t.Errorf("加载后 rtp.h264_stap_a 期望 0，实际 %d", snap.Int("rtp.h264_stap_a"))
+	}
+}
