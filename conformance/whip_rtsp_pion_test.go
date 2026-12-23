@@ -121,9 +121,9 @@ func whipPionConnect(t *testing.T, srv harness.Server, name string, pc *pion.Pee
 	return strings.Count(offer.SDP, "a=extmap:")
 }
 
-// whipPionSDPFrame 给只检查 SDP 的用例提供注册轨道所需的最小码流，让这些用例不依赖 ffprobe。
+// whipPionSDPFrame 给只检查 SDP 的用例提供注册轨道所需的最小码流，前 10 帧重发 SPS/PPS 确保先发视频轨立即就绪。
 func whipPionSDPFrame(n uint32) [][]byte {
-	if n%15 == 0 {
+	if n < 10 || n%15 == 0 {
 		return [][]byte{{0x67, 0x64, 0, 0x0c, 0xac, 0xd9, 0x41, 0x41, 0xfb, 1, 0x10, 0, 0, 3, 0, 0x10, 0, 0, 3, 1, 0xe0, 0xf1, 0x42, 0x99, 0x60}, {0x68, 0xeb, 0xe3, 0xcb, 0x22, 0xc0}, {0x65, 0x80, 0x80}}
 	}
 	return [][]byte{{0x41, 0x80, 0x80}}
