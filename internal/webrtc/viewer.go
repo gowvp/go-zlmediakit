@@ -34,12 +34,13 @@ type viewer struct {
 	rebuild  time.Duration
 	kicked   chan struct{}
 
-	mu       sync.Mutex
-	closed   bool
-	kickOnce sync.Once
-	timer    *time.Timer
-	detach   func() // 摘除观看者列表里的登记
-	remove   func() // 注销会话表里的登记
+	mu          sync.Mutex
+	closed      bool
+	addedReader bool
+	kickOnce    sync.Once
+	timer       *time.Timer
+	detach      func() // 摘除观看者列表里的登记
+	remove      func() // 注销会话表里的登记
 }
 
 // listViewer 把本会话登记为所播放输出（rtsp）的观看者，同时登记进会话表，两处用同一个会话 id。
@@ -83,11 +84,15 @@ func (v *viewer) start() {
 	v.joinLocked()
 }
 
-// joinLocked 登记一个带观看者的会话：会话表里一条 UDP 会话（计入 UdpSession 和 Socket），观看者列表里一条。
+// joinLocked 登记一个带观看者的会话：会话表里一条 UDP 会话（计入 UdpSession 和 Socket），观看者列表里一条，并累加读者数。
 // 没有登记表时只进观看者列表，会话 id 退回为「序号-端口」。调用方持有 v.mu。
 func (v *viewer) joinLocked() {
 	v.remove = v.attachSession(v.kick)
 	v.detach = v.src.AttachPlayer(media.Player{Sock: v.sock, TypeID: sessionKind})
+	if v.src != nil && !v.addedReader {
+		v.src.AddReader()
+		v.addedReader = true
+	}
 }
 
 // attachSession 在会话表里登记一条 UDP 会话并返回注销函数，同时给 getStatistic 记上 UdpSession 和 Socket 各一。
@@ -149,6 +154,10 @@ func (v *viewer) stop() {
 	v.closed = true
 	if v.timer != nil {
 		v.timer.Stop()
+	}
+	if v.addedReader && v.src != nil {
+		v.src.RemoveReader()
+		v.addedReader = false
 	}
 	v.detach()
 	v.remove()
