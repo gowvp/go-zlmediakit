@@ -1,0 +1,22 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "DESCRIBE 结果",
+			"value": {
+				"describeConsistent": true,
+				"media": [
+					"m=video 0 RTP/AVP 96",
+					"a=fmtp:96 level-id=63; profile-id=1; tier-flag=0; sprop-vps=QAEMAf//AWAAAAMAkAAAAwAAAwA/lZgJ; sprop-sps=QgEBAWAAAAMAkAAAAwAAAwA/oAUCAWlllZpJMrwFoCAAAAMAIAAAAwMh; sprop-pps=RAHBcrRiQA==",
+					"a=rtpmap:96 H265/90000",
+					"a=control:trackID=0",
+					"m=audio 0 RTP/AVP 97",
+					"a=fmtp:97 streamtype=5;profile-level-id=1;mode=AAC-hbr;sizelength=13;indexlength=3;indexdeltalength=3;config=1588",
+					"a=rtpmap:97 mpeg4-generic/8000/1",
+					"a=control:trackID=1"
+				]
+			}
+		}
+	]
+}
