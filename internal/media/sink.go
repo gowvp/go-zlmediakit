@@ -45,6 +45,8 @@ type sinkTrack struct {
 	got   bool
 	// readyCalled 表示 OnTrackReady 已经调用过。
 	readyCalled bool
+	// readyAt 是 OnTrackReady 调用的时刻，RTSP 描述按它给轨道编号。
+	readyAt time.Time
 }
 
 // Sink 等所有轨道就绪后再把帧往下游发：就绪之前的帧按轨道缓存，就绪后按到达顺序补发。
@@ -324,7 +326,7 @@ func (s *Sink) check() error {
 func (s *Sink) notifyReady() {
 	for _, st := range s.sorted() {
 		if st.got && !st.readyCalled && st.track.Ready() {
-			st.readyCalled = true
+			st.readyCalled, st.readyAt = true, s.clock()
 			if s.h.OnTrackReady != nil {
 				s.h.OnTrackReady(st.track)
 			}
@@ -411,7 +413,7 @@ func (s *Sink) addMuteTrack() {
 	}
 	s.mute = m
 	t := m.Track()
-	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true})
+	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true, readyAt: s.clock()})
 	s.publishView()
 	if s.h.OnTrackReady != nil {
 		s.h.OnTrackReady(t)

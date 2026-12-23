@@ -33,10 +33,9 @@ func TestWHIPRTSPRemuxDescribe(t *testing.T) {
 }
 
 // TestWHIPRTSPPionRemux 关闭 rtsp.directProxy 后，用真实 Pion offer 按不同的轨道顺序推 WHIP：
-// 描述由复用器按轨道加入的逆序生成（视频、音频的先后随 offer 顺序而变），负载类型和 trackID 依次排号，
-// 同类型多段时的取舍也要和官方一致。每个场景同时做并发 DESCRIBE，必须逐行一致。
-// 不含音频先发的 Pion 顺序（av）：官方在这种输入下音频是 trackID=0、PT 96，视频是 trackID=1、PT 97（三次录制一致），
-// Go 版固定视频 0、音频 1，原因和官方的排号规则都没有查明，已在 docs/deviations.md 登记。
+// 描述由复用器生成，负载类型和 trackID 按轨道就绪的先后排号，同类型多段时的取舍也要和官方一致。
+// 每个场景同时做并发 DESCRIBE，必须逐行一致。两条轨道同一时刻开始发，视频先写出，所以视频是 0、音频是 1；
+// 先后拉开的各种组合见 TestWHIPRTSPRemuxOrder。
 func TestWHIPRTSPPionRemux(t *testing.T) {
 	for _, kinds := range []string{"va", "vaa"} {
 		t.Run(kinds, func(t *testing.T) {

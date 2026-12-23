@@ -2,6 +2,7 @@ package media
 
 import (
 	"errors"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -532,7 +533,7 @@ func TestSinkConcurrentInput(t *testing.T) {
 }
 
 // TestSinkPlaybackTracks 参数快照只含就绪轨道（readyOnly 时），带 H.264 的 SPS、PPS；
-// 之后轨道继续变化也不影响已取的快照，音频在前、视频在后。
+// 之后轨道继续变化也不影响已取的快照；几乎同时就绪时视频在前。
 func TestSinkPlaybackTracks(t *testing.T) {
 	s, rec := newTestSink(t, testSinkConfig(), CodecH264, CodecG711A)
 	if rec.allCalls != 0 {
@@ -552,7 +553,7 @@ func TestSinkPlaybackTracks(t *testing.T) {
 		t.Fatalf("应有 2 条就绪轨道，实际 %d、%d", len(got), len(all))
 	}
 	for i, tr := range got {
-		if want := []CodecID{CodecG711A, CodecH264}[i]; tr.Codec() != want || !tr.Ready() {
+		if want := []CodecID{CodecH264, CodecG711A}[i]; tr.Codec() != want || !tr.Ready() {
 			t.Fatalf("第 %d 条应是 %v 且已就绪：%v", i, want, tr.Codec())
 		}
 	}
@@ -573,6 +574,7 @@ func TestSinkPlaybackTracks(t *testing.T) {
 	}
 }
 
+<<<<<<< HEAD
 // TestSinkTracksReadableInCallback 全部就绪回调里读轨道（不要求就绪状态）不会死锁，并且读到的是补好静音轨之后的列表。
 // 登记流并立刻生成通知的调用方（on_stream_changed）就在这个回调里读轨道。
 func TestSinkTracksReadableInCallback(t *testing.T) {
@@ -656,4 +658,39 @@ func TestSinkViewAfterDropIdleAudio(t *testing.T) {
 	if s.AllTrackReady() || len(got) != 1 || got[0].Info().CodecID != CodecH264 {
 		t.Fatalf("全部就绪=%v，只读副本里的轨道 = %v", s.AllTrackReady(), got)
 	}
+}
+
+// TestSinkPlaybackOrder 编号按就绪先后：相差超过 readyTieWindow 时先就绪的在前，以内固定视频在前；
+// 还没就绪的排在最后。
+func TestSinkPlaybackOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		gap  time.Duration
+		want []CodecID
+	}{
+		{"音频明显先到", readyTieWindow + time.Millisecond, []CodecID{CodecG711A, CodecH264}},
+		{"几乎同时", readyTieWindow, []CodecID{CodecH264, CodecG711A}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, rec := newTestSink(t, testSinkConfig(), CodecH264, CodecG711A)
+			feedAll(t, s, []Frame{g711Frame(0)})
+			if got := codecsOf(s.PlaybackTracks(false)); !slices.Equal(got, []CodecID{CodecG711A, CodecH264}) {
+				t.Fatalf("视频还没就绪时应排在最后：%v", got)
+			}
+			rec.clk.advance(tc.gap)
+			feedAll(t, s, h264Config(t)[:3])
+			if got := codecsOf(s.PlaybackTracks(true)); !slices.Equal(got, tc.want) {
+				t.Fatalf("编号顺序 = %v，期望 %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// codecsOf 取轨道的编码列表。
+func codecsOf(tracks []Track) []CodecID {
+	out := make([]CodecID, len(tracks))
+	for i, tr := range tracks {
+		out[i] = tr.Codec()
+	}
+	return out
 }

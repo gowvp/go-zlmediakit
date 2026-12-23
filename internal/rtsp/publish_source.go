@@ -1,6 +1,7 @@
 package rtsp
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -23,7 +24,7 @@ type MediaProvider interface {
 }
 
 // playbackProvider 由轨道没有实现 PlaybackConfig 的来源实现，例如 WebRTC 推流：
-// 在来源自己的输入锁内给出带参数快照的轨道，RTSP 才能按复用器的规则生成描述。
+// 在来源自己的输入锁内给出带参数快照的轨道，顺序就是编号顺序，RTSP 才能按复用器的规则生成描述。
 type playbackProvider interface {
 	PlaybackTracks(ready bool) []media.Track
 }
@@ -54,7 +55,9 @@ func SourceTracks(src *media.Source, stapA bool) []*SDPTrack {
 	var body strings.Builder
 	tracks := src.Tracks(true)
 	if p, ok := sourceOrigin(src).(playbackProvider); ok {
+		// 返回的顺序就是编号顺序，下面从后往前取，所以先反过来。
 		tracks = p.PlaybackTracks(true)
+		slices.Reverse(tracks)
 	}
 	// RTMP 查询结果是音频在前，播放时按视频、音频排列，最多两条。
 	indexes := make(map[media.TrackType]int)
@@ -80,6 +83,8 @@ func SourceTracks(src *media.Source, stapA bool) []*SDPTrack {
 	for _, tr := range out {
 		tr.sourceIndex = indexes[tr.Type]
 	}
+	// 编号可能是音频在前，但官方输出的描述里视频段总在音频段前面。
+	slices.SortStableFunc(out, func(a, b *SDPTrack) int { return cmp.Compare(a.Type, b.Type) })
 	return out
 }
 
