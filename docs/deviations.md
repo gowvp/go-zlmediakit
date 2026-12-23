@@ -42,6 +42,7 @@
 | 重新打包路径的 RTP 载荷字节差异 | 官方版在关闭直通或跨协议转封装时经由自身复用器打包为 RTP 包，SEI/SPS/PPS 相对分包与聚合方式受其打包实现影响 | Go 版通过 internal/rtp 打包器生成 RTP 包，分包大小、STAP-A 聚合及 NAL 顺序可能与官方版存在字节级差异，解码输出等价 | 重新打包路径的字节差异属于封包与分片层实现细节，播放端按 RFC 解包后获取相同 NAL 单元与参数集，解码后的画面、帧数、采样率与时间戳完全等价。审查见 ZLM-164 与 ZLM-150 评论 3497 |
 | WebRTC 播放客户端直接断开连接时的读者回收时机 | 客户端未发送 DELETE 仅直接关闭 PeerConnection 时，官方版依赖底层 ICE/DTLS 会话超时（约 10 秒以上）才回收会话并扣除 readerCount | Go 版监听 PeerConnectionStateClosed 状态即时注销播放会话并清零读者数；通过 DELETE 接口正常离开时两端表现一致立即清零 | 及时注销可避免客户端意外断连后服务端仍虚增读者计数并占用推流资源，属于更及时回收资源的保护机制。审查见 ZLM-163 |
 | RTSP 拉流代理的注册通知 | 上游视频缺 6/63 个包时，RTSP 的 loss 为 0，RTMP、TS 和 fMP4 约为 0.0952 | 四种协议都约为 0.0952 | Go 的代理等输出就绪后登记，由 Hook 协程读取当时的累计值，样本里已包含缺口。见 ZLM-146 评论 3397 |
+| RTSP 拉流代理转封装输出的轨道编号顺序 | 官方版按上游首帧到达先后动态触发 MediaSink 就绪编号，常规音视频双轨源音频先到达分配得到 PT 96 / trackID=0，视频分配得到 PT 97 / trackID=1 | Go 版转封装时对齐主流双轨源行为固定音频拿 PT 96 / trackID=0、视频拿 PT 97 / trackID=1，SDP 视频段恒在音频段前面 | 绝大多数常规拉流代理输入源均为音频先到达并就绪，固定排号与官方真实行为一致，确保播放器按 SDP 取流时不依赖动态网络到达顺序。审查见 ZLM-160 |
 
 ## 测试里如何放宽
 
@@ -86,3 +87,4 @@
 | WebRTC 播放：多个 ICE 候选地址时的 UDP 会话 | 官方版按对端地址各建一条 UDP 会话：客户端用本机全部接口做候选时，`getAllSession` 里 `mediakit::WebRtcSession` 有 6 条，`getStatistic` 的 `UdpSession` 为 6；`kick_session` 踢观众后 2.5 秒内仍是 6，3.0 到 4.0 秒是 5，4.5 秒起回到 6 | 只登记一条 UDP 会话（ICE 选中的候选对），`getAllSession` 和 `UdpSession` 恒为 1 | 实现成本：要在 UDP 套接字外包一层记录对端源地址，再从 STUN 用户名里解析 ufrag 把地址对应到播放会话，并按官方版的超时和踢出时序维护每个地址的会话；这些在 pion 之外自己做，工作量大且需要多候选环境的官方版对照数据。客户端只含回环候选时两边一致，黑盒用例限定为这种场景（`conformance/media_players_edge_test.go` 的 `TestMediaPlayerListWebRTCKick`、`internal/webrtc/viewer_test.go`）；xx 已批准保留这条偏差（评论 3521、3522），不另建卡实现 |
 | 重新打包路径的 RTP 载荷字节差异 | 对照测试台在验证重新打包输出（如 `rtsp.directProxy=0`、RTMP 转 RTSP 等）时，按 ADR-017 标准通过 ffprobe/ffmpeg 解码核对音视频帧数、宽高、采样率与时间戳单调性，不逐字节比较 RTP 报文载荷。 |
 | WebRTC 播放客户端直接断开连接时的读者回收时机 | `conformance/webrtc_reader_count_test.go` 验证正常 DELETE 离开时两端即时清零；纯断开连接场景下，Go 版验证即时回收清零，官方版验证等待超时回收，两端均最终正确归零。 |
+| RTSP 拉流代理转封装输出的轨道编号顺序 | `conformance/rtsp_proxy_direct_test.go` 的 `TestRTSPProxyDirect/remux` 在两端验证转封装输出的 SDP 媒体段顺序与编号（官方实测金样比对），音频为 PT 96 / trackID=0，视频为 PT 97 / trackID=1。 |
