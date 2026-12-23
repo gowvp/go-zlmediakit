@@ -282,3 +282,25 @@ func TestSourceBytes(t *testing.T) {
 		t.Error("总码率应是两者之和")
 	}
 }
+
+// snapshotOrigin 在 fakeOrigin 的基础上声明注册通知可以在事件里立刻生成。
+type snapshotOrigin struct{ fakeOrigin }
+
+// SnapshotOnChange 声明可以在事件里立刻读状态。
+func (o *snapshotOrigin) SnapshotOnChange() bool { return true }
+
+// TestSourceSnapshotOnChange 只有声明过的来源才允许在事件里立刻生成通知内容，没有来源或普通来源都不允许。
+func TestSourceSnapshotOnChange(t *testing.T) {
+	s := newTestSource(SchemaRTMP, "a")
+	if s.SnapshotOnChange() {
+		t.Error("没有来源不该允许")
+	}
+	s.SetOrigin(&fakeOrigin{})
+	if s.SnapshotOnChange() {
+		t.Error("没声明的来源不该允许")
+	}
+	s.SetOrigin(&snapshotOrigin{})
+	if !s.SnapshotOnChange() {
+		t.Error("声明过的来源应当允许")
+	}
+}

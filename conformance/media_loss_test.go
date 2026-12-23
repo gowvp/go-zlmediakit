@@ -593,8 +593,7 @@ func lossPair(tracks []any) map[string]any {
 }
 
 // lossHookEvents 取出 on_stream_changed 收到的两条通知（注册、注销），记下各自视频轨道里的 loss 字段。
-// 只比视频：官方在第一个包到达时就发注册通知，此时还没有自动补的静音音轨，Go 版的通知里已经带了，
-// 详见 docs/deviations.md。
+// 这里只关心视频轨道的 loss 字段；通知里的轨道内容、hls 注册位置由 TestStreamChangedWHIPRegist 核对。
 func lossHookEvents(t *testing.T, h *harness.HookServer) map[string]any {
 	t.Helper()
 	calls, err := h.WaitFor(whipChanged, 2, rtcDeadline)
@@ -727,7 +726,7 @@ func TestMediaInfoLossWebRTCDefault(t *testing.T) {
 }
 
 // lossRegistrations 按协议核对注册时的视频丢包率，避免 HTTP 到达顺序影响结果。
-// 停推后才注册的 HLS 不在本轮查询前消费区间。RTSP 的补音时机差异见 docs/deviations.md。
+// 停推后才注册的 HLS 不在本轮查询前消费区间。RTSP 在首包登记、其余协议在轨道就绪后登记，由 TestStreamChangedWHIPRegist 核对。
 func lossRegistrations(t *testing.T, h *harness.HookServer, count int) map[string]any {
 	t.Helper()
 	calls, err := h.WaitFor(whipChanged, count, rtcDeadline)

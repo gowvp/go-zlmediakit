@@ -1,0 +1,47 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "通知",
+			"value": {
+				"first_four_regist": true,
+				"hls_before_last_unregist": true,
+				"regist_tracks": {
+					"fmp4": [
+						"codec=2 type=1 ready=true loss=number",
+						"codec=0 type=0 ready=true loss=number"
+					],
+					"hls": null,
+					"rtmp": [
+						"codec=2 type=1 ready=true loss=number",
+						"codec=0 type=0 ready=true loss=number"
+					],
+					"rtsp": [
+						"codec=0 type=0 ready=false loss=number"
+					],
+					"ts": [
+						"codec=2 type=1 ready=true loss=number",
+						"codec=0 type=0 ready=true loss=number"
+					]
+				},
+				"registered_first": [
+					"fmp4",
+					"rtmp",
+					"rtsp",
+					"ts"
+				],
+				"registered_late": [
+					"hls"
+				],
+				"unregistered": [
+					"fmp4",
+					"hls",
+					"rtmp",
+					"rtsp",
+					"ts"
+				]
+			}
+		}
+	]
+}

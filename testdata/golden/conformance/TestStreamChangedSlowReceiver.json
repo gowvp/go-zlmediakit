@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "通知到齐",
+			"value": {
+				"events": 10,
+				"within_limit": true
+			}
+		}
+	]
+}

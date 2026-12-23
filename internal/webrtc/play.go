@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -20,6 +21,8 @@ const (
 	maxBatch = 1024
 	// maxConfig 是 H265 的 VPS、SPS、PPS 数量上限。
 	maxConfig = 3
+	// readyPollInterval 是播放协商等待来源轨道就绪时的轮询间隔。
+	readyPollInterval = 5 * time.Millisecond
 	// rollbackMS 是官方分批策略判断时间戳回退的毫秒阈值。
 	rollbackMS = 500
 
@@ -77,7 +80,7 @@ func (p *player) negotiate(raw, ip string, cfg Settings, snap *config.Snapshot) 
 // negotiatePlay 只将来源中已就绪的轨道绑定到发送端，避免请求不存在的媒体。
 func (p *player) negotiatePlay(offer *sdp.SessionDescription, ip string, cfg Settings, snap *config.Snapshot) (string, string, error) {
 	plans := make([]*playTrack, len(offer.MediaDescriptions))
-	tracks := p.src.Tracks(true)
+	tracks := p.readyTracks(snap.Duration("general.wait_track_ready_ms", time.Millisecond))
 	if p.talk != nil {
 		p.pc.OnTrack(p.receiveVoice)
 	}
@@ -113,6 +116,36 @@ func (p *player) negotiatePlay(offer *sdp.SessionDescription, ip string, cfg Set
 		return "", "", err
 	}
 	return renderAnswer(offer, local, plans, ip, cfg)
+}
+
+// readyTracks 返回来源已就绪的轨道。来源已经登记、轨道也已加入但还没全部就绪时（WHIP 推流在首包就登记 RTSP），
+// 官方按已登记的 SDP 直接应答全部轨道，这里在 wait 时限内轮询等到全部就绪，而不是只带先就绪的那几条；
+// 来源根本没有轨道，或者全部已就绪时不等，保持立即返回。超时后返回当时已就绪的轨道。
+func (p *player) readyTracks(wait time.Duration) []media.Track {
+	if p.allReady() {
+		return p.src.Tracks(true)
+	}
+	tick := time.NewTicker(readyPollInterval)
+	defer tick.Stop()
+	deadline := time.NewTimer(wait)
+	defer deadline.Stop()
+	for {
+		select {
+		case <-p.ctx.Done():
+			return nil
+		case <-deadline.C:
+			return p.src.Tracks(true)
+		case <-tick.C:
+			if p.allReady() {
+				return p.src.Tracks(true)
+			}
+		}
+	}
+}
+
+// allReady 判断来源的轨道是否都已就绪；没有任何轨道也算就绪，由后面的协商报告没有可用媒体。
+func (p *player) allReady() bool {
+	return len(p.src.Tracks(true)) == len(p.src.Tracks(false))
 }
 
 // localAnswer 等待共享端口完成注册后才发布 SDP，避免客户端第一批 STUN 到达时还找不到会话。

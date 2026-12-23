@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -540,6 +541,51 @@ func TestStreamChangedRTMPOrigin(t *testing.T) {
 		body := env.r.at(i).body
 		if body["originUrl"] != tc.want || body["schema"] != "rtsp" {
 			t.Errorf("来源 %v，期望 %s，实际 %v", tc.origin, tc.want, body)
+		}
+	}
+}
+
+// snapshotURLOrigin 声明注册通知要在事件发生时生成，来源地址可以在事件之后被改掉。
+type snapshotURLOrigin struct {
+	typeOrigin
+	url atomic.Value
+}
+
+// URL 返回当前的来源地址。
+func (o *snapshotURLOrigin) URL() string { s, _ := o.url.Load().(string); return s }
+
+// SnapshotOnChange 声明内容在事件里立刻生成。
+func (o *snapshotURLOrigin) SnapshotOnChange() bool { return true }
+
+// TestStreamChangedSnapshotAtEvent 声明了 SnapshotOnChange 的来源，注册通知的内容取事件发生那一刻的状态：
+// 事件之后（同一个事件的后续订阅者里）来源地址被改掉，通知里仍是事件当时的值。
+// 内容如果拖到后台协程里才生成，就会读到改后的值；重复多轮，让后台协程有足够机会赶在改动之前或之后运行。
+func TestStreamChangedSnapshotAtEvent(t *testing.T) {
+	const rounds = 50
+	env := mediaHookEnv(t, map[string]string{"hook.stream_changed_schemas": "rtmp"})
+	reg := media.NewRegistry(nil)
+	defer env.c.BindMedia(t.Context(), reg)()
+	var current atomic.Pointer[snapshotURLOrigin]
+	// 在 BindMedia 之后订阅：BindMedia 的订阅者先执行，这里再把来源地址改成「事件之后」的值。
+	reg.Changed.Subscribe(func(e media.ChangedEvent) {
+		if o := current.Load(); e.Regist && o != nil {
+			o.url.Store("rtmp://after-event")
+		}
+	})
+	for i := range rounds {
+		o := &snapshotURLOrigin{typeOrigin: typeOrigin(media.OriginRTMPPush)}
+		o.url.Store("rtmp://at-event")
+		current.Store(o)
+		src := media.NewSource(media.SchemaRTMP, media.MediaTuple{Vhost: media.DefaultVhost, App: "live", Stream: fmt.Sprintf("snap%d", i)}, false, nil)
+		src.SetOrigin(o)
+		if err := reg.Register(src); err != nil {
+			t.Fatal(err)
+		}
+	}
+	env.r.waitN(t, rounds)
+	for i := range rounds {
+		if got := env.r.at(i).body["originUrl"]; got != "rtmp://at-event" {
+			t.Fatalf("第 %d 条通知的 originUrl = %v，期望事件当时的 rtmp://at-event", i, got)
 		}
 	}
 }

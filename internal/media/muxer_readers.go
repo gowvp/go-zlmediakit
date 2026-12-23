@@ -244,6 +244,18 @@ func (m *Muxer) stopOutput(k OutputKind) {
 	}
 }
 
+// closeHLSOutputs 先关闭并摘掉 hls 输出。官方 MultiMediaSourceMuxer 析构时 hls 输出先收尾
+// （最后一个切片写出索引、此时才注册 hls 流），其余协议的流随后才注销，
+// 所以 hls 的注册通知排在所有注销通知之前。
+func closeHLSOutputs(outs map[OutputKind]Output) {
+	for _, k := range []OutputKind{OutputHLS, OutputHLSFMP4} {
+		if o := outs[k]; o != nil {
+			o.Close()
+			delete(outs, k)
+		}
+	}
+}
+
 // Close 先取走本路全部输出，再在锁外注销直播源、停定时器和帧环，避免回调重入死锁。
 func (m *Muxer) Close() {
 	m.mu.Lock()
@@ -263,6 +275,7 @@ func (m *Muxer) Close() {
 	stop := m.stopTicker
 	sender := m.sender
 	m.mu.Unlock()
+	closeHLSOutputs(outs)
 	for _, src := range live {
 		src.Unregister()
 	}

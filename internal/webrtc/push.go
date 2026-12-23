@@ -247,6 +247,19 @@ func (pub *publisher) open() error {
 	pub.mux = pub.Registry.NewMuxer(pub.Info.MediaTuple, opt, pub.Outputs, cfg, media.MuxerEvents{AllTrackReady: pub.register, CloseSource: pub.Close})
 	pub.mux.SetOrigin(pub)
 	source := media.NewPublisher(pub.mux.Sink(), nil, nil)
+	if err := pub.initTracks(source); err != nil {
+		return err
+	}
+	// 直通模式下官方的 RTSP 源在收到第一个 RTP 包时就登记，此时轨道还只有 SDP 里的信息、没有就绪；
+	// 关闭直通后 RTSP 源由复用器生成描述，要等轨道就绪才登记。
+	if pub.rtspSDP != "" && !pub.registerSources(pub.Option.EnableRTSP, "rtsp") {
+		return errRegisterRTSP
+	}
+	return source.AddTrackCompleted()
+}
+
+// initTracks 按协商出的有效轨道初始化发布器的音视频轨道，Opus 固定双声道，其余音频单声道。
+func (pub *publisher) initTracks(source *media.Publisher) error {
 	for _, tr := range pub.plans {
 		if !tr.active {
 			continue
@@ -266,41 +279,53 @@ func (pub *publisher) open() error {
 			return err
 		}
 	}
-	return source.AddTrackCompleted()
+	return nil
 }
 
-// register 先登记 RTSP 作为推流所有权的判定点，同名竞争失败就关闭当前会话，RTMP 和 HLS 由各自的输出登记。
+// errRegisterRTSP 表示 RTSP 源同名竞争失败，推流会话随即结束。
+var errRegisterRTSP = errors.New("登记 WebRTC 推流的 RTSP 源失败")
+
+// register 在全部轨道就绪时登记 ts 和 fmp4（直通模式的 RTSP 已在首包时登记，关闭直通时 RTSP 也在这里先登记），同名竞争失败就关闭当前会话，
+// RTMP 和 HLS 由各自的输出登记。
 func (pub *publisher) register(_ []media.Track) {
 	o := pub.Option
-	for _, v := range []struct {
-		enabled bool
-		schema  string
-	}{
-		{o.EnableRTSP, "rtsp"}, {o.EnableTS, "ts"}, {o.EnableFMP4, "fmp4"},
-	} {
-		if !v.enabled {
-			continue
-		}
-		src := media.NewSource(v.schema, pub.mux.Tuple(), pub.snap.Bool("general.enableVhost"), nil)
-		src.SetOrigin(pub)
-		if err := pub.Registry.Register(src); err != nil {
-			slog.Warn("登记 WebRTC 推流失败", "err", err)
-			pub.cancel()
-			return
-		}
-		pub.sources = append(pub.sources, src)
+	if pub.rtspSDP == "" && !pub.registerSources(o.EnableRTSP, "rtsp") {
+		return
+	}
+	if pub.registerSources(o.EnableTS, "ts") {
+		pub.registerSources(o.EnableFMP4, "fmp4")
 	}
 }
 
-// shutdown 仅注销本次会话登记的源，避免同名推流互相清理。
-func (pub *publisher) shutdown() {
-	for _, s := range pub.sources {
-		s.Unregister()
+// registerSources 按开关登记一个协议的源，同名竞争失败时关闭当前会话并返回 false；开关关闭视为成功。
+func (pub *publisher) registerSources(enabled bool, schema string) bool {
+	if !enabled {
+		return true
 	}
+	src := media.NewSource(schema, pub.mux.Tuple(), pub.snap.Bool("general.enableVhost"), nil)
+	src.SetOrigin(pub)
+	if err := pub.Registry.Register(src); err != nil {
+		slog.Warn("登记 WebRTC 推流失败", "err", err)
+		pub.cancel()
+		return false
+	}
+	pub.sources = append(pub.sources, src)
+	return true
+}
+
+// shutdown 先关复用器、再注销本次会话登记的源，顺序和官方析构一致：复用器里的 hls 先收尾登记，其余流随后才注销。
+// 只注销自己登记的源，避免同名推流互相清理。
+func (pub *publisher) shutdown() {
 	if pub.mux != nil {
 		pub.mux.Close()
 	}
+	for _, s := range pub.sources {
+		s.Unregister()
+	}
 }
+
+// SnapshotOnChange 表示注册通知可以在事件发生时立刻生成：这一路的轨道读取走无锁快照，不会和事件调用方持有的锁互相等待。
+func (pub *publisher) SnapshotOnChange() bool { return true }
 
 // Type 返回推流来源，供媒体列表和状态回调识别。
 func (pub *publisher) Type() media.OriginType { return media.OriginRTCPush }

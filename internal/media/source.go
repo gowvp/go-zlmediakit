@@ -422,6 +422,14 @@ func (s *Source) Close(force bool) bool {
 	return true
 }
 
+// SnapshotOnChange 返回注册通知的内容能否在事件发生的当下就生成。
+// 来源读轨道、丢包率时不会去拿事件调用者可能正持有的锁才能返回 true（比如 WebRTC 推流读的是无锁快照）；
+// 其余来源（拉流代理等）的状态读取要拿自己的锁，在事件里同步读会死锁，所以返回 false，由调用方稍后再生成。
+func (s *Source) SnapshotOnChange() bool {
+	o, ok := s.getOrigin().(interface{ SnapshotOnChange() bool })
+	return ok && o.SnapshotOnChange()
+}
+
 // LossRate 返回某类轨道的丢包率，来源没有统计时是 -1。
 func (s *Source) LossRate(t TrackType) float32 {
 	if o, ok := s.getOrigin().(LossRater); ok {

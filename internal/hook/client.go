@@ -114,6 +114,8 @@ func (c *Client) once(ctx context.Context, url string, body map[string]any) (map
 		header["X-VHOST"] = vhost
 	}
 	timeout := time.Duration(snap.Float64(keyTimeout) * float64(time.Second))
+	ctx, finished := traceSent(ctx)
+	defer finished()
 	resp, err := c.http.Do(ctx, url, httpclient.Options{
 		Method: "POST", Header: header, Body: data, CompleteTimeout: timeout, CharSet: snap.Get("http.charSet"),
 	})

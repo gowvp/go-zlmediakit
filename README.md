@@ -256,7 +256,7 @@ ffmpeg -v error -i ext-jpeg.jpg -frames:v 1 -f image2pipe -vcodec ppm - | cjpeg 
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`、`conformance/statistic_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
-- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`、`conformance/rtp_traffic_test.go`）
+- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`、`conformance/rtp_traffic_test.go`、`conformance/stream_changed_whip_test.go`）
 - [x] HOOK-016 on_stream_none_reader：流无人观看 ★（测试：`conformance/muxer_test.go`）
 - [x] HOOK-017 on_stream_not_found：播放流不存在 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-018 hook.enable：Webhook 总开关（测试：`internal/hook/hook_test.go`）

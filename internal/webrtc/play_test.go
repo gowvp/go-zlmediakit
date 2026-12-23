@@ -1,7 +1,9 @@
 package webrtc
 
 import (
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
@@ -74,5 +76,67 @@ func TestPlayIndexed(t *testing.T) {
 	}
 	if len(frames) != 1 || frames[0] != 193 {
 		t.Fatalf("打包器收到 %v", frames)
+	}
+}
+
+// staged 是测试用的来源：全部轨道固定存在，就绪的数量由 readyCount 控制。
+type staged struct {
+	tracks     []media.Track
+	readyCount atomic.Int32
+}
+
+// Type 返回来源类型。
+func (s *staged) Type() media.OriginType { return media.OriginUnknown }
+
+// URL 返回空串。
+func (s *staged) URL() string { return "" }
+
+// Sock 返回空。
+func (s *staged) Sock() *media.SockInfo { return nil }
+
+// Close 不做事。
+func (s *staged) Close() bool { return false }
+
+// Tracks 按就绪数量返回轨道。
+func (s *staged) Tracks(ready bool) []media.Track {
+	if ready {
+		return s.tracks[:s.readyCount.Load()]
+	}
+	return s.tracks
+}
+
+// TestReadyTracksWaitsForAll 来源已登记但轨道还没全部就绪时，播放协商等到全部就绪再返回；
+// 超时则返回已就绪的轨道；全部就绪或没有轨道时立即返回。
+func TestReadyTracksWaitsForAll(t *testing.T) {
+	video, err := media.NewFactory().NewTrack(media.CodecH264, media.TrackParams{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audio, err := media.NewFactory().NewTrack(media.CodecAAC, media.TrackParams{}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := &staged{tracks: []media.Track{video, audio}}
+	src := media.NewSource(media.SchemaRTSP, media.MediaTuple{Vhost: "v", App: "live", Stream: "a"}, false, nil)
+	src.SetOrigin(st)
+	p := &player{src: src, ctx: t.Context()}
+
+	if got := (&player{src: media.NewSource(media.SchemaRTSP, media.MediaTuple{}, false, nil), ctx: t.Context()}).readyTracks(time.Second); len(got) != 0 {
+		t.Fatalf("没有轨道时应立即返回空，得到 %d", len(got))
+	}
+	st.readyCount.Store(1)
+	if got := p.readyTracks(30 * time.Millisecond); len(got) != 1 {
+		t.Fatalf("超时后应返回已就绪的 1 条，得到 %d", len(got))
+	}
+	done := make(chan []media.Track, 1)
+	go func() { done <- p.readyTracks(10 * time.Second) }()
+	st.readyCount.Store(2)
+	select {
+	case got := <-done:
+		if len(got) != 2 {
+			t.Fatalf("全部就绪后应返回 2 条，得到 %d", len(got))
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("等待超时，没有在轨道全部就绪后返回")
 	}
 }

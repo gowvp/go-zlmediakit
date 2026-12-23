@@ -131,9 +131,18 @@ func (c *Client) FlowReport(ctx context.Context, info media.MediaInfo, s Session
 // StreamChanged 发送 on_stream_changed：流注册时带整份流对象，注销时只带名字；
 // 只发送 hook.stream_changed_schemas 里列出的协议（列表为空表示全部）。不看响应，失败只记日志。
 func (c *Client) StreamChanged(ctx context.Context, regist bool, src *media.Source) {
+	if send := c.prepareStreamChanged(regist, src); send != nil {
+		send(ctx)
+	}
+}
+
+// prepareStreamChanged 在事件发生的这一刻生成通知内容（轨道、丢包率等都取当时的值），
+// 返回负责发送的函数；被过滤或总开关关闭时返回 nil。官方也是在事件线程里生成内容、再异步发送，
+// 所以注册通知里的轨道状态是注册那一刻的，而不是请求发出时的。
+func (c *Client) prepareStreamChanged(regist bool, src *media.Source) func(context.Context) {
 	snap := c.cfg.Snapshot()
 	if !StreamChangedAllowed(snap, src.Schema()) || !c.Enabled(keyOnStreamChanged) {
-		return
+		return nil
 	}
 	var body map[string]any
 	if regist {
@@ -147,7 +156,8 @@ func (c *Client) StreamChanged(ctx context.Context, regist bool, src *media.Sour
 		body = tupleBody(src.Schema(), src.Tuple())
 	}
 	body["regist"] = regist
-	c.report(ctx, snap.Get(keyOnStreamChanged), body)
+	url := snap.Get(keyOnStreamChanged)
+	return func(ctx context.Context) { c.report(ctx, url, body) }
 }
 
 // StreamChangedAllowed 供通知发送端和推流统计共用，避免被过滤的通知提前消费丢包区间。
@@ -221,10 +231,25 @@ func (c *Client) StreamNotFound(ctx context.Context, info media.MediaInfo, s Ses
 }
 
 // BindMedia 把流注册、注销（on_stream_changed）和先播后推找不到流（on_stream_not_found）接到 Hook 上，
-// 返回取消订阅的函数。事件由注册表同步发布，所以这里只起 goroutine 去发请求，不阻塞注册表。
+// 返回取消订阅的函数。事件由注册表同步发布，所以这里每条通知各起一个协程去发请求，不阻塞注册表；
+// 同一条流的通知按事件先后写出请求（见 streamOrder），不同的流并发，都不等接收端应答。
+// 来源允许在事件里立刻生成内容的（WebRTC 推流），内容取事件发生那一刻的轨道状态；
+// 其余来源在协程里生成，避免在持锁的事件调用方里读状态而死锁。
 func (c *Client) BindMedia(ctx context.Context, reg *media.Registry) (stop func()) {
+	order := newStreamOrder(streamOrderWait)
 	stopChanged := reg.Changed.Subscribe(func(e media.ChangedEvent) {
-		go c.StreamChanged(ctx, e.Regist, e.Source)
+		send := func(ctx context.Context) { c.StreamChanged(ctx, e.Regist, e.Source) }
+		if e.Source.SnapshotOnChange() {
+			if send = c.prepareStreamChanged(e.Regist, e.Source); send == nil {
+				return
+			}
+		}
+		ticket := order.enter(streamKeyOf(e.Source))
+		go func() {
+			defer ticket.release()
+			ticket.wait(ctx)
+			send(onFirstSent(ctx, ticket.release))
+		}()
 	})
 	stopNotFound := reg.NotFound.Subscribe(func(e media.NotFoundEvent) {
 		go func() {

@@ -222,3 +222,43 @@ func TestMedia_OriginThroughMuxer(t *testing.T) {
 		t.Fatal("关闭应转给真实来源")
 	}
 }
+
+// TestMedia_CloseRegistersWithoutTracks 输出收尾时 Muxer 已不再是 hls 流的监听者，收尾时才第一次登记的流通知里没有轨道；
+// 收尾之前轨道照旧来自 Muxer。
+func TestMedia_CloseRegistersWithoutTracks(t *testing.T) {
+	te := newTestEnv(t, nil)
+	mx, rec := te.newMuxer(t, "live", "s")
+	if !mx.Sink().AddTrack(fakeTrack{codec: media.CodecH264}) {
+		t.Fatal("加入轨道被拒绝")
+	}
+	var seen []int
+	stop := te.Registry.Changed.Subscribe(func(e media.ChangedEvent) {
+		if e.Regist && e.Source.Schema() == schemaHLS {
+			seen = append(seen, len(e.Source.Tracks(false)))
+		}
+	})
+	defer stop()
+	if got := len(rec.media.Source().Tracks(false)); got != 1 {
+		t.Fatalf("收尾前轨道数 = %d", got)
+	}
+	rec.Close()
+	if !rec.media.detached.Load() {
+		t.Fatal("Close 应先把 hls 流标成已脱离 Muxer")
+	}
+	if len(seen) != 0 {
+		t.Fatalf("没有切片时收尾不该登记：%v", seen)
+	}
+	te2 := newTestEnv(t, nil)
+	_, rec2 := te2.newMuxer(t, "live", "s")
+	rec2.media.detached.Store(true)
+	stop2 := te2.Registry.Changed.Subscribe(func(e media.ChangedEvent) {
+		if e.Regist && e.Source.Schema() == schemaHLS {
+			seen = append(seen, len(e.Source.Tracks(false)))
+		}
+	})
+	defer stop2()
+	rec2.media.SetIndex("#EXTM3U\n")
+	if len(seen) != 1 || seen[0] != 0 {
+		t.Fatalf("脱离后登记通知里的轨道数 = %v，期望 [0]", seen)
+	}
+}

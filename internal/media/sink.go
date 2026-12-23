@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -55,7 +56,10 @@ type Sink struct {
 	clock   func() time.Time
 	started time.Time
 	tracks  []*sinkTrack
-	unread  map[int][]Frame
+	// view 是 tracks 的只读副本，每次轨道增减后更新。不要求就绪状态的 Tracks 不加锁读它，
+	// 这样全部就绪、轨道就绪的回调里（登记流并立刻生成通知）也能读到轨道，不会和持锁的调用方死锁。
+	view   atomic.Pointer[[]*sinkTrack]
+	unread map[int][]Frame
 	// 就绪后按首次缓存的逆序回放，每个基本流独占一份缓存。
 	unreadOrder []int
 	// 补静音只跟随第一条送来视频帧的轨道，避免不同视频的时钟相互干扰。
@@ -75,7 +79,9 @@ func NewSink(cfg SinkConfig, h SinkHandler, clock func() time.Time) *Sink {
 	if clock == nil {
 		clock = time.Now
 	}
-	return &Sink{cfg: cfg, h: h, clock: clock, started: clock(), unread: map[int][]Frame{}, maxTrack: defaultMaxTracks, muteAudio: true}
+	s := &Sink{cfg: cfg, h: h, clock: clock, started: clock(), unread: map[int][]Frame{}, maxTrack: defaultMaxTracks, muteAudio: true}
+	s.publishView()
+	return s
 }
 
 // elapsed 返回自上一次重置计时（加入轨道或 ResetTracks）以来的时间。
@@ -120,6 +126,7 @@ func (s *Sink) AddTrack(t Track) bool {
 		return false
 	}
 	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: typ})
+	s.publishView()
 	s.started = s.clock()
 	if typ == TrackAudio {
 		s.audioAdded = true
@@ -171,6 +178,7 @@ func (s *Sink) ResetTracks() {
 	s.mute, s.muteVideo = nil, nil
 	s.started = s.clock()
 	s.tracks = nil
+	s.publishView()
 	s.unread = map[int][]Frame{}
 	s.unreadOrder = nil
 }
@@ -190,18 +198,32 @@ func (s *Sink) HaveVideo() bool {
 }
 
 // Tracks 返回当前轨道；readyOnly 为真时只返回已就绪的。顺序和官方 getTracks 一致：
-// 按加入的逆序返回，与官方默认容量下的音视频和双音轨实测一致。
+// 按加入的逆序返回，与官方默认容量下的音视频和双音轨实测一致。readyOnly 为假时读只读副本、不加锁，回调里也能调用。
 func (s *Sink) Tracks(readyOnly bool) []Track {
+	if !readyOnly {
+		return s.listTracks(*s.view.Load(), false)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.listTracks(s.tracks, true)
+}
+
+// listTracks 把轨道按加入的逆序列出；readyOnly 为真时跳过没就绪的，调用方要保证读就绪状态是安全的（持锁）。
+func (s *Sink) listTracks(list []*sinkTrack, readyOnly bool) []Track {
 	var out []Track
-	for _, st := range slices.Backward(s.tracks) {
+	for _, st := range slices.Backward(list) {
 		if readyOnly && !st.track.Ready() {
 			continue
 		}
 		out = append(out, st.track)
 	}
 	return out
+}
+
+// publishView 在轨道列表变化后发布只读副本，调用方持有 mu。
+func (s *Sink) publishView() {
+	view := slices.Clone(s.tracks)
+	s.view.Store(&view)
 }
 
 // trackList 是 Tracks 的内部版本，调用者已持锁。
@@ -322,6 +344,7 @@ func (s *Sink) dropIdleAudio() {
 		}
 		return drop
 	})
+	s.publishView()
 }
 
 // shouldEmit 判断是否该宣布全部就绪：等待超时；所有已加入的轨道都就绪过并且数量够；
@@ -348,6 +371,7 @@ func (s *Sink) shouldEmit() bool {
 // 一条有效轨道都没有时返回 ErrNoValidTrack。
 func (s *Sink) emit() error {
 	s.tracks = slices.DeleteFunc(s.tracks, func(st *sinkTrack) bool { return !st.got || !st.track.Ready() })
+	s.publishView()
 	if len(s.tracks) == 0 {
 		return ErrNoValidTrack
 	}
@@ -388,6 +412,7 @@ func (s *Sink) addMuteTrack() {
 	s.mute = m
 	t := m.Track()
 	s.tracks = append(s.tracks, &sinkTrack{track: t, typ: TrackAudio, got: true, readyCalled: true})
+	s.publishView()
 	if s.h.OnTrackReady != nil {
 		s.h.OnTrackReady(t)
 	}

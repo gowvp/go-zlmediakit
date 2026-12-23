@@ -245,6 +245,7 @@ func (r *Recorder) Close() {
 		r.mu.Unlock()
 		return
 	}
+	r.media.detached.Store(true)
 	r.flush()
 	r.clearCache(false, true)
 	if !r.mk.isLive() || r.mk.isKeep() {

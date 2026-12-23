@@ -572,3 +572,88 @@ func TestSinkPlaybackTracks(t *testing.T) {
 		}
 	}
 }
+
+// TestSinkTracksReadableInCallback 全部就绪回调里读轨道（不要求就绪状态）不会死锁，并且读到的是补好静音轨之后的列表。
+// 登记流并立刻生成通知的调用方（on_stream_changed）就在这个回调里读轨道。
+func TestSinkTracksReadableInCallback(t *testing.T) {
+	clk := newFakeClock()
+	var s *Sink
+	var inCallback []Track
+	h := SinkHandler{OnAllTrackReady: func([]Track) { inCallback = s.Tracks(false) }}
+	s = NewSink(testSinkConfig(), h, clk.now)
+	if got := len(s.Tracks(false)); got != 0 {
+		t.Fatalf("没有轨道时数量 = %d", got)
+	}
+	tr, err := NewFactory().NewTrack(CodecH264, TrackParams{}, clk.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.AddTrack(tr) {
+		t.Fatal("加入视频轨道被拒绝")
+	}
+	if got := len(s.Tracks(false)); got != 1 || len(s.Tracks(true)) != 0 {
+		t.Fatalf("就绪前全部轨道 = %d，就绪轨道 = %d", got, len(s.Tracks(true)))
+	}
+	fr := h264Config(t)
+	feedAll(t, s, fr[:3])
+	clk.advance(testSinkConfig().WaitAddTrack + time.Millisecond)
+	feedAll(t, s, fr[3:4])
+	if !s.AllTrackReady() || len(inCallback) != 2 {
+		t.Fatalf("全部就绪=%v，回调里读到的轨道数 = %d，期望视频加静音音频共 2 条", s.AllTrackReady(), len(inCallback))
+	}
+	s.ResetTracks()
+	if got := len(s.Tracks(false)); got != 0 {
+		t.Fatalf("重置后轨道数 = %d", got)
+	}
+}
+
+// TestSinkViewAfterEmit 超时宣布全部就绪时丢掉没数据的音轨，只读副本（Tracks(false)）要在通知上游之前刷新，
+// 不能再返回已经被丢弃的轨道。on_stream_changed 就是在「全部就绪」回调里读这份副本；
+// 音轨在这里只会被 emit 丢掉（WaitAudioData 设成很长），回调之后的重放输入也会顺带刷新副本，所以必须在回调里读。
+func TestSinkViewAfterEmit(t *testing.T) {
+	cfg := testSinkConfig()
+	cfg.WaitAudioData = time.Hour
+	clk := newFakeClock()
+	var s *Sink
+	var inCallback []Track
+	s = NewSink(cfg, SinkHandler{OnAllTrackReady: func([]Track) { inCallback = s.Tracks(false) }}, clk.now)
+	f := NewFactory()
+	for _, c := range []CodecID{CodecH264, CodecG711A} {
+		tr, err := f.NewTrack(c, TrackParams{SampleRate: 8000, Channels: 1, SampleBit: 16}, clk.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !s.AddTrack(tr) {
+			t.Fatalf("加入 %v 轨道被拒绝", c)
+		}
+	}
+	s.SetMuteAudio(false)
+	feedAll(t, s, h264Config(t)[:3])
+	if got := len(s.Tracks(false)); got != 2 {
+		t.Fatalf("超时前轨道数 = %d，期望 2", got)
+	}
+	clk.advance(cfg.WaitTrackReady + time.Millisecond)
+	feedAll(t, s, h264Config(t)[3:4])
+	if !s.AllTrackReady() || len(inCallback) != 1 || inCallback[0].Info().CodecID != CodecH264 {
+		t.Fatalf("全部就绪=%v，回调里读到的轨道 = %v，期望只有视频", s.AllTrackReady(), inCallback)
+	}
+}
+
+// TestSinkViewAfterDropIdleAudio 闲置音轨超过 WaitAudioData 被丢弃时，只读副本要同步刷新。
+// 视频还没就绪、没有宣布全部就绪，所以这里只能靠 dropIdleAudio 自己刷新副本。
+func TestSinkViewAfterDropIdleAudio(t *testing.T) {
+	cfg := testSinkConfig()
+	s, rec := newTestSink(t, cfg, CodecH264, CodecG711A)
+	s.SetMuteAudio(false)
+	fr := h264Config(t)
+	feedAll(t, s, fr[:1])
+	if got := len(s.Tracks(false)); got != 2 {
+		t.Fatalf("丢弃前轨道数 = %d，期望 2", got)
+	}
+	rec.clk.advance(cfg.WaitAudioData + time.Millisecond)
+	feedAll(t, s, fr[:1]) // 再来一个 SPS：触发就绪检查，但视频仍缺 PPS
+	got := s.Tracks(false)
+	if s.AllTrackReady() || len(got) != 1 || got[0].Info().CodecID != CodecH264 {
+		t.Fatalf("全部就绪=%v，只读副本里的轨道 = %v", s.AllTrackReady(), got)
+	}
+}

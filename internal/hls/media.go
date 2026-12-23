@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -30,6 +31,8 @@ type Media struct {
 	players     []*Player
 	registered  bool
 	closed      bool
+	// detached 表示所属输出正在收尾：Muxer 已经不再是它的监听者，收尾时才登记的流通知里没有轨道。
+	detached atomic.Bool
 }
 
 // newMedia 创建 hls 流对象，此时还没有登记到注册表。
@@ -252,6 +255,10 @@ func (o *mediaOrigin) LossRate(t media.TrackType) float32 {
 
 // Tracks 返回这路流的轨道。
 func (o *mediaOrigin) Tracks(ready bool) []media.Track {
+	// 官方在输出析构时才写出第一份索引并登记，此时 hls 流已经没有监听者，轨道为空。
+	if o.m.detached.Load() {
+		return nil
+	}
 	// RTMP 解包会在 Sink 外更新轨道，读取时复用来源的轨道锁。
 	if up, ok := o.upstream().(media.TrackProvider); ok && o.Type() == media.OriginRTMPPush {
 		return up.Tracks(ready)
