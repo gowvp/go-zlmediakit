@@ -701,6 +701,7 @@ RTMP 协议层（握手、分块、控制消息、AMF、connect/createStream/pub
 ## RTMP 服务端的进程和黑盒验证
 
 - 执行 `ZLM_TARGET=go go test -count=1 -timeout 30m ./conformance -run 'TestRTMP_|TestMedia_|TestAPI_getSnap_rtmpSource'`。对官方版用相同的命令，把 `ZLM_TARGET` 设为 `oracle`，超时用 `40m`。整包实测超过了 Go 默认的 10 分钟，发布前 CI 的两种目标都使用 40 分钟超时。
+- 也可以通过脚本 `tools/test_rtmp_parallel.sh` 将 44 个黑盒用例拆分为 A 组（协议互通与桥接类 18 项）、B 组（边缘分发与边界状态类 16 项）和 C 组（协议层报文与重试类 10 项）三组并行运行，无遗漏无重叠覆盖全部 44 项用例，可将单次整批黑盒测试耗时从约 19 分钟压缩至约 8~10 分钟，不降低覆盖、不放宽断言，端口互不冲突。
 - 除上述协议层 8 组外，服务端还跑 5 组桥接、流不存在时的 Hook（`TestRTMP_notFound`）和同名争用（`TestRTMP_publishRace`）。几路先拿到 Publish.Start，再按指定顺序推送媒体，只有先登记的一路保留。重录争用用例用 `ZLM_TARGET=oracle ZLM_RECORD=1 go test -count=1 ./conformance -run '^TestRTMP_publishRace$'`，连续 3 次文件相同才能提交。
 - `conformance/rtmp_runtime_test.go` 还有 5 组。用 `ZLM_TARGET=oracle go test -p 2 -count=1 -timeout 5m ./conformance -run '^TestRTMP_(sourceBytes|metadataFallback|hotFlow|hotTimeout|flowRetry)$'` 对照，Go 版把目标改成 `go`。前两组核对首批载荷、元数据重发和缺省元数据的字节数。后三组在真实连接上热改流量阈值、握手和保活时限，验证连接结束后 HTTP 500 仍能按 11 秒间隔重试。
 - `TestRTMPSIdentity` 在进程里把 `getAllSession` 的类型和标识与 `getMediaInfo` 来源对应起来。只检查动态描述符的格式，`internal/netx` 的 `TestRawFDTLS` 另核对系统套接字、已关闭连接和内存管道。
