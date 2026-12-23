@@ -211,7 +211,7 @@ func pushInput(input *rtp.Track, id media.CodecID, rate int, fail func(error)) *
 	if id == media.CodecH264 {
 		send = layerStart(send)
 	}
-	return newStartReorder(send, fail)
+	return newStartReorder(send, fail, input.SetNtpStamp)
 }
 
 // sendFrames 只在会话仍有效时向复用器交帧，避免关闭后读协程堵在通道里。

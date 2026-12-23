@@ -56,7 +56,7 @@ func (c *collector) wait(t *testing.T, n int) []uint16 {
 // TestStartReorderSortsFirstBurst 窗口内乱序到达的首批包按序号放出，之后的包直接透传。
 func TestStartReorderSortsFirstBurst(t *testing.T) {
 	c := newCollector()
-	r := newStartReorder(c.send, func(err error) { t.Error(err) })
+	r := newStartReorder(c.send, func(err error) { t.Error(err) }, nil)
 	defer r.Close()
 	for _, seq := range []uint16{2, 3, 1, 5, 4} {
 		if err := r.Input(testRTP(seq)); err != nil {
@@ -78,7 +78,7 @@ func TestStartReorderSortsFirstBurst(t *testing.T) {
 // TestStartReorderWraparound 首批包跨序号回环时按回环后的先后排序。
 func TestStartReorderWraparound(t *testing.T) {
 	c := newCollector()
-	r := newStartReorder(c.send, func(err error) { t.Error(err) })
+	r := newStartReorder(c.send, func(err error) { t.Error(err) }, nil)
 	defer r.Close()
 	for _, seq := range []uint16{0, 0xFFFF, 1, 0xFFFE} {
 		if err := r.Input(testRTP(seq)); err != nil {
@@ -94,7 +94,7 @@ func TestStartReorderWraparound(t *testing.T) {
 // TestStartReorderFlushAtLimit 攒满上限就立刻放出，不等窗口结束。
 func TestStartReorderFlushAtLimit(t *testing.T) {
 	c := newCollector()
-	r := newStartReorder(c.send, func(err error) { t.Error(err) })
+	r := newStartReorder(c.send, func(err error) { t.Error(err) }, nil)
 	defer r.Close()
 	for i := range maxStartReorderPackets {
 		if err := r.Input(testRTP(uint16(i))); err != nil {
@@ -112,7 +112,7 @@ func TestStartReorderFlushAtLimit(t *testing.T) {
 // TestStartReorderShortPacket 太短没有序号的报文不会 panic，原样放出交给下游校验。
 func TestStartReorderShortPacket(t *testing.T) {
 	c := newCollector()
-	r := newStartReorder(c.send, func(err error) { t.Error(err) })
+	r := newStartReorder(c.send, func(err error) { t.Error(err) }, nil)
 	defer r.Close()
 	if err := r.Input([]byte{1}); err != nil {
 		t.Fatal(err)
@@ -124,7 +124,7 @@ func TestStartReorderShortPacket(t *testing.T) {
 func TestStartReorderTimerError(t *testing.T) {
 	boom := errors.New("无效报文")
 	failed := make(chan error, 1)
-	r := newStartReorder(func([]byte) error { return boom }, func(err error) { failed <- err })
+	r := newStartReorder(func([]byte) error { return boom }, func(err error) { failed <- err }, nil)
 	defer r.Close()
 	if err := r.Input(testRTP(1)); err != nil {
 		t.Fatal(err)
@@ -145,7 +145,7 @@ func TestStartReorderTimerError(t *testing.T) {
 // TestStartReorderClose 关闭后丢弃已攒的包并转为透传状态，后续窗口定时器即使触发也不会再放出。
 func TestStartReorderClose(t *testing.T) {
 	c := newCollector()
-	r := newStartReorder(c.send, func(error) {})
+	r := newStartReorder(c.send, func(error) {}, nil)
 	if err := r.Input(testRTP(1)); err != nil {
 		t.Fatal(err)
 	}

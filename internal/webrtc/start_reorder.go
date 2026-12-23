@@ -17,6 +17,9 @@ const (
 	// rtpSeqOffset 和 rtpSeqSize 是 RTP 头里序号字段的位置，序号后面的字段这里不需要。
 	rtpSeqOffset = 2
 	rtpSeqSize   = 2
+	// rtpStampOffset 和 rtpStampSize 是 RTP 头里时间戳字段的位置。
+	rtpStampOffset = 4
+	rtpStampSize   = 4
 )
 
 // startReorder 在轨道开头攒一小段时间的 RTP 包，按序号排好后再交给排序器。
@@ -25,19 +28,22 @@ const (
 // 官方版收到的首批包是顺序的，所以这里只在开头做一次整理，之后的包直接透传，乱序交给排序器处理。
 // 读取协程和定时器协程都会调用 send，所以用互斥锁保证放出的顺序，并让 send 之间不并发。
 type startReorder struct {
-	mu      sync.Mutex
-	window  time.Duration
-	send    func([]byte) error
-	fail    func(error)
-	pending [][]byte
-	done    bool
-	timer   *time.Timer
+	mu           sync.Mutex
+	window       time.Duration
+	send         func([]byte) error
+	fail         func(error)
+	pending      [][]byte
+	done         bool
+	timer        *time.Timer
+	firstArrival time.Time
+	setNtp       func(uint32, uint64)
 }
 
-// newStartReorder 创建开头整理器：send 接收排好的报文，fail 在定时放出时 send 出错时调用。
+// newStartReorder 创建开头整理器：send 接收排好的报文，fail 在定时放出时 send 出错时调用，
+// setNtp 供放出首包时校正下游的 NTP 基准，消除窗口攒包延迟对复用器时间戳基准的影响。
 // 窗口默认取 startReorderWindow；window 字段单独成项，是为了让测试把窗口拉长后手动触发放出，不依赖真实时钟。
-func newStartReorder(send func([]byte) error, fail func(error)) *startReorder {
-	return &startReorder{window: startReorderWindow, send: send, fail: fail}
+func newStartReorder(send func([]byte) error, fail func(error), setNtp func(uint32, uint64)) *startReorder {
+	return &startReorder{window: startReorderWindow, send: send, fail: fail, setNtp: setNtp}
 }
 
 // Input 接收一个 RTP 包：窗口内先攒起来，窗口结束后直接透传。
@@ -50,6 +56,7 @@ func (r *startReorder) Input(raw []byte) error {
 	}
 	r.pending = append(r.pending, slices.Clone(raw))
 	if len(r.pending) == 1 {
+		r.firstArrival = time.Now()
 		r.timer = time.AfterFunc(r.window, r.onTimer)
 	}
 	if len(r.pending) >= maxStartReorderPackets {
@@ -86,6 +93,9 @@ func (r *startReorder) flushLocked() error {
 	slices.SortStableFunc(pending, func(a, b []byte) int {
 		return int(int16(rtpSeq(a)-base)) - int(int16(rtpSeq(b)-base))
 	})
+	if r.setNtp != nil && len(pending) > 0 && !r.firstArrival.IsZero() {
+		r.setNtp(rtpStamp(pending[0]), uint64(r.firstArrival.UnixMilli()))
+	}
 	for _, raw := range pending {
 		if err := r.send(raw); err != nil {
 			return err
@@ -111,4 +121,12 @@ func rtpSeq(raw []byte) uint16 {
 		return 0
 	}
 	return binary.BigEndian.Uint16(raw[rtpSeqOffset:])
+}
+
+// rtpStamp 读出 RTP 包的时间戳字段；报文太短时返回 0。
+func rtpStamp(raw []byte) uint32 {
+	if len(raw) < rtpStampOffset+rtpStampSize {
+		return 0
+	}
+	return binary.BigEndian.Uint32(raw[rtpStampOffset:])
 }
