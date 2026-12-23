@@ -12,8 +12,10 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/rtspserver"
+	"github.com/gowvp/go-zlmediakit/internal/stat"
 	"github.com/pion/sdp/v3"
 	pion "github.com/pion/webrtc/v4"
 )
@@ -222,6 +224,9 @@ func (p *player) sendItem(item inboundFrame) {
 
 // run 收到首帧才创建切片和录制输出，未接通或空闲的协商不会产生流和磁盘文件。
 func (pub *publisher) run(p *player) {
+	detach := pub.attachSession(p)
+	defer detach()
+
 	timer := time.NewTimer(p.timeout)
 	defer timer.Stop()
 
@@ -248,7 +253,38 @@ func (pub *publisher) run(p *player) {
 	}
 }
 
-// 允许超长：复用器、直通输出和轨道要按固定顺序一次建好，拆开后中途失败的清理会分散。
+// attachSession 将推流会话登记进全局会话表，支持 getAllSession 查询。
+// 官方对 UDP 的 WebRtcSession 执行 kick_session 仅清理会话表而不中断推流，此处保持一致。
+func (pub *publisher) attachSession(p *player) func() {
+	if p.registry == nil {
+		return func() {}
+	}
+	sock := pub.Sock()
+	info := netx.SessionInfo{
+		Kind:      sessionKind,
+		Proto:     netx.UDP,
+		CreatedAt: time.Now(),
+		PeerIP:    sock.PeerIP,
+		PeerPort:  int(sock.PeerPort),
+		LocalIP:   sock.LocalIP,
+		LocalPort: int(sock.LocalPort),
+	}
+	fd := int(p.viewID)
+	if tr := p.pc.SCTP(); tr != nil {
+		if pair, err := tr.Transport().ICETransport().GetSelectedCandidatePair(); err == nil && pair != nil {
+			info.PeerIP, info.PeerPort = pair.Remote.Address, int(pair.Remote.Port)
+			info.LocalIP, info.LocalPort = pair.Local.Address, int(pair.Local.Port)
+			fd = int(pair.Remote.Port)
+		}
+	}
+	_, remove := p.registry.AttachKeep(info, fd, func() {})
+	release := p.registry.Stats.Track(stat.UdpSession, stat.Socket)
+	return func() {
+		remove()
+		release()
+	}
+}
+
 // open 让复用器在轨道参数齐备时登记流，使用与 RTP 推流一致的等待和缓存配置。
 func (pub *publisher) open() error {
 	snap := pub.snap
