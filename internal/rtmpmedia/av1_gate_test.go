@@ -118,8 +118,7 @@ func TestAV1RTMPConfig(t *testing.T) {
 		gateInput(t, d, 4017, "\x90av01", replace)
 		gateInput(t, d, 4034, "\xa1av01", gateBytes(t, gateAV1Inter))
 		checkAV1Dimensions(t, tr)
-		clone := *tr.(*media.AV1Track)
-		checkAV1Dimensions(t, &clone)
+		checkAV1Dimensions(t, tr.(*media.AV1Track))
 		if len(replace) == 4 {
 			replace = nil
 		}
@@ -171,7 +170,7 @@ func TestAV1RTMPFPS(t *testing.T) {
 		}
 		meta := map[string]any{}
 		addTrackToMeta(meta, sink.tracks[0], true)
-		clone := *sink.tracks[0].(*media.AV1Track)
+		clone := sink.tracks[0].(*media.AV1Track)
 		if math.Abs(clone.FrameRate()-want) > 0.001 {
 			t.Fatalf("轨道副本帧率不符 %v", clone.FrameRate())
 		}

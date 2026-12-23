@@ -14,13 +14,14 @@ type videoTrack struct {
 
 // info 返回视频轨的 getMediaList 字段。
 func (v *videoTrack) info(ready bool) TrackInfo {
-	ti := v.baseInfo(ready)
+	snap := v.stats.snapshot()
+	ti := v.baseInfoFrom(ready, snap)
 	ti.Width = v.width
 	ti.Height = v.height
-	ti.KeyFrames = v.stats.keyFrames
-	ti.GopSize = v.stats.gopSize
-	ti.GopIntervalMs = v.stats.gopInterval
-	ti.FPS = roundFPS(v.fps, v.stats.gopSize, v.stats.gopInterval)
+	ti.KeyFrames = snap.keyFrames
+	ti.GopSize = snap.gopSize
+	ti.GopIntervalMs = snap.gopInterval
+	ti.FPS = roundFPS(v.fps, snap.gopSize, snap.gopInterval)
 	return ti
 }
 
@@ -53,18 +54,35 @@ func NewH264Track(sps, pps []byte, now func() time.Time) *H264Track {
 
 // Ready 在 SPS 和 PPS 都有时为真。
 func (t *H264Track) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ready()
+}
+
+// ready 是 Ready 的不加锁版本，调用方必须已经持有 t.mu。
+func (t *H264Track) ready() bool {
 	return len(t.sps) > 0 && len(t.pps) > 0
 }
 
 // SPS 返回当前的 SPS（不带起始码）。
-func (t *H264Track) SPS() []byte { return t.sps }
+func (t *H264Track) SPS() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.sps
+}
 
 // PPS 返回当前的 PPS（不带起始码）。
-func (t *H264Track) PPS() []byte { return t.pps }
+func (t *H264Track) PPS() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.pps
+}
 
 // ConfigFrames 返回 SPS、PPS 两个配置帧；没有就绪时返回 nil。
 func (t *H264Track) ConfigFrames() []Frame {
-	if !t.Ready() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if !t.ready() {
 		return nil
 	}
 	return []Frame{configFrame(CodecH264, t.sps, 0), configFrame(CodecH264, t.pps, 0)}
@@ -72,7 +90,9 @@ func (t *H264Track) ConfigFrames() []Frame {
 
 // Info 返回轨道信息。
 func (t *H264Track) Info() TrackInfo {
-	return t.info(t.Ready())
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.ready())
 }
 
 // update 用当前 SPS 重新解析宽高帧率。
@@ -83,8 +103,10 @@ func (t *H264Track) update() {
 // Input 输入一帧。已就绪且是普通 P/B/IDR 帧时直接处理；否则按起始码拆开逐个处理，
 // 避免 SPS、PPS、SEI 和图像连在一起时被当成一帧，和官方 H264Track::inputFrame 一致。
 func (t *H264Track) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	f.Codec = CodecH264
-	if typ := f.nalType(); (typ == h264NALBP || typ == h264NALIDR) && t.Ready() {
+	if typ := f.nalType(); (typ == h264NALBP || typ == h264NALIDR) && t.ready() {
 		return t.input(f), nil
 	}
 	var out []Frame
@@ -100,7 +122,7 @@ func (t *H264Track) input(f Frame) []Frame {
 	if typ == h264NALAUD {
 		return nil
 	}
-	wasReady := t.Ready()
+	wasReady := t.ready()
 	var out []Frame
 	switch typ {
 	case h264NALSPS:
@@ -125,7 +147,7 @@ func (t *H264Track) input(f Frame) []Frame {
 		out = append(out, t.forward(f))
 	}
 	// 只在 SPS 变了或者本帧让配置第一次齐全时重试解析，避免重复 PPS 反复解析同一份失败的 SPS。
-	if t.width == 0 && t.Ready() && (typ == h264NALSPS || (!wasReady && t.Ready())) {
+	if t.width == 0 && t.ready() && (typ == h264NALSPS || (!wasReady && t.ready())) {
 		t.update()
 	}
 	return out
@@ -164,21 +186,42 @@ func NewH265Track(vps, sps, pps []byte, now func() time.Time) *H265Track {
 
 // Ready 在 VPS、SPS、PPS 都有时为真。
 func (t *H265Track) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ready()
+}
+
+// ready 是 Ready 的不加锁版本，调用方必须已经持有 t.mu。
+func (t *H265Track) ready() bool {
 	return len(t.vps) > 0 && len(t.sps) > 0 && len(t.pps) > 0
 }
 
 // VPS 返回当前的 VPS（不带起始码）。
-func (t *H265Track) VPS() []byte { return t.vps }
+func (t *H265Track) VPS() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.vps
+}
 
 // SPS 返回当前的 SPS（不带起始码）。
-func (t *H265Track) SPS() []byte { return t.sps }
+func (t *H265Track) SPS() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.sps
+}
 
 // PPS 返回当前的 PPS（不带起始码）。
-func (t *H265Track) PPS() []byte { return t.pps }
+func (t *H265Track) PPS() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.pps
+}
 
 // ConfigFrames 返回 VPS、SPS、PPS 三个配置帧；没有就绪时返回 nil。
 func (t *H265Track) ConfigFrames() []Frame {
-	if !t.Ready() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if !t.ready() {
 		return nil
 	}
 	return []Frame{
@@ -190,7 +233,9 @@ func (t *H265Track) ConfigFrames() []Frame {
 
 // Info 返回轨道信息。
 func (t *H265Track) Info() TrackInfo {
-	return t.info(t.Ready())
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.ready())
 }
 
 // update 用当前 VPS、SPS 重新解析宽高帧率。
@@ -201,8 +246,10 @@ func (t *H265Track) update() {
 // Input 输入一帧。已就绪且不是配置帧、不是前缀 SEI 时直接处理，否则按起始码拆开逐个处理，
 // 和官方 H265Track::inputFrame 一致。
 func (t *H265Track) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	f.Codec = CodecH265
-	if !f.IsConfig() && f.nalType() != h265NALSEIPrefix && t.Ready() {
+	if !f.IsConfig() && f.nalType() != h265NALSEIPrefix && t.ready() {
 		return t.input(f), nil
 	}
 	var out []Frame
@@ -215,7 +262,7 @@ func (t *H265Track) Input(f Frame) ([]Frame, error) {
 // input 处理拆好的一个 NAL：VPS、SPS、PPS 缓存；关键帧前补发配置帧。
 func (t *H265Track) input(f Frame) []Frame {
 	typ := f.nalType()
-	wasReady := t.Ready()
+	wasReady := t.ready()
 	var out []Frame
 	switch typ {
 	case h265NALVPS:
@@ -239,7 +286,7 @@ func (t *H265Track) input(f Frame) []Frame {
 		}
 		out = append(out, t.forward(f))
 	}
-	if t.width == 0 && t.Ready() && (typ == h265NALSPS || (!wasReady && t.Ready())) {
+	if t.width == 0 && t.ready() && (typ == h265NALSPS || (!wasReady && t.ready())) {
 		t.update()
 	}
 	return out

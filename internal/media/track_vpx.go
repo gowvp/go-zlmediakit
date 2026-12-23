@@ -22,13 +22,13 @@ type VPxTrack struct {
 	record [vpxConfigSize]byte
 }
 
-// newVideoTrackWithFPS 只保留可表示的正帧率，不假设未知帧率为 30。
-func newVideoTrackWithFPS(codec CodecID, fps float64, now func() time.Time) videoTrack {
-	t := videoTrack{trackBase: newTrackBase(codec, now)}
+// initVideoTrack 原地初始化视频轨道，只保留可表示的正帧率，不假设未知帧率为 30。
+// 轨道里有互斥锁，不能按值返回，所以由调用方给出已分配好的对象。
+func initVideoTrack(t *videoTrack, codec CodecID, fps float64, now func() time.Time) {
+	t.trackBase = newTrackBase(codec, now)
 	if fps > 0 && fps <= math.MaxFloat32 {
 		t.fps = float32(fps)
 	}
-	return t
 }
 
 // FrameRate 返回推流端声明的原始帧率，RTMP 元数据不能用查询接口取整后的值。
@@ -36,27 +36,49 @@ func (v *VPxTrack) FrameRate() float64 { return float64(v.fps) }
 
 // NewVPxTrack 创建 VP8 或 VP9 轨道，保留推流端声明的帧率。
 func NewVPxTrack(codec CodecID, fps float64, now func() time.Time) *VPxTrack {
-	return &VPxTrack{videoTrack: newVideoTrackWithFPS(codec, fps, now)}
+	t := &VPxTrack{}
+	initVideoTrack(&t.videoTrack, codec, fps, now)
+	return t
 }
 
 // Ready 需要关键帧提供有效的宽高，以免过早发送配置。
-func (t *VPxTrack) Ready() bool { return t.width > 0 && t.height > 0 }
+func (t *VPxTrack) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ready()
+}
+
+// ready 是 Ready 的不加锁版本，调用方必须已经持有 t.mu。
+func (t *VPxTrack) ready() bool { return t.width > 0 && t.height > 0 }
 
 // Info 使用视频轨道共用的统计规则，让接口和其他视频一致。
-func (t *VPxTrack) Info() TrackInfo { return t.info(t.Ready()) }
+func (t *VPxTrack) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.ready())
+}
 
 // SetExtraData 只接受完整且没有附加初始化数据的 vpcC，避免截断包覆盖已知配置。
 func (t *VPxTrack) SetExtraData(p []byte) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if len(p) >= vpxConfigSize && binary.BigEndian.Uint16(p[6:]) == 0 {
 		copy(t.record[:], p)
 	}
 }
 
 // ExtraData 返回配置副本，防止后续关键帧修改已发出的包。
-func (t *VPxTrack) ExtraData() []byte { r := t.record; return r[:] }
+func (t *VPxTrack) ExtraData() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	r := t.record
+	return r[:]
+}
 
 // Input 只从关键帧学习参数。VP8 尺寸是两个小端 14 位字段，VP9 交给现有位流库。
 func (t *VPxTrack) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	f.Codec = t.codec
 	p := f.Payload()
 	if f.IsKey() {

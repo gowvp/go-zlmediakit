@@ -18,10 +18,16 @@ func NewMP3Track(rate, channels int, now func() time.Time) *MP3Track {
 func (t *MP3Track) Ready() bool { return true }
 
 // Info 返回当前音频参数和帧统计，便于查询已学到的采样信息。
-func (t *MP3Track) Info() TrackInfo { return t.info(t.Ready()) }
+func (t *MP3Track) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(true)
+}
 
 // Input 原样传递音频帧，缺少协商参数时才解析帧头，避免覆盖 RTMP 头的参数。
 func (t *MP3Track) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if t.sampleRate == 0 || t.channels == 0 {
 		t.readHeader(f.Payload())
 	}

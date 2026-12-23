@@ -1,6 +1,9 @@
 package media
 
-import "time"
+import (
+	"sync"
+	"time"
+)
 
 // H.264、H.265 的 NAL 类型编号，数值来自标准，官方 H264.h、H265.h 里用到的那几个。
 const (
@@ -195,6 +198,9 @@ type BitRateTrack interface {
 
 // trackBase 是各轨道共用的部分：编码类型、码率和统计。
 type trackBase struct {
+	// mu 保护 H.264、H.265、AAC 的参数集、宽高、采样率等会随码流更新的字段：
+	// 收包协程写，Hook 和查询接口的协程读。统计有自己的锁，加锁顺序固定为先 mu 后统计锁。
+	mu      sync.Mutex
 	codec   CodecID
 	index   int
 	bitRate int // 推流端声明的码率（bit/s），0 表示没声明
@@ -237,15 +243,20 @@ func (b *trackBase) forward(f Frame) Frame {
 	return f
 }
 
-// baseInfo 填好各类轨道共有的字段。
+// baseInfo 填好各类轨道共有的字段，统计取自同一份快照。
 func (b *trackBase) baseInfo(ready bool) TrackInfo {
+	return b.baseInfoFrom(ready, b.stats.snapshot())
+}
+
+// baseInfoFrom 用已经取好的统计快照填共有字段，视频轨要在同一份快照里再取关键帧和 GOP，所以单独拆出来。
+func (b *trackBase) baseInfoFrom(ready bool, snap statsSnapshot) TrackInfo {
 	return TrackInfo{
 		CodecID:   b.codec,
 		CodecName: b.codec.Name(),
 		Ready:     ready,
 		CodecType: b.codec.TrackType(),
-		Frames:    b.stats.frames,
-		Duration:  b.stats.duration(),
+		Frames:    snap.frames,
+		Duration:  snap.duration,
 	}
 }
 

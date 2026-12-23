@@ -14,10 +14,16 @@ type rtpAudioTrack struct {
 func (t *rtpAudioTrack) Ready() bool { return true }
 
 // Info 返回当前参数，第一帧合法的 MPEG 音频到达后反映真实采样率。
-func (t *rtpAudioTrack) Info() TrackInfo { return t.info(true) }
+func (t *rtpAudioTrack) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(true)
+}
 
 // Input 只学习首次有效的 MP2 参数，其他帧原样转发并计数。
 func (t *rtpAudioTrack) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if t.codec == CodecMP2A && !t.parsed {
 		if info, ok := ParseMPEGAudioFrame(f.Payload()); ok {
 			t.sampleRate, t.channels = info.SampleRate, info.Channels
@@ -35,14 +41,27 @@ type jpegTrack struct {
 }
 
 // Ready 只在已推算出有效帧率时通知下游。
-func (t *jpegTrack) Ready() bool { return t.fps > 0 }
+func (t *jpegTrack) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ready()
+}
+
+// ready 是 Ready 的不加锁版本，调用方必须已经持有 t.mu。
+func (t *jpegTrack) ready() bool { return t.fps > 0 }
 
 // Info 复用视频轨道统计，按统一规则返回帧率和宽高。
-func (t *jpegTrack) Info() TrackInfo { return t.info(t.Ready()) }
+func (t *jpegTrack) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.ready())
+}
 
 // Input 就绪前用一帧学习分辨率、两帧计算帧率，之后才开始转发。
 func (t *jpegTrack) Input(f Frame) ([]Frame, error) {
-	if t.Ready() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.ready() {
 		f.Codec = CodecJPEG
 		return []Frame{t.forward(f)}, nil
 	}

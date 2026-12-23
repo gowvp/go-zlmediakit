@@ -2,6 +2,7 @@ package media
 
 import (
 	"math"
+	"sync"
 	"time"
 )
 
@@ -49,7 +50,9 @@ func (s *stamp) revise(dts int64) {
 
 // trackStats 统计一条轨道收到的帧：帧数、关键帧数、GOP 大小和间隔、时长，
 // 规则和官方 FrameDispatcher::doStatistics 一致：配置帧和可丢弃帧不计数。
+// 收包协程写、Hook 和查询接口的协程读，所以所有字段都由 mu 保护；读取只能用 snapshot。
 type trackStats struct {
+	mu          sync.Mutex
 	now         func() time.Time
 	tickerStart time.Time
 	stamp       stamp
@@ -73,6 +76,8 @@ func (s *trackStats) record(dts uint64, video, key, config, drop bool) {
 	if config || drop {
 		return
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.frames++
 	s.stamp.revise(int64(dts))
 	if key && video {
@@ -84,9 +89,24 @@ func (s *trackStats) record(dts uint64, video, key, config, drop bool) {
 	}
 }
 
+// statsSnapshot 是某一刻统计的一致副本：各字段来自同一次加锁，不会读到更新到一半的数据。
+type statsSnapshot struct {
+	frames, keyFrames uint64
+	gopSize           int
+	gopInterval       int
+	duration          int64 // 相对时间（毫秒）
+}
+
+// snapshot 在锁内复制当前统计，供查询轨道信息时一次取齐。
+func (s *trackStats) snapshot() statsSnapshot {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return statsSnapshot{frames: s.frames, keyFrames: s.keyFrames, gopSize: s.gopSize, gopInterval: s.gopInterval, duration: s.stamp.relative}
+}
+
 // duration 返回相对时间（毫秒）。
 func (s *trackStats) duration() int64 {
-	return s.stamp.relative
+	return s.snapshot().duration
 }
 
 // roundFPS 按官方 dumpTracks 的规则得到 fps：帧率不大于 1 且有 GOP 间隔时，用 GOP 大小和间隔反推，最后四舍五入。

@@ -20,13 +20,23 @@ func NewMP2VTrack(now func() time.Time) *MP2VTrack {
 }
 
 // Ready 等待有效的尺寸，避免写出零宽高的样本描述。
-func (t *MP2VTrack) Ready() bool { return t.width > 0 && t.height > 0 }
+func (t *MP2VTrack) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.width > 0 && t.height > 0
+}
 
 // Info 复用视频轨道的统计方式，保持录制和查询读到的参数一致。
-func (t *MP2VTrack) Info() TrackInfo { return t.info(t.Ready()) }
+func (t *MP2VTrack) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.width > 0 && t.height > 0)
+}
 
 // Input 输入一帧：序列头解析成功前，每帧都尝试查找序列头；所有帧都转发并计入统计。
 func (t *MP2VTrack) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	f.Codec = CodecMP2V
 	if !t.seqHeaderParsed {
 		t.parseSequenceHeader(f.Payload())

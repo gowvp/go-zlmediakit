@@ -28,20 +28,36 @@ type AV1Track struct {
 
 // NewAV1Track 沿用推流端声明的有效帧率，因为 AV1 码流不一定带帧率。
 func NewAV1Track(fps float64, now func() time.Time) *AV1Track {
-	return &AV1Track{videoTrack: newVideoTrackWithFPS(CodecAV1, fps, now)}
+	t := &AV1Track{}
+	initVideoTrack(&t.videoTrack, CodecAV1, fps, now)
+	return t
 }
 
 // Ready 只有收到能解析出尺寸的序列头，才能对外报告轨道就绪。
-func (t *AV1Track) Ready() bool { return t.width > 0 && t.height > 0 }
+func (t *AV1Track) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.width > 0 && t.height > 0
+}
 
 // Info 让媒体查询使用和其他视频轨道相同的统计字段。
-func (t *AV1Track) Info() TrackInfo { return t.info(t.Ready()) }
+func (t *AV1Track) Info() TrackInfo {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.width > 0 && t.height > 0)
+}
 
 // ExtraData 复制当前配置，避免下游封包修改轨道缓存。
-func (t *AV1Track) ExtraData() []byte { return slices.Clone(t.extra) }
+func (t *AV1Track) ExtraData() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return slices.Clone(t.extra)
+}
 
 // SetExtraData 只有合法配置才替换 av1C，缺少序列头的配置保留已知尺寸。
 func (t *AV1Track) SetExtraData(data []byte) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if len(data) < av1ConfigSize || len(data) > av1ConfigSize+av1MaxConfigOBUs || data[0] != av1ConfigVersion {
 		return
 	}
@@ -102,6 +118,8 @@ func av1Record(s av1.SequenceHeader, obus []byte) []byte {
 
 // Input 从帧内序列头补齐或更新配置。只有成功解析出尺寸才替换配置，普通帧继续转发。
 func (t *AV1Track) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	data := f.Payload()
 	if len(data) == 0 {
 		return nil, nil

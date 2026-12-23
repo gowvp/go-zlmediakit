@@ -45,13 +45,15 @@ func ParseAVCC(extra []byte) (sps, pps []byte) {
 // 原始 avcC 不保存：输出时一律由参数集重新生成，和官方一致。
 func (t *H264Track) LoadAVCC(extra []byte) {
 	sps, pps := ParseAVCC(extra)
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if len(sps) > 0 {
 		t.sps = sps
 	}
 	if len(pps) > 0 {
 		t.pps = pps
 	}
-	if t.Ready() {
+	if t.ready() {
 		t.update()
 	}
 }
@@ -59,7 +61,9 @@ func (t *H264Track) LoadAVCC(extra []byte) {
 // ExtraData 返回 avcC：轨道就绪时一律由当前 SPS、PPS 生成（高档位带 4 字节扩展），
 // 不转发推流端的原始记录，和官方 H264Track::getExtraData 一致；没就绪或参数集无效时返回 nil。
 func (t *H264Track) ExtraData() []byte {
-	if !t.Ready() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if !t.ready() {
 		return nil
 	}
 	cfg, err := AVCConfig(t.sps, t.pps)
@@ -73,6 +77,8 @@ func (t *H264Track) ExtraData() []byte {
 // 原始 hvcC 不保存：输出时一律由参数集重新生成，和官方一致。
 func (t *H265Track) SetExtraData(data []byte) {
 	vps, sps, pps := ParseHVCC(data)
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if len(vps) > 0 {
 		t.vps = vps
 	}
@@ -82,7 +88,7 @@ func (t *H265Track) SetExtraData(data []byte) {
 	if len(pps) > 0 {
 		t.pps = pps
 	}
-	if t.Ready() {
+	if t.ready() {
 		t.update()
 	}
 }
@@ -122,7 +128,9 @@ func ParseHVCC(extra []byte) (vps, sps, pps []byte) {
 // ExtraData 返回 hvcC：轨道就绪时由 VPS、SPS、PPS 生成，和官方 H265Track::getExtraData 一致；
 // 没就绪或参数集无效时返回 nil。
 func (t *H265Track) ExtraData() []byte {
-	if !t.Ready() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if !t.ready() {
 		return nil
 	}
 	cfg, err := HEVCConfig(t.vps, t.sps, t.pps)
@@ -134,6 +142,8 @@ func (t *H265Track) ExtraData() []byte {
 
 // SetExtraData 保存 AudioSpecificConfig（RTMP AAC 序列头去掉前两字节后的部分）。
 func (t *AACTrack) SetExtraData(data []byte) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	t.cfg = slices.Clone(data)
 	if len(t.cfg) > 0 {
 		if err := t.update(); err != nil {
@@ -144,6 +154,8 @@ func (t *AACTrack) SetExtraData(data []byte) {
 
 // ExtraData 返回 ASC。
 func (t *AACTrack) ExtraData() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if len(t.cfg) == 0 {
 		return nil
 	}

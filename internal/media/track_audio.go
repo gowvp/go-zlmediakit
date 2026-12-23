@@ -72,15 +72,28 @@ func NewAACTrack(cfg []byte, now func() time.Time) (*AACTrack, error) {
 
 // Ready 在有配置时为真（不要求配置能解析出采样率，和官方一致）。
 func (t *AACTrack) Ready() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ready()
+}
+
+// ready 是 Ready 的不加锁版本，调用方必须已经持有 t.mu。
+func (t *AACTrack) ready() bool {
 	return len(t.cfg) > 0
 }
 
 // Config 返回当前的 AudioSpecificConfig。
-func (t *AACTrack) Config() []byte { return t.cfg }
+func (t *AACTrack) Config() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.cfg
+}
 
 // Info 返回轨道信息。
 func (t *AACTrack) Info() TrackInfo {
-	return t.info(t.Ready())
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.info(t.ready())
 }
 
 // update 用当前配置重新解析采样率、声道；配置无效时保留旧值，断言失败返回错误。
@@ -98,6 +111,8 @@ func (t *AACTrack) update() error {
 // Input 输入一帧。不带 ADTS 头的裸帧先按配置补上头；带头的帧按头里的长度拆成单帧，
 // 每帧时间戳按 1024 个采样递增，规则和官方 AACTrack::inputFrame 一致。
 func (t *AACTrack) Input(f Frame) ([]Frame, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	f.Codec = CodecAAC
 	if f.Prefix == 0 {
 		return t.inputRaw(f)
@@ -107,7 +122,7 @@ func (t *AACTrack) Input(f Frame) ([]Frame, error) {
 
 // inputRaw 给裸帧补 ADTS 头后处理。轨道没有配置或配置不能生成头时返回错误（官方 CHECK 失败）。
 func (t *AACTrack) inputRaw(f Frame) ([]Frame, error) {
-	if !t.Ready() {
+	if !t.ready() {
 		return nil, ErrAACNotReady
 	}
 	hdr, err := DumpAACConfig(t.cfg, len(f.Data))
