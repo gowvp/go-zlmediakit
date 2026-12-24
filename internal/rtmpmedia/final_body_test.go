@@ -244,3 +244,110 @@ func readFinalBodyFixture(b *testing.B, path string) (frames []media.Frame, tota
 	}
 	return
 }
+
+// freshNAL 描述真实压力fixture的NAL及其不可变RTP分片输入。
+type freshNAL struct {
+	base    media.Frame
+	header  [2]byte
+	parts   [][]byte
+	payload []byte
+	filler  bool
+}
+
+// fragmentedFixture 将实际长NAL划为与RTP大小相近的不可变部分，保留真实内容和时间戳。
+func fragmentedFixture(frames []media.Frame) []freshNAL {
+	out := make([]freshNAL, 0, len(frames))
+	for _, f := range frames {
+		p := f.Payload()
+		n := freshNAL{base: f, payload: p}
+		if len(p) > 1 && p[0]&31 == 12 && len(p) >= 256 {
+			n.filler = true
+		}
+		if len(p) > 1400 {
+			n.header[0] = p[0]
+			for i := 1; i < len(p); i += 1200 {
+				n.parts = append(n.parts, p[i:min(len(p), i+1200)])
+			}
+		}
+		out = append(out, n)
+	}
+	return out
+}
+
+// nextFrame 每轮创建新媒体所有权，避免反复使用已经物化的帧掩盖热路径成本。
+func (n freshNAL) nextFrame() media.Frame {
+	if n.filler {
+		if f, ok := media.CompactH264Filler(n.base.PTS, n.payload); ok {
+			f.DTS = n.base.DTS
+			return f
+		}
+	}
+	if len(n.parts) > 0 {
+		f := media.NewFragmentedNAL(n.base.Codec, n.base.PTS, n.header, 1, n.parts, len(n.payload))
+		f.DTS = n.base.DTS
+		return f
+	}
+	return n.base
+}
+
+// BenchmarkRTMPFinalBodyFreshFragments 使用真实完整GOP、每次全新FU/filler状态考察延迟物化成本。
+func BenchmarkRTMPFinalBodyFreshFragments(b *testing.B) {
+	path := os.Getenv("GO_ZLM_BENCH_FLV")
+	if path == "" {
+		b.Skip("GO_ZLM_BENCH_FLV 未指定")
+	}
+	frames, bytesIn := readFinalBodyFixture(b, path)
+	template := fragmentedFixture(frames)
+	track, key, inter := finalBodyTrack(media.CodecH264)
+	if len(key) == 0 || len(inter) == 0 {
+		b.Fatal("金样轨缺失")
+	}
+	e := finalBodyEncoder(track, false, func(p *rtmp.Packet) {
+		finalBodyBenchPacket = p
+		finalBodyBenchChecksum += uint64(p.Payload[len(p.Payload)-1]) + uint64(p.Timestamp)
+	})
+	b.ReportAllocs()
+	b.SetBytes(int64(bytesIn))
+	for b.Loop() {
+		for _, n := range template {
+			if err := e.Input(n.nextFrame()); err != nil {
+				b.Fatal(err)
+			}
+		}
+		e.Flush()
+	}
+}
+
+// TestFrameDecodablePreview 将无连续物化的判定与旧载荷实现逐例比较，包括短NAL和非视频编码。
+func TestFrameDecodablePreview(t *testing.T) {
+	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265, media.CodecAAC} {
+		for _, nal := range [][]byte{nil, {0x65}, {0x65, 0x80}, {0x61, 0}, {0x26, 1}, {0x26, 1, 0x80}, {0x26, 1, 0}, {0x42, 1, 0x80}, {12, 0xff, 0x80}} {
+			f := media.Frame{Codec: codec, Data: nal}
+			want := true
+			if len(nal) < 2 {
+				want = f.IsKey()
+			} else if codec == media.CodecH264 {
+				typ := nal[0] & 31
+				want = typ >= 1 && typ <= 5 && nal[1]&0x80 != 0
+			} else if codec == media.CodecH265 {
+				want = len(nal) >= 3 && (nal[0]>>1)&63 <= 23 && nal[2]&0x80 != 0
+			}
+			if frameDecodable(f) != want {
+				t.Fatalf("普通NAL codec=%v bytes=%x want=%v", codec, nal, want)
+			}
+			if len(nal) == 0 || codec == media.CodecAAC {
+				continue
+			}
+			h := 1
+			if codec == media.CodecH265 && len(nal) >= 2 {
+				h = 2
+			}
+			var header [2]byte
+			copy(header[:], nal[:h])
+			f = media.NewFragmentedNAL(codec, 1, header, h, [][]byte{nal[h:]}, len(nal))
+			if frameDecodable(f) != want {
+				t.Fatalf("分片NAL codec=%v bytes=%x want=%v", codec, nal, want)
+			}
+		}
+	}
+}

@@ -77,6 +77,25 @@ func (f Frame) Payload() []byte {
 	return f.Data[f.Prefix:]
 }
 
+// PayloadLen 返回实际NAL载荷长度，不触发分片物化。
+func (f Frame) PayloadLen() int {
+	if f.fragmented != nil {
+		return f.fragmented.payloadLen
+	}
+	if f.Prefix < 0 || f.Prefix > len(f.Data) {
+		return 0
+	}
+	return len(f.Data) - f.Prefix
+}
+
+// AppendPayload 将原编码载荷追加到消费者的最终缓冲，分片和标准填充无需先形成完整连续NAL。
+func (f Frame) AppendPayload(dst []byte) []byte {
+	if f.fragmented != nil {
+		return f.fragmented.appendPayload(dst)
+	}
+	return append(dst, f.Payload()...)
+}
+
 // NewLengthPrefixedNAL 共享一条已校验四字节长度前缀的 H264/H265 NAL。
 // 调用方持有并转移不可变的底层存储；不得在帧释放之前重用或修改。
 func NewLengthPrefixedNAL(codec CodecID, dts, pts uint64, data []byte) Frame {

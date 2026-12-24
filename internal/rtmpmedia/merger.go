@@ -23,19 +23,14 @@ func (m *nalMerger) flush() {
 	back := m.cache[len(m.cache)-1]
 	size := m.headerSize
 	for _, f := range m.cache {
-		if f.Prefix >= 0 && f.Prefix <= f.Size() {
-			size += 4 + f.Size() - f.Prefix
-		} else {
-			size += 4 // 保持非法前缀原有空 NAL 的编码。
-		}
+		size += 4 + f.PayloadLen()
 	}
 	buf := make([]byte, m.headerSize, size)
 	key := false
 	for _, f := range m.cache {
-		nal := f.Payload()
-		l := len(nal)
+		l := f.PayloadLen()
 		buf = append(buf, byte(l>>24), byte(l>>16), byte(l>>8), byte(l))
-		buf = append(buf, nal...)
+		buf = f.AppendPayload(buf)
 		if f.IsKey() {
 			key = true
 		}
@@ -93,23 +88,11 @@ func (m *nalMerger) shouldFlush(f *media.Frame) bool {
 
 // frameDecodable 判断帧是否可独立解码，规则与 media.Frame 内部 decodeAble 一致。
 func frameDecodable(f media.Frame) bool {
-	p := f.Payload()
-	if len(p) < 2 {
+	// 保留原有短帧回退规则，其余只看现有NAL预览，不触发连续载荷物化。
+	if f.PayloadLen() < 2 {
 		return f.IsKey()
 	}
-	switch f.Codec {
-	case media.CodecH264:
-		t := int(p[0] & 0x1F)
-		return t >= 1 && t <= 5 && p[1]&0x80 != 0
-	case media.CodecH265:
-		if len(p) < 3 {
-			return false
-		}
-		t := int(p[0]>>1) & 0x3F
-		return t >= 0 && t <= 23 && p[2]&0x80 != 0
-	default:
-		return true
-	}
+	return f.Decodable()
 }
 
 // framePTS 在 PTS 为 0 时返回 DTS。
