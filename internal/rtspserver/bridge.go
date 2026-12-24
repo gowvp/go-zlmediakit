@@ -121,13 +121,13 @@ func (s *session) sendFrames(ctx context.Context) {
 				return
 			}
 			waitH264 = waitH264 && !item.Key
-			if waitH264 && item.Data.Codec == media.CodecH264 {
+			if waitH264 && item.Data.Value().Codec == media.CodecH264 {
 				continue
 			}
-			if gate.before(item.Data) != nil {
+			if gate.before(item.Data.Value()) != nil {
 				return
 			}
-			if s.sendFrame(item.Data) != nil {
+			if s.sendFrame(item.Data.Value()) != nil {
 				return
 			}
 		}

@@ -39,6 +39,20 @@ type Frame struct {
 	forceKey bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 }
 
+// FrameRef 只保存一份已分发帧的不可变元数据；每个订阅队列仅存引用，容量和慢端处理规则不变。
+// 帧数据的切片所有权与 Frame 值分发一致，消费者通过 Value 得到独立的元数据副本。
+type FrameRef struct {
+	frame *Frame
+}
+
+// Value 返回帧的值副本，允许消费方局部修改时间戳或元数据而不影响其他读者。
+func (r FrameRef) Value() Frame {
+	if r.frame == nil {
+		return Frame{}
+	}
+	return *r.frame
+}
+
 // TrackIndex 取帧所属的基本流编号，未指定编号的协议沿用轨道类型。
 func (f Frame) TrackIndex() int {
 	if f.Index != 0 {

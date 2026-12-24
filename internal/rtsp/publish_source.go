@@ -118,7 +118,7 @@ func (p *Pusher) PushSource(ctx context.Context, src *media.Source) error {
 // sendLocal 每次只读实际订阅的那一条队列。任意一端断开都立即退出。
 func (s *publishStream) sendLocal(ctx context.Context, c *publishConn) error {
 	var packets <-chan ring.Item[*rtp.Packet]
-	var frames <-chan ring.Item[media.Frame]
+	var frames <-chan ring.Item[media.FrameRef]
 	if s.packets != nil {
 		packets = s.packets.C()
 	} else {
@@ -140,7 +140,7 @@ func (s *publishStream) sendLocal(ctx context.Context, c *publishConn) error {
 			if !ok {
 				return s.input.Err()
 			}
-			if err := s.sendFrame(c, item.Data); err != nil {
+			if err := s.sendFrame(c, item.Data.Value()); err != nil {
 				return err
 			}
 		}

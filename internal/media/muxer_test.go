@@ -658,7 +658,7 @@ func TestMuxerGopCacheReplay(t *testing.T) {
 	defer sub.Close()
 	select {
 	case it := <-sub.C():
-		if !it.Data.IsConfig() && !it.Data.IsKey() {
+		if !it.Data.Value().IsConfig() && !it.Data.Value().IsKey() {
 			t.Errorf("缓存重放的第一帧应是配置帧或关键帧：%+v", it.Data)
 		}
 	case <-time.After(5 * time.Second):

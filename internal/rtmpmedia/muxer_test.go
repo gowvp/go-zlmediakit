@@ -54,7 +54,7 @@ func TestMuxerFrames(t *testing.T) {
 }
 
 // checkMuxerFrames 既检查最近一组关键帧，也检查订阅后追加的 AAC 数据，避免只有轨道声明没有媒体。
-func checkMuxerFrames(t *testing.T, pub rtmp.Publisher, sub *ring.Subscriber[media.Frame]) {
+func checkMuxerFrames(t *testing.T, pub rtmp.Publisher, sub *ring.Subscriber[media.FrameRef]) {
 	t.Helper()
 	pkt := testPackets()[3]
 	pkt.Timestamp = 1234
@@ -71,7 +71,7 @@ func checkMuxerFrames(t *testing.T, pub rtmp.Publisher, sub *ring.Subscriber[med
 			if !ok {
 				t.Fatalf("订阅提前结束：%v", sub.Err())
 			}
-			f := item.Data
+			f := item.Data.Value()
 			if len(f.Payload()) == 0 {
 				t.Fatal("收到空帧")
 			}

@@ -107,7 +107,7 @@ type Muxer struct {
 
 	frameMu     sync.Mutex // 保护 videoKey，并保证写环的顺序
 	ringMu      sync.Mutex // 保护环的创建
-	ring        atomic.Pointer[ring.Ring[Frame]]
+	ring        atomic.Pointer[ring.Ring[FrameRef]]
 	videoKey    bool
 	haveVideo   atomic.Bool // 是否有视频轨道；不能在 Sink 回调里问 Sink，所以自己记
 	paced       *pacedSender
@@ -409,11 +409,11 @@ func (m *Muxer) writeRing(f Frame) {
 		return
 	}
 	if f.Codec.TrackType() != TrackVideo {
-		r.Write(f, !m.haveVideo.Load())
+		r.Write(FrameRef{frame: &f}, !m.haveVideo.Load())
 		return
 	}
 	key := f.IsKey() || f.IsConfig()
-	r.Write(f, key && !m.videoKey)
+	r.Write(FrameRef{frame: &f}, key && !m.videoKey)
 	if !f.IsDroppable() {
 		m.videoKey = key
 	}
@@ -421,7 +421,7 @@ func (m *Muxer) writeRing(f Frame) {
 
 // ensureRing 在需要时创建 GOP 缓存环。环里订阅者数量变化会触发观看人数检查；
 // 环创建时的那次「0 个订阅者」回调不算变化，忽略掉。
-func (m *Muxer) ensureRing() *ring.Ring[Frame] {
+func (m *Muxer) ensureRing() *ring.Ring[FrameRef] {
 	m.ringMu.Lock()
 	defer m.ringMu.Unlock()
 	if r := m.ring.Load(); r != nil {
@@ -432,7 +432,7 @@ func (m *Muxer) ensureRing() *ring.Ring[Frame] {
 	if m.cfg.RTCAudio && !m.haveVideo.Load() {
 		limit = max(limit, rtcReplayFrames)
 	}
-	r := ring.New[Frame](ringMaxSize, limit, func(int) {
+	r := ring.New[FrameRef](ringMaxSize, limit, func(int) {
 		if created.Load() {
 			m.OnReaderChanged(nil, m.TotalReaders())
 		}
@@ -452,7 +452,7 @@ func (m *Muxer) IsLive() bool {
 func (m *Muxer) Done() <-chan struct{} { return m.done }
 
 // Subscribe 订阅帧（含最近的 GOP 缓存），用于 RTP 推送、GB28181 转发等；订阅者数量会计入总观看人数。
-func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {
+func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[FrameRef] {
 	if m.cfg.RTCAudio && (opts.MaxGop <= 0 || opts.MaxGop > m.cfg.GopCache) {
 		opts.MaxGop = m.cfg.GopCache
 	}
@@ -460,7 +460,7 @@ func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[Frame] {
 }
 
 // SubscribeLive 只给按需直播输出设置回放组，让其他协议、录像和 RTP 外发继续使用完整缓存。
-func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[Frame] {
+func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[FrameRef] {
 	opt := m.Option()
 	opts := ring.SubOptions{MaxGop: 1}
 	switch schema {
@@ -482,7 +482,7 @@ func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[Frame] {
 }
 
 // SubscribeRTP 在纯音频源上回放两个相邻时间戳，让播放器按 RTP 整帧合批的时机发出上一帧。
-func (m *Muxer) SubscribeRTP() *ring.Subscriber[Frame] {
+func (m *Muxer) SubscribeRTP() *ring.Subscriber[FrameRef] {
 	if m.cfg.RTCAudio && !m.haveVideo.Load() {
 		return m.ensureRing().Subscribe(ring.SubOptions{MaxGop: rtcReplayFrames})
 	}

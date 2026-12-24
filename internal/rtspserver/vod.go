@@ -69,7 +69,7 @@ func (s *session) playVOD(r *rtsp.Request) error {
 }
 
 // vodSubscribe 只有首次无跳转时才重放缓存，成功跳转后从新关键帧开始，续播则沿用未发完的打包器。
-func (s *session) vodSubscribe(reply *vodReply, first bool) (*ring.Subscriber[media.Frame], error) {
+func (s *session) vodSubscribe(reply *vodReply, first bool) (*ring.Subscriber[media.FrameRef], error) {
 	span := reply.req.Header("Range")
 	sub := s.vod.Subscribe(ring.SubOptions{NoCache: !first || span != ""})
 	if speed := reply.req.Header("Scale"); speed != "" {
@@ -110,7 +110,7 @@ func vodStart(span string) uint32 {
 }
 
 // sendVOD 在发送协程里等待各轨道首包，等待期间控制连接仍能处理断开和 TEARDOWN。
-func (s *session) sendVOD(ctx context.Context, sub *ring.Subscriber[media.Frame], reply *vodReply) {
+func (s *session) sendVOD(ctx context.Context, sub *ring.Subscriber[media.FrameRef], reply *vodReply) {
 	for {
 		select {
 		case <-ctx.Done():
@@ -120,18 +120,18 @@ func (s *session) sendVOD(ctx context.Context, sub *ring.Subscriber[media.Frame]
 				return
 			}
 			if reply != nil && reply.waitKey {
-				if !item.Data.IsKey() && !item.Data.IsConfig() {
+				if !item.Data.Value().IsKey() && !item.Data.Value().IsConfig() {
 					continue
 				}
 				reply.waitKey = false
 			}
-			for i, pkt := range s.encodeFrame(item.Data) {
+			for i, pkt := range s.encodeFrame(item.Data.Value()) {
 				if ctx.Err() != nil {
 					return
 				}
 				s.stream.latest[pkt.Type].Store(pkt)
 				if reply == nil {
-					if s.sendCached(pkt, packetKey(item.Data, i, pkt)) != nil {
+					if s.sendCached(pkt, packetKey(item.Data.Value(), i, pkt)) != nil {
 						return
 					}
 					continue

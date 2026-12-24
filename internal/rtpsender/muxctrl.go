@@ -15,7 +15,7 @@ import (
 // entry 让连接和订阅一起退出，避免替换同一 SSRC 后旧回调误删新连接。
 type entry struct {
 	sender  *Sender
-	sub     *ring.Subscriber[media.Frame]
+	sub     *ring.Subscriber[media.FrameRef]
 	limited bool
 	ready   chan struct{}
 }
@@ -91,7 +91,7 @@ func (c *MuxController) register(ctx context.Context, e *entry) bool {
 // pump 串行调用编码器，订阅丢失后同步断开，避免无消费端的连接继续占用端口。
 func (e *entry) pump(c *MuxController) {
 	for it := range e.sub.C() {
-		e.sender.InputFrame(it.Data)
+		e.sender.InputFrame(it.Data.Value())
 		if e.limited && len(e.sub.C()) == 0 {
 			c.resume(e)
 		}

@@ -78,7 +78,7 @@ func pumpContainer(ctx context.Context, src *media.Source, write func([]byte) er
 			if !ok {
 				return sub.Err()
 			}
-			if err := input(item.Data); err != nil {
+			if err := input(item.Data.Value()); err != nil {
 				return err
 			}
 		}

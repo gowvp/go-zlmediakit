@@ -92,7 +92,7 @@ type RegistLossRater interface {
 }
 
 // SubscribeRTP 让不同协议的推流共用同一份帧缓存。来源还没有复用器时，播放端不会建立空订阅。
-func (s *Source) SubscribeRTP() *ring.Subscriber[Frame] {
+func (s *Source) SubscribeRTP() *ring.Subscriber[FrameRef] {
 	mux, err := MuxerFromSource(s)
 	if err != nil {
 		return nil

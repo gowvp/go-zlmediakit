@@ -228,7 +228,7 @@ func (m *Muxer) feedExisting(out Output, tracks []Track) {
 	out.AddTrackCompleted()
 	if r := m.ring.Load(); r != nil {
 		for _, it := range r.Cached() {
-			out.InputFrame(it.Data)
+			out.InputFrame(it.Data.Value())
 		}
 	}
 }

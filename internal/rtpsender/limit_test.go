@@ -12,7 +12,7 @@ import (
 func TestOriginLimitWake(t *testing.T) {
 	for _, mode := range []string{"drain", "stop", "cancel"} {
 		t.Run(mode, func(t *testing.T) {
-			r := ring.New[media.Frame](32, 1, nil)
+			r := ring.New[media.FrameRef](32, 1, nil)
 			defer r.Close()
 			c := new(MuxController)
 			s := NewSender(Args{SSRC: "1", ConType: ConTCPActive, EnableOriginRecvLimit: true}, "")
@@ -22,7 +22,7 @@ func TestOriginLimitWake(t *testing.T) {
 			}
 			defer c.Close()
 			for range maxPendingFrames {
-				r.Write(media.Frame{}, false)
+				r.Write(media.FrameRef{}, false)
 			}
 			cancel := make(chan struct{})
 			done := make(chan bool, 1)

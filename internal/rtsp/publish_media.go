@@ -36,7 +36,7 @@ type publishStream struct {
 	channels [2]*publishTrack
 	first    *rtmp.Packet
 	packets  *ring.Subscriber[*rtp.Packet]
-	input    *ring.Subscriber[media.Frame]
+	input    *ring.Subscriber[media.FrameRef]
 }
 
 type publishTrack struct {

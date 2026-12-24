@@ -26,12 +26,12 @@ func TestRTCAudioReplay(t *testing.T) {
 		if len(normal.C()) != 1 || len(rtc.C()) != expected || r.m.TotalReaders() != 2 {
 			t.Fatalf("开启=%t 普通=%d RTC=%d 人数=%d", enable, len(normal.C()), len(rtc.C()), r.m.TotalReaders())
 		}
-		if enable && (<-rtc.C()).Data.DTS != 20 {
+		if enable && (<-rtc.C()).Data.Value().DTS != 20 {
 			t.Fatal("缺少上一音频包")
 		}
 		feedAll(t, r.m.Sink(), []Frame{g711Frame(60)})
-		for _, sub := range []*ring.Subscriber[Frame]{rtc, normal} {
-			if len(sub.C()) != 2 || (<-sub.C()).Data.DTS != 40 || (<-sub.C()).Data.DTS != 60 {
+		for _, sub := range []*ring.Subscriber[FrameRef]{rtc, normal} {
+			if len(sub.C()) != 2 || (<-sub.C()).Data.Value().DTS != 40 || (<-sub.C()).Data.Value().DTS != 60 {
 				t.Fatal("回放与实时帧顺序错误")
 			}
 			sub.Close()
@@ -77,7 +77,7 @@ func TestRTCReplayVideo(t *testing.T) {
 	r.m.writeRing(Frame{Codec: CodecH264, Data: []byte{0x65, 0x80}, DTS: 40})
 	sub := r.m.Subscribe(ring.SubOptions{MaxGop: 3})
 	defer sub.Close()
-	if len(r.m.ensureRing().Cached()) != 1 || len(sub.C()) != 1 || (<-sub.C()).Data.DTS != 40 {
+	if len(r.m.ensureRing().Cached()) != 1 || len(sub.C()) != 1 || (<-sub.C()).Data.Value().DTS != 40 {
 		t.Fatal("视频缓存应只保留最后一组关键帧")
 	}
 }

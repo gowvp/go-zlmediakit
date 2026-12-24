@@ -117,10 +117,10 @@ func taskTarget(path string) (os.FileInfo, error) {
 }
 
 // writeHistory 只消费订阅瞬间已有的缓存，与后录共用同一个订阅，避免交界处丢帧或重复。
-func (f *taskFile) writeHistory(sub *ring.Subscriber[media.Frame], back, forward int) error {
+func (f *taskFile) writeHistory(sub *ring.Subscriber[media.FrameRef], back, forward int) error {
 	frames := make([]media.Frame, sub.ReplayLen())
 	for i := range frames {
-		frames[i] = (<-sub.C()).Data
+		frames[i] = (<-sub.C()).Data.Value()
 	}
 	for _, frame := range taskWindow(frames, back, forward) {
 		if _, err := f.mux.InputFrame(frame); err != nil {
@@ -168,7 +168,7 @@ func (f *taskFile) writeDelayed(m *media.Muxer, delay time.Duration, forward int
 }
 
 // writeForward 按首个有效时间戳所在轨道截止，只有直播要在时间戳停滞时兜底。
-func (f *taskFile) writeForward(sub *ring.Subscriber[media.Frame], forward int, live bool) {
+func (f *taskFile) writeForward(sub *ring.Subscriber[media.FrameRef], forward int, live bool) {
 	defer sub.Close()
 	var result error
 	defer func() { f.finishAsync(result) }()
@@ -191,7 +191,7 @@ func (f *taskFile) writeForward(sub *ring.Subscriber[media.Frame], forward int, 
 				}
 				return
 			}
-			frame := it.Data
+			frame := it.Data.Value()
 			index := taskTrack(frame)
 			if start == 0 {
 				start, selected = frame.DTS, index
