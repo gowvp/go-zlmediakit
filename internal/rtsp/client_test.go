@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"strings"
 	"testing"
@@ -12,9 +13,12 @@ import (
 	"github.com/bluenviron/gortsplib/v5/pkg/auth"
 	"github.com/bluenviron/gortsplib/v5/pkg/base"
 	"github.com/bluenviron/gortsplib/v5/pkg/conn"
+	"github.com/pion/rtcp"
+	pion "github.com/pion/rtp"
 
 	w "github.com/gowvp/go-zlmediakit/conformance/scenarios/rtmpwire"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
+	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
 // TestClientURL 检查地址无效时提前返回，并保留默认端口和查询串的原始形式。
@@ -211,4 +215,185 @@ func authReply(t *testing.T, req *base.Request, i int, mode string) *base.Respon
 		h["Session"] = base.HeaderValue{"abcd"}
 	}
 	return res
+}
+
+// rawCalibrateSink 记录 WriteRTP 收到的首个包以验证 NTP 时间戳校准。
+type rawCalibrateSink struct {
+	gotPkt chan *rtp.Packet
+}
+
+// WantRTP 要求直通原始 RTP 数据包。
+func (s *rawCalibrateSink) WantRTP() bool { return true }
+
+// SetSDP 接收远端 SDP 描述信息。
+func (s *rawCalibrateSink) SetSDP(string) error { return nil }
+
+// SetMetaData 接收转封装元数据（直通模式下忽略）。
+func (s *rawCalibrateSink) SetMetaData(any) error { return nil }
+
+// WritePacket 写入转封装媒体包（直通模式下忽略）。
+func (s *rawCalibrateSink) WritePacket(uint8, uint32, []byte) error { return nil }
+
+// Close 释放测试 Sink 资源。
+func (s *rawCalibrateSink) Close() error { return nil }
+
+// WriteRTP 记录收到的直通 RTP 报文供测试断言。
+func (s *rawCalibrateSink) WriteRTP(p *rtp.Packet, start bool) {
+	select {
+	case s.gotPkt <- p:
+	default:
+	}
+}
+
+// 允许超长：模拟真实 RTSP 服务端与客户端完整握手交互并校验直通时间戳校准。
+// TestPuller_RawNtpCalibratesFromSenderReport 覆盖 M3：Puller 从真实 TCP 连接接收上游 RTCP SR 后，
+// 直通的原始 RTP 包根据 SR 建立的映射进行 NTP 时间戳校准（若禁用 r.c != nil 分支则测试变红，杀死 M3 变异）。
+func TestPuller_RawNtpCalibratesFromSenderReport(t *testing.T) {
+	ln, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = ln.Close() // 尽力清理：关闭监听端口
+	}()
+
+	port := ln.Addr().(*net.TCPAddr).Port
+	rawURL := fmt.Sprintf("rtsp://127.0.0.1:%d/live/test", port)
+
+	srBaseTime := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ntpSecs := uint64(srBaseTime.Unix()) + 2208988800
+	srNTPTime := (ntpSecs << 32)
+	srRTPTime := uint32(90000)
+	srBytes, err := (&rtcp.SenderReport{
+		SSRC:        0x11223344,
+		NTPTime:     srNTPTime,
+		RTPTime:     srRTPTime,
+		PacketCount: 100,
+		OctetCount:  10000,
+	}).Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rtpBytes, err := (&pion.Packet{
+		Header: pion.Header{
+			PayloadType:    96,
+			SequenceNumber: 1,
+			Timestamp:      srRTPTime + 90000,
+			SSRC:           0x11223344,
+		},
+		Payload: []byte{0x67, 0x42, 0x00, 0x1f},
+	}).Marshal()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer c.Close()
+		wire := conn.NewConn(bufio.NewReader(c), c)
+
+		for {
+			req, err := wire.ReadRequest()
+			if err != nil {
+				return
+			}
+			h := base.Header{"CSeq": req.Header["CSeq"]}
+			res := &base.Response{StatusCode: base.StatusOK, Header: h}
+
+			switch req.Method {
+			case base.Options:
+				h["Public"] = base.HeaderValue{"OPTIONS, DESCRIBE, SETUP, PLAY"}
+				if err := wire.WriteResponse(res); err != nil {
+					return
+				}
+			case base.Describe:
+				h["Content-Type"] = base.HeaderValue{"application/sdp"}
+				res.Body = []byte("v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=cam\r\nt=0 0\r\na=control:*\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\na=control:trackID=0\r\n")
+				if err := wire.WriteResponse(res); err != nil {
+					return
+				}
+			case base.Setup:
+				h["Transport"] = req.Header["Transport"]
+				h["Session"] = base.HeaderValue{"session1"}
+				if err := wire.WriteResponse(res); err != nil {
+					return
+				}
+			case base.Play:
+				h["Session"] = base.HeaderValue{"session1"}
+				if err := wire.WriteResponse(res); err != nil {
+					return
+				}
+				rtpBytes1, err := (&pion.Packet{
+					Header: pion.Header{
+						PayloadType:    96,
+						SequenceNumber: 1,
+						Timestamp:      srRTPTime,
+						SSRC:           0x11223344,
+					},
+					Payload: []byte{0x67, 0x42, 0x00, 0x1f},
+				}).Marshal()
+				if err != nil {
+					return
+				}
+				// 1. 先发首个 RTP 包登记 remoteSSRC
+				rtpFrame1 := append([]byte{'$', 0, byte(len(rtpBytes1) >> 8), byte(len(rtpBytes1))}, rtpBytes1...)
+				if _, err := c.Write(rtpFrame1); err != nil {
+					return
+				}
+				time.Sleep(10 * time.Millisecond)
+
+				// 2. 发送 RTCP SR (Channel 1)，绑定该 SSRC
+				srFrame := append([]byte{'$', 1, byte(len(srBytes) >> 8), byte(len(srBytes))}, srBytes...)
+				if _, err := c.Write(srFrame); err != nil {
+					return
+				}
+				time.Sleep(10 * time.Millisecond)
+
+				// 3. 发送第二个 RTP 包，Timestamp 增加 90000（即恰好 1 秒）
+				rtpFrame := append([]byte{'$', 0, byte(len(rtpBytes) >> 8), byte(len(rtpBytes))}, rtpBytes...)
+				if _, err := c.Write(rtpFrame); err != nil {
+					return
+				}
+				for {
+					if _, err := wire.ReadRequest(); err != nil {
+						return
+					}
+				}
+			default:
+				if err := wire.WriteResponse(res); err != nil {
+					return
+				}
+			}
+		}
+	}()
+
+	sink := &rawCalibrateSink{gotPkt: make(chan *rtp.Packet, 10)}
+	puller := NewPuller(rawURL)
+
+	go func() {
+		_ = puller.Run(ctx, sink) // 尽力清理：拉流客户端后台运行
+	}()
+
+	// 第一个包是在收到 SR 前发出的，丢弃；取第二个包（在收到 SR 之后发出）
+	var p *rtp.Packet
+	for range 2 {
+		select {
+		case p = <-sink.gotPkt:
+		case <-ctx.Done():
+			t.Fatal("等待直通包超时")
+		}
+	}
+
+	expectedNtpMS := uint64(srBaseTime.Add(time.Second).UnixMilli())
+	if p.NtpStamp != expectedNtpMS {
+		t.Fatalf("直通包未按 RTCP SR 校准: 期望 NTP 毫秒 %d，实际 %d (相差 %d ms)",
+			expectedNtpMS, p.NtpStamp, int64(p.NtpStamp)-int64(expectedNtpMS))
+	}
 }

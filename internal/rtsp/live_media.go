@@ -94,20 +94,24 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 }
 
 // NewEncoder 让播放和主动推送按同一个 SDP 选择打包器，同类型的其他编码帧不得混入。
-func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(media.Frame) []*rtp.Packet, error) {
+// flush 不为空时可以把视频打包器里攒着的最后一个接入单元立刻发出（音频打包器不攒包，返回 nil）。
+func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(media.Frame) []*rtp.Packet, func() []*rtp.Packet, error) {
 	info, ok, err := t.TrackInfo()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !ok {
-		return nil, errors.New("rtsp: 轨道配置无效")
+		return nil, nil, errors.New("rtsp: 轨道配置无效")
 	}
 	var encode func(media.Frame) []*rtp.Packet
+	var flush func() []*rtp.Packet
 	switch info.CodecID {
 	case media.CodecH264:
-		encode = rtp.NewH264Encoder(maker, opt).Input
+		video := rtp.NewH264Encoder(maker, opt)
+		encode, flush = video.Input, video.Flush
 	case media.CodecH265:
-		encode = rtp.NewH265Encoder(maker, opt).Input
+		video := rtp.NewH265Encoder(maker, opt)
+		encode, flush = video.Input, video.Flush
 	case media.CodecAAC:
 		encode = rtp.NewAACEncoder(maker).Input
 	case media.CodecOpus:
@@ -115,12 +119,12 @@ func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(medi
 	case media.CodecG711A, media.CodecG711U:
 		encode = rtp.NewG711Encoder(maker, info.SampleRate, info.Channels, info.SampleBit).Input
 	default:
-		return nil, errors.New("rtsp: 没有对应的 RTP 打包器")
+		return nil, nil, errors.New("rtsp: 没有对应的 RTP 打包器")
 	}
 	return func(f media.Frame) []*rtp.Packet {
 		if f.Codec != info.CodecID || t.sourceIndex != 0 && f.TrackIndex() != t.sourceIndex {
 			return nil
 		}
 		return encode(f)
-	}, nil
+	}, flush, nil
 }

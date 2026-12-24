@@ -63,7 +63,7 @@ func TestEncoderIndexed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encode, err := desc.NewEncoder(maker, rtp.VideoOptions{})
+	encode, _, err := desc.NewEncoder(maker, rtp.VideoOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestNewEncoderOpus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	encode, err := desc.NewEncoder(maker, rtp.VideoOptions{})
+	encode, _, err := desc.NewEncoder(maker, rtp.VideoOptions{})
 	if err != nil {
 		t.Fatal(err)
 	}

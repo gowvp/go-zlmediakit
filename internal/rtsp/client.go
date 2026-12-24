@@ -142,7 +142,7 @@ type clientReceiver struct {
 	cancel  context.CancelCauseFunc
 	mux     *rtmpmedia.Muxer
 	tracks  map[uint8]*clientTrack
-	// order 按 SDP 里的顺序保存轨道，丢包率按轨道类型找第一条。
+	// order 保存轨道，转封装轨道在前、无转封装轨道在后，丢包率按轨道类型找第一条。
 	order   []*clientTrack
 	raw     proxy.RTPSink             // 要求直通原始 RTP 时才有，其余情况为空
 	rawType map[uint8]*SDPTrack       // 直通时按负载类型找到轨道，决定包放在音频还是视频通道

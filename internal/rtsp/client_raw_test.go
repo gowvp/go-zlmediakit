@@ -92,7 +92,7 @@ func TestConfigure_g711Remux(t *testing.T) {
 }
 
 // TestRawLoss_withoutRemuxTrack 覆盖：直通时转封装不认识的编码（Opus）也有丢包统计，
-// 按类型能查到音频丢包率；不直通时仍只统计转封装轨道，和未开直通时保持一致。
+// 按类型能查到音频丢包率。
 func TestRawLoss_withoutRemuxTrack(t *testing.T) {
 	sdp := "v=0\r\ns=t\r\nt=0 0\r\nm=audio 0 RTP/AVP 96\r\na=rtpmap:96 opus/48000/2\r\na=control:streamid=0\r\n"
 	r := newTestReceiver()
@@ -139,5 +139,57 @@ func TestRawNtp_tracksShareTimeline(t *testing.T) {
 	v1 := r.rawNtp(nil, video, &pion.Packet{Header: pion.Header{PayloadType: 96, Timestamp: 958444567 + 90000}})
 	if got := v1 - v0; got != 1000 {
 		t.Fatalf("90000 个时钟刻度应对应 1000 毫秒，实际 %d", got)
+	}
+}
+
+// captureRTPSink 记录 WriteRTP 收到的包和起播标记。
+type captureRTPSink struct {
+	fakeRTPSink
+	lastStart bool
+	lastPkt   *rtp.Packet
+}
+
+// SetMetaData 本用例不涉及元数据。
+func (*captureRTPSink) SetMetaData(any) error { return nil }
+
+// WritePacket 本用例不涉及转封装输出。
+func (*captureRTPSink) WritePacket(uint8, uint32, []byte) error { return nil }
+
+// Close 无资源可释放。
+func (*captureRTPSink) Close() error { return nil }
+
+// WriteRTP 记下收到的直通包和 start 起播标记。
+func (c *captureRTPSink) WriteRTP(p *rtp.Packet, start bool) {
+	c.lastPkt = p
+	c.lastStart = start
+}
+
+// TestRawPacket_StartWithoutRemuxTrack 覆盖：无转封装轨道的视频包（仅直通），
+// 收到视频包时必须标记 start 为 true，音频包标记为 false，保证仅视频能作为关键帧起播起点。
+func TestRawPacket_StartWithoutRemuxTrack(t *testing.T) {
+	sink := &captureRTPSink{}
+	r := &clientReceiver{
+		control: &clientControl{},
+		tracks:  map[uint8]*clientTrack{},
+		rawType: map[uint8]*SDPTrack{
+			96: {Type: media.TrackVideo},
+			97: {Type: media.TrackAudio},
+		},
+		raw: sink,
+	}
+
+	videoFmt := &format.Generic{PayloadTyp: 96, ClockRat: 90000}
+	audioFmt := &format.Generic{PayloadTyp: 97, ClockRat: 48000}
+
+	// 视频包传入
+	r.packet(nil, videoFmt, &pion.Packet{Header: pion.Header{PayloadType: 96, Timestamp: 1000}, Payload: []byte{1}})
+	if !sink.lastStart {
+		t.Fatal("无转封装轨道的视频直通包应当标记 start=true")
+	}
+
+	// 音频包传入
+	r.packet(nil, audioFmt, &pion.Packet{Header: pion.Header{PayloadType: 97, Timestamp: 1000}, Payload: []byte{2}})
+	if sink.lastStart {
+		t.Fatal("音频直通包不应标记 start=true")
 	}
 }

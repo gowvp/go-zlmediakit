@@ -1,0 +1,12 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "SR NTP 差值",
+			"value": {
+				"diff_within_1s": true
+			}
+		}
+	]
+}

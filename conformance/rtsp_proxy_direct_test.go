@@ -279,6 +279,19 @@ func captureProxyDirect(t *testing.T, srv harness.Server, c proxyDirectCase) pro
 	s.audioPackets(2)
 	got := proxyDirectRead(t, player, channels)
 	if c.direct == "1" {
+		// 直通模式核对：直通 RTSP 播放者正确计入总观众数，且流量统计（totalBytes 与 bytesSpeed）有效递增
+		shellWaitFor(t, "直通拉流观众计数与流量统计有效", func() bool {
+			list := shellAPI(t, srv, "getMediaList", "schema", "rtsp", "app", "live", "stream", "relay")
+			data, ok := list["data"].([]any)
+			if !ok || len(data) == 0 {
+				return false
+			}
+			info := data[0].(map[string]any)
+			cnt, _ := info["totalReaderCount"].(float64)
+			speed, _ := info["bytesSpeed"].(float64)
+			total, _ := info["totalBytes"].(float64)
+			return cnt >= 1 && (speed > 0 || total > 0)
+		})
 		// 直通时包的序号保持原样，只留批内的包；批前遗留和批后补的包到达时机两边不同，不属于比较范围。
 		got[channels[0]] = proxyDirectInRange(got[channels[0]], vFrom, vTo)
 		got[channels[1]] = proxyDirectInRange(got[channels[1]], aFrom, aTo)

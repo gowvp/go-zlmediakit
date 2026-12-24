@@ -131,7 +131,8 @@ func (s *publishStream) setup(d *SDPTrack, ch uint8) error {
 		if err != nil {
 			return err
 		}
-		t.encode, err = d.NewEncoder(m, rtp.VideoOptions{StapA: true, LowLatency: true})
+		// 拉流端始终低延迟出包，不攒接入单元，冲出函数用不上。
+		t.encode, _, err = d.NewEncoder(m, rtp.VideoOptions{StapA: true, LowLatency: true})
 		if err != nil {
 			return err
 		}

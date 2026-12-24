@@ -26,6 +26,8 @@ type live struct {
 	latest [2]atomic.Pointer[rtp.Packet]
 	ssrc   [2]uint32
 	encode [2]func(media.Frame) []*rtp.Packet
+	// encodeFlush 是视频打包器的冲出函数，把攒着的最后一个接入单元立刻发出；音频打包器不攒包，为空。
+	encodeFlush [2]func() []*rtp.Packet
 }
 
 // SDP 返回当前播放描述，线程安全。

@@ -77,6 +77,7 @@ func startReplay(t *testing.T, reset string) (harness.Server, string, *harness.P
 		{Section: "protocol", Key: "continue_push_ms", Value: "0"},
 		{Section: "general", Key: "resetWhenRePlay", Value: reset},
 		{Section: "general", Key: "maxStreamWaitMS", Value: "1200"},
+		{Section: "rtsp", Key: "directProxy", Value: "1"},
 	}})
 	raw, cam := proxyCamera(t, srv, "rtsp")
 	add := shellAPI(t, srv, "addStreamProxy", "vhost", "__defaultVhost__", "app", "live", "stream", replayStream, "url", raw, "enable_hls", "0", "retry_count", "1")

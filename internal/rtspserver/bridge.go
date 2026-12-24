@@ -53,14 +53,50 @@ func (srv *Server) packetizer(out *live, desc *rtsp.SDPTrack) error {
 		// 跳转后不能发送打包器中未发出的旧帧，重建时延续原有同步源和序号。
 		seq = prev.Seq() + 1
 	}
-	maker, err := rtp.NewMaker(rtp.MakerConfig{MTU: mtu, Seq: seq, PayloadType: uint8(desc.PT), SSRC: ssrc,
-		SampleRate: uint32(desc.SampleRate), Interleaved: uint8(kind * 2)})
+	maker, err := rtp.NewMaker(rtp.MakerConfig{
+		MTU: mtu, Seq: seq, PayloadType: uint8(desc.PT), SSRC: ssrc,
+		SampleRate: uint32(desc.SampleRate), Interleaved: uint8(kind * 2),
+	})
 	if err != nil {
 		return err
 	}
 	out.ssrc[kind] = ssrc
-	out.encode[kind], err = desc.NewEncoder(maker, rtp.VideoOptions{StapA: srv.cfg.StapA, LowLatency: srv.cfg.LowLatency})
+	out.encode[kind], out.encodeFlush[kind], err = desc.NewEncoder(maker, rtp.VideoOptions{StapA: srv.cfg.StapA, LowLatency: srv.cfg.LowLatency})
 	return err
+}
+
+// startGate 是转封装起播的首包门。官方观众读共享 RTP 包环的 GOP 缓存，回放从关键帧包开始，
+// 首个包必然是视频；Go 按会话各自打包，视频打包器要等下一个视频帧才出包，起播时音频包会
+// 先于首个视频接入单元上线。有缓存可回放时先扣住音频，等音频要上线就把视频打包器里攒着的
+// 接入单元冲出去，对齐官方的首包顺序；没有缓存（按需输出的首个观众）或没有视频轨道时不设门。
+type startGate struct {
+	s         *session
+	videoSent bool
+}
+
+// newStartGate 没有视频轨道或没有缓存可回放时不设门，直接放行所有帧。
+func newStartGate(s *session, replay int) *startGate {
+	return &startGate{s: s, videoSent: replay == 0 || s.stream.encode[media.TrackVideo] == nil}
+}
+
+// before 在发送一帧前调用：音频要上线而视频还没发出过包时，先把视频打包器攒着的接入单元冲出去。
+func (g *startGate) before(f media.Frame) error {
+	if g.videoSent || f.Codec.TrackType() != media.TrackAudio {
+		return nil
+	}
+	g.videoSent = true
+	flush := g.s.stream.encodeFlush[media.TrackVideo]
+	if flush == nil {
+		return nil
+	}
+	for _, p := range flush() {
+		g.s.stream.latest[p.Type].Store(p)
+		key := p.Type == media.TrackVideo && p.KeyStart
+		if err := g.s.sendCached(p, key); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // sendFrames 订阅推流进程中的帧缓存，播放结束即退订，推流结束同步关闭播放连接。
@@ -75,6 +111,7 @@ func (s *session) sendFrames(ctx context.Context) {
 	waitH264 := mux.Option().RTSPDemand && s.source.OriginType() == media.OriginRTCPush
 	sub := mux.SubscribeLive(media.SchemaRTSP)
 	defer sub.Close()
+	gate := newStartGate(s, sub.ReplayLen())
 	for {
 		select {
 		case <-ctx.Done():
@@ -86,6 +123,9 @@ func (s *session) sendFrames(ctx context.Context) {
 			waitH264 = waitH264 && !item.Key
 			if waitH264 && item.Data.Codec == media.CodecH264 {
 				continue
+			}
+			if gate.before(item.Data) != nil {
+				return
 			}
 			if s.sendFrame(item.Data) != nil {
 				return
