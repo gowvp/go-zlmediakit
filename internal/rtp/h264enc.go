@@ -101,10 +101,8 @@ func (e *H264Encoder) packSmall(nal []byte, pts uint64, mark bool) []*Packet {
 	if !e.opt.StapA {
 		return []*Packet{e.maker.Make(media.TrackVideo, nal, mark, pts)}
 	}
-	payload := make([]byte, 0, len(nal)+stapAHeaderSize)
-	payload = append(payload, nal[0]&^h264NALTypeMask|h264NALTypeSTAPA, byte(len(nal)>>8), byte(len(nal)))
-	payload = append(payload, nal...)
-	return []*Packet{e.maker.Make(media.TrackVideo, payload, mark, pts)}
+	prefix := []byte{nal[0]&^h264NALTypeMask | h264NALTypeSTAPA, byte(len(nal) >> 8), byte(len(nal))}
+	return []*Packet{e.maker.makeParts(media.TrackVideo, prefix, nal, mark, pts)}
 }
 
 // packFU 用 FU-A 分片。NAL 长度刚好比单包上限小 1 到 2 字节、放不下 STAP-A 时，
@@ -130,8 +128,8 @@ func (e *H264Encoder) packFU(nal []byte, pts uint64, mark bool) []*Packet {
 		if end {
 			h |= fuEndBit
 		}
-		payload := append([]byte{indicator, h}, nal[offset:offset+size]...)
-		out = append(out, e.maker.Make(media.TrackVideo, payload, end && mark, pts))
+		prefix := []byte{indicator, h}
+		out = append(out, e.maker.makeParts(media.TrackVideo, prefix, nal[offset:offset+size], end && mark, pts))
 		offset += size
 		if end {
 			return out

@@ -45,13 +45,22 @@ type Packet struct {
 	// Data 是 4 字节前缀加原始 RTP 报文。
 	Data []byte
 	// SampleRate 是时间戳基准时钟（视频 90000，音频是采样率）。
-	SampleRate uint32
-	Type       media.TrackType
+	SampleRate   uint32
+	measuredSize uint32 // 仅统计打包器的交织字节数；实际网络包仍用Data。
+	Type         media.TrackType
 	// NtpStamp 是 RTP 时间戳折算出的 NTP 毫秒时间。
 	NtpStamp uint64
 	// KeyStart 表示这是关键帧的第一个包。H.264、H.265 打包器会延后一帧出包，
 	// 出包时才知道属于哪一帧，所以由打包器带出，不能用当前输入帧推断。
 	KeyStart bool
+}
+
+// WireSize 返回包含4字节TCP交织头的长度。只统计模式没有网络负载，不能发送该Packet。
+func (p *Packet) WireSize() int {
+	if p.Data != nil {
+		return len(p.Data)
+	}
+	return int(p.measuredSize)
 }
 
 // RTP 返回去掉交织前缀的原始 RTP 报文。

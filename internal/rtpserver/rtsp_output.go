@@ -40,7 +40,7 @@ func (o *rtspOutput) AddTrack(t media.Track) bool {
 	if info.CodecType == media.TrackAudio {
 		mtu, rate = o.cfg.Int("rtp.audioMtuSize"), uint32(info.SampleRate)
 	}
-	maker, err := rtp.NewMaker(rtp.MakerConfig{MTU: mtu, SampleRate: rate})
+	maker, err := rtp.NewPacketSizeMaker(rtp.MakerConfig{MTU: mtu, SampleRate: rate})
 	if err != nil {
 		slog.Warn("国标流 RTSP 打包失败", "stream", o.src.Tuple().Stream, "err", err)
 		return false
@@ -74,7 +74,7 @@ func (o *rtspOutput) InputFrame(f media.Frame) bool {
 		return false
 	}
 	for _, pkt := range encode(f) {
-		o.src.AddBytes(pkt.Type, uint64(len(pkt.Data)))
+		o.src.AddBytes(pkt.Type, uint64(pkt.WireSize()))
 		if o.started.Load() {
 			continue
 		}

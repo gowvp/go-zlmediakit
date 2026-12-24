@@ -44,8 +44,9 @@ type MakerConfig struct {
 // Maker 给一路 RTP 流生成带头的包：负责序号递增、负载类型、SSRC 和时间戳换算，
 // 各编码的打包器只管把负载切好交给它。同一个 Maker 只能由一个 goroutine 使用。
 type Maker struct {
-	cfg MakerConfig
-	seq uint16
+	cfg         MakerConfig
+	seq         uint16
+	measureOnly bool
 }
 
 // NewMaker 创建 Maker；MTU 超出范围时返回 ErrBadMTU。
@@ -56,14 +57,34 @@ func NewMaker(cfg MakerConfig) (*Maker, error) {
 	return &Maker{cfg: cfg, seq: cfg.Seq}, nil
 }
 
+// NewPacketSizeMaker 只运行同一打包状态机和长度计算，不为每包分配或写入网络字节。
+// 供实际不发送RTP的统计输出使用，返回的Packet只能用于元数据和WireSize。
+func NewPacketSizeMaker(cfg MakerConfig) (*Maker, error) {
+	m, err := NewMaker(cfg)
+	if err != nil {
+		return nil, err
+	}
+	m.measureOnly = true
+	return m, nil
+}
+
 // MaxSize 返回单个包有效负载的最大长度（MTU 减去 RTP 头）。
 func (m *Maker) MaxSize() int { return m.cfg.MTU - headerSize }
 
 // Make 用 payload 生成一个 RTP 包。stampMS 是毫秒时间戳，按采样率换算成 RTP 时间戳（整数除法，向下取整）；
 // 返回的包带 4 字节交织前缀，NtpStamp 记毫秒时间戳。payload 会被复制。
 func (m *Maker) Make(typ media.TrackType, payload []byte, mark bool, stampMS uint64) *Packet {
-	data := make([]byte, tcpHeaderSize+headerSize+len(payload))
-	size := headerSize + len(payload)
+	return m.makeParts(typ, nil, payload, mark, stampMS)
+}
+
+// makeParts 把负载头与媒体片段直接拷进最终包，避免构造中间负载；统计模式只累计长度。
+func (m *Maker) makeParts(typ media.TrackType, prefix, payload []byte, mark bool, stampMS uint64) *Packet {
+	size := headerSize + len(prefix) + len(payload)
+	if m.measureOnly {
+		m.seq++
+		return &Packet{measuredSize: uint32(tcpHeaderSize + size), SampleRate: m.cfg.SampleRate, Type: typ, NtpStamp: stampMS}
+	}
+	data := make([]byte, tcpHeaderSize+size)
 	data[0] = '$'
 	data[1] = m.cfg.Interleaved
 	binary.BigEndian.PutUint16(data[2:], uint16(size))
@@ -77,6 +98,7 @@ func (m *Maker) Make(typ media.TrackType, payload []byte, mark bool, stampMS uin
 	m.seq++
 	binary.BigEndian.PutUint32(h[4:], uint32(stampMS*uint64(m.cfg.SampleRate)/msPerSecond))
 	binary.BigEndian.PutUint32(h[8:], m.cfg.SSRC)
-	copy(h[headerSize:], payload)
+	copy(h[headerSize:], prefix)
+	copy(h[headerSize+len(prefix):], payload)
 	return &Packet{Data: data, SampleRate: m.cfg.SampleRate, Type: typ, NtpStamp: stampMS}
 }

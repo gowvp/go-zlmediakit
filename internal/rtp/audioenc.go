@@ -39,11 +39,9 @@ func (e *AACEncoder) Input(f media.Frame) []*Packet {
 	var out []*Packet
 	for len(data) > 0 {
 		n := min(len(data), maxSize)
-		payload := make([]byte, 0, aacAUHeaderSize+n)
-		payload = append(payload, 0, aacAUHeadersBits, byte(total>>5), byte(total&aacSizeLowMask)<<aacSizeShift)
-		payload = append(payload, data[:n]...)
+		prefix := []byte{0, aacAUHeadersBits, byte(total >> 5), byte(total&aacSizeLowMask) << aacSizeShift}
+		out = append(out, e.maker.makeParts(media.TrackAudio, prefix, data[:n], n == len(data), f.DTS))
 		data = data[n:]
-		out = append(out, e.maker.Make(media.TrackAudio, payload, len(data) == 0, f.DTS))
 	}
 	return out
 }

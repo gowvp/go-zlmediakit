@@ -111,8 +111,8 @@ func (e *H265Encoder) packFU(nal []byte, pts uint64, mark bool) []*Packet {
 		} else if start {
 			flags |= fuStartBit
 		}
-		payload := append([]byte{h265NALTypeFU << h265NALTypeShift, nal[1], flags}, nal[offset:offset+size]...)
-		out = append(out, e.maker.Make(media.TrackVideo, payload, end && mark, pts))
+		prefix := []byte{h265NALTypeFU << h265NALTypeShift, nal[1], flags}
+		out = append(out, e.maker.makeParts(media.TrackVideo, prefix, nal[offset:offset+size], end && mark, pts))
 		offset += size
 		if end {
 			return out
