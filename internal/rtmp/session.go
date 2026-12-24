@@ -161,8 +161,9 @@ func (s *session) run() {
 
 // readLoop 不停地从连接读数据交给主循环，读出错（包括连接被关闭）后结束。
 func (s *session) readLoop() {
+	size, small := minReadBufferSize, 0
 	for {
-		buf := make([]byte, readBufferSize)
+		buf := make([]byte, size)
 		n, err := s.conn.Read(buf)
 		select {
 		case s.reads <- readResult{data: buf[:n], err: err}:
@@ -171,6 +172,20 @@ func (s *session) readLoop() {
 		}
 		if err != nil {
 			return
+		}
+		// 只调整下一次Read尺寸，当前切片仍独占至解析完成；不改变TCP字节序或分块上限。
+		switch {
+		case n == size:
+			size = min(size*2, readBufferSize)
+			small = 0
+		case n <= size/4:
+			small++
+			if small >= smallReadWindow {
+				size = max(size/2, minReadBufferSize)
+				small = 0
+			}
+		default:
+			small = 0
 		}
 	}
 }

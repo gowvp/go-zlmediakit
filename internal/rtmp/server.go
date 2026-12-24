@@ -25,8 +25,12 @@ const (
 	// manageInterval 是检查连接超时的周期，和官方版的会话管理周期一致。
 	manageInterval = 2 * time.Second
 
-	// readBufferSize 是每次从连接读取的最大字节数。
+	// readBufferSize 保留高速连续RTMP发送的读取上限。
 	readBufferSize = 64 * 1024
+	// minReadBufferSize 控制信令、ACK及低速输入只分配较小读缓冲。
+	minReadBufferSize = 8 * 1024
+	// smallReadWindow 连续多次低占用才缩小，避免在边界附近每次振荡。
+	smallReadWindow = 4
 
 	// defaultHandshakeSeconds 和 defaultKeepAliveSeconds 是 rtmp.handshakeSecond、rtmp.keepAliveSecond 的默认值。
 	defaultHandshakeSeconds = 15
