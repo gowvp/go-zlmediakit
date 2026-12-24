@@ -102,7 +102,7 @@ func (s *session) run() {
 	for {
 		n, err := s.read(buf)
 		s.total.Add(uint64(n))
-		pkts, splitErr := s.splitter.Feed(buf[:n])
+		pkts, splitErr := s.splitter.FeedBorrowed(buf[:n])
 		if first && len(pkts) > 0 {
 			first = false
 			if r := pkts[0].Request; r != nil && (r.Method == "GET" || r.Method == "POST") {

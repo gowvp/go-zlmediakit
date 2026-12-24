@@ -67,17 +67,36 @@ func (s *Splitter) EnableTunnel() {
 // Feed 输入新收到的数据，返回切出的完整包。返回错误表示连接应当断开，错误之前已经切出的包
 // 随错误一起返回，调用方应先处理它们。
 func (s *Splitter) Feed(data []byte) ([]Packet, error) {
+	return s.feed(data, false)
+}
+
+// FeedBorrowed 在同步消费的读循环中借用交织帧，调用者须在下一次读取或调用 Feed 前处理完。
+// 不完整的尾包仍复制到分帧器自己的缓冲；请求正文始终独立持有。
+func (s *Splitter) FeedBorrowed(data []byte) ([]Packet, error) {
+	// 握手和隧道首包继续沿用拥有数据的接口。
+	return s.feed(data, s.interleave)
+}
+
+// feed 只在显式借用模式下跳过完整包复制，保留其他分帧规则。
+func (s *Splitter) feed(data []byte, borrow bool) ([]Packet, error) {
 	if len(s.buf) > maxCacheSize {
 		s.reset()
 		return nil, ErrCacheOverflow
 	}
-	s.buf = append(s.buf, data...)
+	if borrow && len(s.buf) == 0 {
+		s.buf = data
+	} else {
+		s.buf = append(s.buf, data...)
+	}
 	var out []Packet
 	for {
-		if err := s.drainHeads(&out); err != nil {
+		if err := s.drainHeads(&out, borrow); err != nil {
 			return out, err
 		}
 		if !s.drainBody(&out) {
+			if borrow && len(s.buf) > 0 {
+				s.buf = slices.Clone(s.buf)
+			}
 			return out, nil
 		}
 	}
@@ -91,7 +110,7 @@ func (s *Splitter) reset() {
 }
 
 // drainHeads 不断从缓存开头取请求头或交织帧，直到数据不够、需要等正文或缓存用完。
-func (s *Splitter) drainHeads(out *[]Packet) error {
+func (s *Splitter) drainHeads(out *[]Packet, borrow bool) error {
 	for s.contentLen == 0 && len(s.buf) > 0 {
 		end, found := s.searchTail()
 		if !found || end == 0 {
@@ -99,7 +118,7 @@ func (s *Splitter) drainHeads(out *[]Packet) error {
 		}
 		head := s.buf[:end]
 		s.buf = s.buf[end:]
-		n, err := s.onHead(head, out)
+		n, err := s.onHead(head, out, borrow)
 		if err != nil {
 			return err
 		}
@@ -164,9 +183,12 @@ func (s *Splitter) searchPacketTail() (end int, found bool) {
 // onHead 处理切出的一段数据：交织帧原样交出；空请求头忽略；其余按请求头解析。
 // 解析失败时：还没收到交织帧（握手阶段）返回错误断开连接；已经能收交织帧时只丢掉这一段
 // （因为服务端发送缓存溢出时，信令可能和 RTP 混在一起）。返回值是后面要等的正文长度。
-func (s *Splitter) onHead(head []byte, out *[]Packet) (contentLen int, err error) {
+func (s *Splitter) onHead(head []byte, out *[]Packet, borrow bool) (contentLen int, err error) {
 	if s.isFrame {
-		*out = append(*out, Packet{Kind: PacketInterleaved, Frame: slices.Clone(head)})
+		if !borrow {
+			head = slices.Clone(head)
+		}
+		*out = append(*out, Packet{Kind: PacketInterleaved, Frame: head})
 		return 0, nil
 	}
 	if len(head) == emptyHeadLen && string(head) == "\r\n\r\n" {
