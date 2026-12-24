@@ -366,7 +366,7 @@ func runConn(c io.Reader, sess *session) {
 		}
 	})
 	defer timer.Stop()
-	buf := make([]byte, readBufSize)
+	buf := make([]byte, ingestReadBufSize)
 	var err error
 	for err == nil {
 		var n int

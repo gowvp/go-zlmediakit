@@ -261,3 +261,47 @@ func TestSplitterBadTail(t *testing.T) {
 		t.Fatalf("应报分包逻辑异常：%v", err)
 	}
 }
+
+// TestSplitterIngestReadBufferEquivalence 比较原64KiB与新16KiB读取边界；
+// 帧大小超过新读取缓冲、普通/交织/ehome包等均不截断。
+func TestSplitterIngestReadBufferEquivalence(t *testing.T) {
+	a, b, c := bytes.Repeat([]byte{7}, 1300), bytes.Repeat([]byte{8}, 50000), bytes.Repeat([]byte{9}, 22000)
+	for _, mode := range []string{"length", "interleaved", "ehome"} {
+		t.Run(mode, func(t *testing.T) {
+			var stream []byte
+			for _, body := range [][]byte{a, b, c} {
+				switch mode {
+				case "length":
+					stream = append(stream, lenPacket(body)...)
+				case "interleaved":
+					stream = append(stream, '$', 0)
+					stream = append(stream, lenPacket(body)...)
+				case "ehome":
+					hdr := make([]byte, ehomeOffset+4)
+					hdr[0], hdr[1], hdr[2] = 1, 0, 1
+					binary.BigEndian.PutUint16(hdr[ehomeOffset+2:], uint16(len(body)))
+					stream = append(stream, hdr...)
+					stream = append(stream, body...)
+				}
+			}
+			replay := func(readSize int) [][]byte {
+				s, got := collect(t)
+				for off := 0; off < len(stream); off += readSize {
+					if err := s.input(bytes.Clone(stream[off:min(off+readSize, len(stream))])); err != nil {
+						t.Fatal(err)
+					}
+				}
+				return *got
+			}
+			large, small := replay(readBufSize), replay(ingestReadBufSize)
+			if len(large) != 3 || len(small) != 3 {
+				t.Fatalf("分帧数旧%d 新%d", len(large), len(small))
+			}
+			for i, want := range [][]byte{a, b, c} {
+				if !bytes.Equal(large[i], want) || !bytes.Equal(small[i], want) {
+					t.Fatalf("大包截断/错位%d", i)
+				}
+			}
+		})
+	}
+}

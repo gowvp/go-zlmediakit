@@ -12,8 +12,11 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 )
 
-// readBufSize 是 TCP 读缓冲的大小。
+// readBufSize 保留 TCP 回传/兼容路径的原读取缓冲。
 const readBufSize = 64 * 1024
+
+// ingestReadBufSize 是 GB TCP 收流读取缓冲；长度前缀分帧器支持跨任意读取边界的大包。
+const ingestReadBufSize = 16 * 1024
 
 // session 是一条 RTP 输入连接（官方 RtpSession）：TCP 的一条连接，或者多路复用模式下按对端地址区分的 UDP 会话。
 // 负责 TCP 分帧、SSRC 绑定与过滤、坏包后的上下文搜索恢复，再把 RTP 包交给 Process。
