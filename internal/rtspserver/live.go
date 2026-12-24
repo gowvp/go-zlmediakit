@@ -163,6 +163,10 @@ func (tr *transport) initReceiver(s *session) error {
 
 // receive 先校验 RTP 长度、版本、负载类型和 SSRC，再由排序回调转发。
 func (s *session) receive(tr *transport, data []byte) error {
+	return s.receiveRTP(tr, data, nil)
+}
+
+func (s *session) receiveRTP(tr *transport, data, owned []byte) error {
 	rec := tr.rec
 	rate := tr.desc.SampleRate
 	if rate <= 0 {
@@ -170,7 +174,13 @@ func (s *session) receive(tr *transport, data []byte) error {
 	}
 	// SR 会更新排序器使用的时间基准，必须和 RTP 输入串行处理。
 	tr.reports.mu.Lock()
-	p, err := rec.input.Input(tr.desc.Type, rate, data)
+	var p *rtp.Packet
+	var err error
+	if owned != nil {
+		p, err = rec.input.InputOwnedInterleaved(tr.desc.Type, rate, owned)
+	} else {
+		p, err = rec.input.Input(tr.desc.Type, rate, data)
+	}
 	var report []byte
 	if p != nil {
 		report = tr.reports.update(p)

@@ -123,6 +123,11 @@ func (s *session) run() {
 			s.disconnected = err != nil && splitErr == nil
 			return
 		}
+		// 仅原生TCP已RECORD且在包边界时进入精确交织帧读路径。
+		if _, plain := s.conn.Conn.(*net.TCPConn); plain && s.recording && s.splitter.CanReadInterleaved() {
+			s.readRecordingTCP()
+			return
+		}
 		if s.publisher && len(buf) < readSize {
 			buf = make([]byte, readSize)
 		} else if !s.publisher && s.id != "" && len(buf) != viewerReadSize {
@@ -140,20 +145,33 @@ func (s *session) handlePackets(pkts []rtsp.Packet) error {
 			}
 			continue
 		}
-		if len(p.Frame) <= 4 {
+		if err := s.handleInterleaved(p.Frame, false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// handleInterleaved 保持反馈与收流顺序。独占帧仅转移一次，其余匹配轨道仍复制。
+func (s *session) handleInterleaved(frame []byte, owned bool) error {
+	if len(frame) <= 4 {
+		return nil
+	}
+	channel := frame[1]
+	for _, tr := range s.tracks {
+		if !tr.ready || tr.udp != nil {
 			continue
 		}
-		for _, tr := range s.tracks {
-			if !tr.ready || tr.udp != nil {
-				continue
+		if tr.channel+1 == channel {
+			tr.feedback(frame[4:])
+		}
+		if s.recording && tr.channel == channel {
+			var storage []byte
+			if owned {
+				storage, owned = frame, false
 			}
-			if tr.channel+1 == p.Frame[1] {
-				tr.feedback(p.Frame[4:])
-			}
-			if s.recording && tr.channel == p.Frame[1] {
-				if err := s.receive(tr, p.Frame[4:]); err != nil {
-					return err
-				}
+			if err := s.receiveRTP(tr, frame[4:], storage); err != nil {
+				return err
 			}
 		}
 	}

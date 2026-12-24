@@ -189,6 +189,19 @@ func (t *Track) acceptSSRC(ssrc uint32) bool {
 // Input 校验并接收一个 RTP 报文。返回 (nil, nil) 表示报文被忽略（超大、采样率为 0、版本不对、
 // payload type 或 SSRC 不匹配）；返回 ErrBadRTP 表示报文本身非法。
 func (t *Track) Input(typ media.TrackType, sampleRate int, data []byte) (*Packet, error) {
+	return t.input(typ, sampleRate, data, nil)
+}
+
+// InputOwnedInterleaved 接收一个完整独占的交织帧，验证RTP后接管底层字节。
+// 调用者不再修改或复用帧；通道号会按原有规范化规则重写。
+func (t *Track) InputOwnedInterleaved(typ media.TrackType, sampleRate int, frame []byte) (*Packet, error) {
+	if len(frame) < tcpHeaderSize || frame[0] != '$' || int(binary.BigEndian.Uint16(frame[2:4])) != len(frame)-tcpHeaderSize {
+		return nil, badRTP("invalid interleaved frame")
+	}
+	return t.input(typ, sampleRate, frame[tcpHeaderSize:], frame)
+}
+
+func (t *Track) input(typ media.TrackType, sampleRate int, data, owned []byte) (*Packet, error) {
 	if len(data) < headerSize {
 		return nil, badRTP("rtp size less than 12")
 	}
@@ -211,7 +224,7 @@ func (t *Track) Input(typ media.TrackType, sampleRate int, data []byte) (*Packet
 	if !t.acceptSSRC(binary.BigEndian.Uint32(data[8:])) {
 		return nil, nil
 	}
-	p := t.newPacket(typ, uint32(sampleRate), data)
+	p := t.newPacket(typ, uint32(sampleRate), data, owned)
 	if t.OnBeforeSort != nil {
 		t.OnBeforeSort(p)
 	}
@@ -227,6 +240,11 @@ func NewPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
 	buf[1] = byte(2 * int(typ))
 	binary.BigEndian.PutUint16(buf[2:], uint16(len(data)))
 	copy(buf[tcpHeaderSize:], data)
+	return packetFromStorage(typ, rate, buf)
+}
+
+func packetFromStorage(typ media.TrackType, rate uint32, buf []byte) *Packet {
+	buf[1] = byte(2 * int(typ))
 	p := &Packet{Data: buf, SampleRate: rate, Type: typ}
 	if rate > 0 {
 		p.NtpStamp = uint64(p.Stamp()) * 1000 / uint64(rate)
@@ -235,8 +253,13 @@ func NewPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
 }
 
 // newPacket 加上 4 字节交织前缀并折算 NTP 时间戳。
-func (t *Track) newPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
-	p := NewPacket(typ, rate, data)
+func (t *Track) newPacket(typ media.TrackType, rate uint32, data, owned []byte) *Packet {
+	var p *Packet
+	if owned != nil {
+		p = packetFromStorage(typ, rate, owned)
+	} else {
+		p = NewPacket(typ, rate, data)
+	}
 	if !t.disableNtp {
 		p.NtpStamp = t.ntp.NtpStamp(p.Stamp(), rate)
 	}

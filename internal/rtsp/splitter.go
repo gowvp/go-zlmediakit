@@ -59,6 +59,11 @@ func (s *Splitter) EnableInterleaved(on bool) {
 	s.interleave = on
 }
 
+// CanReadInterleaved 表示当前位于完整包边界，允许原生TCP直接读取交织帧。
+func (s *Splitter) CanReadInterleaved() bool {
+	return s.interleave && !s.tunnel && len(s.buf) == 0 && s.contentLen == 0
+}
+
 // EnableTunnel 让服务端的第一条 POST 只取当前粘包的正文，后续交给隧道连续解码。
 func (s *Splitter) EnableTunnel() {
 	s.tunnel = true
