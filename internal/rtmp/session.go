@@ -208,14 +208,19 @@ func (s *session) onRead(r readResult) {
 	}
 }
 
-// onRecv 处理收到的一段数据：先检查积压量，再追加到输入缓冲并推进握手或分块解析。
+// onRecv 接管读协程独占的数据：先检查积压量，再推进握手或分块解析。
+// 无上次残余时直接使用当前缓冲；消息体仍由分块解析器独立持有。
 func (s *session) onRecv(data []byte) error {
 	s.lastRecv = time.Now()
 	s.totalBytes += uint64(len(data))
 	if len(s.in) > maxParseBuffer {
 		return fmt.Errorf("%w: %d 字节", errTooMuchData, len(s.in))
 	}
-	s.in = append(s.in, data...)
+	if len(s.in) == 0 {
+		s.in = data
+	} else {
+		s.in = append(s.in, data...)
+	}
 	for !s.closing {
 		more, err := s.step()
 		if err != nil || !more {
