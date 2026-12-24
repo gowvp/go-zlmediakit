@@ -171,6 +171,7 @@ func (s *Stream) releaseHeld() {
 
 // forwardFrame 在轨道就绪后修正时间戳，确保缓存回放与实时数据的时间基准相同。
 func (s *Stream) forwardFrame(f media.Frame) error {
+	var err error
 	if !s.cfg.DirectProxy {
 		if st := s.stamps[f.Codec.TrackType()]; st != nil {
 			pts := int64(f.PTS)
@@ -180,8 +181,10 @@ func (s *Stream) forwardFrame(f media.Frame) error {
 			dts, ptsOut := st.Revise(int64(f.DTS), pts, false)
 			f.DTS, f.PTS = uint64(dts), uint64(ptsOut)
 		}
+		err = s.mux.OnFrame(f)
 	}
-	err := s.mux.OnFrame(f)
+	// 直通播放使用原始 RTMP 包；跨协议帧已经交给 outputs。
+	// 不再生成 onMuxPacket 会直接丢弃的重封装载荷。
 	if s.mute != nil && f.Codec.TrackType() == media.TrackVideo {
 		// 静音音轨自己维护统计，每次最多补一帧；进复用器和探测的静音帧由媒体层的 Sink 补出，这里不再重复收集。
 		s.mute.Feed(f.DTS)

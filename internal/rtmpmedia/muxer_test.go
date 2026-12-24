@@ -139,3 +139,30 @@ func TestRTMPWebRTC(t *testing.T) {
 		t.Fatal("停推后应结束两路订阅并注销媒体源")
 	}
 }
+
+// TestDirectProxyDoesNotRemux 验证直通不缓存无用的 RTMP 重封装帧，同时保留跨协议关键帧与实时音频。
+func TestDirectProxyDoesNotRemux(t *testing.T) {
+	reg, mr := muxerRegistry(nil)
+	pub := publishN(t, reg, "direct-no-remux", 1)[0]
+	defer pub.Stop(0)
+	feed(t, pub)
+	s := pub.(*Publisher).stream
+	enc, ok := s.mux.vEnc.(*h264Encoder)
+	if !ok || !s.cfg.DirectProxy {
+		t.Fatal("expected a direct H264 publisher")
+	}
+	if len(enc.merger.cache) != 0 {
+		t.Fatal("direct proxy retained frames for discarded RTMP encoding")
+	}
+	src := mr.Find(media.SchemaRTSP, testVhost, "live", "direct-no-remux")
+	if src == nil {
+		t.Fatal("missing converted RTSP source")
+	}
+	mux, err := media.MuxerFromSource(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := mux.Subscribe(ring.SubOptions{})
+	defer sub.Close()
+	checkMuxerFrames(t, pub, sub)
+}
