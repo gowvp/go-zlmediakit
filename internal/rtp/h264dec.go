@@ -19,25 +19,32 @@ const (
 // videoDepacketizer 是 H264、H265 解包器共用的状态：官方版的两个解包器逻辑相同，只有封装类型不同。
 // 它记录当前正在拼的 NAL、丢包状态和 dts 推算。
 type videoDepacketizer struct {
-	codec      media.CodecID
-	buf        []byte
-	pts        uint64
-	gopDropped bool
-	isGop      bool
-	lastSeq    uint16
-	fuDropped  bool
-	dts        media.DtsGenerator
-	out        []media.Frame
+	codec          media.CodecID
+	buf            []byte
+	shareFragments bool
+	fragments      *nalFragments
+	pts            uint64
+	gopDropped     bool
+	isGop          bool
+	lastSeq        uint16
+	fuDropped      bool
+	dts            media.DtsGenerator
+	out            []media.Frame
 }
 
 // isKeyOrConfig 判断当前缓冲里的 NAL 是不是关键帧或配置帧。
 func (d *videoDepacketizer) isKeyOrConfig() bool {
 	f := media.Frame{Codec: d.codec, Data: d.buf, Prefix: len(annexBPrefix)}
+	if d.fragments != nil {
+		preview := d.fragments.preview()
+		f.Data = preview[:]
+	}
 	return f.IsKey() || f.IsConfig()
 }
 
 // single 把一个完整 NAL 当作一帧输出，返回它是不是关键帧或配置帧。
 func (d *videoDepacketizer) single(nal []byte, stamp uint64) bool {
+	d.fragments = nil
 	d.buf = append(append(d.buf[:0], annexBPrefix...), nal...)
 	d.pts = stamp
 	key := d.isKeyOrConfig()
@@ -49,6 +56,10 @@ func (d *videoDepacketizer) single(nal []byte, stamp uint64) bool {
 // 丢包之后只有关键帧能让输出恢复，配置帧不受影响。
 func (d *videoDepacketizer) output() {
 	f := media.Frame{Codec: d.codec, PTS: d.pts, Data: d.buf, Prefix: len(annexBPrefix)}
+	if d.fragments != nil {
+		f = media.NewFragmentedNAL(d.codec, d.pts, d.fragments.header, d.fragments.headerLen, d.fragments.parts, d.fragments.size)
+		d.fragments = nil
+	}
 	if f.IsDroppable() {
 		f.DTS = d.pts
 	} else {
@@ -91,6 +102,11 @@ type H264Decoder struct {
 // NewH264Decoder 创建解包器。
 func NewH264Decoder() *H264Decoder {
 	return &H264Decoder{videoDepacketizer{codec: media.CodecH264}}
+}
+
+// NewOwnedH264Decoder 仅用于拥有不可变RTP Packet输入的路径。
+func NewOwnedH264Decoder() *H264Decoder {
+	return &H264Decoder{videoDepacketizer{codec: media.CodecH264, shareFragments: true}}
 }
 
 // Input 输入一个按序到达的 RTP 包，返回还原出的帧，以及这个包是不是新一组关键帧的开头（用来标记环形缓存的起点）。
@@ -146,7 +162,7 @@ func (d *H264Decoder) fuA(payload []byte, stamp uint64, seq uint16) bool {
 	fu := payload[1]
 	start, end := fu&fuStartBit != 0, fu&fuEndBit != 0
 	if start {
-		d.buf = append(append(d.buf[:0], annexBPrefix...), payload[0]&h264NALRefMask|fu&h264NALTypeMask)
+		d.beginFU([2]byte{payload[0]&h264NALRefMask | fu&h264NALTypeMask}, 1)
 		d.pts = stamp
 		d.fuDropped = false
 	}
@@ -155,10 +171,10 @@ func (d *H264Decoder) fuA(payload []byte, stamp uint64, seq uint16) bool {
 	}
 	if !start && seq != d.lastSeq+1 {
 		d.fuDropped = true
-		d.buf = d.buf[:0]
+		d.clearFU()
 		return false
 	}
-	d.buf = append(d.buf, payload[h264FUHeaderSize:]...)
+	d.appendFU(payload[h264FUHeaderSize:])
 	if !end {
 		return start && d.isKeyOrConfig()
 	}

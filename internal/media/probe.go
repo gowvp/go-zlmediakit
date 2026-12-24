@@ -132,7 +132,7 @@ func (m *Muxer) CollectProbeFrame(f Frame) {
 	}
 	p.frames = append(p.frames, FrameInfo{
 		Codec: f.Codec, Index: f.TrackIndex(), DTS: int64(f.DTS), PTS: int64(pts),
-		RecvStamp: m.cfg.Clock().Sub(p.start).Milliseconds(), FrameSize: uint32(len(f.Data)),
+		RecvStamp: m.cfg.Clock().Sub(p.start).Milliseconds(), FrameSize: uint32(f.Size()),
 		KeyFrame: f.IsKey(), ConfigFrame: f.IsConfig(),
 	})
 }

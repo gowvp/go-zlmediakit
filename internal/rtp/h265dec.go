@@ -27,6 +27,11 @@ func NewH265Decoder() *H265Decoder {
 	return &H265Decoder{videoDepacketizer{codec: media.CodecH265}}
 }
 
+// NewOwnedH265Decoder 仅用于拥有不可变RTP Packet输入的路径。
+func NewOwnedH265Decoder() *H265Decoder {
+	return &H265Decoder{videoDepacketizer{codec: media.CodecH265, shareFragments: true}}
+}
+
 // Input 输入一个按序到达的 RTP 包，返回还原出的帧，以及这个包是不是新一组关键帧的开头。
 func (d *H265Decoder) Input(p *Packet) (frames []media.Frame, gopStart bool) {
 	isGop := d.decode(p)
@@ -90,7 +95,7 @@ func (d *H265Decoder) fu(payload []byte, stamp uint64, seq uint16) bool {
 	start, end := flags&fuStartBit != 0, flags&fuEndBit != 0
 	if start {
 		typ := flags & h265FUTypeMask
-		d.buf = append(append(d.buf[:0], annexBPrefix...), typ<<h265NALTypeShift|payload[0]&h265NALKeepMask, payload[1])
+		d.beginFU([2]byte{typ<<h265NALTypeShift | payload[0]&h265NALKeepMask, payload[1]}, 2)
 		d.pts = stamp
 		d.fuDropped = false
 	}
@@ -99,7 +104,7 @@ func (d *H265Decoder) fu(payload []byte, stamp uint64, seq uint16) bool {
 	}
 	if !start && seq != d.lastSeq+1 {
 		d.fuDropped = true
-		d.buf = d.buf[:0]
+		d.clearFU()
 		return false
 	}
 	data := payload[h265FUHeaderSize:]
@@ -107,7 +112,7 @@ func (d *H265Decoder) fu(payload []byte, stamp uint64, seq uint16) bool {
 		d.gopDropped = true
 		return false
 	}
-	d.buf = append(d.buf, data...)
+	d.appendFU(data)
 	if !end {
 		return start && d.isKeyOrConfig()
 	}

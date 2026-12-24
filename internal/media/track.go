@@ -36,9 +36,10 @@ type Frame struct {
 	PTS            uint64 // 为 0 表示和 DTS 相同
 	Data           []byte
 	Prefix         int
-	Index          int  // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
-	forceKey       bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
-	lengthPrefixed bool // Data 引用一条已经校验长度的不可变 AVCC/HVCC NAL
+	Index          int            // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
+	forceKey       bool           // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
+	lengthPrefixed bool           // Data 引用一条已经校验长度的不可变 AVCC/HVCC NAL
+	fragmented     *fragmentedNAL // RTP分片只在实际消费时恢复连续NAL
 }
 
 // FrameRef 只保存一份已分发帧的不可变元数据；每个订阅队列仅存引用，容量和慢端处理规则不变。
@@ -65,6 +66,9 @@ func (f Frame) TrackIndex() int {
 
 // Payload 返回去掉前缀的数据。
 func (f Frame) Payload() []byte {
+	if f.fragmented != nil {
+		return f.fragmented.annexB()[4:]
+	}
 	if f.Prefix < 0 || f.Prefix > len(f.Data) {
 		return nil
 	}
@@ -79,6 +83,9 @@ func NewLengthPrefixedNAL(codec CodecID, dts, pts uint64, data []byte) Frame {
 
 // AppendAnnexB 把帧按原有起始码语义追加；仅长度前缀引用替换为四字节起始码。
 func (f Frame) AppendAnnexB(dst []byte) []byte {
+	if f.fragmented != nil {
+		return append(dst, f.fragmented.annexB()...)
+	}
 	if f.lengthPrefixed {
 		dst = append(dst, annexBStartCode...)
 		return append(dst, f.Payload()...)
@@ -88,6 +95,9 @@ func (f Frame) AppendAnnexB(dst []byte) []byte {
 
 // AnnexBData 在需要真实起始码时才生成一份连续字节，其他帧保留原样。
 func (f Frame) AnnexBData() []byte {
+	if f.fragmented != nil {
+		return f.fragmented.annexB()
+	}
 	if !f.lengthPrefixed {
 		return f.Data
 	}
@@ -98,12 +108,19 @@ func (f Frame) AnnexBData() []byte {
 func (f Frame) withAnnexB() Frame {
 	f.Data = f.AnnexBData()
 	f.lengthPrefixed = false
+	f.fragmented = nil
 	return f
 }
 
 // nalByte 返回 NAL 单元的第 i 个字节（0 是 NAL 头），不够长返回 0。
 // 官方直接读内存，短帧会读到越界数据；这里按 0 处理，不会 panic。
 func (f Frame) nalByte(i int) byte {
+	if f.fragmented != nil {
+		if i < len(f.fragmented.preview) {
+			return f.fragmented.preview[i]
+		}
+		return 0
+	}
 	p := f.Payload()
 	if i >= len(p) {
 		return 0

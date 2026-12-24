@@ -152,9 +152,9 @@ func (tr *transport) initReceiver(s *session) error {
 	rec.track, err = tr.desc.DecodeTrack(info.CodecID)
 	switch info.CodecID {
 	case media.CodecH264:
-		rec.video = rtp.NewH264Decoder()
+		rec.video = rtp.NewOwnedH264Decoder()
 	case media.CodecH265:
-		rec.video = rtp.NewH265Decoder()
+		rec.video = rtp.NewOwnedH265Decoder()
 	case media.CodecAAC:
 		rec.audio = rtp.NewAACDecoder()
 	}
