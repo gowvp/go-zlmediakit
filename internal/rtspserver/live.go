@@ -258,6 +258,7 @@ func (rec *receiver) Input(media.Frame) ([]media.Frame, error) {
 }
 
 // SubscribePackets 暴露只读的原生 RTP 订阅，让转推保留现有分片和时间戳。
+// 包队列必须至少容纳一个合并写的合法最大批次，避免调度尚未轮到读者就误踢。
 func (l *live) SubscribePackets() ([]*rtsp.SDPTrack, *ring.Subscriber[*rtp.Packet]) {
-	return l.tracks, l.packets.Subscribe(ring.SubOptions{})
+	return l.tracks, l.packets.Subscribe(ring.SubOptions{QueueSize: maxCachedPackets})
 }

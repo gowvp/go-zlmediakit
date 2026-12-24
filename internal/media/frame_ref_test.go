@@ -7,7 +7,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 )
 
-// TestFrameRefQueueCapacityAndOwnership 确保小引用队列保留原4096项容量、慢端和共享元数据语义。
+// TestFrameRefQueueCapacityAndOwnership 确保小引用队列遵循默认实时队列容量、慢端和共享元数据语义。
 func TestFrameRefQueueCapacityAndOwnership(t *testing.T) {
 	r := ring.New[FrameRef](32, 1, nil)
 	defer r.Close()
@@ -35,7 +35,7 @@ func TestFrameRefQueueCapacityAndOwnership(t *testing.T) {
 	}
 }
 
-// BenchmarkFrameQueueAllocation 比较相同4096项订阅队列的实际分配量，不缩容量。
+// BenchmarkFrameQueueAllocation 比较相同默认容量订阅队列的实际分配量，不缩容量。
 func BenchmarkFrameQueueAllocation(b *testing.B) {
 	b.Run("value", func(b *testing.B) {
 		r := ring.New[Frame](32, 1, nil)

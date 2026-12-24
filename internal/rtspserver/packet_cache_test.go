@@ -252,3 +252,25 @@ func TestPacketCacheWriteToKeepsGopStart(t *testing.T) {
 		t.Fatalf("GOP 缓存应从 120 开始且首条为关键帧，实际 %v 首条 Key=%v", stamps, len(cached) > 0 && cached[0].Key)
 	}
 }
+
+// TestLiveSubscriberAcceptsMaximumBatch 确认合法单批1024包即使读者尚未获调度也不会被误判成慢端。
+func TestLiveSubscriberAcceptsMaximumBatch(t *testing.T) {
+	l := &live{packets: ring.New[*rtp.Packet](ring.DefaultMaxSize, ring.DefaultMaxGop, nil)}
+	defer l.packets.Close()
+	_, sub := l.SubscribePackets()
+	defer sub.Close()
+	pkts := make([]*rtp.Packet, maxCachedPackets)
+	for i := range pkts {
+		pkts[i] = testPacket(media.TrackVideo, uint32(i))
+	}
+	l.packets.WriteBatch(pkts, true)
+	if sub.Err() != nil || len(sub.C()) != maxCachedPackets {
+		t.Fatalf("合法批次未完整入队：%v %d", sub.Err(), len(sub.C()))
+	}
+	for i, p := range pkts {
+		item := <-sub.C()
+		if item.Data != p || item.Key != (i == 0) || item.More != (i+1 < len(pkts)) {
+			t.Fatalf("批次语义改变：%d", i)
+		}
+	}
+}

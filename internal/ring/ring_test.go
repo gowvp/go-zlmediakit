@@ -455,3 +455,39 @@ func TestWriteBatchEdge(t *testing.T) {
 		t.Fatal("关闭后仍写入了缓存")
 	}
 }
+
+// TestDefaultQueue512 验证默认实时队列缩减后仍能完整逐项投递，明示大容量不受影响。
+func TestDefaultQueue512(t *testing.T) {
+	r := New[int](100, 1, nil)
+	defer r.Close()
+	r.Write(99, true)
+	def := r.Subscribe(SubOptions{})
+	defer def.Close()
+	large := r.Subscribe(SubOptions{NoCache: true, QueueSize: 1024})
+	defer large.Close()
+	if def.ReplayLen() != 1 || cap(def.C()) != 513 || cap(large.C()) != 1024 {
+		t.Fatalf("默认容量、重放或显式容量改变: %d %d %d", def.ReplayLen(), cap(def.C()), cap(large.C()))
+	}
+	if v := <-def.C(); !v.Key || v.Data != 99 {
+		t.Fatal("关键帧重放丢失")
+	}
+	// 已读完重放项，它在 channel 中与实时队列共用槽位；此次不调度读者，填至其实际容量。
+	for i := range cap(def.C()) {
+		r.Write(i, false)
+	}
+	if def.Err() != nil {
+		t.Fatalf("正常队列提前被踢: %v", def.Err())
+	}
+	r.Write(513, false)
+	if def.Err() != ErrSlowSubscriber || large.Err() != nil {
+		t.Fatal("慢端隔离或显式覆盖失效")
+	}
+	for i := range cap(def.C()) {
+		if v := <-def.C(); v.Data != i {
+			t.Fatalf("顺序错误 %d", i)
+		}
+	}
+	if _, ok := <-def.C(); ok {
+		t.Fatal("慢端未关闭")
+	}
+}

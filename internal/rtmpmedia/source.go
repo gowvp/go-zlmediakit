@@ -692,7 +692,8 @@ func (s *Stream) Subscribe() rtmp.Subscription {
 	if s.proxyRing == nil {
 		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
 	}
-	return s.proxyRing.Subscribe(ring.SubOptions{})
+	// 包队列必须至少装下一个最大合并写批次。
+	return s.proxyRing.Subscribe(ring.SubOptions{QueueSize: maxCachedPackets})
 }
 
 // Stop 结束推流连接。hold 大于 0 且流已经登记时，流再保留这么长时间等待同一个推流器接管，到时没人接管就注销；

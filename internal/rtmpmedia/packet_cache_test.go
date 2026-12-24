@@ -372,3 +372,31 @@ func TestStreamMergeWrite_popBatchCount(t *testing.T) {
 		t.Fatalf("超出容量后仍有 %d 包", len(got))
 	}
 }
+
+// TestStreamSubscriberAcceptsMaximumBatch 验证最大合并写批次可整体入队，不必等读者被调度。
+func TestStreamSubscriberAcceptsMaximumBatch(t *testing.T) {
+	var ms atomic.Int32
+	ms.Store(300)
+	pub, sub := publishMerge(t, mergeRegistry(&ms), "queue-max")
+	defer pub.Stop(0)
+	defer sub.Close()
+	// 重新订阅时先取走历史包，便于独立验证实时队列。
+	for len(sub.C()) > 0 {
+		<-sub.C()
+	}
+	s := pub.(*Publisher).stream
+	batch := make([]*rtmp.Packet, maxCachedPackets)
+	for i := range batch {
+		batch[i] = &rtmp.Packet{Type: rtmp.TypeVideo, Timestamp: uint32(i), Payload: w.H264Inter()}
+	}
+	s.proxyRing.WriteBatch(batch, true)
+	if len(sub.C()) != maxCachedPackets {
+		t.Fatalf("合法批次只入队%d", len(sub.C()))
+	}
+	for i, p := range batch {
+		item, ok := <-sub.C()
+		if !ok || item.Data != p || item.More != (i+1 < len(batch)) {
+			t.Fatalf("RTMP批次语义改变：%d", i)
+		}
+	}
+}

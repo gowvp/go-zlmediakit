@@ -17,7 +17,7 @@ const (
 	// DefaultMaxGop 是缓存 GOP 个数上限的常用默认值（官方版 RingBuffer 的默认值）。
 	DefaultMaxGop = 1
 	// DefaultQueueSize 是订阅者实时数据队列的默认长度；重放的缓存数据另外占位，不占用这个长度。
-	DefaultQueueSize = 4096
+	DefaultQueueSize = 512
 )
 
 var (

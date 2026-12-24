@@ -176,7 +176,7 @@ func (s *session) waitNextPacket() bool {
 		return false
 	}
 	if s.stream.packets != nil {
-		sub := s.stream.packets.Subscribe(ring.SubOptions{NoCache: true})
+		sub := s.stream.packets.Subscribe(ring.SubOptions{NoCache: true, QueueSize: maxCachedPackets})
 		defer sub.Close()
 		select {
 		case <-s.ctx.Done():
@@ -239,7 +239,7 @@ func (s *session) prepareDirectPlay() (*ring.Subscriber[*rtp.Packet], []ring.Ite
 	if s.stream == nil || s.stream.packets == nil {
 		return nil, nil, nil
 	}
-	sub := s.stream.packets.Subscribe(ring.SubOptions{MaxGop: 1})
+	sub := s.stream.packets.Subscribe(ring.SubOptions{MaxGop: 1, QueueSize: maxCachedPackets})
 	var prefix []ring.Item[*rtp.Packet]
 	firstPkts := map[media.TrackType]*rtp.Packet{}
 	for range sub.ReplayLen() {
@@ -348,7 +348,7 @@ func (s *session) sendLoop(ctx context.Context) {
 		s.sendFrames(ctx)
 		return
 	}
-	opts := ring.SubOptions{MaxGop: 1}
+	opts := ring.SubOptions{MaxGop: 1, QueueSize: maxCachedPackets}
 	sub := s.stream.packets.Subscribe(opts)
 	defer sub.Close()
 	for {
