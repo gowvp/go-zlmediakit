@@ -52,12 +52,11 @@ func (d *h264Decoder) Input(pkt *rtmp.Packet) error {
 	cts := readCTS24(p[2:5])
 	pts := uint64(max(0, int64(pkt.Timestamp)+int64(cts)))
 	dts := uint64(pkt.Timestamp)
-	splitNALUSize(p[5:], func(nal []byte) {
-		if len(nal) == 0 {
+	splitNALUSize(p[5:], func(unit []byte) {
+		if len(unit) == 4 {
 			return
 		}
-		data := append([]byte{0, 0, 0, 1}, nal...)
-		fr := media.Frame{Codec: media.CodecH264, DTS: dts, PTS: pts, Data: data, Prefix: 4}
+		fr := rtmpNALFrame(media.CodecH264, dts, pts, unit, cap(p))
 		out, err := d.track.Input(fr)
 		if err != nil {
 			return

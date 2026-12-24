@@ -117,7 +117,7 @@ func (s *psSink) writePS(sid int, f media.Frame, key bool) bool {
 	if f.PTS == 0 {
 		f.PTS = f.DTS
 	}
-	data, err := s.mux.Input(sid, flags, int64(f.PTS*90), int64(f.DTS*90), f.Data)
+	data, err := s.mux.Input(sid, flags, int64(f.PTS*90), int64(f.DTS*90), f.AnnexBData())
 	if err != nil {
 		return false
 	}

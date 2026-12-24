@@ -372,7 +372,7 @@ func (p *Process) AddTrackCompleted() {
 func (p *Process) InputFrame(f media.Frame) bool {
 	p.dts = f.DTS
 	if p.dumpVideo != nil && f.Codec.TrackType() == media.TrackVideo {
-		if _, err := p.dumpVideo.Write(f.Data); err != nil {
+		if _, err := p.dumpVideo.Write(f.AnnexBData()); err != nil {
 			slog.Warn("写 .video dump 文件失败", "err", err)
 		}
 	}

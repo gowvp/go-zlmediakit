@@ -109,6 +109,7 @@ func (t *H264Track) Input(f Frame) ([]Frame, error) {
 	if typ := f.nalType(); (typ == h264NALBP || typ == h264NALIDR) && t.ready() {
 		return t.input(f), nil
 	}
+	f = f.withAnnexB()
 	var out []Frame
 	splitAnnexB(f.Data, f.Prefix, func(sub []byte, prefix int) {
 		out = append(out, t.input(Frame{Codec: f.Codec, DTS: f.DTS, PTS: f.PTS, Data: sub, Prefix: prefix})...)
@@ -252,6 +253,7 @@ func (t *H265Track) Input(f Frame) ([]Frame, error) {
 	if !f.IsConfig() && f.nalType() != h265NALSEIPrefix && t.ready() {
 		return t.input(f), nil
 	}
+	f = f.withAnnexB()
 	var out []Frame
 	splitAnnexB(f.Data, f.Prefix, func(sub []byte, prefix int) {
 		out = append(out, t.input(Frame{Codec: f.Codec, DTS: f.DTS, PTS: f.PTS, Data: sub, Prefix: prefix})...)

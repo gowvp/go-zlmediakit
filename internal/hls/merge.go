@@ -65,13 +65,13 @@ func (m *frameMerger) flush() *mergedFrame {
 		out.pts = out.dts
 	}
 	if len(m.cache) == 1 {
-		out.data = back.Data
+		out.data = back.AnnexBData()
 	} else {
 		for _, f := range m.cache {
 			if f.Prefix == 0 {
 				out.data = append(out.data, startCode4...)
 			}
-			out.data = append(out.data, f.Data...)
+			out.data = f.AppendAnnexB(out.data)
 			out.key = out.key || f.IsKey()
 		}
 	}

@@ -216,15 +216,27 @@ func appendNALUSize(buf []byte, nals ...[]byte) []byte {
 	return buf
 }
 
-// splitNALUSize 按 4 字节长度前缀拆分 NAL，fn 对每个 NAL 调用一次；畸形数据静默停止。
-func splitNALUSize(data []byte, fn func(nal []byte)) {
+// splitNALUSize 按 4 字节长度前缀拆分 NAL，回调保留前缀且限制单元切片容量；畸形数据静默停止。
+func splitNALUSize(data []byte, fn func(unit []byte)) {
 	for len(data) >= 4 {
 		l := int(binary.BigEndian.Uint32(data))
-		data = data[4:]
-		if l < 0 || l > len(data) {
+		if l < 0 || l > len(data)-4 {
 			return
 		}
-		fn(data[:l])
-		data = data[l:]
+		end := l + 4
+		fn(data[:end:end])
+		data = data[end:]
 	}
+}
+
+// rtmpNALFrame 避免直通 RTMP GOP 与跨协议 GOP 保存同一 NAL 的两份大载荷。
+// 小切片不保留超过其两倍的底层消息分配，防止极大包中单个小 NAL 延长整个包的寿命。
+func rtmpNALFrame(codec media.CodecID, dts, pts uint64, unit []byte, backingCap int) media.Frame {
+	if len(unit) >= (backingCap+1)/2 {
+		return media.NewLengthPrefixedNAL(codec, dts, pts, unit)
+	}
+	data := make([]byte, len(unit))
+	data[3] = 1
+	copy(data[4:], unit[4:])
+	return media.Frame{Codec: codec, DTS: dts, PTS: pts, Data: data, Prefix: 4}
 }

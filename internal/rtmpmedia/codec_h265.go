@@ -54,7 +54,7 @@ func (d *h265Decoder) Input(pkt *rtmp.Packet) error {
 	}
 	cts := readCTS24(p[2:5])
 	pts := uint64(max(0, int64(pkt.Timestamp)+int64(cts)))
-	return d.emitNALUs(p[5:], uint64(pkt.Timestamp), pts)
+	return d.emitNALUs(p[5:], uint64(pkt.Timestamp), pts, cap(p))
 }
 
 // inputEnhanced 解析 Enhanced RTMP H.265 视频包。
@@ -83,7 +83,7 @@ func (d *h265Decoder) inputEnhanced(pkt *rtmp.Packet, info videoPacketInfo) erro
 		if len(data) < 4 {
 			return nil
 		}
-		return d.emitNALUs(data, uint64(pkt.Timestamp), pts)
+		return d.emitNALUs(data, uint64(pkt.Timestamp), pts, cap(p))
 	case 2: // seq end：仅含头、无体的包会让官方推流中断（见金样 header_only_packet）
 		if len(p) <= enhancedHeaderSize {
 			return errBadPacket
@@ -94,14 +94,13 @@ func (d *h265Decoder) inputEnhanced(pkt *rtmp.Packet, info videoPacketInfo) erro
 	}
 }
 
-// emitNALUs 把长度前缀 NAL 列表解成带起始码的帧并交给轨道。
-func (d *h265Decoder) emitNALUs(data []byte, dts, pts uint64) error {
-	splitNALUSize(data, func(nal []byte) {
-		if len(nal) == 0 {
+// emitNALUs 校验长度前缀 NAL 列表，把不可变载荷视图或独立帧交给轨道。
+func (d *h265Decoder) emitNALUs(data []byte, dts, pts uint64, backingCap int) error {
+	splitNALUSize(data, func(unit []byte) {
+		if len(unit) == 4 {
 			return
 		}
-		buf := append([]byte{0, 0, 0, 1}, nal...)
-		fr := media.Frame{Codec: media.CodecH265, DTS: dts, PTS: pts, Data: buf, Prefix: 4}
+		fr := rtmpNALFrame(media.CodecH265, dts, pts, unit, backingCap)
 		out, err := d.track.Input(fr)
 		if err != nil {
 			return

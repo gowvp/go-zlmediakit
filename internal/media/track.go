@@ -27,16 +27,18 @@ const (
 // annexBStartCode 是官方 createConfigFrame 给补发的配置帧加的 4 字节起始码。
 var annexBStartCode = []byte{0, 0, 0, 1}
 
-// Frame 是一帧媒体数据。Data 含前缀：视频是起始码（3 或 4 字节，Prefix 记长度），
-// AAC 是 7 字节 ADTS 头；没有前缀的帧 Prefix 为 0。这样和官方的 Frame 一样，既能表示整包也能表示拆开的 NAL。
+// Frame 是一帧媒体数据。Data 含前缀：视频通常是起始码（3 或 4 字节，Prefix 记长度），
+// 也可引用已验证的 RTMP 四字节长度前缀 NAL；需 Annex-B 的输出使用 AnnexBData/AppendAnnexB。
+// AAC 是 7 字节 ADTS 头；没有前缀的帧 Prefix 为 0。Data 在分发后不可修改。
 type Frame struct {
-	Codec    CodecID
-	DTS      uint64
-	PTS      uint64 // 为 0 表示和 DTS 相同
-	Data     []byte
-	Prefix   int
-	Index    int  // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
-	forceKey bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
+	Codec          CodecID
+	DTS            uint64
+	PTS            uint64 // 为 0 表示和 DTS 相同
+	Data           []byte
+	Prefix         int
+	Index          int  // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
+	forceKey       bool // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
+	lengthPrefixed bool // Data 引用一条已经校验长度的不可变 AVCC/HVCC NAL
 }
 
 // FrameRef 只保存一份已分发帧的不可变元数据；每个订阅队列仅存引用，容量和慢端处理规则不变。
@@ -67,6 +69,36 @@ func (f Frame) Payload() []byte {
 		return nil
 	}
 	return f.Data[f.Prefix:]
+}
+
+// NewLengthPrefixedNAL 共享一条已校验四字节长度前缀的 H264/H265 NAL。
+// 调用方持有并转移不可变的底层存储；不得在帧释放之前重用或修改。
+func NewLengthPrefixedNAL(codec CodecID, dts, pts uint64, data []byte) Frame {
+	return Frame{Codec: codec, DTS: dts, PTS: pts, Data: data, Prefix: 4, lengthPrefixed: true}
+}
+
+// AppendAnnexB 把帧按原有起始码语义追加；仅长度前缀引用替换为四字节起始码。
+func (f Frame) AppendAnnexB(dst []byte) []byte {
+	if f.lengthPrefixed {
+		dst = append(dst, annexBStartCode...)
+		return append(dst, f.Payload()...)
+	}
+	return append(dst, f.Data...)
+}
+
+// AnnexBData 在需要真实起始码时才生成一份连续字节，其他帧保留原样。
+func (f Frame) AnnexBData() []byte {
+	if !f.lengthPrefixed {
+		return f.Data
+	}
+	return f.AppendAnnexB(make([]byte, 0, len(f.Data)))
+}
+
+// withAnnexB 用于可能包含多 NAL 的旧拆分路径，保持原有首码及异常数据行为。
+func (f Frame) withAnnexB() Frame {
+	f.Data = f.AnnexBData()
+	f.lengthPrefixed = false
+	return f
 }
 
 // nalByte 返回 NAL 单元的第 i 个字节（0 是 NAL 头），不够长返回 0。
