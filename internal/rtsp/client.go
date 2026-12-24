@@ -101,7 +101,7 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 		return err
 	}
 	receiver.mux = rtmpmedia.NewMuxer(rtmpmedia.Config{DirectProxy: true}, func(pkt *rtmp.Packet) {
-		if err := sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.Payload); err != nil {
+		if err := sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.PayloadBytes()); err != nil {
 			cancel(err)
 		}
 	})

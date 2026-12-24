@@ -92,13 +92,13 @@ func checkReplayIDR(t *testing.T, sub rtmp.Subscription, want uint32) {
 		t.Fatal("冷首订阅未原子重放历史 GOP")
 	}
 	p := (<-sub.C()).Data
-	if !p.IsVideoKeyFrame() || p.Timestamp != want || !bytes.Contains(p.Payload, w.H264Key()[9:]) {
-		t.Fatalf("历史首帧错误 timestamp=%d payload=%x", p.Timestamp, p.Payload)
+	if !p.IsVideoKeyFrame() || p.Timestamp != want || !bytes.Contains(p.PayloadBytes(), w.H264Key()[9:]) {
+		t.Fatalf("历史首帧错误 timestamp=%d payload=%x", p.Timestamp, p.PayloadBytes())
 	}
 	// 历史中已经完整的后续 P 帧也必须保留。
 	p = (<-sub.C()).Data
-	if p.Timestamp != want+40 || !bytes.Contains(p.Payload, w.H264Inter()[9:]) {
-		t.Fatalf("历史 P 帧错误 timestamp=%d payload=%x", p.Timestamp, p.Payload)
+	if p.Timestamp != want+40 || !bytes.Contains(p.PayloadBytes(), w.H264Inter()[9:]) {
+		t.Fatalf("历史 P 帧错误 timestamp=%d payload=%x", p.Timestamp, p.PayloadBytes())
 	}
 }
 
@@ -107,7 +107,7 @@ func checkReplayLive(t *testing.T, sub rtmp.Subscription, want uint32) {
 	t.Helper()
 	select {
 	case item := <-sub.C():
-		if item.Data.Timestamp != want || !bytes.Contains(item.Data.Payload, w.H264Inter()[9:]) {
+		if item.Data.Timestamp != want || !bytes.Contains(item.Data.PayloadBytes(), w.H264Inter()[9:]) {
 			t.Fatalf("重放与实时不连续: %v", item.Data)
 		}
 	default:
@@ -222,8 +222,8 @@ func TestRTSPColdReplayAAC(t *testing.T) {
 	var key, audio bool
 	for range sub.ReplayLen() {
 		p := (<-sub.C()).Data
-		key = key || p.Type == rtmp.TypeVideo && p.Timestamp == 1000 && bytes.Contains(p.Payload, w.H264Key()[9:])
-		audio = audio || p.Type == rtmp.TypeAudio && p.Timestamp == 1010 && bytes.Equal(p.Payload[2:], w.AACFrame()[2:])
+		key = key || p.Type == rtmp.TypeVideo && p.Timestamp == 1000 && bytes.Contains(p.PayloadBytes(), w.H264Key()[9:])
+		audio = audio || p.Type == rtmp.TypeAudio && p.Timestamp == 1010 && bytes.Equal(p.PayloadBytes()[2:], w.AACFrame()[2:])
 	}
 	if !key || !audio {
 		t.Fatalf("双轨历史不完整 key=%t audio=%t", key, audio)
@@ -262,7 +262,7 @@ func TestRTSPColdReplayHEVC(t *testing.T) {
 		t.Fatal("H265未重放历史")
 	}
 	p := (<-sub.C()).Data
-	if !p.IsVideoKeyFrame() || p.Timestamp != 1000 || !bytes.Contains(p.Payload, w.H265IDR()) {
+	if !p.IsVideoKeyFrame() || p.Timestamp != 1000 || !bytes.Contains(p.PayloadBytes(), w.H265IDR()) {
 		t.Fatalf("H265历史错误 timestamp=%d", p.Timestamp)
 	}
 }

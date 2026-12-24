@@ -38,7 +38,7 @@ func (s *sourceReader) ReadPacket(ctx context.Context) (uint8, uint32, []byte, e
 	if len(s.config) > 0 {
 		pkt := s.config[0]
 		s.config = s.config[1:]
-		return pkt.Type, pkt.Timestamp, pkt.Payload, nil
+		return pkt.Type, pkt.Timestamp, pkt.PayloadBytes(), nil
 	}
 	select {
 	case <-ctx.Done():
@@ -52,7 +52,7 @@ func (s *sourceReader) ReadPacket(ctx context.Context) (uint8, uint32, []byte, e
 			return 0, 0, nil, err
 		}
 		pkt := item.Data
-		return pkt.Type, pkt.Timestamp, pkt.Payload, nil
+		return pkt.Type, pkt.Timestamp, pkt.PayloadBytes(), nil
 	}
 }
 

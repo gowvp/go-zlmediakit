@@ -73,7 +73,8 @@ func TestRTMPFinalBodyExact(t *testing.T) {
 	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265} {
 		for _, enhanced := range []bool{false, true} {
 			t.Run(map[media.CodecID]string{media.CodecH264: "H264", media.CodecH265: "H265"}[codec]+map[bool]string{false: "/legacy", true: "/enhanced"}[enhanced], func(t *testing.T) {
-				checkFinalBody(t, codec, enhanced)
+				checkFinalBody(t, codec, enhanced, false)
+				checkFinalBody(t, codec, enhanced, true)
 			})
 		}
 	}
@@ -81,11 +82,19 @@ func TestRTMPFinalBodyExact(t *testing.T) {
 
 // checkFinalBody 检查序列头、完整AU边界、每包字节及底层容量均保持预期。
 // 允许超长：同一真实多NAL输入的序列头、合成偏移和两包字节需要连续验证。
-func checkFinalBody(t *testing.T, codec media.CodecID, enhanced bool) {
+func checkFinalBody(t *testing.T, codec media.CodecID, enhanced, segmented bool) {
 	t.Helper()
 	track, key, inter := finalBodyTrack(codec)
 	var packets []*rtmp.Packet
 	e := finalBodyEncoder(track, enhanced, func(p *rtmp.Packet) { packets = append(packets, p) })
+	if segmented {
+		switch v := e.(type) {
+		case *h264Encoder:
+			v.segmented = true
+		case *h265Encoder:
+			v.segmented = true
+		}
+	}
 	e.MakeConfig()
 	config := track.(interface{ ConfigFrames() []media.Frame }).ConfigFrames()
 	var nals [][]byte
@@ -118,11 +127,15 @@ func checkFinalBody(t *testing.T, codec media.CodecID, enhanced bool) {
 	checkSequenceHeader(t, track, enhanced, packets[0])
 	want := [][]byte{oldVideoBody(codec, enhanced, true, 20, nals), oldVideoBody(codec, enhanced, false, -10, [][]byte{inter})}
 	for i, p := range packets[1:] {
-		if !bytes.Equal(p.Payload, want[i]) || p.Timestamp != uint32(100+i*40) || p.IsVideoKeyFrame() != (i == 0) {
+		if segmented && p.Payload != nil {
+			t.Fatal("派生包在连续消费者到来前提前物化")
+		}
+		body := p.PayloadBytes()
+		if !bytes.Equal(body, want[i]) || p.Timestamp != uint32(100+i*40) || p.IsVideoKeyFrame() != (i == 0) {
 			t.Fatalf("实际媒体包不一致 i=%d", i)
 		}
-		if cap(p.Payload) != len(p.Payload) {
-			t.Errorf("最终body保留额外容量 len=%d cap=%d", len(p.Payload), cap(p.Payload))
+		if cap(body) != len(body) {
+			t.Errorf("最终body保留额外容量 len=%d cap=%d", len(body), cap(body))
 		}
 	}
 }

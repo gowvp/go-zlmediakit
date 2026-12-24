@@ -35,7 +35,7 @@ func WriteFileHeader(w io.Writer, haveVideo, haveAudio bool) error {
 
 // WriteTag 把一个 RTMP 包打成 FLV 标签（11 字节头 + 负载 + PreviousTagSize），类型与官方 FlvMuxer 一致。
 func WriteTag(w io.Writer, pkt *rtmp.Packet) error {
-	body := pkt.Payload
+	body := pkt.PayloadBytes()
 	typ := pkt.Type
 	if typ == rtmp.TypeData {
 		typ = typeScriptData

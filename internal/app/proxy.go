@@ -178,9 +178,9 @@ type httpPull struct {
 func (h httpPull) Run(ctx context.Context, sink proxy.MediaSink) error {
 	return flv.NewPlayer(h.client).Play(ctx, h.raw, func(p *rtmp.Packet) error {
 		if p.Type != rtmp.TypeData {
-			return sink.WritePacket(p.Type, p.Timestamp, p.Payload)
+			return sink.WritePacket(p.Type, p.Timestamp, p.PayloadBytes())
 		}
-		values, err := rtmp.DecodeAMF0(p.Payload)
+		values, err := rtmp.DecodeAMF0(p.PayloadBytes())
 		if err != nil {
 			return err
 		}

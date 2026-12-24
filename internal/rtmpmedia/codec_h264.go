@@ -24,7 +24,7 @@ func (d *h264Decoder) Track() media.Track { return d.track }
 // Input 处理一条视频 RTMP 包。
 // 允许超长：需要分流处理序列头参数集解包与带时间戳视频 NALU 切帧输出。
 func (d *h264Decoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	if isConfigPayload(rtmp.TypeVideo, p) {
 		if len(p) <= 5 {
 			return nil
@@ -72,11 +72,12 @@ func (d *h264Decoder) Input(pkt *rtmp.Packet) error {
 
 // h264Encoder 把 H.264 帧封装成传统 RTMP 视频包。
 type h264Encoder struct {
-	track    *media.H264Track
-	merger   nalMerger
-	enhanced bool
-	out      func(*rtmp.Packet)
-	sentCfg  bool
+	track     *media.H264Track
+	merger    nalMerger
+	enhanced  bool
+	segmented bool
+	out       func(*rtmp.Packet)
+	sentCfg   bool
 }
 
 // newH264Encoder 创建 H.264 RTMP 封包器。
@@ -116,17 +117,17 @@ func (e *h264Encoder) RemakeConfig() {
 
 // Input 编码一帧。
 func (e *h264Encoder) Input(f media.Frame) error {
-	e.merger.input(&f, videoHeaderSize(e.enhanced), e.emitMerged)
+	e.merger.input(&f, videoHeaderSize(e.enhanced), e.segmented, e.emitMerged)
 	return nil
 }
 
 // Flush 刷出合并中的视频。
 func (e *h264Encoder) Flush() {
-	e.merger.input(nil, videoHeaderSize(e.enhanced), e.emitMerged)
+	e.merger.input(nil, videoHeaderSize(e.enhanced), e.segmented, e.emitMerged)
 }
 
 // emitMerged 把合并后的 NAL 负载封成传统或 Enhanced H.264 RTMP 视频包。
-func (e *h264Encoder) emitMerged(dts, pts uint64, body []byte, key bool) {
-	writeVideoBodyHeader(body, e.enhanced, rtmpCodecH264, 0x61766331, int32(int64(pts)-int64(dts)), key)
-	e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
+func (e *h264Encoder) emitMerged(dts, pts uint64, body videoBody, key bool) {
+	writeVideoBodyHeader(body.header, e.enhanced, rtmpCodecH264, 0x61766331, int32(int64(pts)-int64(dts)), key)
+	e.out(body.packet(uint32(dts)))
 }

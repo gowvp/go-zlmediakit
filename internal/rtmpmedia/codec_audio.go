@@ -28,7 +28,7 @@ func (d *aacDecoder) Track() media.Track { return d.track }
 
 // Input 处理一条 AAC RTMP 包并输出帧。
 func (d *aacDecoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	if len(p) < 2 {
 		return nil
 	}
@@ -108,7 +108,7 @@ func (d *rawAudioDecoder) Track() media.Track { return d.track }
 
 // Input 处理 G.711 和 MP3 的单字节头音频包。
 func (d *rawAudioDecoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	if len(p) < 2 {
 		return nil
 	}
@@ -173,7 +173,7 @@ func (d *opusDecoder) Track() media.Track { return d.track }
 // Input 处理 Opus RTMP 包（Enhanced 或国内扩展）。
 // 允许超长：需分支处理 Enhanced FourCC 与国内 AAC 头包装两条路径。
 func (d *opusDecoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	if len(p) < 1 {
 		return nil
 	}

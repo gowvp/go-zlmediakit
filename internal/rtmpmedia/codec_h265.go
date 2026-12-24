@@ -26,7 +26,7 @@ func (d *h265Decoder) Track() media.Track { return d.track }
 
 // Input 处理视频 RTMP 包。
 func (d *h265Decoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	info := parseVideoPayload(p)
 	if info.codec == media.CodecH265 {
 		d.info, d.hasInfo, d.enhanced = info, true, info.enhanced
@@ -59,7 +59,7 @@ func (d *h265Decoder) Input(pkt *rtmp.Packet) error {
 
 // inputEnhanced 解析 Enhanced RTMP H.265 视频包。
 func (d *h265Decoder) inputEnhanced(pkt *rtmp.Packet, info videoPacketInfo) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	switch info.pktType {
 	case rtmpPktSeqStart:
 		if len(p) <= enhancedHeaderSize {
@@ -134,11 +134,12 @@ func (d *h265Decoder) emitHVCCConfig(extra []byte) {
 
 // h265Encoder 封装 H.265 为 RTMP 视频包（传统或 Enhanced）。
 type h265Encoder struct {
-	track    *media.H265Track
-	merger   nalMerger
-	enhanced bool
-	out      func(*rtmp.Packet)
-	sentCfg  bool
+	track     *media.H265Track
+	merger    nalMerger
+	enhanced  bool
+	segmented bool
+	out       func(*rtmp.Packet)
+	sentCfg   bool
 }
 
 // newH265Encoder 创建 H.265 RTMP 封包器。
@@ -178,17 +179,17 @@ func (e *h265Encoder) RemakeConfig() {
 
 // Input 编码一帧。
 func (e *h265Encoder) Input(f media.Frame) error {
-	e.merger.input(&f, videoHeaderSize(e.enhanced), e.emitMerged)
+	e.merger.input(&f, videoHeaderSize(e.enhanced), e.segmented, e.emitMerged)
 	return nil
 }
 
 // Flush 刷出合并缓存。
 func (e *h265Encoder) Flush() {
-	e.merger.input(nil, videoHeaderSize(e.enhanced), e.emitMerged)
+	e.merger.input(nil, videoHeaderSize(e.enhanced), e.segmented, e.emitMerged)
 }
 
 // emitMerged 在已分配的最终包体上填写传统或 Enhanced H.265 视频头。
-func (e *h265Encoder) emitMerged(dts, pts uint64, body []byte, key bool) {
-	writeVideoBodyHeader(body, e.enhanced, rtmpCodecH265, fourccHEVC, int32(int64(pts)-int64(dts)), key)
-	e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
+func (e *h265Encoder) emitMerged(dts, pts uint64, body videoBody, key bool) {
+	writeVideoBodyHeader(body.header, e.enhanced, rtmpCodecH265, fourccHEVC, int32(int64(pts)-int64(dts)), key)
+	e.out(body.packet(uint32(dts)))
 }

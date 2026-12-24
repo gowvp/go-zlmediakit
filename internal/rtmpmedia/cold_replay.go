@@ -285,7 +285,7 @@ func (s *Stream) replayConfigMatches() bool {
 // matchSequenceHeader 比较同一编码的完整已发布序列头内容。
 func matchSequenceHeader(configs []*rtmp.Packet, typ uint8, prefix int, extra []byte) bool {
 	for _, c := range configs {
-		if c.Type == typ && len(c.Payload) > prefix && len(extra) > 0 && bytes.Equal(c.Payload[prefix:], extra) {
+		if c.Type == typ && c.PayloadLen() > prefix && len(extra) > 0 && bytes.Equal(c.PayloadBytes()[prefix:], extra) {
 			return true
 		}
 	}

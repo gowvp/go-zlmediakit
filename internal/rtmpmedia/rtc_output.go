@@ -49,6 +49,15 @@ func (o *rtcOutput) AddTrackCompleted() {
 	s := o.stream
 	origin := o.parent.Origin()
 	s.mediaSrc.SetOrigin(origin)
+	// 只对RTSP直播派生H264/H265输出借用源帧，不改变其他封装器的包体。
+	if origin != nil && origin.Type() == media.OriginRTSPPush && s.mux.supportsColdReplay() {
+		switch e := s.mux.vEnc.(type) {
+		case *h264Encoder:
+			e.segmented = true
+		case *h265Encoder:
+			e.segmented = true
+		}
+	}
 	if s.option.RTMPDemand && origin != nil && origin.Type() == media.OriginRTSPPush && s.mux.supportsColdReplay() {
 		s.bridgeParent = o.parent
 	}

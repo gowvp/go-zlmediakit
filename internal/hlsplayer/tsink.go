@@ -40,7 +40,7 @@ func (d *tsToSink) reset() {
 	d.video, d.audio = nil, nil
 	d.mux = rtmpmedia.NewMuxer(rtmpmedia.Config{DirectProxy: true}, func(pkt *rtmp.Packet) {
 		if d.writeErr == nil {
-			d.writeErr = d.sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.Payload)
+			d.writeErr = d.sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.PayloadBytes())
 		}
 	})
 }

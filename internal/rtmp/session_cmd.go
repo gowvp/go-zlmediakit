@@ -439,13 +439,16 @@ func (s *session) stopPlaying() {
 
 // sendMedia 把一个包转发给播放器：音视频用固定的消息流和块流，数据消息沿用包里记录的。
 func (s *session) sendMedia(p *Packet) error {
+	if p.segmented != nil && s.canWriteSegmented() {
+		return s.sendSegmentedMedia(p)
+	}
 	switch p.Type {
 	case TypeAudio:
-		return s.sendRTMP(p.Type, streamMedia, p.Payload, p.Timestamp, chunkAudio)
+		return s.sendRTMP(p.Type, streamMedia, p.PayloadBytes(), p.Timestamp, chunkAudio)
 	case TypeVideo:
-		return s.sendRTMP(p.Type, streamMedia, p.Payload, p.Timestamp, chunkVideo)
+		return s.sendRTMP(p.Type, streamMedia, p.PayloadBytes(), p.Timestamp, chunkVideo)
 	}
-	return s.sendRTMP(p.Type, p.Stream, p.Payload, p.Timestamp, int(p.ChunkID))
+	return s.sendRTMP(p.Type, p.Stream, p.PayloadBytes(), p.Timestamp, int(p.ChunkID))
 }
 
 // onPlayItem 处理订阅里来的一条数据；订阅被关闭（流结束或播放器太慢被踢）时通知播放器流结束并关闭连接。

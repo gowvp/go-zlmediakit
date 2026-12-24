@@ -67,6 +67,37 @@ func (n *fragmentedNAL) appendPayload(dst []byte) []byte {
 	return n.appendUnmaterialized(dst)
 }
 
+// fillerPayloadBlock 是只读的标准填充内容，分段输出时无需为每条视频帧自行分配。
+var fillerPayloadBlock = func() [4096]byte {
+	var b [4096]byte
+	for i := range b {
+		b[i] = 0xff
+	}
+	return b
+}()
+var fillerPayloadEnd = [1]byte{0x80}
+
+// appendPayloadSpans 追加不可变载荷切片头。物化释放片段列表不会使已借出的载荷失效。
+func (n *fragmentedNAL) appendPayloadSpans(dst [][]byte, headerSpace []byte) [][]byte {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.data != nil {
+		return append(dst, n.data[4:])
+	}
+	// 头部拷入消费者的短头区，避免头切片延长整个NAL对象（及其未来AnnexB物化）的生命周期。
+	copy(headerSpace, n.header[:n.headerLen])
+	dst = append(dst, headerSpace[:n.headerLen])
+	if !n.fillerRun {
+		return append(dst, n.parts...)
+	}
+	for remain := n.size - n.headerLen - 1; remain > 0; {
+		num := min(remain, len(fillerPayloadBlock))
+		dst = append(dst, fillerPayloadBlock[:num])
+		remain -= num
+	}
+	return append(dst, fillerPayloadEnd[:])
+}
+
 // appendUnmaterialized 直接恢复分片NAL及无损填充；调用者持有 mu。
 func (n *fragmentedNAL) appendUnmaterialized(dst []byte) []byte {
 	if n.fillerRun {

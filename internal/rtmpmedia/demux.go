@@ -113,10 +113,10 @@ func (d *Demuxer) InputRtmp(pkt *rtmp.Packet) error {
 // inputVideo 处理视频包：还没有视频轨时先按包头识别编码并建轨（编码不认识就不建，等下一个包再试），再把包交给视频解复用器。
 func (d *Demuxer) inputVideo(pkt *rtmp.Packet) error {
 	if d.videoDec == nil {
-		if err := checkFirstVideoPacket(pkt.Payload); err != nil {
+		if err := checkFirstVideoPacket(pkt.PayloadBytes()); err != nil {
 			return err
 		}
-		if codec := parseVideoPayload(pkt.Payload).codec; codec != media.CodecInvalid {
+		if codec := parseVideoPayload(pkt.PayloadBytes()).codec; codec != media.CodecInvalid {
 			d.makeVideoDecoder(codec, 0)
 		}
 	}
@@ -142,15 +142,15 @@ func checkFirstVideoPacket(p []byte) error {
 // inputAudio 处理音频包：还没有音频轨时先按包头识别编码并建轨，再把包交给音频解复用器。
 func (d *Demuxer) inputAudio(pkt *rtmp.Packet) error {
 	if d.audioDec == nil {
-		id := rtmpAudioCodecID(pkt.Payload)
+		id := rtmpAudioCodecID(pkt.PayloadBytes())
 		codec := audioCodecFromMeta(float64(id))
 		if codec == media.CodecInvalid && id == rtmpCodecExAudio {
 			codec = media.CodecOpus
 		}
 		d.makeAudioDecoder(codec, audioSpec{
-			rate:     rtmpAudioSampleRate(pkt.Payload),
-			channels: rtmpAudioChannels(pkt.Payload),
-			bits:     rtmpAudioSampleBit(pkt.Payload),
+			rate:     rtmpAudioSampleRate(pkt.PayloadBytes()),
+			channels: rtmpAudioChannels(pkt.PayloadBytes()),
+			bits:     rtmpAudioSampleBit(pkt.PayloadBytes()),
 		})
 	}
 	if d.audioDec == nil {

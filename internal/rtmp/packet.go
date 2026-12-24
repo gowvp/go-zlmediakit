@@ -24,15 +24,16 @@ type Packet struct {
 	Timestamp uint32 // 绝对时间戳，单位毫秒
 	Stream    uint32 // 消息流 ID，音视频固定为 1
 	ChunkID   uint32 // 转发数据消息时使用的块流 ID（音视频由服务端按类型固定分配）
-	Payload   []byte // 消息体
+	Payload   []byte // 连续消息体；派生分段包使用 PayloadBytes/PayloadLen
+	segmented *segmentedBody
 }
 
 // IsVideoKeyFrame 判断这个包是不是视频关键帧；扩展头（首字节最高位为 1）的帧类型只有 3 位。
 func (p *Packet) IsVideoKeyFrame() bool {
-	if p.Type != TypeVideo || len(p.Payload) < 1 {
+	if p.Type != TypeVideo || p.PayloadLen() < 1 {
 		return false
 	}
-	b := p.Payload[0]
+	b := p.payloadFirst(0)
 	if b>>7 != 0 {
 		return (b>>4)&0x07 == frameTypeKey
 	}
@@ -53,14 +54,14 @@ func (p *Packet) IsConfigFrame() bool {
 
 // isAudioConfig 判断音频包是不是配置帧：AAC 看第二个字节，扩展头看低 4 位的包类型。
 func (p *Packet) isAudioConfig() bool {
-	if len(p.Payload) < 1 {
+	if p.PayloadLen() < 1 {
 		return false
 	}
-	switch p.Payload[0] >> 4 {
+	switch p.payloadFirst(0) >> 4 {
 	case audioCodecAAC:
-		return len(p.Payload) >= 2 && p.Payload[1] == configHeader
+		return p.PayloadLen() >= 2 && p.payloadFirst(1) == configHeader
 	case audioCodecExHeader:
-		return p.Payload[0]&0x0f == packetSequenceStart
+		return p.payloadFirst(0)&0x0f == packetSequenceStart
 	}
 	return false
 }
@@ -70,7 +71,7 @@ func (p *Packet) isVideoConfig() bool {
 	if !p.IsVideoKeyFrame() {
 		return false
 	}
-	b := p.Payload[0]
+	b := p.payloadFirst(0)
 	if b>>7 != 0 {
 		return b&0x0f == packetSequenceStart
 	}
@@ -78,5 +79,5 @@ func (p *Packet) isVideoConfig() bool {
 	if codec != videoCodecH264 && codec != videoCodecH265 {
 		return false
 	}
-	return len(p.Payload) >= 2 && p.Payload[1] == configHeader
+	return p.PayloadLen() >= 2 && p.payloadFirst(1) == configHeader
 }

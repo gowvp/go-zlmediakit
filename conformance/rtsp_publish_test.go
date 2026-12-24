@@ -125,6 +125,10 @@ func cameraDecode(t *testing.T, u string) {
 	if strings.HasPrefix(u, "rtsp://") {
 		args = append(args, "-rtsp_transport", "tcp")
 	}
+	// 测试只连接隔离回环服务的自签名证书，和cameraPush一致。
+	if strings.HasPrefix(u, "rtmps://127.0.0.1:") {
+		args = append(args, "-tls_verify", "0")
+	}
 	out, err := exec.CommandContext(ctx, "ffprobe", append(args, u)...).CombinedOutput()
 	t.Logf("%s 解码一秒 %v %s", u, err, out)
 	for _, pattern := range []string{`codec_name=h264\|width=320\|height=240\|nb_read_frames=[1-9][0-9]+`, `codec_name=aac\|sample_rate=44100\|nb_read_frames=[1-9][0-9]+`} {

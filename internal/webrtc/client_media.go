@@ -105,7 +105,7 @@ func (p *player) pullFrames(sink proxy.MediaSink) error {
 	var writeErr error
 	mux := rtmpmedia.NewMuxer(rtmpmedia.Config{DirectProxy: true}, func(pkt *rtmp.Packet) {
 		if writeErr == nil {
-			writeErr = sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.Payload)
+			writeErr = sink.WritePacket(pkt.Type, pkt.Timestamp, pkt.PayloadBytes())
 		}
 	})
 	tracks, err := pullTracks(p.pc.RemoteDescription().SDP, LoadSettings(p.push.snap))

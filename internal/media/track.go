@@ -96,6 +96,17 @@ func (f Frame) AppendPayload(dst []byte) []byte {
 	return append(dst, f.Payload()...)
 }
 
+// AppendPayloadSpans 追加只读载荷切片头；调用方可独立保存列表，但不得修改底层媒体字节。headerSpace 必须为独占的至少2字节短头区。
+func (f Frame) AppendPayloadSpans(dst [][]byte, headerSpace []byte) [][]byte {
+	if f.fragmented != nil {
+		return f.fragmented.appendPayloadSpans(dst, headerSpace)
+	}
+	if p := f.Payload(); len(p) > 0 {
+		return append(dst, p)
+	}
+	return dst
+}
+
 // NewLengthPrefixedNAL 共享一条已校验四字节长度前缀的 H264/H265 NAL。
 // 调用方持有并转移不可变的底层存储；不得在帧释放之前重用或修改。
 func NewLengthPrefixedNAL(codec CodecID, dts, pts uint64, data []byte) Frame {

@@ -37,7 +37,7 @@ func (d *vpxDecoder) Track() media.Track { return d.track }
 
 // Input 接受 CodedFrames 和旧版 CodedFramesX。增强头后都是载荷，只有传统头带有符号的 CTS。
 func (d *vpxDecoder) Input(pkt *rtmp.Packet) error {
-	p := pkt.Payload
+	p := pkt.PayloadBytes()
 	if err := checkFirstVideoPacket(p); err != nil {
 		return err
 	}

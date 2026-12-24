@@ -109,7 +109,9 @@ func (s *Stream) compatibleProxy(r *proxyReplay) bool {
 		return false
 	}
 	for _, pkt := range r.configs {
-		if !slices.ContainsFunc(s.configs, func(old *rtmp.Packet) bool { return old.Type == pkt.Type && bytes.Equal(old.Payload, pkt.Payload) }) {
+		if !slices.ContainsFunc(s.configs, func(old *rtmp.Packet) bool {
+			return old.Type == pkt.Type && bytes.Equal(old.PayloadBytes(), pkt.PayloadBytes())
+		}) {
 			return false
 		}
 	}

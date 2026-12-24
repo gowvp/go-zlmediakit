@@ -368,7 +368,7 @@ func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 		needDemux = !s.probe.AllTrackReady()
 	} else if s.outputs != nil && s.cfg.DirectProxy && !s.cfg.ProtocolDemux && !convertsToOtherProtocols(s.option) {
 		needDemux = !s.outputs.Sink().AllTrackReady()
-	} else if s.cfg.DirectProxy && pkt.Type == rtmp.TypeVideo && len(pkt.Payload) > 0 && pkt.Payload[0]&0x80 != 0 {
+	} else if s.cfg.DirectProxy && pkt.Type == rtmp.TypeVideo && len(pkt.PayloadBytes()) > 0 && pkt.PayloadBytes()[0]&0x80 != 0 {
 		needDemux = true
 	}
 	directProxy := s.cfg.DirectProxy
@@ -418,10 +418,10 @@ func (s *Stream) writePacket(pkt *rtmp.Packet) error {
 
 // guardAACPacket 在 AAC 裸帧且尚无 AAC 配置帧时返回错误，与官方 CHECK(ready()) 推流断开行为一致。
 func (s *Stream) guardAACPacket(pkt *rtmp.Packet) error {
-	if pkt.Type != rtmp.TypeAudio || isConfigPayload(rtmp.TypeAudio, pkt.Payload) {
+	if pkt.Type != rtmp.TypeAudio || isConfigPayload(rtmp.TypeAudio, pkt.PayloadBytes()) {
 		return nil
 	}
-	if rtmpAudioCodecID(pkt.Payload) != rtmpCodecAAC || len(pkt.Payload) < 2 || pkt.Payload[1] != rtmpAACRaw {
+	if rtmpAudioCodecID(pkt.PayloadBytes()) != rtmpCodecAAC || len(pkt.PayloadBytes()) < 2 || pkt.PayloadBytes()[1] != rtmpAACRaw {
 		return nil
 	}
 	// 关闭原包直通只会暂停播放缓存，解码器仍能从配置帧得到可用的 AAC 参数。
@@ -534,7 +534,7 @@ func (s *Stream) countPacketLocked(pkt *rtmp.Packet) {
 	if pkt.Type == rtmp.TypeVideo {
 		typ = media.TrackVideo
 	}
-	s.counter.AddBytes(typ, uint64(len(pkt.Payload)))
+	s.counter.AddBytes(typ, uint64(pkt.PayloadLen()))
 }
 
 // cachePacketLocked 经合并写缓冲把包写入环；调用方须持有 s.mu。
@@ -599,9 +599,9 @@ func (s *Stream) stageConfigLocked(pkt *rtmp.Packet, pending *initialConfigs) bo
 	if pkt.IsConfigFrame() {
 		pending.frames = addConfig(pending.frames, pkt)
 		if pkt.Type == rtmp.TypeVideo {
-			pending.video += uint64(len(pkt.Payload))
+			pending.video += uint64(pkt.PayloadLen())
 		} else {
-			pending.audio += uint64(len(pkt.Payload))
+			pending.audio += uint64(pkt.PayloadLen())
 		}
 		return true
 	}

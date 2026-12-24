@@ -71,22 +71,26 @@ type session struct {
 	parser *chunkParser
 
 	// 输出与协议计数。
-	out           []byte
-	chunkSizeOut  int
-	windowSize    uint32
-	bytesSent     uint64
-	bytesSentLast uint64
-	bytesRecv     uint64
-	bytesRecvLast uint64
-	dataStarted   bool
-	controlStream uint32
-	totalBytes    uint64
-	created       time.Time
-	lastRecv      time.Time
-	closing       bool
-	endKind       endKind
-	endErr        error
-	dead          bool
+	out               []byte
+	mediaSpans        [][]byte // 裸TCP派生媒体输出的会话独占描述符暂存
+	wireSpans         net.Buffers
+	mediaHeader       [16]byte
+	mediaContinuation [5]byte
+	chunkSizeOut      int
+	windowSize        uint32
+	bytesSent         uint64
+	bytesSentLast     uint64
+	bytesRecv         uint64
+	bytesRecvLast     uint64
+	dataStarted       bool
+	controlStream     uint32
+	totalBytes        uint64
+	created           time.Time
+	lastRecv          time.Time
+	closing           bool
+	endKind           endKind
+	endErr            error
+	dead              bool
 
 	// 会话状态。
 	info              MediaInfo
