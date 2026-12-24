@@ -401,6 +401,7 @@ func (s *session) trackOf(p *rtp.Packet) *transport {
 }
 
 // sendBatch 按已协商的传输发送一批包：TCP 的交织帧（含发送报告）合并成一次写入，UDP 逐包发出且不带交织前缀。
+// 允许超长：控制写锁、RTP交织前缀聚集及统计必须保持发送顺序。
 func (s *session) sendBatch(pkts []*rtp.Packet) error {
 	var buf []byte
 	var buffers net.Buffers

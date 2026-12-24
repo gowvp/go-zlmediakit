@@ -14,6 +14,7 @@ import (
 
 // TestRTMPHighBitrateReadBuffer 用真实12Mbps H264推流验证小初始读取块能增长，
 // 两个协议同时解码，不能把只建立连接当成验证成功。
+// 允许超长：推流进程、两个播放协议和实际码率需在同一生命周期内验证。
 func TestRTMPHighBitrateReadBuffer(t *testing.T) {
 	harness.RequireFFmpeg(t)
 	srv := harness.StartServer(t, harness.StartOptions{})
@@ -35,8 +36,8 @@ func TestRTMPHighBitrateReadBuffer(t *testing.T) {
 			<-done
 		}
 	}()
-	if ok, _ := waitMediaInfoTracks(srv, "read4k-highrate"); !ok {
-		t.Fatal("高码率推流未登记RTSP源")
+	if ok, tracks := waitMediaInfoTracks(srv, "read4k-highrate"); !ok {
+		t.Fatalf("高码率推流未登记RTSP源：%v", tracks)
 	}
 	var wg sync.WaitGroup
 	for _, u := range []string{pushURL, "rtsp://" + harness.ServerAddr(srv, srv.Ports().RTSP) + "/live/read4k-highrate"} {
@@ -67,6 +68,7 @@ func TestRTMPHighBitrateReadBuffer(t *testing.T) {
 	t.Logf("输入平均 %.2f Mbps", float64(bytes*8)/float64(us))
 }
 
+// progressInt 从FFmpeg进度文本读取整数，便于核对实际输出媒体量。
 func progressInt(s, key string) int64 {
 	var result int64
 	for line := range strings.SplitSeq(s, "\n") {

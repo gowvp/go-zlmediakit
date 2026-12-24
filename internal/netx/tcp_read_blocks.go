@@ -17,6 +17,7 @@ func NewTCPReadBlocks(size int) *TCPReadBlocks {
 	return &TCPReadBlocks{size: size, free: make(chan []byte, max(4, 2*runtime.GOMAXPROCS(0)))}
 }
 
+// take 非阻塞取空闲读缓冲；并发超过上限时临时分配。
 func (p *TCPReadBlocks) take() []byte {
 	select {
 	case b := <-p.free:

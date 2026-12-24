@@ -9,6 +9,7 @@ import (
 // recordingTCPReader 保持原每次底层Read更新空闲期限、统计真实网络读量的行为。
 type recordingTCPReader struct{ s *session }
 
+// Read 沿用连接的正常读取语义并记录或借用本次缓冲，保持截止时间与字节统计。
 func (r recordingTCPReader) Read(p []byte) (int, error) {
 	n, err := r.s.read(p)
 	r.s.total.Add(uint64(n))

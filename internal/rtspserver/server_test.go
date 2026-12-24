@@ -251,6 +251,7 @@ func TestBatchWrites(t *testing.T) {
 }
 
 // TestBatchGatherTCP 验证裸 TCP 聚集写时首包前的 RTCP SR/CNAME、媒体顺序、流量和共享负载均不变。
+// 允许超长：真实TCP聚集写的建立、发送、读取及清理需同一场景。
 func TestBatchGatherTCP(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -279,8 +280,8 @@ func TestBatchGatherTCP(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- tcp.Serve(ln) }()
 	t.Cleanup(func() {
-		_ = ln.Close()
-		_ = tcp.Close()
+		_ = ln.Close()  // 尽力清理：关闭测试连接，可能已经关闭
+		_ = tcp.Close() // 尽力清理：关闭测试连接，可能已经关闭
 		<-done
 	})
 	c, err := net.DialTimeout("tcp", ln.Addr().String(), testWait)

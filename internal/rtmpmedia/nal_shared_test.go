@@ -8,6 +8,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
+// TestRTMPNALFrameSharesBoundedStorage 验证较大NAL共享原包数据、小切片不拖住过大底层缓冲。
 func TestRTMPNALFrameSharesBoundedStorage(t *testing.T) {
 	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265} {
 		// 原包由缓存/异步订阅持有，转换不能修改长度前缀或载荷。
@@ -35,6 +36,7 @@ func TestRTMPNALFrameSharesBoundedStorage(t *testing.T) {
 	}
 }
 
+// TestSplitNALUSizeKeepsPrefixAndBounds 验证NAL长度前缀切分、容量界限与畸形数据处理。
 func TestSplitNALUSizeKeepsPrefixAndBounds(t *testing.T) {
 	data := []byte{0, 0, 0, 2, 0x65, 0x80, 0, 0, 0, 0, 0, 0, 0, 1, 0x41, 0, 0, 0, 9, 0x22}
 	var got [][]byte

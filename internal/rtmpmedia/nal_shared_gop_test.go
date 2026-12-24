@@ -9,6 +9,8 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 )
 
+// TestDirectNALSharedBetweenGOPs 验证原始RTMP包和跨协议GOP共享NAL且未改变原始字节。
+// 允许超长：共享GOP的构造、数据地址及字节一致性处于同一测试生命周期。
 func TestDirectNALSharedBetweenGOPs(t *testing.T) {
 	reg, mr := muxerRegistry(nil)
 	pub := publishN(t, reg, "nal-share", 1)[0]

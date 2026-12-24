@@ -7,6 +7,7 @@ import (
 
 // TestRecvTakesOwnedInput verifies that a partial header keeps the transferred read
 // bytes without a full copy; completed message bodies remain separately owned.
+// TestRecvTakesOwnedInput 验证独占读取块不重复复制而半包、消息体仍正确。
 func TestRecvTakesOwnedInput(t *testing.T) {
 	s := &session{stage: stageChunks, parser: newChunkParser()}
 	body := []byte{0, 0, 0, 7}

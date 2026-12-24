@@ -91,6 +91,7 @@ func (s *session) activateBridge() {
 
 // releaseBridge 会话工作协程退出后释放共享读者。最后一个活跃观众离开停止生产并清缓存，
 // 原有仅 DESCRIBE/SETUP 会话仍保持同一 SSRC；最后一个会话退出释放整个共享环。
+// 允许超长：读者层级关闭、生产端停止及缓存释放需要在同一锁内串行。
 func (s *session) releaseBridge() {
 	b := s.bridge
 	if b == nil {
@@ -115,7 +116,7 @@ func (s *session) releaseBridge() {
 			b.out.packets.ClearCache()
 			for _, flush := range b.out.encodeFlush {
 				if flush != nil {
-					_ = flush()
+					_ = flush() // 尽力清理：丢弃上一周期尾帧
 				} // 丢弃上一观看周期未发出的尾帧
 			}
 			for i := range b.out.latest {
@@ -172,6 +173,7 @@ func (b *sharedBridge) run(ctx context.Context, srv *Server, sub *ring.Subscribe
 	}
 }
 
+// emit 将共享打包完成的RTP包写入播放环并保留GOP标记。
 func (b *sharedBridge) emit(srv *Server, p *rtp.Packet, key bool) {
 	b.out.latest[p.Type].Store(p)
 	b.out.cache.writeToGroup(b.out.packets, p, key, srv.merge(), b.out.encode[media.TrackVideo] == nil)

@@ -16,6 +16,7 @@ type videoInput interface {
 	Input(*Packet) ([]media.Frame, bool)
 }
 
+// compareOwnedFrames 逐包比较原解包和独占分片解包的字节、时间戳及GOP标记。
 func compareOwnedFrames(t *testing.T, old, new videoInput, packets []*Packet) {
 	t.Helper()
 	for i, p := range packets {
@@ -32,6 +33,8 @@ func compareOwnedFrames(t *testing.T, old, new videoInput, packets []*Packet) {
 		}
 	}
 }
+
+// TestOwnedFragmentsGolden 用原H264/H265金样核对分片行为与旧路径一致。
 func TestOwnedFragmentsGolden(t *testing.T) {
 	files, err := os.ReadDir(depGoldenDir)
 	if err != nil {
@@ -51,6 +54,8 @@ func TestOwnedFragmentsGolden(t *testing.T) {
 		}
 	}
 }
+
+// TestOwnedFragmentsRealSized 用真实尺寸的FU片段和缺包验证共享分片重组及关键帧恢复。
 func TestOwnedFragmentsRealSized(t *testing.T) {
 	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265} {
 		t.Run(fmt.Sprint(codec), func(t *testing.T) {

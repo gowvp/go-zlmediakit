@@ -11,6 +11,7 @@ import (
 
 type tcpBlockReader struct{ raw syscall.RawConn }
 
+// newTCPBlockReader 仅在支持的平台和裸TCP连接上启用共享读取，其他路径保持标准读取。
 func newTCPBlockReader(c net.Conn) TCPBlockReader {
 	tcp, ok := c.(*net.TCPConn)
 	if !ok {
@@ -23,6 +24,7 @@ func newTCPBlockReader(c net.Conn) TCPBlockReader {
 	return &tcpBlockReader{raw: raw}
 }
 
+// Read 沿用连接的正常读取语义并记录或借用本次缓冲，保持截止时间与字节统计。
 func (r *tcpBlockReader) Read(p *TCPReadBlocks) ([]byte, error) {
 	var b []byte
 	var n int

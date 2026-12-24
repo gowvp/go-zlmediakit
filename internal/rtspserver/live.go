@@ -166,6 +166,7 @@ func (s *session) receive(tr *transport, data []byte) error {
 	return s.receiveRTP(tr, data, nil)
 }
 
+// receiveRTP 按原校验与RTCP统计处理RTP，独占交织帧可以省掉再次复制。
 func (s *session) receiveRTP(tr *transport, data, owned []byte) error {
 	rec := tr.rec
 	rate := tr.desc.SampleRate

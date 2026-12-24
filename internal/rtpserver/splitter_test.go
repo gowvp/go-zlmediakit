@@ -264,6 +264,7 @@ func TestSplitterBadTail(t *testing.T) {
 
 // TestSplitterIngestReadBufferEquivalence 比较原64KiB与新16KiB读取边界；
 // 帧大小超过新读取缓冲、普通/交织/ehome包等均不截断。
+// 允许超长：同一组分片数据交替不同读块验证完整顺序和字节。
 func TestSplitterIngestReadBufferEquivalence(t *testing.T) {
 	a, b, c := bytes.Repeat([]byte{7}, 1300), bytes.Repeat([]byte{8}, 50000), bytes.Repeat([]byte{9}, 22000)
 	for _, mode := range []string{"length", "interleaved", "ehome"} {

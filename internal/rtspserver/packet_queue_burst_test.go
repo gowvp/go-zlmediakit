@@ -10,6 +10,7 @@ import (
 
 // TestIDRBurstQueueCompatibility 真实H264 FU-A拆分一个1024包的IDR，比较硬套512、旧4096及现有网络队列。
 // 即使健康观察者尚未获调度，协议的显式合法批次容量也能保存整个关键帧。
+// 允许超长：健康和慢端在同一源关键帧突发下时序对照。
 func TestIDRBurstQueueCompatibility(t *testing.T) {
 	const mtu = 1200
 	maker, err := rtp.NewMaker(rtp.MakerConfig{MTU: mtu, SampleRate: 90000, PayloadType: 96})

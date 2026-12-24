@@ -14,6 +14,8 @@ import (
 
 // TestAdaptiveReadBuffer verifies actual reads grow to64KiB on full chunks and
 // shrink to4KiB after sustained small input; previously delivered slices are not reused.
+// TestAdaptiveReadBuffer 验证自适应读取增长、缩小、独占旧数据与连接EOF。
+// 允许超长：各档增长、收缩、旧数据独占和EOF需要同一条连接顺序验证。
 func TestAdaptiveReadBuffer(t *testing.T) {
 	a, b := net.Pipe()
 	defer a.Close()
@@ -71,7 +73,7 @@ func TestAdaptiveReadBuffer(t *testing.T) {
 		}
 		offset += len(v)
 	}
-	_ = b.Close()
+	_ = b.Close() // 尽力清理：关闭测试连接，可能已经关闭
 	if r := get(); !errors.Is(r.err, io.EOF) {
 		t.Fatalf("close error %v", r.err)
 	}

@@ -8,6 +8,7 @@ type nalFragments struct {
 	parts     [][]byte
 }
 
+// preview 保留NAL头及首个必要载荷字节，供关键帧与配置判断使用。
 func (f *nalFragments) preview() [7]byte {
 	p := [7]byte{0, 0, 0, 1}
 	n := 4 + copy(p[4:], f.header[:f.headerLen])
@@ -20,6 +21,7 @@ func (f *nalFragments) preview() [7]byte {
 	return p
 }
 
+// beginFU 初始化新的FU分片或旧连续组装状态，丢弃上一条未完成NAL。
 func (d *videoDepacketizer) beginFU(header [2]byte, headerLen int) {
 	if d.shareFragments {
 		d.buf = nil
@@ -29,11 +31,13 @@ func (d *videoDepacketizer) beginFU(header [2]byte, headerLen int) {
 	d.buf = append(append(d.buf[:0], annexBPrefix...), header[:headerLen]...)
 }
 
+// clearFU 在分片缺口处清除未完成NAL，防止后续分片混入。
 func (d *videoDepacketizer) clearFU() {
 	d.fragments = nil
 	d.buf = d.buf[:0]
 }
 
+// appendFU 保留不可变RTP载荷片段；碎小片段或大NAL沿用连续组装。
 func (d *videoDepacketizer) appendFU(data []byte) {
 	f := d.fragments
 	if f == nil {

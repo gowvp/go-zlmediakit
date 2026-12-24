@@ -12,6 +12,7 @@ import (
 
 // TestSharedBridgeReadersAndSequence checks one live packetizer, actual logical reader
 // counts, late joins, stable SSRC/sequence, source-end teardown and demand restart.
+// TestSharedBridgeReadersAndSequence 验证同源多读者共享打包、RTP序列和读者生命周期。
 func TestSharedBridgeReadersAndSequence(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -21,6 +22,8 @@ func TestSharedBridgeReadersAndSequence(t *testing.T) {
 	}
 }
 
+// testSharedBridge 构造共享转封装场景，核对读者数、序列、关键帧和断开释放。
+// 允许超长：共享两观看连接的序列、GOP、RTCP与生命周期需要同一实例验证。
 func testSharedBridge(t *testing.T, demand bool) {
 	tuple := media.MediaTuple{App: "live", Stream: "shared"}
 	mux := media.NewMuxer(tuple, media.ProtocolOption{EnableAudio: true, RTSPDemand: demand}, nil, media.MuxerConfig{GopCache: 3}, media.MuxerEvents{})

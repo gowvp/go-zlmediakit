@@ -15,6 +15,8 @@ import (
 
 // TestWaitPacketPreservesDatagram validates no consumption, no truncation, empty
 // datagrams, wrapped sockets, runtime poller deadlines and close wakeup.
+// TestWaitPacketPreservesDatagram 验证等待可读的空闲UDP不预分配媒体缓冲，也不改变数据报边界与内容。
+// 允许超长：同一UDP套接字需连续验证等待、接收与数据报边界。
 func TestWaitPacketPreservesDatagram(t *testing.T) {
 	large := 60000
 	if runtime.GOOS == "darwin" {
@@ -64,6 +66,7 @@ func TestWaitPacketPreservesDatagram(t *testing.T) {
 	}
 }
 
+// TestWaitPacketDeadlineAndClose 验证等待可读遵守截止时间和连接关闭。
 func TestWaitPacketDeadlineAndClose(t *testing.T) {
 	pc, err := ListenUDPPlain(context.Background(), "127.0.0.1", 0)
 	if err != nil {

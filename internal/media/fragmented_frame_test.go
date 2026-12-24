@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// TestFragmentedFrameLazyAndConcurrent 验证类型判断不物化、多个下游并发请求时只生成一份连续字节。
 func TestFragmentedFrameLazyAndConcurrent(t *testing.T) {
 	a := bytes.Repeat([]byte{0x80}, 1400)
 	b := bytes.Repeat([]byte{0x32}, 1100)

@@ -494,6 +494,7 @@ func TestDefaultQueue512(t *testing.T) {
 
 // TestSharedSubscriptionReaderCount ensures a single physical subscription can represent
 // multiple real subscribers without changing replay/demand and that detach subtracts all.
+// TestSharedSubscriptionReaderCount 验证一个共享订阅代表多个真实观看者时读者计数与关闭一致。
 func TestSharedSubscriptionReaderCount(t *testing.T) {
 	var events []int
 	r := New[int](32, 1, func(n int) { events = append(events, n) })

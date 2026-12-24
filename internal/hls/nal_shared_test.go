@@ -7,6 +7,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
+// TestSharedRTMPNALAnnexBMerger 验证共享的RTMP长度前缀NAL在HLS合帧时恢复正确的Annex-B字节。
 func TestSharedRTMPNALAnnexBMerger(t *testing.T) {
 	for _, multi := range []bool{false, true} {
 		raw := []byte{0, 0, 0, 3, 0x65, 0x80, 0x42}

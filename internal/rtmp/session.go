@@ -171,6 +171,8 @@ var readBlockPools = map[int]*netx.TCPReadBlocks{
 	64 * 1024: netx.NewTCPReadBlocks(64 * 1024),
 }
 
+// readLoop 从连接持续读取，由主循环同步消费并归还共享缓冲；按实际读取量调整下一档。
+// 允许超长：共享块获取、会话交接、取消归还与尺寸更新必须保持同一顺序。
 func (s *session) readLoop() {
 	size, small := minReadBufferSize, 0
 	reader := netx.NewTCPBlockReader(s.conn.Conn)

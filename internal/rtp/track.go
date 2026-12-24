@@ -201,6 +201,7 @@ func (t *Track) InputOwnedInterleaved(typ media.TrackType, sampleRate int, frame
 	return t.input(typ, sampleRate, frame[tcpHeaderSize:], frame)
 }
 
+// input 共用RTP验证、SSRC锁定及排序，仅按所有权选择复制或接管。
 func (t *Track) input(typ media.TrackType, sampleRate int, data, owned []byte) (*Packet, error) {
 	if len(data) < headerSize {
 		return nil, badRTP("rtp size less than 12")
@@ -243,6 +244,7 @@ func NewPacket(typ media.TrackType, rate uint32, data []byte) *Packet {
 	return packetFromStorage(typ, rate, buf)
 }
 
+// packetFromStorage 用已独占的存储构造标准交织RTP包，规范化通道并折算时间戳。
 func packetFromStorage(typ media.TrackType, rate uint32, buf []byte) *Packet {
 	buf[1] = byte(2 * int(typ))
 	p := &Packet{Data: buf, SampleRate: rate, Type: typ}

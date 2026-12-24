@@ -45,6 +45,7 @@ func (c *Conn) ReadBlock(reader TCPBlockReader, pool *TCPReadBlocks) ([]byte, er
 	return reader.Read(pool)
 }
 
+// prepareRead 统一标准和共享缓冲读取的空闲截止时间，避免新路径改变超时语义。
 func (c *Conn) prepareRead() error {
 	if c.idle > 0 {
 		return c.Conn.SetReadDeadline(time.Now().Add(c.idle))

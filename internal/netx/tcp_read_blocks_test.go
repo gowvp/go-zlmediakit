@@ -11,6 +11,8 @@ import (
 	"time"
 )
 
+// TestTCPBlockReaderDeadlineOwnershipAndEOF 验证真实TCP超时、重试、缓冲独占、数据完整性和EOF行为。
+// 允许超长：同一真实连接需连续验证超时解除、独占读取与EOF。
 func TestTCPBlockReaderDeadlineOwnershipAndEOF(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -75,8 +77,11 @@ func TestTCPBlockReaderDeadlineOwnershipAndEOF(t *testing.T) {
 	}
 }
 
+// isBlockReadTimeout 识别网络超时错误，供真实连接的读期限断言。
 func isBlockReadTimeout(err error) bool { var n net.Error; return errors.As(err, &n) && n.Timeout() }
 
+// TestTCPBlockReaderCloseAndFallback 验证关闭会解除阻塞读取，非裸TCP连接不会启用共享读取。
+// 允许超长：关闭及回退的连接生命周期需在同一测试内串联验证。
 func TestTCPBlockReaderCloseAndFallback(t *testing.T) {
 	a, b := net.Pipe()
 	defer a.Close()

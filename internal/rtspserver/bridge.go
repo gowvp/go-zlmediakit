@@ -142,6 +142,7 @@ func (s *session) encodeFrame(f media.Frame) []*rtp.Packet {
 	return s.stream.encodeFrame(f)
 }
 
+// encodeFrame 对共享转协议的一帧执行RTP编码并分发输出。
 func (l *live) encodeFrame(f media.Frame) []*rtp.Packet {
 	kind := f.Codec.TrackType()
 	if kind != media.TrackAudio && kind != media.TrackVideo {

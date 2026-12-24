@@ -27,6 +27,7 @@ func NewFragmentedNAL(codec CodecID, pts uint64, header [2]byte, headerLen int, 
 	return Frame{Codec: codec, PTS: pts, Prefix: 4, fragmented: n}
 }
 
+// annexB 只在下游真正需要时合并不可变RTP片段，并释放原分片引用。
 func (n *fragmentedNAL) annexB() []byte {
 	n.once.Do(func() {
 		data := make([]byte, 0, 4+n.size)

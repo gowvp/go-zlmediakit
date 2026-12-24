@@ -29,8 +29,8 @@ func TestRTMPSharedNALCodecs(t *testing.T) {
 					t.Errorf("停止推流: %v %s", err, p.Logs())
 				}
 			}()
-			if ok, _ := waitMediaInfoTracks(srv, stream); !ok {
-				t.Fatalf("RTSP源未就绪: %s", p.Logs())
+			if ok, tracks := waitMediaInfoTracks(srv, stream); !ok {
+				t.Fatalf("RTSP源未就绪（%v）: %s", tracks, p.Logs())
 			}
 			for _, dst := range []string{u, "rtsp://" + harness.ServerAddr(srv, srv.Ports().RTSP) + "/live/" + stream} {
 				args := []string{"-v", "error", "-analyzeduration", "1000000", "-read_intervals", "%+1", "-count_frames", "-show_entries", "stream=codec_name,width,height,nb_read_frames", "-of", "compact"}

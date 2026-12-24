@@ -19,6 +19,7 @@ type readTrace struct {
 	sizes chan int
 }
 
+// Read 沿用连接的正常读取语义并记录或借用本次缓冲，保持截止时间与字节统计。
 func (r *readTrace) Read(p []byte) (int, error) {
 	select {
 	case r.sizes <- len(p):
@@ -29,6 +30,8 @@ func (r *readTrace) Read(p []byte) (int, error) {
 
 // TestControlReadBuffer verifies actual wire handshakes keep viewers on small buffers,
 // publishers promote to the existing large buffer, and RTP still arrives intact.
+// TestControlReadBuffer 验证观看与发布的读取档位、长控制报文、粘连和真实RTP播放。
+// 允许超长：握手、身份变化、长控制粘连和实际RTP在同一组连接中验证。
 func TestControlReadBuffer(t *testing.T) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -46,7 +49,7 @@ func TestControlReadBuffer(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- tcp.Serve(ln) }()
 	t.Cleanup(func() {
-		_ = ln.Close()
+		_ = ln.Close() // 尽力清理：关闭测试连接，可能已经关闭
 		if err := tcp.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 			t.Error(err)
 		}
@@ -118,7 +121,7 @@ func TestControlReadBuffer(t *testing.T) {
 		if err != nil || r.Status != 200 {
 			t.Fatalf("长报文之后连接失效：%+v %v", r, err)
 		}
-		if got, _ := r.Header("CSeq"); got != cseq {
+		if got, ok := r.Header("CSeq"); !ok || got != cseq {
 			t.Fatalf("长报文分帧错位：CSeq=%s want=%s", got, cseq)
 		}
 	}

@@ -11,6 +11,8 @@ import (
 
 // TestPacketSizeMakerMatchesReal verifies every per-packet accounting result equals
 // actual RTP packetization (fragment boundaries, H26x pending frames and params, codec lengths).
+// TestPacketSizeMakerMatchesReal 将只统计包长度的路径与真实分包结果逐项对照。
+// 允许超长：多个不同编码的真实分包和仅统计路径逐项对照。
 func TestPacketSizeMakerMatchesReal(t *testing.T) {
 	type oldPacket struct {
 		Data       []byte

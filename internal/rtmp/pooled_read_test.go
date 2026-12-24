@@ -7,6 +7,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 )
 
+// TestPooledReadCopiesOnlyResidual 验证归还共享读块后未解析尾部及完成消息体均独立持有。
 func TestPooledReadCopiesOnlyResidual(t *testing.T) {
 	s := &session{stage: stageChunks, parser: newChunkParser()}
 	body := []byte{0, 0, 0, 7}

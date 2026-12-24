@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// TestLengthNALBypassesMaterializationWhenSingle 对照正常及畸形内部首码的旧轨道输出，确保只省掉已知单NAL的重复复制。
 func TestLengthNALBypassesMaterializationWhenSingle(t *testing.T) {
 	for _, nal := range [][]byte{{0x65, 0x80, 3, 4}, {0x67, 2, 3, 4}, {0x65, 0x80, 0, 0, 1, 3, 4}} {
 		input := binary.BigEndian.AppendUint32(nil, uint32(len(nal)))

@@ -9,6 +9,7 @@ import (
 	"testing"
 )
 
+// TestOwnedInterleavedRead 验证各长度交织帧的直接读取，以及相邻控制报文与截断EOF。
 func TestOwnedInterleavedRead(t *testing.T) {
 	for _, size := range []int{0, 100, 1400, 65535} {
 		wire := make([]byte, 4+size)
