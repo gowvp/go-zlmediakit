@@ -9,7 +9,9 @@ type packet struct {
 	pts     int64
 	dts     int64
 	data    []byte
-	vcl     int
+	// small 只在异常大AU晋升期间保留上一常态工作区，消费后复用，不留大型空闲背板。
+	small []byte
+	vcl   int
 }
 
 // pesInfo 是一路流（一个 stream_id）的解析状态：PSM 给的类型、当前 PES 头的字段和累积的包。
@@ -116,13 +118,36 @@ type handler func(stream uint16, codecID uint8, flags int, pts, dts int64, data 
 // isH26x 判断编码类型是不是 H.264/H.265/H.266。
 func isH26x(c uint8) bool { return c == StreamH264 || c == StreamH265 || c == StreamH266 }
 
+// packetSteadyCap 是常态解复用工作区阈值，不限制AU/PS大小；大包仍支持原10MB上限。
+const packetSteadyCap = 16 << 10
+
 // appendPacket 把载荷追加到累积包里，超过 10MB（或长度回绕）返回 ErrInvalid。
 func appendPacket(pkt *packet, data []byte) error {
 	if len(pkt.data)+len(data) > packetMax {
 		return ErrInvalid
 	}
+	old := pkt.data
 	pkt.data = append(pkt.data, data...)
+	if cap(old) > 0 && cap(old) <= packetSteadyCap && cap(pkt.data) > packetSteadyCap {
+		pkt.small = old[:0]
+	}
 	return nil
+}
+
+// consumePrefix 在所有回调已返回后移除已消费的前缀；常态仅原地移动，大包不继续常驻。
+// 尾部仍超过阈值时保留晋升背板，直到必要数据消费完，完整未解析字节不会丢失。
+func (pkt *packet) consumePrefix(n int) {
+	tail := pkt.data[n:]
+	if cap(pkt.data) <= packetSteadyCap || len(tail) > packetSteadyCap {
+		pkt.data = pkt.data[:copy(pkt.data, tail)]
+		return
+	}
+	if cap(pkt.small) < len(tail) {
+		pkt.small = make([]byte, len(tail))
+	}
+	pkt.data = pkt.small[:len(tail)]
+	copy(pkt.data, tail)
+	pkt.small = nil
 }
 
 // h26xFilter 把一个完整的接入单元交给回调（stream 是这一路流的编号）：先跳过开头的 AUD，再从起始码开始输出。
@@ -185,7 +210,7 @@ func h26xPacket(pkt *packet, p *pesInfo, size int, consume *int, h handler) {
 				*consume = r
 			}
 			pkt.flags |= FlagPacketCorrupt
-			pkt.data = pkt.data[:0]
+			pkt.consumePrefix(len(pkt.data))
 			pkt.vcl = 0
 			return
 		}
@@ -201,7 +226,7 @@ func h26xPacket(pkt *packet, p *pesInfo, size int, consume *int, h handler) {
 	pkt.pts, pkt.dts, pkt.sid, pkt.flags = p.pts, p.dts, p.sid, p.flags
 	pkt.codecID = p.codecID
 	if data != 0 {
-		pkt.data = pkt.data[:copy(pkt.data, pkt.data[data:end])]
+		pkt.consumePrefix(data)
 	}
 }
 
@@ -243,7 +268,7 @@ func pesPacket(p *pesInfo, data []byte, consume *int, start bool, h handler) err
 		}
 		if !isH26x(p.codecID) {
 			h(p.pid, pkt.codecID, pkt.flags, pkt.pts, pkt.dts, pkt.data)
-			pkt.data = pkt.data[:0]
+			pkt.consumePrefix(len(pkt.data))
 		} else {
 			must(pkt.codecID == 0)
 			pkt.codecID = p.codecID
@@ -266,7 +291,7 @@ func pesPacket(p *pesInfo, data []byte, consume *int, start bool, h handler) err
 		}
 		must(uint32(len(pkt.data)) == p.length || pkt.flags&FlagPacketCorrupt != 0)
 		h(p.pid, pkt.codecID, pkt.flags, pkt.pts, pkt.dts, pkt.data[:p.length])
-		pkt.data = pkt.data[:0]
+		pkt.consumePrefix(len(pkt.data))
 	}
 	return nil
 }
