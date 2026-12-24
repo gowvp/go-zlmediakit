@@ -47,6 +47,15 @@ func (c *Conn) Write(p []byte) (int, error) {
 	return c.Conn.Write(p)
 }
 
+// WriteBuffers 在相同发送期限内写一批缓冲。调用方需要独占 buffers 的切片头；
+// net.Buffers.WriteTo 会修改切片头而不修改底层媒体数据。裸 TCP 使用系统的聚集写。
+func (c *Conn) WriteBuffers(buffers *net.Buffers) (int64, error) {
+	if err := c.Conn.SetWriteDeadline(time.Now().Add(c.send)); err != nil {
+		return 0, err
+	}
+	return buffers.WriteTo(c.Conn)
+}
+
 // CloseWrite 半关闭：告诉对端本端不会再发数据，但仍可以继续读。底层不支持半关闭时返回 errors.ErrUnsupported。
 func (c *Conn) CloseWrite() error {
 	hc, ok := c.Conn.(interface{ CloseWrite() error })

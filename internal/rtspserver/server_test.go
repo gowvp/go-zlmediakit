@@ -249,3 +249,80 @@ func TestBatchWrites(t *testing.T) {
 	}
 	t.Logf("RTP 包数 %d，TCP Write %d 次，交织字节 %d", len(packets), dst.writes, len(dst.data))
 }
+
+// TestBatchGatherTCP 验证裸 TCP 聚集写时首包前的 RTCP SR/CNAME、媒体顺序、流量和共享负载均不变。
+func TestBatchGatherTCP(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := &transport{desc: rtsp.ParseSDP(testSDP).AvailableTracks()[0], ready: true}
+	tr.reports.send = rtp.NewSendContext(nil)
+	var packets []*rtp.Packet
+	var want [][]byte
+	for seq := range 3 {
+		raw := rtpBytes(uint16(seq), 9000)
+		b := append([]byte{'$', 0, 0, byte(len(raw))}, raw...)
+		want = append(want, bytes.Clone(b))
+		packets = append(packets, &rtp.Packet{Type: media.TrackVideo, Data: b})
+	}
+	type outcome struct {
+		total uint64
+		err   error
+	}
+	sent := make(chan outcome, 1)
+	tcp := netx.NewTCPServer(netx.NewRegistry(), netx.TCPOptions{}, func(c *netx.Conn) {
+		s := &session{conn: c, tracks: []*transport{tr}}
+		err := s.sendBatch(packets)
+		sent <- outcome{s.total.Load(), err}
+	})
+	done := make(chan error, 1)
+	go func() { done <- tcp.Serve(ln) }()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		_ = tcp.Close()
+		<-done
+	})
+	c, err := net.DialTimeout("tcp", ln.Addr().String(), testWait)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.SetReadDeadline(time.Now().Add(testWait)); err != nil {
+		t.Fatal(err)
+	}
+	var total uint64
+	for i, channel := range []byte{1, 1, 0, 0, 0} {
+		var header [4]byte
+		if _, err := io.ReadFull(c, header[:]); err != nil {
+			t.Fatal(err)
+		}
+		if header[0] != '$' || header[1] != channel {
+			t.Fatalf("交织顺序 %d: %x", i, header)
+		}
+		payload := make([]byte, int(binary.BigEndian.Uint16(header[2:])))
+		if _, err := io.ReadFull(c, payload); err != nil {
+			t.Fatal(err)
+		}
+		total += uint64(4 + len(payload))
+		switch i {
+		case 0, 1:
+			if len(payload) < 2 || payload[1] != []byte{200, 202}[i] {
+				t.Fatalf("RTCP顺序 %d: %x", i, payload)
+			}
+		default:
+			if !bytes.Equal(append(header[:], payload...), want[i-2]) {
+				t.Fatalf("RTP内容改变: %d", i)
+			}
+		}
+	}
+	result := <-sent
+	if result.err != nil || result.total != total {
+		t.Fatalf("写入结果 %+v; expected bytes %d", result, total)
+	}
+	for i, p := range packets {
+		if !bytes.Equal(p.Data, want[i]) {
+			t.Fatalf("共享负载被修改: %d", i)
+		}
+	}
+}

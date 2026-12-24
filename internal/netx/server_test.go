@@ -377,3 +377,30 @@ func TestIsTransientAccept(t *testing.T) {
 		t.Fatal("不应算临时错误")
 	}
 }
+
+// TestServer_BuffersSendTimeout 确认聚集写同样受发送截止时间约束，并返回已写入的字节数。
+func TestServer_BuffersSendTimeout(t *testing.T) {
+	type result struct {
+		n   int64
+		err error
+	}
+	ch := make(chan result, 1)
+	_, _, addr := startTCP(t, TCPOptions{SendTimeout: 100 * time.Millisecond}, func(c *Conn) {
+		data := make([]byte, 1<<20)
+		buffers := make(net.Buffers, 64)
+		for i := range buffers {
+			buffers[i] = data
+		}
+		n, err := c.WriteBuffers(&buffers)
+		ch <- result{n, err}
+	})
+	dial(t, addr)
+	select {
+	case r := <-ch:
+		if !errors.Is(r.err, os.ErrDeadlineExceeded) || r.n <= 0 || r.n >= 64<<20 {
+			t.Fatalf("聚集写超时结果 %+v", r)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("聚集写没有遵守发送期限")
+	}
+}

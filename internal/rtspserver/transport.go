@@ -394,7 +394,23 @@ func (s *session) trackOf(p *rtp.Packet) *transport {
 // sendBatch 按已协商的传输发送一批包：TCP 的交织帧（含发送报告）合并成一次写入，UDP 逐包发出且不带交织前缀。
 func (s *session) sendBatch(pkts []*rtp.Packet) error {
 	var buf []byte
-	emit := func(b []byte) error { buf = append(buf, b...); return nil }
+	var buffers net.Buffers
+	// TLS 或隧道仍走连续缓冲，确保原来的合并写行为；裸 TCP 直接聚集写共享 RTP。
+	vector := false
+	if s.conn != nil {
+		_, vector = s.conn.Conn.(*net.TCPConn)
+	}
+	emit := func(b []byte) error {
+		if vector {
+			if buffers == nil {
+				buffers = make(net.Buffers, 0, len(pkts)+4)
+			}
+			buffers = append(buffers, b)
+		} else {
+			buf = append(buf, b...)
+		}
+		return nil
+	}
 	for _, p := range pkts {
 		tr := s.trackOf(p)
 		if tr == nil {
@@ -410,7 +426,9 @@ func (s *session) sendBatch(pkts []*rtp.Packet) error {
 			}
 		}
 		if tr.udp == nil {
-			buf = append(buf, p.Data...)
+			if err := emit(p.Data); err != nil {
+				return err
+			}
 			continue
 		}
 		n, err := tr.udp.WriteToUDP(p.RTP(), tr.peer)
@@ -418,6 +436,13 @@ func (s *session) sendBatch(pkts []*rtp.Packet) error {
 		if err != nil {
 			return err
 		}
+	}
+	if len(buffers) != 0 {
+		s.writeMu.Lock()
+		defer s.writeMu.Unlock()
+		n, err := s.conn.WriteBuffers(&buffers)
+		s.total.Add(uint64(n))
+		return err
 	}
 	if len(buf) == 0 {
 		return nil
