@@ -21,8 +21,10 @@ import (
 const (
 	// dateLayout 沿用官方响应日期格式。
 	dateLayout = "Mon, Jan 02 2006 15:04:05 GMT"
-	// readSize 每次读取最多一个普通交织包，其余交给分帧器拼接。
+	// readSize 媒体推流、隧道和 UDP 保留完整读取缓冲，避免改变高吞吐或数据报行为。
 	readSize = 64 * 1024
+	// controlReadSize 单播观众主要读取 RTSP 信令和 RTCP，超长请求仍由分帧器拼接。
+	controlReadSize = 8 * 1024
 	// udpKeepAliveFactor 沿用官方 RtspSession::onManager 的 UDP 播放保活倍数。
 	udpKeepAliveFactor = 4
 )
@@ -98,7 +100,7 @@ func (s *session) readDeadline() time.Time {
 // run 只允许首次请求建立 HTTP 隧道，避免给已鉴权的会话重新绑定控制连接。
 func (s *session) run() {
 	defer s.cleanup()
-	buf := make([]byte, readSize)
+	buf := make([]byte, controlReadSize)
 	s.splitter.EnableTunnel()
 	first := true
 	for {
@@ -108,7 +110,7 @@ func (s *session) run() {
 		if first && len(pkts) > 0 {
 			first = false
 			if r := pkts[0].Request; r != nil && (r.Method == "GET" || r.Method == "POST") {
-				s.serveTunnel(r, buf)
+				s.serveTunnel(r, make([]byte, readSize))
 				return
 			}
 		}
@@ -118,6 +120,9 @@ func (s *session) run() {
 		if err != nil || splitErr != nil {
 			s.disconnected = err != nil && splitErr == nil
 			return
+		}
+		if s.publisher && len(buf) < readSize {
+			buf = make([]byte, readSize)
 		}
 	}
 }
