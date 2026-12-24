@@ -44,6 +44,9 @@ type Stream struct {
 	rawConfig, muxConfig initialConfigs // 直通与重封装可能先后启用，首个媒体包决定对外可见的来源。
 
 	demand        *media.Demand // 只有帧转 RTMP 时按订阅人数决定是否继续封包。
+	bridgeParent  *media.Muxer  // RTSP 直播按需转封装首播时复用父 GOP 帧环。
+	bridgeCold    atomic.Bool
+	bridgeStopped atomic.Bool
 	proxyRing     *ring.Ring[*rtmp.Packet]
 	demux         *Demuxer
 	probe         *media.Sink // 只有纯直通需要在首帧就绪后停止解包，按媒体源表的轨道等待配置判断
@@ -690,6 +693,14 @@ func (s *Stream) onReaders(n int) {
 
 // Subscribe 实现 rtmp.Source。
 func (s *Stream) Subscribe() rtmp.Subscription {
+	if s.bridgeParent != nil {
+		return s.subscribeFromHistory(false).Sub
+	}
+	return s.subscribeDirect()
+}
+
+// subscribeDirect 在已经完成冷源准备或非按需输出时直接订阅派生包环。
+func (s *Stream) subscribeDirect() rtmp.Subscription {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.proxyRing == nil {

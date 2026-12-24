@@ -17,6 +17,7 @@ const (
 
 	h265NALIRAPFirst = 16 // BLA_W_LP
 	h265NALIRAPLast  = 23 // RSV_IRAP_VCL23
+	h265NALIDRLast   = 20 // IDR_N_LP，冷重放保守排除 CRA。
 	h265NALVPS       = 32
 	h265NALSPS       = 33
 	h265NALPPS       = 34
@@ -203,6 +204,19 @@ func (f Frame) IsKey() bool {
 		return t == h264NALIDR && f.Decodable()
 	case CodecH265:
 		return t >= h265NALIRAPFirst && t <= h265NALIRAPLast && f.Decodable()
+	default:
+		return false
+	}
+}
+
+// IsRandomAccess 仅识别真正的 H264 IDR 或 H265 BLA/IDR 首切片，不把兼容 forceKey、配置帧或 CRA 当作可独立冷启动边界。
+func (f Frame) IsRandomAccess() bool {
+	t := f.nalType()
+	switch f.Codec {
+	case CodecH264:
+		return t == h264NALIDR && f.Decodable()
+	case CodecH265:
+		return t >= h265NALIRAPFirst && t <= h265NALIDRLast && f.Decodable()
 	default:
 		return false
 	}

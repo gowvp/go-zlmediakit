@@ -129,11 +129,14 @@ type receiver struct {
 	track media.Track
 	video interface {
 		Input(*rtp.Packet) ([]media.Frame, bool)
+		GOPDropped() bool
 	}
-	audio *rtp.AACDecoder
-	err   error
-	mu    sync.Mutex
-	info  media.TrackInfo
+	audio        *rtp.AACDecoder
+	audioSeq     uint16
+	haveAudioSeq bool
+	err          error
+	mu           sync.Mutex
+	info         media.TrackInfo
 }
 
 // initReceiver 复用 RTP 排序器，只有解包后的帧才进入媒体轨道。
@@ -198,13 +201,9 @@ func (s *session) receiveRTP(tr *transport, data, owned []byte) error {
 
 // forward 解包后分发给转协议和录制，原路播放订阅经验证的包，保持分片和时间戳。
 func (rec *receiver) forward(s *session, p *rtp.Packet) {
-	var frames []media.Frame
-	var key bool
-	if rec.video != nil {
-		frames, key = rec.video.Input(p)
-	}
-	if rec.audio != nil {
-		frames = rec.audio.Input(p)
+	frames, key, dropped := rec.decodeFrames(s, p)
+	if dropped {
+		defer invalidateReplay(s)
 	}
 	for _, f := range frames {
 		if _, err := rec.track.Input(f); err != nil {
@@ -225,6 +224,32 @@ func (rec *receiver) forward(s *session, p *rtp.Packet) {
 	s.stream.latest[p.Type].Store(p)
 	key = key || s.idleVideo(p)
 	s.stream.cache.writeTo(s.stream.packets, p, key, s.srv.merge())
+}
+
+// decodeFrames 保持原 RTP 解包路径，额外标记缺包后旧 GOP 不适合冷重放。
+func (rec *receiver) decodeFrames(s *session, p *rtp.Packet) (frames []media.Frame, key, dropped bool) {
+	if rec.video != nil {
+		frames, key = rec.video.Input(p)
+		dropped = rec.video.GOPDropped()
+		if dropped {
+			invalidateReplay(s)
+		}
+	}
+	if rec.audio != nil {
+		if rec.haveAudioSeq && p.Seq() != rec.audioSeq+1 {
+			invalidateReplay(s)
+		}
+		rec.haveAudioSeq, rec.audioSeq = true, p.Seq()
+		frames = rec.audio.Input(p)
+	}
+	return
+}
+
+// invalidateReplay 只使缓存的历史资格失效，不影响实时媒体、录像或其他输出。
+func invalidateReplay(s *session) {
+	if m := s.stream.pub.Muxer(); m != nil {
+		m.InvalidateFrameHistory()
+	}
 }
 
 // idleVideo 复刻官方的怪癖：所有轨道就绪后，只要没有任何转协议输出、录像或帧订阅在用，

@@ -47,6 +47,19 @@ type Source interface {
 	Subscribe() Subscription
 }
 
+// PlaybackSnapshot 是冷转封装输出在同一时刻准备好的编码配置、元数据和实际订阅。
+type PlaybackSnapshot struct {
+	Metadata    any
+	HasMetadata bool
+	Config      []*Packet
+	Sub         Subscription
+}
+
+// PlaybackPreparer 可选接口：有需要的冷输出先准备历史，再由会话在锁外发送头和媒体。
+type PlaybackPreparer interface {
+	PreparePlayback() (PlaybackSnapshot, bool)
+}
+
 // Publisher 是推流端拿到的一路流的写入权。
 type Publisher interface {
 	// SetMetaData 设置这一路流的元数据；推流器没发元数据时由会话传入一份只有标题的默认元数据。

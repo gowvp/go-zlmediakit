@@ -369,23 +369,15 @@ func (s *session) startPlaying(src Source) error {
 			return err
 		}
 	}
-	if meta, ok := src.MetaData(); ok {
-		payload := (&amfEncoder{}).encode("onMetaData", meta).bytes()
-		if err := s.sendResponse(TypeData, payload); err != nil {
-			return err
-		}
-	}
-	var sendErr error
-	src.ConfigFrames(func(p *Packet) {
-		if sendErr == nil {
-			sendErr = s.sendMedia(p)
-		}
-	})
-	if sendErr != nil {
-		return sendErr
+	sub, err := s.preparePlayHeaders(src)
+	if err != nil {
+		return err
 	}
 	s.stopPlaying()
-	s.sub = src.Subscribe()
+	if sub == nil {
+		sub = src.Subscribe()
+	}
+	s.sub = sub
 	if tracker, ok := src.(interface{ TrackPlayer(Peer, string) func() }); ok {
 		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
 	}
@@ -393,6 +385,42 @@ func (s *session) startPlaying(src Source) error {
 	s.startPlaybackSocketMode()
 	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
 	return nil
+}
+
+// preparePlayHeaders 对按需输出先原子准备历史和参数，普通来源沿用先发头再订阅的行为。
+func (s *session) preparePlayHeaders(src Source) (Subscription, error) {
+	if p, ok := src.(PlaybackPreparer); ok {
+		if snap, prepared := p.PreparePlayback(); prepared {
+			if err := s.sendPlayHeaders(snap.Metadata, snap.HasMetadata, func(fn func(*Packet)) {
+				for _, pkt := range snap.Config {
+					fn(pkt)
+				}
+			}); err != nil {
+				snap.Sub.Close()
+				return nil, err
+			}
+			return snap.Sub, nil
+		}
+	}
+	meta, ok := src.MetaData()
+	return nil, s.sendPlayHeaders(meta, ok, src.ConfigFrames)
+}
+
+// sendPlayHeaders 发送原本的元数据和编码配置顺序；调用时不持有历史和帧锁。
+func (s *session) sendPlayHeaders(meta any, ok bool, configs func(func(*Packet))) error {
+	if ok {
+		payload := (&amfEncoder{}).encode("onMetaData", meta).bytes()
+		if err := s.sendResponse(TypeData, payload); err != nil {
+			return err
+		}
+	}
+	var sendErr error
+	configs(func(p *Packet) {
+		if sendErr == nil {
+			sendErr = s.sendMedia(p)
+		}
+	})
+	return sendErr
 }
 
 // stopPlaying 在重新播放或会话结束时一并移除播放器信息和订阅，避免旧流仍然显示这条连接。

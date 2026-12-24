@@ -47,7 +47,11 @@ func (o *rtcOutput) AddTrack(t media.Track) bool {
 // AddTrackCompleted 在第一帧入环前准备配置和元数据，让新订阅者可以直接解码。
 func (o *rtcOutput) AddTrackCompleted() {
 	s := o.stream
-	s.mediaSrc.SetOrigin(o.parent.Origin())
+	origin := o.parent.Origin()
+	s.mediaSrc.SetOrigin(origin)
+	if s.option.RTMPDemand && origin != nil && origin.Type() == media.OriginRTSPPush && s.mux.supportsColdReplay() {
+		s.bridgeParent = o.parent
+	}
 	s.mux.OnTracksDone()
 	s.mu.Lock()
 	s.setMetaLocked(s.mux.Metadata())
@@ -57,10 +61,14 @@ func (o *rtcOutput) AddTrackCompleted() {
 // InputFrame 在首个媒体包入环后登记并唤醒等流连接，同名争用失败时结束本次推流。
 func (o *rtcOutput) InputFrame(f media.Frame) bool {
 	s := o.stream
-	if !s.demand.Admit(o.clearCache) {
+	if s.bridgeParent == nil && !s.demand.Admit(o.clearCache) {
 		return false
 	}
 	s.trackMu.Lock()
+	if s.bridgeParent != nil && !s.bridgeAdmitLocked() {
+		s.trackMu.Unlock()
+		return false
+	}
 	err := s.mux.OnFrame(f)
 	s.trackMu.Unlock()
 	if err != nil || s.lost.Load() {
@@ -81,7 +89,13 @@ func (o *rtcOutput) clearCache() {
 func (o *rtcOutput) ReaderCount() int { return o.stream.mediaSrc.ReaderCount() }
 
 // IsEnabled 连同待清理的缓存一起判断，确保无人观看时还能触发最后一次清理。
-func (o *rtcOutput) IsEnabled() bool { return o.stream.demand.Enabled() }
+func (o *rtcOutput) IsEnabled() bool {
+	s := o.stream
+	if s.bridgeParent != nil {
+		return !s.bridgeCold.Load() || s.mediaSrc.ReaderCount() > 0
+	}
+	return s.demand.Enabled()
+}
 
 // ResetTracks 结束旧轨道的订阅，避免新轨道复用上次推流的配置和缓存。
 func (o *rtcOutput) ResetTracks() {
@@ -94,6 +108,7 @@ func (o *rtcOutput) ResetTracks() {
 func (o *rtcOutput) Close() {
 	s := o.stream
 	s.trackMu.Lock()
+	s.bridgeStopped.Store(true)
 	s.mux.Flush()
 	s.trackMu.Unlock()
 	s.Stop(0)

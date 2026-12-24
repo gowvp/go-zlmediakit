@@ -105,18 +105,19 @@ type Muxer struct {
 	stamps  map[int]*Stamp
 	order   []int // 轨道就绪的先后顺序
 
-	frameMu     sync.Mutex // 保护 videoKey，并保证写环的顺序
-	ringMu      sync.Mutex // 保护环的创建
-	ring        atomic.Pointer[ring.Ring[FrameRef]]
-	videoKey    bool
-	haveVideo   atomic.Bool // 是否有视频轨道；不能在 Sink 回调里问 Sink，所以自己记
-	paced       *pacedSender
-	stopTicker  func()
-	timerMu     sync.Mutex
-	stopTimer   func() bool
-	enabledMu   sync.Mutex
-	enabled     bool
-	lastEnabled time.Time
+	frameMu        sync.Mutex // 保护 videoKey，并保证写环的顺序
+	ringMu         sync.Mutex // 保护环的创建
+	ring           atomic.Pointer[ring.Ring[FrameRef]]
+	videoKey       bool
+	historyInvalid bool        // 丢包后直到真实随机访问帧恢复，禁止冷启动重放。
+	haveVideo      atomic.Bool // 是否有视频轨道；不能在 Sink 回调里问 Sink，所以自己记
+	paced          *pacedSender
+	stopTicker     func()
+	timerMu        sync.Mutex
+	stopTimer      func() bool
+	enabledMu      sync.Mutex
+	enabled        bool
+	lastEnabled    time.Time
 }
 
 // NewMuxer 把复用器的计数绑定到发布对象，多个协议输出和断线续推仍然只算一次。
@@ -412,6 +413,9 @@ func (m *Muxer) writeRing(f Frame) {
 		r.Write(FrameRef{frame: &f}, !m.haveVideo.Load())
 		return
 	}
+	if m.historyInvalid && f.IsRandomAccess() {
+		m.historyInvalid = false
+	}
 	key := f.IsKey() || f.IsConfig()
 	r.Write(FrameRef{frame: &f}, key && !m.videoKey)
 	if !f.IsDroppable() {
@@ -523,6 +527,7 @@ func (m *Muxer) ResetTracks() {
 		r.ClearCache()
 	}
 	m.videoKey = false
+	m.historyInvalid = false
 	m.frameMu.Unlock()
 	m.haveVideo.Store(false)
 	for _, o := range m.snapshot(trackReadyOrder) {

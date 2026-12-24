@@ -90,6 +90,9 @@ func (d *videoDepacketizer) finish(seq uint16, isGop bool) bool {
 	return isGop && !lastIsGop
 }
 
+// GOPDropped 返回当前解包器的丢包恢复状态，只能由输入包的所有者读取。
+func (d *videoDepacketizer) GOPDropped() bool { return d.gopDropped }
+
 // takeFrames 取走并清空已输出的帧。
 func (d *videoDepacketizer) takeFrames() []media.Frame {
 	out := d.out
