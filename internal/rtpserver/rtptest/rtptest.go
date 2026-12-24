@@ -33,6 +33,8 @@ type Options struct {
 	FPS int
 	// BaseStamp 是第一帧的时间戳（90kHz）。
 	BaseStamp uint32
+	// VideoStream 为 0 时使用 H.264；H.265 测试素材显式传 StreamH265。
+	VideoStream int
 	// Audio 不为空时，在视频帧之间交织一路音频帧。
 	Audio *Audio
 }
@@ -62,6 +64,19 @@ func H264AccessUnits(data []byte) [][]byte {
 		if t := data[n.header] & 0x1F; t == 1 || t == 5 {
 			units = append(units, data[start:last])
 			start = last
+		}
+	}
+	return units
+}
+
+// H265AccessUnits 与 H264AccessUnits 一样用于每帧单 slice 的测试素材。
+func H265AccessUnits(data []byte) [][]byte {
+	var units [][]byte
+	start := 0
+	for _, n := range splitNALs(data) {
+		if n.end-n.header >= 3 && data[n.header]>>1&0x3f < 32 && data[n.header+2]&0x80 != 0 {
+			units = append(units, data[start:n.end])
+			start = n.end
 		}
 	}
 	return units
@@ -121,7 +136,7 @@ func (p *psPacketizer) push(sid, flags int, stamp uint32, data []byte) error {
 func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 	o = fill(o)
 	m := mpegps.NewMuxer()
-	vid, err := m.AddStream(mpegps.StreamH264)
+	vid, err := m.AddStream(o.VideoStream)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +160,7 @@ func PSRTP(units [][]byte, o Options) ([][]byte, error) {
 			nextAudio++
 		}
 		flags := 0
-		if hasIDR(u) {
+		if hasIDR(u, o.VideoStream) {
 			flags = mpegps.FlagIDR
 		}
 		if err := p.push(vid, flags, stamp, u); err != nil {
@@ -196,6 +211,9 @@ func audioFrame(a *Audio, n int) []byte {
 
 // fill 给没有设置的参数补默认值。
 func fill(o Options) Options {
+	if o.VideoStream == 0 {
+		o.VideoStream = mpegps.StreamH264
+	}
 	if o.PT == 0 {
 		o.PT = DefaultPT
 	}
@@ -209,8 +227,14 @@ func fill(o Options) Options {
 }
 
 // hasIDR 判断接入单元里有没有 IDR 的 NAL（类型 5）。
-func hasIDR(u []byte) bool {
+func hasIDR(u []byte, codec int) bool {
 	for _, n := range splitNALs(u) {
+		if codec == mpegps.StreamH265 {
+			if typ := u[n.header] >> 1 & 0x3f; typ >= 16 && typ <= 21 {
+				return true
+			}
+			continue
+		}
 		if u[n.header]&0x1F == 5 {
 			return true
 		}

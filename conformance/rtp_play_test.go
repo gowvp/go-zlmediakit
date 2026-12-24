@@ -41,7 +41,17 @@ const (
 // 线性封装 24 秒素材，UDP 和 TCP 用完全相同的字节。
 func gbPSPackets(t *testing.T) [][]byte {
 	t.Helper()
-	video, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-i", "../testdata/media/h264_aac_nob.mp4", "-an", "-c:v", "copy", "-bsf:v", "h264_mp4toannexb", "-f", "h264", "-").Output()
+	return gbPSPacketsCodec(t, "h264")
+}
+
+// gbPSPacketsCodec 使用真实无重排视频和AAC样片，按测试编码封装PS。
+func gbPSPacketsCodec(t *testing.T, codec string) [][]byte {
+	t.Helper()
+	bsf, format, stream, split := "h264_mp4toannexb", "h264", mpegps.StreamH264, rtptest.H264AccessUnits
+	if codec == "h265" {
+		bsf, format, stream, split = "hevc_mp4toannexb", "hevc", mpegps.StreamH265, rtptest.H265AccessUnits
+	}
+	video, err := exec.CommandContext(t.Context(), "ffmpeg", "-v", "error", "-i", "../testdata/media/"+codec+"_aac_nob.mp4", "-an", "-c:v", "copy", "-bsf:v", bsf, "-f", format, "-").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +68,7 @@ func gbPSPackets(t *testing.T) [][]byte {
 		a.ADTS = append(a.ADTS, data[:n])
 		data = data[n:]
 	}
-	pkts, err := rtptest.PSRTP(slices.Repeat(rtptest.H264AccessUnits(video), 12), rtptest.Options{FPS: 15, SSRC: 118, Audio: a})
+	pkts, err := rtptest.PSRTP(slices.Repeat(split(video), 12), rtptest.Options{FPS: 15, SSRC: 118, Audio: a, VideoStream: stream})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,6 +120,7 @@ func gbPlaybackURLs(srv harness.Server) map[string]string {
 	return map[string]string{
 		"rtsp":     "rtsp://" + harness.ServerAddr(srv, srv.Ports().RTSP) + path,
 		"rtmp":     "rtmp://" + harness.ServerAddr(srv, srv.Ports().RTMP) + path,
+		"rtmps":    "rtmps://" + harness.ServerAddr(srv, srv.Ports().Shell) + path,
 		"http-flv": http + ".live.flv",
 		"ws-flv":   "ws://" + harness.ServerAddr(srv, srv.Ports().HTTP) + path + ".live.flv",
 		"hls":      http + "/hls.m3u8",
@@ -122,6 +133,9 @@ func gbProbe(ctx context.Context, name, url string) ([]byte, error) {
 	args := []string{"-v", "error", "-analyzeduration", "500000", "-read_intervals", "%+1.5", "-show_entries", "frame=media_type,best_effort_timestamp_time,width,height,nb_samples:stream=codec_name,sample_rate,channels", "-of", "json"}
 	if name == "rtsp" {
 		args = append(args, "-rtsp_transport", "tcp")
+	}
+	if name == "rtmps" {
+		args = append(args, "-tls_verify", "0")
 	}
 	var sample []byte
 	if name == "ws-flv" {
@@ -165,6 +179,12 @@ type gbSample struct {
 // gbCheckFrames 统计解码后的两轨数据，防止只有声明而没有可播放媒体。
 func gbCheckFrames(t *testing.T, name string, out []byte) {
 	t.Helper()
+	gbCheckFramesCodec(t, name, out, "h264")
+}
+
+// gbCheckFramesCodec 校验指定视频编码与AAC真实解码后的帧和时长。
+func gbCheckFramesCodec(t *testing.T, name string, out []byte, codec string) {
+	t.Helper()
 	var doc gbSample
 	if err := json.Unmarshal(out, &doc); err != nil {
 		t.Error(err)
@@ -172,7 +192,7 @@ func gbCheckFrames(t *testing.T, name string, out []byte) {
 	}
 	var video, audio bool
 	for _, s := range doc.Streams {
-		video = video || s.Codec == "h264"
+		video = video || s.Codec == codec
 		audio = audio || s.Codec == "aac" && s.Rate == strconv.Itoa(gbSampleRate) && s.Channels == 1
 	}
 	var v, a, samples int
@@ -296,7 +316,7 @@ func TestRTP_GBPlayback(t *testing.T) {
 	for _, network := range []string{"udp", "tcp"} {
 		t.Run(network, func(t *testing.T) {
 			h := harness.StartHookServer(t)
-			srv := harness.StartServer(t, harness.StartOptions{Hook: h, HookNames: []string{"on_publish", "on_record_mp4"}, ExtraOverlays: []harness.ConfigOverlay{
+			srv := harness.StartServer(t, harness.StartOptions{EnableRTMPS: true, Hook: h, HookNames: []string{"on_publish", "on_record_mp4"}, ExtraOverlays: []harness.ConfigOverlay{
 				hlsOverlay("protocol", "enable_ts", "0"), hlsOverlay("protocol", "enable_fmp4", "0"),
 				hlsOverlay("protocol", "hls_save_path", "./www"), hlsOverlay("hls", "segDur", "1"),
 				hlsOverlay("general", "maxStreamWaitMS", "1000"),
