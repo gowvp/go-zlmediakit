@@ -237,6 +237,10 @@ func splitHostPort(a net.Addr) (string, uint16) {
 // udpLoop 是非多路复用模式的 UDP 收包循环：SSRC 不符的包丢弃；第一个合格包出现后绑定对端地址，
 // 之后别的地址来的包一律丢弃（官方靠 connect 让内核过滤）。
 func (s *Server) udpLoop(pc net.PacketConn) {
+	// TCP-only 收流时 UDP 监听仍保留，首次真实数据报到来再分配完整缓冲。
+	if err := netx.WaitPacket(pc); err != nil && (s.isClosed() || errors.Is(err, net.ErrClosed)) {
+		return
+	}
 	buf := make([]byte, 65535)
 	var bound netip.AddrPort
 	for {
@@ -278,6 +282,10 @@ func (s *Server) onSingleRTP(pc net.PacketConn, addr net.Addr, data []byte, rtpS
 // rtcpLoop 接收发送端的 RTCP 包（也用来接收打洞包）：第一次记下对端的 RTCP 地址，解析后交给 Process，
 // 再按节奏回 RR。
 func (s *Server) rtcpLoop(pc net.PacketConn) {
+	// 和 RTP 一样，只延迟分配；RTCP 端口、首包地址学习和回报告逻辑不变。
+	if err := netx.WaitPacket(pc); err != nil && (s.isClosed() || errors.Is(err, net.ErrClosed)) {
+		return
+	}
 	buf := make([]byte, 65535)
 	for {
 		n, addr, err := pc.ReadFrom(buf)
