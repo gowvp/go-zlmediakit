@@ -235,6 +235,13 @@ func rtmpNALFrame(codec media.CodecID, dts, pts uint64, unit []byte, backingCap 
 	if len(unit) >= (backingCap+1)/2 {
 		return media.NewLengthPrefixedNAL(codec, dts, pts, unit)
 	}
+	// 小NAL原本必须独立复制；标准重复填充可无损保存而不拖住大消息。
+	if codec == media.CodecH264 && len(unit) >= 5 {
+		if frame, ok := media.CompactH264Filler(pts, unit[4:]); ok {
+			frame.DTS = dts
+			return frame
+		}
+	}
 	data := make([]byte, len(unit))
 	data[3] = 1
 	copy(data[4:], unit[4:])

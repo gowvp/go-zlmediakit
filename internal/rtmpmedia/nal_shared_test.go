@@ -50,3 +50,27 @@ func TestSplitNALUSizeKeepsPrefixAndBounds(t *testing.T) {
 		t.Fatalf("非法/空/后续NAL分割错误: %x", got)
 	}
 }
+
+// TestRTMPNALFrameCompactFiller 验证小填充NAL不会维持大包生命周期，也不改变原码和时间。
+func TestRTMPNALFrameCompactFiller(t *testing.T) {
+	raw := make([]byte, 4096)
+	unit := raw[5:1029:1029]
+	binary.BigEndian.PutUint32(unit, uint32(len(unit)-4))
+	unit[4] = 0x0c
+	for i := 5; i < len(unit)-1; i++ {
+		unit[i] = 0xff
+	}
+	unit[len(unit)-1] = 0x80
+	before := bytes.Clone(unit)
+	frame := rtmpNALFrame(media.CodecH264, 100, 140, unit, cap(raw))
+	if frame.Data != nil || frame.DTS != 100 || frame.PTS != 140 ||
+		!bytes.Equal(frame.Payload(), before[4:]) || !bytes.Equal(frame.AnnexBData(), append([]byte{0, 0, 0, 1}, before[4:]...)) ||
+		!bytes.Equal(unit, before) {
+		t.Fatal("紧凑填充或PTS/DTS语义改变")
+	}
+	unit[100] = 2
+	malformed := rtmpNALFrame(media.CodecH264, 100, 140, unit, cap(raw))
+	if malformed.Data == nil || !bytes.Equal(malformed.Payload(), unit[4:]) {
+		t.Fatal("非标准填充必须保留原复制")
+	}
+}
