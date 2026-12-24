@@ -40,6 +40,8 @@ type session struct {
 	source                 *media.Source
 	vod                    *media.Muxer
 	stream                 *live
+	bridge                 *sharedBridge
+	bridgeActive           bool
 	tracks                 []*transport
 	publisher, recording   bool
 	option                 media.ProtocolOption
@@ -163,6 +165,7 @@ func (s *session) cleanup() {
 	}
 	s.workers.Wait()
 	s.reportReaders.Wait()
+	s.releaseBridge()
 	if s.vod != nil && s.stopPlay != nil {
 		s.source.RemoveReader()
 	}

@@ -47,6 +47,10 @@ func (s *session) setup(r *rtsp.Request) error {
 			return s.reply(r, "461 Unsupported transport", nil, "")
 		}
 		if multi {
+			// 组播本来已由一个发送端共享打包，不进入单播共享转封装。
+			if err := s.privateBridgeForMulticast(); err != nil {
+				return err
+			}
 			return s.setupGroup(r, tr)
 		}
 		ssrc := s.stream.ssrc[tr.desc.Type]
@@ -136,6 +140,7 @@ func (s *session) play(r *rtsp.Request) error {
 	if s.vod != nil {
 		return s.playVOD(r)
 	}
+	s.activateBridge()
 	sub, prefix, firstPkts := s.prepareDirectPlay()
 	urls := s.playRTPInfoList(firstPkts)
 	if len(urls) == 0 {
@@ -239,7 +244,11 @@ func (s *session) prepareDirectPlay() (*ring.Subscriber[*rtp.Packet], []ring.Ite
 	if s.stream == nil || s.stream.packets == nil {
 		return nil, nil, nil
 	}
-	sub := s.stream.packets.Subscribe(ring.SubOptions{MaxGop: 1, QueueSize: maxCachedPackets})
+	replay := 1
+	if s.bridge != nil {
+		replay = s.bridge.replayGOPs
+	}
+	sub := s.stream.packets.Subscribe(ring.SubOptions{MaxGop: replay, QueueSize: maxCachedPackets})
 	var prefix []ring.Item[*rtp.Packet]
 	firstPkts := map[media.TrackType]*rtp.Packet{}
 	for range sub.ReplayLen() {

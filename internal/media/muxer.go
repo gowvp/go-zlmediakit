@@ -459,6 +459,17 @@ func (m *Muxer) Subscribe(opts ring.SubOptions) *ring.Subscriber[FrameRef] {
 	return m.ensureRing().Subscribe(opts)
 }
 
+// RTSPReplayGOPs 返回 RTSP 直播订阅现行的回放 GOP 数量，供共享转封装缓存沿用。
+func (m *Muxer) RTSPReplayGOPs() int {
+	if m.Option().RTSPDemand {
+		return 1
+	}
+	if m.cfg.RTCAudio && !m.haveVideo.Load() {
+		return rtcReplayFrames
+	}
+	return m.cfg.GopCache
+}
+
 // SubscribeLive 只给按需直播输出设置回放组，让其他协议、录像和 RTP 外发继续使用完整缓存。
 func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[FrameRef] {
 	opt := m.Option()

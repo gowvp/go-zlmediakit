@@ -39,6 +39,7 @@ type SubOptions struct {
 
 // Subscriber 是环的一个读取者。数据从 C() 读出；channel 被关闭后用 Err() 查看原因。
 type Subscriber[T any] struct {
+	readers  int    // 一个共享转封装订阅可以代表多个真实读者；普通订阅为 1。
 	group    string // 退订和慢端被动断开都需要扣减本组读者。
 	ring     *Ring[T]
 	ch       chan Item[T]
@@ -57,6 +58,23 @@ func (s *Subscriber[T]) Err() error {
 	s.ring.mu.Lock()
 	defer s.ring.mu.Unlock()
 	return s.err
+}
+
+// SetReaderCount 让一个共享转封装订阅代表真实的观看人数，物理订阅队列及按需组不变。
+// 普通订阅默认一位；已关闭的订阅不再计数。最后一位离开时调用 Close。
+func (s *Subscriber[T]) SetReaderCount(n int) {
+	if n <= 0 {
+		return
+	}
+	r := s.ring
+	r.mu.Lock()
+	if _, ok := r.subs[s]; ok && s.readers != n {
+		r.readers += n - s.readers
+		s.readers = n
+		r.enqueue()
+	}
+	r.mu.Unlock()
+	r.flushEvents()
 }
 
 // Close 关闭订阅者，可以重复调用，只有第一次生效。
@@ -79,6 +97,7 @@ type Ring[T any] struct {
 	st        *storage[T]
 	groups    map[string]*demandGroup
 	subs      map[*Subscriber[T]]struct{}
+	readers   int // 所有订阅代表的真实读者数
 	closed    bool
 	onReaders func(int) // 订阅者数量变化回调，可能为空
 	pending   []int     // 等待回调的订阅者数量，按发生顺序排队
@@ -161,7 +180,7 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 	if !opts.NoCache {
 		replay = r.st.replay(opts.gopLimit())
 	}
-	s := &Subscriber[T]{group: opts.DemandGroup, ring: r, ch: make(chan Item[T], len(replay)+queue)}
+	s := &Subscriber[T]{readers: 1, group: opts.DemandGroup, ring: r, ch: make(chan Item[T], len(replay)+queue)}
 	if r.closed {
 		s.err = ErrRingClosed
 		close(s.ch)
@@ -173,6 +192,7 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 		s.ch <- it
 	}
 	r.subs[s] = struct{}{}
+	r.readers++
 	r.enqueue()
 	r.mu.Unlock()
 	r.flushEvents()
@@ -222,7 +242,7 @@ func (r *Ring[T]) Cached() []Item[T] {
 func (r *Ring[T]) Readers() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return len(r.subs)
+	return r.readers
 }
 
 // Close 关闭环：所有订阅者被摘掉（Err 为 ErrRingClosed），之后的写入被丢弃，可以重复调用。
@@ -243,6 +263,7 @@ func (r *Ring[T]) detach(s *Subscriber[T], reason error) {
 		return
 	}
 	delete(r.subs, s)
+	r.readers -= s.readers
 	if g := r.groups[s.group]; g != nil {
 		g.readers--
 		if g.readers == 0 {
@@ -257,7 +278,7 @@ func (r *Ring[T]) detach(s *Subscriber[T], reason error) {
 // enqueue 把当前订阅者数量排进回调队列。调用者必须持有 r.mu。
 func (r *Ring[T]) enqueue() {
 	if r.onReaders != nil {
-		r.pending = append(r.pending, len(r.subs))
+		r.pending = append(r.pending, r.readers)
 	}
 }
 

@@ -491,3 +491,31 @@ func TestDefaultQueue512(t *testing.T) {
 		t.Fatal("慢端未关闭")
 	}
 }
+
+// TestSharedSubscriptionReaderCount ensures a single physical subscription can represent
+// multiple real subscribers without changing replay/demand and that detach subtracts all.
+func TestSharedSubscriptionReaderCount(t *testing.T) {
+	var events []int
+	r := New[int](32, 1, func(n int) { events = append(events, n) })
+	defer r.Close()
+	s := r.Subscribe(SubOptions{DemandGroup: "shared"})
+	s.SetReaderCount(3)
+	if r.Readers() != 3 || cap(s.C()) != DefaultQueueSize {
+		t.Fatal("shared count altered physical queue")
+	}
+	s.SetReaderCount(2)
+	s.Close()
+	s.SetReaderCount(99)
+	if r.Readers() != 0 {
+		t.Fatal("closed shared subscriber still counted")
+	}
+	want := []int{0, 1, 3, 2, 0}
+	if len(events) != len(want) {
+		t.Fatalf("events=%v", events)
+	}
+	for i, n := range events {
+		if n != want[i] {
+			t.Fatalf("events=%v", events)
+		}
+	}
+}

@@ -11,7 +11,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
 )
 
-// playbackStream 优先取原生 RTP 环。转协议时每个会话独占打包器，避免共享序号或暂停状态。
+// playbackStream 优先取原生 RTP 环。RTMP 实时转协议共享源级打包器；点播及其他来源保持各会话独占。
 func (s *session) playbackStream() *live {
 	if stream, ok := s.source.Attachment().(*live); ok {
 		return stream
@@ -34,6 +34,9 @@ func (s *session) playbackStream() *live {
 			s.srv.log.Debug("RTSP 打包器初始化失败", "err", err)
 			return nil
 		}
+	}
+	if s.vod == nil && s.source.OriginType() == media.OriginRTMPPush {
+		return s.acquireBridge(mux, out)
 	}
 	return out
 }
@@ -136,11 +139,15 @@ func (s *session) sendFrames(ctx context.Context) {
 
 // encodeFrame 只打包 SDP 宣告的编码，直播和点播使用相同的 RTP 分片规则。
 func (s *session) encodeFrame(f media.Frame) []*rtp.Packet {
+	return s.stream.encodeFrame(f)
+}
+
+func (l *live) encodeFrame(f media.Frame) []*rtp.Packet {
 	kind := f.Codec.TrackType()
 	if kind != media.TrackAudio && kind != media.TrackVideo {
 		return nil
 	}
-	encode := s.stream.encode[kind]
+	encode := l.encode[kind]
 	if encode == nil {
 		return nil
 	}

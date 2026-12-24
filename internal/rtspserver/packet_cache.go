@@ -76,11 +76,16 @@ func (c *packetCache) inputLocked(p *rtp.Packet, key bool, cfg MergeConfig) []ri
 
 // writeTo 把包经合并写缓冲写入环：刷出的批次在缓存锁内写入，保证并发推流时批次顺序和刷出顺序一致。
 func (c *packetCache) writeTo(dst *ring.Ring[*rtp.Packet], p *rtp.Packet, key bool, cfg MergeConfig) {
+	c.writeToGroup(dst, p, key, cfg, false)
+}
+
+// writeToGroup 纯音频把已刷出合并批次作为回放起点，不改变刷出时机。
+func (c *packetCache) writeToGroup(dst *ring.Ring[*rtp.Packet], p *rtp.Packet, key bool, cfg MergeConfig, eachBatchKey bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	items := c.inputLocked(p, key, cfg)
 	if len(items) > 0 {
-		dst.WriteBatch(batchPackets(items), batchHasKey(items))
+		dst.WriteBatch(batchPackets(items), eachBatchKey || batchHasKey(items))
 	}
 }
 
