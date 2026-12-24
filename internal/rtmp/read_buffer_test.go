@@ -13,7 +13,7 @@ import (
 )
 
 // TestAdaptiveReadBuffer verifies actual reads grow to64KiB on full chunks and
-// shrink to8KiB after sustained small input; previously delivered slices are not reused.
+// shrink to4KiB after sustained small input; previously delivered slices are not reused.
 func TestAdaptiveReadBuffer(t *testing.T) {
 	a, b := net.Pipe()
 	defer a.Close()
@@ -32,7 +32,7 @@ func TestAdaptiveReadBuffer(t *testing.T) {
 			return readResult{}
 		}
 	}
-	payload := make([]byte, 8*1024+16*1024+32*1024+64*1024)
+	payload := make([]byte, 4*1024+8*1024+16*1024+32*1024+64*1024)
 	for i := range payload {
 		payload[i] = byte(i % 251)
 	}
@@ -40,7 +40,7 @@ func TestAdaptiveReadBuffer(t *testing.T) {
 	go func() { _, err := b.Write(payload); writeDone <- err }()
 	var retained [][]byte
 	offset := 0
-	for _, size := range []int{8 * 1024, 16 * 1024, 32 * 1024, 64 * 1024} {
+	for _, size := range []int{4 * 1024, 8 * 1024, 16 * 1024, 32 * 1024, 64 * 1024} {
 		r := get()
 		if r.err != nil || len(r.data) != size || cap(r.data) != size || !bytes.Equal(r.data, payload[offset:offset+size]) {
 			t.Fatalf("高速read尺寸/内容错误：%d/%d %v", len(r.data), cap(r.data), r.err)
@@ -51,7 +51,7 @@ func TestAdaptiveReadBuffer(t *testing.T) {
 	if err := <-writeDone; err != nil {
 		t.Fatal(err)
 	}
-	for _, size := range []int{64 * 1024, 32 * 1024, 16 * 1024, 8 * 1024} {
+	for _, size := range []int{64 * 1024, 32 * 1024, 16 * 1024, 8 * 1024, 4 * 1024} {
 		for range smallReadWindow {
 			want := bytes.Repeat([]byte{0xd3}, 1024)
 			go func() { _, err := b.Write(want); writeDone <- err }()

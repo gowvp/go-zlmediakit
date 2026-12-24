@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"net"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/gowvp/go-zlmediakit/conformance/scenarios/rtspwire"
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -76,16 +78,57 @@ func TestControlReadBuffer(t *testing.T) {
 	}
 	player := subscribe(t, addr, url)
 	viewTrace := <-traces
-	seen := 0
+	seenInitial, seenViewer := false, false
 	for len(viewTrace) > 0 {
 		n := <-viewTrace
-		seen++
-		if n != controlReadSize {
-			t.Fatalf("观看者仍分配大读取缓冲 %d", n)
+		switch n {
+		case controlReadSize:
+			if seenViewer {
+				t.Fatal("已识别的观看者恢复了握手缓冲")
+			}
+			seenInitial = true
+		case viewerReadSize:
+			seenViewer = true
+		default:
+			t.Fatalf("观看者分配异常读取缓冲 %d", n)
 		}
 	}
-	if seen == 0 {
-		t.Fatal("未观测观看者握手读取")
+	if !seenInitial || !seenViewer {
+		t.Fatal("未观测观看者握手8KiB→确认身份4KiB")
+	}
+	// 单次4KiB读取不代表报文上限：长头、80KiB正文及后续请求在同一TCP写入中跨越多个读取块。
+	longClient, err := rtspwire.Dial(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer longClient.Close()
+	longTrace := <-traces
+	if err := longClient.Write(rtspwire.Request("DESCRIBE", url, 80, nil, "")); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := longClient.ReadResponse(3 * time.Second); err != nil || r.Status != 200 {
+		t.Fatalf("观看DESCRIBE失败: %v %+v", err, r)
+	}
+	long := rtspwire.Request("OPTIONS", url, 81, [][2]string{{"X-Large", strings.Repeat("x", 16*1024)}}, strings.Repeat("y", 80*1024))
+	if err := longClient.Write(append(long, rtspwire.Request("OPTIONS", url, 82, nil, "")...)); err != nil {
+		t.Fatal(err)
+	}
+	for _, cseq := range []string{"81", "82"} {
+		r, err := longClient.ReadResponse(3 * time.Second)
+		if err != nil || r.Status != 200 {
+			t.Fatalf("长报文之后连接失效：%+v %v", r, err)
+		}
+		if got, _ := r.Header("CSeq"); got != cseq {
+			t.Fatalf("长报文分帧错位：CSeq=%s want=%s", got, cseq)
+		}
+	}
+	seenSmall := false
+	for len(longTrace) > 0 {
+		n := <-longTrace
+		seenSmall = seenSmall || n == viewerReadSize
+	}
+	if !seenSmall {
+		t.Fatal("长请求没有使用已识别的4KiB观看缓冲")
 	}
 	data := []byte{0x80, 0xe0, 0, 1, 0, 0, 0, 7, 1, 2, 3, 4, 0x65, 1, 2}
 	if err := pub.SendInterleaved(0, data); err != nil {

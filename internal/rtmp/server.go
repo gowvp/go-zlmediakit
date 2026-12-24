@@ -28,7 +28,7 @@ const (
 	// readBufferSize 保留高速连续RTMP发送的读取上限。
 	readBufferSize = 64 * 1024
 	// minReadBufferSize 控制信令、ACK及低速输入只分配较小读缓冲。
-	minReadBufferSize = 8 * 1024
+	minReadBufferSize = 4 * 1024
 	// smallReadWindow 连续多次低占用才缩小，避免在边界附近每次振荡。
 	smallReadWindow = 4
 

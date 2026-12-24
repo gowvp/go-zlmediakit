@@ -23,8 +23,10 @@ const (
 	dateLayout = "Mon, Jan 02 2006 15:04:05 GMT"
 	// readSize 媒体推流、隧道和 UDP 保留完整读取缓冲，避免改变高吞吐或数据报行为。
 	readSize = 64 * 1024
-	// controlReadSize 单播观众主要读取 RTSP 信令和 RTCP，超长请求仍由分帧器拼接。
+	// controlReadSize 在识别会话角色前保留原8KiB；发布及隧道握手不改变。
 	controlReadSize = 8 * 1024
+	// viewerReadSize 已识别观看者主要读取信令和RTCP，超长请求仍由分帧器拼接。
+	viewerReadSize = 4 * 1024
 	// udpKeepAliveFactor 沿用官方 RtspSession::onManager 的 UDP 播放保活倍数。
 	udpKeepAliveFactor = 4
 )
@@ -123,6 +125,8 @@ func (s *session) run() {
 		}
 		if s.publisher && len(buf) < readSize {
 			buf = make([]byte, readSize)
+		} else if !s.publisher && s.id != "" && len(buf) != viewerReadSize {
+			buf = make([]byte, viewerReadSize)
 		}
 	}
 }
