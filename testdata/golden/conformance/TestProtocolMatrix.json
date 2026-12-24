@@ -1,0 +1,24 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "互转特征比对",
+			"value": {
+				"g711_align": {
+					"code": true
+				},
+				"rtp_rtsp": {
+					"registered": true
+				},
+				"rtsp_hls": {
+					"status_valid": true
+				},
+				"rtsp_rtsp": {
+					"has_audio": true,
+					"has_video": true
+				}
+			}
+		}
+	]
+}
