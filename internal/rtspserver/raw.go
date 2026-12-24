@@ -1,7 +1,10 @@
 package rtspserver
 
 import (
+	"encoding/base64"
 	"errors"
+	"fmt"
+	"strings"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
@@ -50,6 +53,57 @@ func (r *RawStream) Write(p *rtp.Packet, key bool) {
 		return
 	}
 	r.live.cache.writeTo(r.live.packets, p, key, r.Merge())
+}
+
+// UpdateSprop 把 base64 编码的 SPS+PPS 注入 RTSP SDP 的 H264 fmtp 行。
+// 和官方版 H264Sdp 一致，让下游 ffmpeg 在 DESCRIBE 阶段就拿到 extradata，不必在 probing 时额外解码首帧。
+// 只需调用一次；若 SDP 里已有 sprop-parameter-sets 或者找不到 H264 fmtp 行，不做任何修改。
+func (r *RawStream) UpdateSprop(sps, pps []byte) {
+	if len(sps) == 0 || len(pps) == 0 {
+		return
+	}
+	old := r.live.SDP()
+	if strings.Contains(old, "sprop-parameter-sets") {
+		return
+	}
+	spropVal := base64.StdEncoding.EncodeToString(sps) + "," + base64.StdEncoding.EncodeToString(pps)
+	var profileLevelID string
+	if len(sps) >= 4 {
+		profileLevelID = fmt.Sprintf("%02X%02X%02X", sps[1], sps[2], sps[3])
+	}
+	var updated strings.Builder
+	for _, line := range strings.Split(old, "\r\n") {
+		if strings.HasPrefix(line, "a=fmtp:") && strings.Contains(line, "packetization-mode") {
+			if profileLevelID != "" && !strings.Contains(line, "profile-level-id") {
+				line += "; profile-level-id=" + profileLevelID
+			}
+			line += "; sprop-parameter-sets=" + spropVal
+		}
+		updated.WriteString(line + "\r\n")
+	}
+	r.live.updateSDP(strings.TrimRight(updated.String(), "\r\n") + "\r\n")
+}
+
+// RawPacket 是一个带关键帧标记的 RTP 包，供 WriteGroup 批量写入。
+type RawPacket struct {
+	P   *rtp.Packet
+	Key bool
+}
+
+// WriteGroup 把一组上游 RTP 包原子地写进播放环（单次加锁），确保它们在同一个合并写批次中，
+// 不会被并发到来的音频包打断。典型用于 H264 的 SPS+PPS+IDR 访问单元。
+func (r *RawStream) WriteGroup(group []RawPacket) {
+	for _, pp := range group {
+		r.live.latest[pp.P.Type].Store(pp.P)
+		r.Source.AddBytes(pp.P.Type, uint64(len(pp.P.RTP())))
+	}
+	if r.Merge == nil {
+		for _, pp := range group {
+			r.live.packets.Write(pp.P, pp.Key)
+		}
+		return
+	}
+	r.live.cache.writeGroupTo(r.live.packets, group, r.Merge())
 }
 
 // Close 先发出合并写缓冲里剩下的包，再关闭播放环，正在播放的连接随之断开。

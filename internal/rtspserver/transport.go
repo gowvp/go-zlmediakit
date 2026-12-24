@@ -125,6 +125,7 @@ func (s *session) readUDP(tr *transport) {
 
 // play 先发送带实时序号的控制响应，再开始写媒体，确保客户端先收到 PLAY。
 // 官方组播从 SETUP 开始发送，PLAY 没有新的读者触发回复，见 TestMulticastSetup。
+// 允许超长：处理直通与转协议两种播放路径的预订、RTP-Info组装与握手响应。
 func (s *session) play(r *rtsp.Request) error {
 	if s.publisher {
 		return s.reject(r, "404 Stream Not Found", "")
@@ -135,11 +136,18 @@ func (s *session) play(r *rtsp.Request) error {
 	if s.vod != nil {
 		return s.playVOD(r)
 	}
-	urls := s.playRTPInfo()
+	sub, prefix, firstPkts := s.prepareDirectPlay()
+	urls := s.playRTPInfoList(firstPkts)
 	if len(urls) == 0 {
+		if sub != nil {
+			sub.Close()
+		}
 		return errors.New("RTSP 尚未 SETUP")
 	}
 	if s.stopPlay != nil {
+		if sub != nil {
+			sub.Close()
+		}
 		go func() {
 			if s.waitNextPacket() {
 				_ = s.ok(r, headers{{"Range", "npt=0.00-"}, {"RTP-Info", strings.Join(urls, ",")}}) // 尽力清理：会话断开时忽略
@@ -148,10 +156,17 @@ func (s *session) play(r *rtsp.Request) error {
 		return nil
 	}
 	if err := s.ok(r, headers{{"Range", "npt=0.00-"}, {"RTP-Info", strings.Join(urls, ",")}}); err != nil {
+		if sub != nil {
+			sub.Close()
+		}
 		return err
 	}
 	s.setSocketFlags()
-	s.startSend()
+	if sub != nil {
+		s.startSendDirect(sub, prefix)
+	} else {
+		s.startSend()
+	}
 	return nil
 }
 
@@ -197,6 +212,19 @@ func (s *session) startSend() {
 	})
 }
 
+// startSendDirect 为已预订的原始 RTP 流启动单播发送协程并登记观看者。
+func (s *session) startSendDirect(sub *ring.Subscriber[*rtp.Packet], prefix []ring.Item[*rtp.Packet]) {
+	ctx, cancel := context.WithCancel(context.Background())
+	s.stopPlay = cancel
+	s.joinViewers()
+	s.workers.Go(func() {
+		s.sendDirectLoop(ctx, sub, prefix)
+		if ctx.Err() == nil {
+			s.Close()
+		}
+	})
+}
+
 // joinViewers 把本会话登记为所播放输出（rtsp）的观看者，已登记过就不再重复。
 // 官方版在第一次 PLAY 开始发送时才挂到输出上，PAUSE 后观看者仍保留，直到会话结束，所以点播和直播都这样处理。
 func (s *session) joinViewers() {
@@ -205,8 +233,42 @@ func (s *session) joinViewers() {
 	}
 }
 
-// playRTPInfo 按已 SETUP 的轨道列出 PLAY 响应里的 RTP-Info 项，序号和时间戳取该轨道最近发出的包。
-func (s *session) playRTPInfo() []string {
+// prepareDirectPlay 针对原始 RTP 直通流在回复 200 OK 前完成订阅，
+// 并取出即将发送的第一批包中的首包时间戳，确保 RTP-Info 与实际发送的首包严格一致。
+func (s *session) prepareDirectPlay() (*ring.Subscriber[*rtp.Packet], []ring.Item[*rtp.Packet], map[media.TrackType]*rtp.Packet) {
+	if s.stream == nil || s.stream.packets == nil {
+		return nil, nil, nil
+	}
+	sub := s.stream.packets.Subscribe(ring.SubOptions{MaxGop: 1})
+	var prefix []ring.Item[*rtp.Packet]
+	firstPkts := map[media.TrackType]*rtp.Packet{}
+	for range sub.ReplayLen() {
+		it := <-sub.C()
+		prefix = append(prefix, it)
+		if it.Data != nil {
+			if _, has := firstPkts[it.Data.Type]; !has {
+				firstPkts[it.Data.Type] = it.Data
+			}
+		}
+	}
+	if len(prefix) == 0 {
+		select {
+		case <-s.ctx.Done():
+			sub.Close()
+			return nil, nil, nil
+		case it, ok := <-sub.C():
+			if ok && it.Data != nil {
+				prefix = append(prefix, it)
+				firstPkts[it.Data.Type] = it.Data
+			}
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	return sub, prefix, firstPkts
+}
+
+// playRTPInfoList 根据已就绪轨道和首包提取结果组装 PLAY 响应里的 RTP-Info 项。
+func (s *session) playRTPInfoList(firstPkts map[media.TrackType]*rtp.Packet) []string {
 	var urls []string
 	for _, tr := range s.tracks {
 		if !tr.ready {
@@ -214,12 +276,67 @@ func (s *session) playRTPInfo() []string {
 		}
 		var seq uint16
 		var stamp uint32
-		if p := s.stream.latest[tr.desc.Type].Load(); p != nil {
+		p := firstPkts[tr.desc.Type]
+		if p == nil && s.stream != nil {
+			p = s.stream.latest[tr.desc.Type].Load()
+		}
+		if p != nil {
 			seq, stamp = p.Seq(), p.Stamp()
 		}
 		urls = append(urls, fmt.Sprintf("url=%s;seq=%d;rtptime=%d", tr.url, seq, stamp))
 	}
 	return urls
+}
+
+// playRTPInfo 按已 SETUP 的轨道列出 PLAY 响应里的 RTP-Info 项。
+func (s *session) playRTPInfo() []string {
+	return s.playRTPInfoList(nil)
+}
+
+// sendDirectLoop 发送已预订的原始 RTP 流：先发送已取出的首批历史回放包，再持续转发实时数据包。
+// 允许超长：合并了前缀发送、边界检测和实时转发三段逻辑，拆开不利于追踪订阅衔接点。
+func (s *session) sendDirectLoop(ctx context.Context, sub *ring.Subscriber[*rtp.Packet], prefix []ring.Item[*rtp.Packet]) {
+	s.source.AddReader()
+	defer s.source.RemoveReader()
+	defer sub.Close()
+	if len(prefix) > 0 {
+		if s.sendItems(prefix) != nil {
+			return
+		}
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case item, ok := <-sub.C():
+			if !ok {
+				return
+			}
+			batch, more := collectBatch(item, sub.C())
+			if s.sendBatch(batch) != nil || !more {
+				return
+			}
+		}
+	}
+}
+
+// sendItems 依次将一批环项目按 Batch 汇总并发送到对端。
+func (s *session) sendItems(items []ring.Item[*rtp.Packet]) error {
+	for i := 0; i < len(items); {
+		end := i + 1
+		for end < len(items) && items[end-1].More {
+			end++
+		}
+		batch := make([]*rtp.Packet, 0, end-i)
+		for j := i; j < end; j++ {
+			batch = append(batch, items[j].Data)
+		}
+		if err := s.sendBatch(batch); err != nil {
+			return err
+		}
+		i = end
+	}
+	return nil
 }
 
 // sendLoop 单播每会话、组播每路流独立消费有界队列，暂停或断流时移除读者。
@@ -231,7 +348,8 @@ func (s *session) sendLoop(ctx context.Context) {
 		s.sendFrames(ctx)
 		return
 	}
-	sub := s.stream.packets.Subscribe(ring.SubOptions{})
+	opts := ring.SubOptions{MaxGop: 1}
+	sub := s.stream.packets.Subscribe(opts)
 	defer sub.Close()
 	for {
 		select {

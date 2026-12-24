@@ -3,6 +3,7 @@ package webrtc
 import (
 	"encoding/binary"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -120,15 +121,116 @@ func (pub *publisher) openRaw() error {
 }
 
 // writeRaw 把推流端的一个 RTP 包原样写进直通输出，没有直通输出时丢弃。
-// 官方在没有任何转协议输出工作时不再解包，把每个视频包都当作关键帧起点，这里保持一致。
+// 官方 WebRtcPusher::onRecvRtp 传 key_pos=false 给 RtspMediaSourceImp::onWrite，
+// 再由 onWrite 内部的提升逻辑决定最终值：在所有轨道就绪且没有任何转协议输出时，
+// 把每个视频包都当作关键帧起点（key_pos = rtp->type == TrackVideo）。
+// Go 版的 caller 传入 decoder 的 key 判定（IDR 为 true），这里先归零再走提升，
+// 和官方两步行为对齐。
+//
+// 首个视频关键帧到达时从 RTP 负载中提取 SPS/PPS 注入 RTSP SDP，
+// 和官方 H264Sdp 包含 sprop-parameter-sets 的行为一致。
+//
+// pion 通常把 SPS+PPS+IDR 合成 STAP-A(24) 一个 RTP 包；
+// 也兼容独立 SPS(7)、PPS(8) 包的情形：暂存到 keyBuf，
+// 等 IDR（或下一个非参数集视频包）到达时一起以 WriteGroup 原子写入，
+// 防止音频协程在两个视频写入之间触发 merge-write 刷出。
 func (pub *publisher) writeRaw(p *rtp.Packet, key bool) {
 	if pub.raw == nil {
 		return
 	}
-	if p.Type == media.TrackVideo && !key && pub.mux.Sink().AllTrackReady() && !pub.mux.IsEnabled() {
+	// 官方 WebRtcPusher::onRecvRtp 总是传 key_pos=false，Go 的 caller 传 decoder 结果，
+	// 先归零对齐 oracle 的 caller 行为，再由下面的提升逻辑决定最终值。
+	key = false
+	// 官方 RtspMediaSourceImp::onWrite:55-74 在无转协议输出时每个视频包标 key。
+	if p.Type == media.TrackVideo && pub.mux.Sink().AllTrackReady() && !pub.mux.IsEnabled() {
 		key = true
 	}
-	pub.raw.Write(p, key)
+	if p.Type == media.TrackVideo && !pub.spropDone.Load() {
+		pub.tryExtractSprop(p)
+	}
+	if p.Type == media.TrackVideo && isH264ParamSet(p) {
+		pub.keyBuf = append(pub.keyBuf, rtspserver.RawPacket{P: p, Key: key})
+		return
+	}
+	if len(pub.keyBuf) > 0 {
+		group := append(pub.keyBuf, rtspserver.RawPacket{P: p, Key: key})
+		pub.raw.WriteGroup(group)
+		pub.keyBuf = pub.keyBuf[:0]
+	} else {
+		pub.raw.Write(p, key)
+	}
+}
+
+// isH264ParamSet 判断 RTP 包的 H264 负载是否是 SPS(7) 或 PPS(8) 参数集。
+func isH264ParamSet(p *rtp.Packet) bool {
+	payload := rtpPayload(p)
+	if len(payload) == 0 {
+		return false
+	}
+	nalType := payload[0] & 0x1F
+	return nalType == 7 || nalType == 8
+}
+
+// tryExtractSprop 从视频 RTP 包的 H264 负载中提取 SPS/PPS 并注入 RTSP SDP。
+// pion 默认不使用 STAP-A，SPS(7)、PPS(8)、IDR(5) 各自独立打包但共享同一时间戳。
+// 也兼容 STAP-A(24) 模式：一个 STAP-A 里同时包含 SPS+PPS+IDR。
+// 由 spropDone 原子标记去重，拿到 SPS+PPS 后只注入一次。
+func (pub *publisher) tryExtractSprop(p *rtp.Packet) {
+	payload := rtpPayload(p)
+	if len(payload) == 0 {
+		return
+	}
+	nalType := payload[0] & 0x1F
+	switch nalType {
+	case 7:
+		pub.rawSPS = append(pub.rawSPS[:0], payload...)
+	case 8:
+		pub.rawPPS = append(pub.rawPPS[:0], payload...)
+	case 24:
+		pub.parseSTAPA(payload)
+	}
+	if len(pub.rawSPS) > 0 && len(pub.rawPPS) > 0 {
+		pub.raw.UpdateSprop(pub.rawSPS, pub.rawPPS)
+		pub.spropDone.Store(true)
+		slog.Info("WHIP 直通注入 sprop-parameter-sets", "sps_len", len(pub.rawSPS), "pps_len", len(pub.rawPPS))
+	}
+}
+
+// parseSTAPA 从 STAP-A 负载中提取 SPS/PPS NAL 单元。
+func (pub *publisher) parseSTAPA(payload []byte) {
+	data := payload[1:]
+	for len(data) > 2 {
+		sz := int(binary.BigEndian.Uint16(data[:2]))
+		data = data[2:]
+		if sz > len(data) {
+			break
+		}
+		switch data[0] & 0x1F {
+		case 7:
+			pub.rawSPS = append(pub.rawSPS[:0], data[:sz]...)
+		case 8:
+			pub.rawPPS = append(pub.rawPPS[:0], data[:sz]...)
+		}
+		data = data[sz:]
+	}
+}
+
+// rtpPayload 返回 RTP 包去掉固定头和扩展后的 H264 负载。
+func rtpPayload(p *rtp.Packet) []byte {
+	raw := p.RTP()
+	if len(raw) <= rtpFixedHeader {
+		return nil
+	}
+	payload := raw[rtpFixedHeader:]
+	if raw[0]&rtpExtensionBit != 0 && len(payload) > rtpExtensionHeader {
+		extLen := int(binary.BigEndian.Uint16(payload[2:4]))
+		skip := rtpExtensionHeader + extLen*4
+		if skip >= len(payload) {
+			return nil
+		}
+		payload = payload[skip:]
+	}
+	return payload
 }
 
 // announced 判断接收端对应的轨道是不是 RTSP 描述里公布的那一条：同类型有多个启用段时只公布最后一个，

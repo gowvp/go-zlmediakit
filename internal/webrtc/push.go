@@ -75,6 +75,13 @@ type publisher struct {
 	rtspSDP string
 	// raw 是 rtsp.directProxy 直通时的 RTSP 输出，推流端的 RTP 包原样写进去；没有直通时为空。
 	raw *rtspserver.RawStream
+	// spropDone 标记 SPS/PPS 是否已提取并注入 RTSP SDP，避免每个视频包都检查。
+	spropDone atomic.Bool
+	// rawSPS/rawPPS 收集首个关键帧的参数集，注入 SDP 后不再使用。
+	rawSPS, rawPPS []byte
+	// keyBuf 暂存尚未写入 raw 的 H264 参数集包（SPS/PPS），等 IDR 或下一个非参数集包到达时一起原子写入，
+	// 防止音频包在两个视频写入之间触发 merge-write 刷出，把 SPS/PPS 和 IDR 分到不同 GOP。
+	keyBuf []rtspserver.RawPacket
 	// rawMids 是 rtspSDP 里公布的各类轨道对应的 offer 媒体段编号，协商完成后只读。
 	rawMids map[media.TrackType]string
 }

@@ -80,7 +80,21 @@ func (c *packetCache) writeTo(dst *ring.Ring[*rtp.Packet], p *rtp.Packet, key bo
 	defer c.mu.Unlock()
 	items := c.inputLocked(p, key, cfg)
 	if len(items) > 0 {
-		dst.WriteBatch(batchPackets(items), items[0].Key)
+		dst.WriteBatch(batchPackets(items), batchHasKey(items))
+	}
+}
+
+// writeGroupTo 在单次加锁内把一组包顺序写入缓冲，防止音频协程在中间触发刷出。
+// 典型场景：H264 的 SPS/PPS 和紧随其后的 IDR 需要在同一批次里进入环，
+// 否则 SPS/PPS 会被音频刷出到独立 GOP，然后被 maxGop=1 淘汰。
+func (c *packetCache) writeGroupTo(dst *ring.Ring[*rtp.Packet], group []RawPacket, cfg MergeConfig) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, pp := range group {
+		items := c.inputLocked(pp.P, pp.Key, cfg)
+		if len(items) > 0 {
+			dst.WriteBatch(batchPackets(items), batchHasKey(items))
+		}
 	}
 }
 
@@ -90,7 +104,7 @@ func (c *packetCache) flushTo(dst *ring.Ring[*rtp.Packet]) {
 	defer c.mu.Unlock()
 	items := c.flushLocked()
 	if len(items) > 0 {
-		dst.WriteBatch(batchPackets(items), items[0].Key)
+		dst.WriteBatch(batchPackets(items), batchHasKey(items))
 	}
 }
 
@@ -128,6 +142,18 @@ func (c *packetCache) flushLocked() []ring.Item[*rtp.Packet] {
 	out := c.cache
 	c.cache = nil
 	return out
+}
+
+// batchHasKey 检查批次中是否有任何一项标记为关键帧。
+// pion 把 SPS/PPS/IDR 拆成独立包，SPS/PPS 的 key=false，IDR 的 key=true；
+// 合并后的批次 key 应由 IDR 决定，而非固定取 items[0].Key。
+func batchHasKey(items []ring.Item[*rtp.Packet]) bool {
+	for _, it := range items {
+		if it.Key {
+			return true
+		}
+	}
+	return false
 }
 
 // batchPackets 取出一批里的包，发送端不关心 Key 和 More。

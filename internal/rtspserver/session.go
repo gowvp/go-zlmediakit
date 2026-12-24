@@ -268,7 +268,7 @@ func (s *session) open(r *rtsp.Request) error {
 		return s.reject(r, "404 Stream Not Found", "")
 	}
 	s.initTracks()
-	return s.reply(r, "200 OK", headers{{"Content-Base", s.base + "/"}, {"x-Accept-Retransmit", "our-retransmit"}, {"x-Accept-Dynamic-Rate", "1"}, {"Content-Type", "application/sdp"}}, s.stream.sdp)
+	return s.reply(r, "200 OK", headers{{"Content-Base", s.base + "/"}, {"x-Accept-Retransmit", "our-retransmit"}, {"x-Accept-Dynamic-Rate", "1"}, {"Content-Type", "application/sdp"}}, s.stream.SDP())
 }
 
 // authorize 推流走发布回调；拉流有专属认证域时只做 RTSP 鉴权，否则使用通用播放回调。
