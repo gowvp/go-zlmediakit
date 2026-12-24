@@ -31,12 +31,25 @@ type Conn struct {
 // Read 读数据。每次读之前把读截止时间推到「现在 + 空闲超时」，所以只要对端有数据过来就不会判空闲；
 // 空闲超时为 0 表示不限制。
 func (c *Conn) Read(p []byte) (int, error) {
-	if c.idle > 0 {
-		if err := c.Conn.SetReadDeadline(time.Now().Add(c.idle)); err != nil {
-			return 0, err
-		}
+	if err := c.prepareRead(); err != nil {
+		return 0, err
 	}
 	return c.Conn.Read(p)
+}
+
+// ReadBlock 以相同的空闲期限读取一个可归还的TCP缓冲。
+func (c *Conn) ReadBlock(reader TCPBlockReader, pool *TCPReadBlocks) ([]byte, error) {
+	if err := c.prepareRead(); err != nil {
+		return nil, err
+	}
+	return reader.Read(pool)
+}
+
+func (c *Conn) prepareRead() error {
+	if c.idle > 0 {
+		return c.Conn.SetReadDeadline(time.Now().Add(c.idle))
+	}
+	return nil
 }
 
 // Write 写数据。每次写之前设置「现在 + 发送超时」的写截止时间，对端长时间不读导致写不出去时返回超时错误。

@@ -1,6 +1,7 @@
 package rtmp
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -47,6 +48,7 @@ var errTooMuchData = errors.New("rtmp: 积压的未解析数据太多")
 type readResult struct {
 	data []byte
 	err  error
+	pool *netx.TCPReadBlocks
 }
 
 // session 是一条 RTMP 连接的全部状态。所有字段只在主循环（run）所在的 goroutine 里读写，
@@ -160,17 +162,38 @@ func (s *session) run() {
 }
 
 // readLoop 不停地从连接读数据交给主循环，读出错（包括连接被关闭）后结束。
+// 按自适应读尺寸共享有限缓存；连接闲置等待netpoll时不持有块。
+var readBlockPools = map[int]*netx.TCPReadBlocks{
+	4 * 1024:  netx.NewTCPReadBlocks(4 * 1024),
+	8 * 1024:  netx.NewTCPReadBlocks(8 * 1024),
+	16 * 1024: netx.NewTCPReadBlocks(16 * 1024),
+	32 * 1024: netx.NewTCPReadBlocks(32 * 1024),
+	64 * 1024: netx.NewTCPReadBlocks(64 * 1024),
+}
+
 func (s *session) readLoop() {
 	size, small := minReadBufferSize, 0
+	reader := netx.NewTCPBlockReader(s.conn.Conn)
 	for {
-		buf := make([]byte, size)
-		n, err := s.conn.Read(buf)
+		var r readResult
+		if reader != nil {
+			r.pool = readBlockPools[size]
+			r.data, r.err = s.conn.ReadBlock(reader, r.pool)
+		} else {
+			buf := make([]byte, size)
+			n, err := s.conn.Read(buf)
+			r.data, r.err = buf[:n], err
+		}
+		n := len(r.data)
 		select {
-		case s.reads <- readResult{data: buf[:n], err: err}:
+		case s.reads <- r:
 		case <-s.ctx.Done():
+			if r.pool != nil && r.data != nil {
+				r.pool.Release(r.data)
+			}
 			return
 		}
-		if err != nil {
+		if r.err != nil {
 			return
 		}
 		// 只调整下一次Read尺寸，当前切片仍独占至解析完成；不改变TCP字节序或分块上限。
@@ -193,6 +216,16 @@ func (s *session) readLoop() {
 // onRead 处理读协程交来的一次读取结果。连接是被本端或管理接口关闭的（net.ErrClosed）算主动关闭，
 // 对端关闭、重置等算异常断开。
 func (s *session) onRead(r readResult) {
+	if r.pool != nil && r.data != nil {
+		borrowed := len(s.in) == 0
+		defer func() {
+			// 只复制未解析尾部，避免后续复用覆盖尚需解析的数据。
+			if borrowed && len(s.in) != 0 {
+				s.in = bytes.Clone(s.in)
+			}
+			r.pool.Release(r.data)
+		}()
+	}
 	if len(r.data) > 0 {
 		if err := s.onRecv(r.data); err != nil {
 			s.shutdown(endShutdown, err)
