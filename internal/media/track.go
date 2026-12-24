@@ -112,6 +112,21 @@ func (f Frame) withAnnexB() Frame {
 	return f
 }
 
+// singleNALWithoutSplit 表示已有单NAL边界，且按旧Annex-B扫描规则不含内部起始码。
+// 对畸形输入保留原拆分及规范化，不提前物化正常的不可变NAL。
+func (f Frame) singleNALWithoutSplit() bool {
+	if f.lengthPrefixed {
+		return f.Prefix >= 0 && f.Prefix <= len(f.Data) && indexStartCode(f.Data, f.Prefix) < 0
+	}
+	return false
+}
+
+// splitSingleNAL 等价于旧拆分路径输出一个子帧，保留不可变存储但清掉原本不继承的标记。
+func (f Frame) splitSingleNAL() Frame {
+	f.Index, f.forceKey = 0, false
+	return f
+}
+
 // nalByte 返回 NAL 单元的第 i 个字节（0 是 NAL 头），不够长返回 0。
 // 官方直接读内存，短帧会读到越界数据；这里按 0 处理，不会 panic。
 func (f Frame) nalByte(i int) byte {
