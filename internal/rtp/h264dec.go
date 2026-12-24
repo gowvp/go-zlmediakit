@@ -56,6 +56,11 @@ func (d *videoDepacketizer) single(nal []byte, stamp uint64) bool {
 // 丢包之后只有关键帧能让输出恢复，配置帧不受影响。
 func (d *videoDepacketizer) output() {
 	f := media.Frame{Codec: d.codec, PTS: d.pts, Data: d.buf, Prefix: len(annexBPrefix)}
+	if d.shareFragments && d.codec == media.CodecH264 && d.fragments == nil && len(d.buf) > len(annexBPrefix) {
+		if compact, ok := media.CompactH264Filler(d.pts, d.buf[len(annexBPrefix):]); ok {
+			f = compact
+		}
+	}
 	if d.fragments != nil {
 		f = media.NewFragmentedNAL(d.codec, d.pts, d.fragments.header, d.fragments.headerLen, d.fragments.parts, d.fragments.size)
 		d.fragments = nil

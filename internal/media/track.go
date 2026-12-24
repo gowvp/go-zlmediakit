@@ -7,12 +7,13 @@ import (
 
 // H.264、H.265 的 NAL 类型编号，数值来自标准，官方 H264.h、H265.h 里用到的那几个。
 const (
-	h264NALBP  = 1
-	h264NALIDR = 5
-	h264NALSEI = 6
-	h264NALSPS = 7
-	h264NALPPS = 8
-	h264NALAUD = 9
+	h264NALBP     = 1
+	h264NALIDR    = 5
+	h264NALSEI    = 6
+	h264NALSPS    = 7
+	h264NALPPS    = 8
+	h264NALAUD    = 9
+	h264NALFiller = 12
 
 	h265NALIRAPFirst = 16 // BLA_W_LP
 	h265NALIRAPLast  = 23 // RSV_IRAP_VCL23
@@ -115,6 +116,9 @@ func (f Frame) withAnnexB() Frame {
 // singleNALWithoutSplit 表示已有单NAL边界，且按旧Annex-B扫描规则不含内部起始码。
 // 对畸形输入保留原拆分及规范化，不提前物化正常的不可变NAL。
 func (f Frame) singleNALWithoutSplit() bool {
+	if f.fragmented != nil && f.fragmented.fillerRun {
+		return true
+	}
 	if f.lengthPrefixed {
 		return f.Prefix >= 0 && f.Prefix <= len(f.Data) && indexStartCode(f.Data, f.Prefix) < 0
 	}
