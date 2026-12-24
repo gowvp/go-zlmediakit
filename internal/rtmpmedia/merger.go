@@ -7,9 +7,10 @@ const maxMergeCache = 100
 
 // nalMerger 按 mp4_nal_size 规则合并同 DTS 的 H.264/H.265 帧再输出一个 RTMP 视频负载。
 type nalMerger struct {
-	cache     []media.Frame
-	decodable bool
-	onFlush   func(dts, pts uint64, payload []byte, key bool)
+	cache      []media.Frame
+	decodable  bool
+	headerSize int // FLV 视频头在最终包体中预留，避免第二次全 AU 复制。
+	onFlush    func(dts, pts uint64, payload []byte, key bool)
 }
 
 // flush 输出缓存里合并后的 NAL 列表并清空。
@@ -20,7 +21,15 @@ func (m *nalMerger) flush() {
 		return
 	}
 	back := m.cache[len(m.cache)-1]
-	var buf []byte
+	size := m.headerSize
+	for _, f := range m.cache {
+		if f.Prefix >= 0 && f.Prefix <= f.Size() {
+			size += 4 + f.Size() - f.Prefix
+		} else {
+			size += 4 // 保持非法前缀原有空 NAL 的编码。
+		}
+	}
+	buf := make([]byte, m.headerSize, size)
 	key := false
 	for _, f := range m.cache {
 		nal := f.Payload()
@@ -38,14 +47,17 @@ func (m *nalMerger) flush() {
 }
 
 // input 喂入一帧；frame 为 nil 时只 flush。非 H.264/H.265 直接回调单帧负载。
-func (m *nalMerger) input(f *media.Frame, cb func(dts, pts uint64, payload []byte, key bool)) {
+func (m *nalMerger) input(f *media.Frame, headerSize int, cb func(dts, pts uint64, payload []byte, key bool)) {
+	m.headerSize = headerSize
 	if f != nil && f.Codec != media.CodecH264 && f.Codec != media.CodecH265 {
 		payload := f.Payload()
 		pts := f.PTS
 		if pts == 0 {
 			pts = f.DTS
 		}
-		cb(f.DTS, pts, payload, f.IsKey())
+		body := make([]byte, headerSize+len(payload))
+		copy(body[headerSize:], payload)
+		cb(f.DTS, pts, body, f.IsKey())
 		return
 	}
 	m.onFlush = cb
@@ -106,4 +118,28 @@ func framePTS(f media.Frame) uint64 {
 		return f.PTS
 	}
 	return f.DTS
+}
+
+// videoHeaderSize 返回传统 FLV 视频头或 Enhanced FourCC 视频头所占字节。
+func videoHeaderSize(enhanced bool) int {
+	if enhanced {
+		return 8
+	}
+	return 5
+}
+
+// writeVideoBodyHeader 使用预留空间写头，不复制后面的完整 AVCC/HVCC 数据。
+func writeVideoBodyHeader(body []byte, enhanced bool, codec byte, fourcc uint32, cts int32, key bool) {
+	ft := byte(2)
+	if key {
+		ft = rtmpFrameTypeKey
+	}
+	if enhanced {
+		body[0] = 0x80 | ft<<4 | rtmpPktCoded
+		body[1], body[2], body[3], body[4] = byte(fourcc>>24), byte(fourcc>>16), byte(fourcc>>8), byte(fourcc)
+		copy(body[5:8], writeCTS24(cts))
+		return
+	}
+	body[0], body[1] = ft<<4|codec, rtmpH264NALU
+	copy(body[2:5], writeCTS24(cts))
 }

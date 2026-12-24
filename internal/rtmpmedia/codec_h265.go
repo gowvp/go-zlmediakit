@@ -178,45 +178,17 @@ func (e *h265Encoder) RemakeConfig() {
 
 // Input 编码一帧。
 func (e *h265Encoder) Input(f media.Frame) error {
-	e.merger.input(&f, func(dts, pts uint64, payload []byte, key bool) {
-		ft := 2
-		if key {
-			ft = rtmpFrameTypeKey
-		}
-		var body []byte
-		cts := int32(int64(pts) - int64(dts))
-		if e.enhanced {
-			body = appendFourCC([]byte{byte(0x80 | (ft << 4) | rtmpPktCoded)}, fourccHEVC)
-			body = append(body, writeCTS24(cts)...)
-			body = append(body, payload...)
-		} else {
-			head := byte(rtmpCodecH265 | (byte(ft) << 4))
-			body = append([]byte{head, rtmpH264NALU}, writeCTS24(cts)...)
-			body = append(body, payload...)
-		}
-		e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
-	})
+	e.merger.input(&f, videoHeaderSize(e.enhanced), e.emitMerged)
 	return nil
 }
 
 // Flush 刷出合并缓存。
 func (e *h265Encoder) Flush() {
-	e.merger.input(nil, func(dts, pts uint64, payload []byte, key bool) {
-		ft := 2
-		if key {
-			ft = rtmpFrameTypeKey
-		}
-		var body []byte
-		cts := int32(int64(pts) - int64(dts))
-		if e.enhanced {
-			body = appendFourCC([]byte{byte(0x80 | (ft << 4) | rtmpPktCoded)}, fourccHEVC)
-			body = append(body, writeCTS24(cts)...)
-			body = append(body, payload...)
-		} else {
-			head := byte(rtmpCodecH265 | (byte(ft) << 4))
-			body = append([]byte{head, rtmpH264NALU}, writeCTS24(cts)...)
-			body = append(body, payload...)
-		}
-		e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
-	})
+	e.merger.input(nil, videoHeaderSize(e.enhanced), e.emitMerged)
+}
+
+// emitMerged 在已分配的最终包体上填写传统或 Enhanced H.265 视频头。
+func (e *h265Encoder) emitMerged(dts, pts uint64, body []byte, key bool) {
+	writeVideoBodyHeader(body, e.enhanced, rtmpCodecH265, fourccHEVC, int32(int64(pts)-int64(dts)), key)
+	e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
 }

@@ -116,30 +116,17 @@ func (e *h264Encoder) RemakeConfig() {
 
 // Input 编码一帧。
 func (e *h264Encoder) Input(f media.Frame) error {
-	e.merger.input(&f, e.emitMerged)
+	e.merger.input(&f, videoHeaderSize(e.enhanced), e.emitMerged)
 	return nil
 }
 
 // Flush 刷出合并中的视频。
 func (e *h264Encoder) Flush() {
-	e.merger.input(nil, e.emitMerged)
+	e.merger.input(nil, videoHeaderSize(e.enhanced), e.emitMerged)
 }
 
 // emitMerged 把合并后的 NAL 负载封成传统或 Enhanced H.264 RTMP 视频包。
-func (e *h264Encoder) emitMerged(dts, pts uint64, payload []byte, key bool) {
-	ft := 2
-	if key {
-		ft = rtmpFrameTypeKey
-	}
-	var body []byte
-	if e.enhanced {
-		body = appendFourCC([]byte{byte(0x80 | (ft << 4) | rtmpPktCoded)}, 0x61766331)
-		body = append(body, writeCTS24(int32(int64(pts)-int64(dts)))...)
-		body = append(body, payload...)
-	} else {
-		head := byte(rtmpCodecH264 | (byte(ft) << 4))
-		body = append([]byte{head, rtmpH264NALU}, writeCTS24(int32(int64(pts)-int64(dts)))...)
-		body = append(body, payload...)
-	}
+func (e *h264Encoder) emitMerged(dts, pts uint64, body []byte, key bool) {
+	writeVideoBodyHeader(body, e.enhanced, rtmpCodecH264, 0x61766331, int32(int64(pts)-int64(dts)), key)
 	e.out(rtmp.NewForwardedPacket(rtmp.TypeVideo, body, uint32(dts)))
 }
