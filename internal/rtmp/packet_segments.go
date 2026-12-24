@@ -27,6 +27,11 @@ func NewSegmentedVideoPacket(spans [][]byte, ts uint32) *Packet {
 	return p
 }
 
+// usesBorrowedVideo 仅派生分段视频和已由原生RTMP解析器独立持有的完整视频包使用聚集写。
+func (p *Packet) usesBorrowedVideo() bool {
+	return p.segmented != nil || p.rawVideo && p.Type == TypeVideo
+}
+
 // PayloadLen 返回消息体长度，不触发物化。
 func (p *Packet) PayloadLen() int {
 	if p.segmented != nil {

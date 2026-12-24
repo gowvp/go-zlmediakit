@@ -439,7 +439,7 @@ func (s *session) stopPlaying() {
 
 // sendMedia 把一个包转发给播放器：音视频用固定的消息流和块流，数据消息沿用包里记录的。
 func (s *session) sendMedia(p *Packet) error {
-	if p.segmented != nil && s.canWriteSegmented() {
+	if p.usesBorrowedVideo() && s.canWriteSegmented() {
 		return s.sendSegmentedMedia(p)
 	}
 	switch p.Type {
@@ -564,7 +564,7 @@ func defaultMetadata() Object {
 // onMedia 处理推流的音视频包：已经取得推流权就写给媒体源（第一个包之前先设置元数据、补写之前暂存的配置帧）；
 // 还没取得推流权时只暂存配置帧；播放连接发来音视频包是非法的。
 func (s *session) onMedia(m *message) error {
-	pkt := &Packet{Type: m.typ, Timestamp: m.timestamp, Stream: m.stream, ChunkID: m.chunkID, Payload: m.body}
+	pkt := &Packet{Type: m.typ, Timestamp: m.timestamp, Stream: m.stream, ChunkID: m.chunkID, Payload: m.body, rawVideo: m.typ == TypeVideo}
 	if s.publisher == nil {
 		if s.sub != nil {
 			return errors.New("rtmp: 播放器发送了音视频包")

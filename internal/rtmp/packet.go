@@ -21,6 +21,7 @@ const (
 // Packet 是一个音视频或数据消息，推流时从连接里读出来交给媒体源，播放时从媒体源取出来发给播放器。
 type Packet struct {
 	Type      uint8  // 消息类型：TypeAudio、TypeVideo 或 TypeData
+	rawVideo  bool   // 原生推流解析后的完整只读视频消息，可在裸TCP转发中直接借用。
 	Timestamp uint32 // 绝对时间戳，单位毫秒
 	Stream    uint32 // 消息流 ID，音视频固定为 1
 	ChunkID   uint32 // 转发数据消息时使用的块流 ID（音视频由服务端按类型固定分配）
