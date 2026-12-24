@@ -390,13 +390,14 @@ func (s *session) startPlaying(src Source) error {
 		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
 	}
 	s.subC = s.sub.C()
-	s.setSocketFlags()
+	s.startPlaybackSocketMode()
 	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
 	return nil
 }
 
 // stopPlaying 在重新播放或会话结束时一并移除播放器信息和订阅，避免旧流仍然显示这条连接。
 func (s *session) stopPlaying() {
+	s.replayBeforeMerge = 0
 	if s.untrackPlayer != nil {
 		s.untrackPlayer()
 		s.untrackPlayer = nil
@@ -423,6 +424,13 @@ func (s *session) sendMedia(p *Packet) error {
 func (s *session) onPlayItem(it packetItem, ok bool) {
 	if ok {
 		s.fail(s.sendMedia(it.Data))
+		if s.replayBeforeMerge > 0 {
+			s.replayBeforeMerge--
+			if s.replayBeforeMerge == 0 {
+				// setMergedSocket 先 flush 当前包，再改变套接字选项。
+				s.setMergedSocket(true)
+			}
+		}
 		return
 	}
 	s.subC = nil

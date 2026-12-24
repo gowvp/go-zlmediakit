@@ -89,17 +89,19 @@ type session struct {
 	dead          bool
 
 	// 会话状态。
-	info          MediaInfo
-	reqID         float64
-	publisher     Publisher
-	owner         bool
-	continuePush  time.Duration
-	pushMeta      any
-	metaSent      bool
-	preConfig     []*Packet
-	untrackPlayer func()
-	sub           Subscription
-	subC          <-chan packetItem
+	info              MediaInfo
+	reqID             float64
+	publisher         Publisher
+	owner             bool
+	continuePush      time.Duration
+	pushMeta          any
+	metaSent          bool
+	preConfig         []*Packet
+	untrackPlayer     func()
+	sub               Subscription
+	subC              <-chan packetItem
+	replayBeforeMerge int // 订阅时的历史长度；最后一包刷出后才启用合并发送。
+	socketMerged      bool
 }
 
 // newSession 为一条已接受的连接创建会话。
