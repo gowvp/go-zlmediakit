@@ -202,6 +202,7 @@ func (s *Server) streamBody(w http.ResponseWriter, r *http.Request, rep Reply, h
 		s.logWriteError(r, err)
 		return false
 	}
+	stopFraming(conn)
 	var buf bytes.Buffer
 	buf.WriteString("HTTP/1.1 " + strconv.Itoa(rep.Status) + " " + StatusMessage(rep.Status) + "\r\n")
 	for _, kv := range hs.sorted() {
@@ -241,6 +242,7 @@ func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply
 		s.logWriteError(r, err)
 		return false
 	}
+	stopFraming(conn)
 	var buf bytes.Buffer
 	buf.WriteString("HTTP/1.1 " + strconv.Itoa(rep.Status) + " " + StatusMessage(rep.Status) + "\r\n")
 	for _, kv := range hs.sorted() {

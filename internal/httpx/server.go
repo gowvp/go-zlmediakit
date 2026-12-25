@@ -123,7 +123,7 @@ func (s *Server) Serve(ln net.Listener) error {
 	}
 	s.srvs = append(s.srvs, srv)
 	s.mu.Unlock()
-	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+	if err := srv.Serve(framingListener{ln}); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
@@ -131,6 +131,9 @@ func (s *Server) Serve(ln net.Listener) error {
 
 // connContext 把连接在会话表里的 id 放进这条连接上所有请求的上下文，让请求能回答「我属于哪个会话」。
 func connContext(ctx context.Context, c net.Conn) context.Context {
+	if owner, ok := c.(framingOwner); ok {
+		ctx = context.WithValue(ctx, framingObserverKey{}, owner.framingObserver())
+	}
 	if id := netx.ConnSessionID(c); id != "" {
 		return context.WithValue(ctx, sessionIDKey{}, id)
 	}
@@ -177,21 +180,6 @@ func newRequest(r *http.Request) (*Request, bool) {
 	return req, true
 }
 
-// hasBothLengthHeaders 判断请求是否同时带了 Transfer-Encoding 和 Content-Length。
-// 标准库解析时会把这两个头都从 Header 里删掉，但在两者并存时（请求有走私嫌疑）会把 Close 置为 true，
-// 所以「有传输编码、Close 为 true、而客户端自己没有写 Connection: close」就说明两个头并存。
-func hasBothLengthHeaders(r *http.Request) bool {
-	if len(r.TransferEncoding) == 0 || !r.Close {
-		return false
-	}
-	for _, v := range r.Header.Values("Connection") {
-		if strings.Contains(strings.ToLower(v), "close") {
-			return false
-		}
-	}
-	return true
-}
-
 // ServeHTTP 实现 http.Handler：先做方法、传输编码、请求体大小的检查，再按方法走各处理阶段。
 func (s *Server) ServeHTTP(w http.ResponseWriter, hr *http.Request) {
 	r, ok := newRequest(hr)
@@ -200,8 +188,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, hr *http.Request) {
 		return
 	}
 	snap := s.cfg.Snapshot()
+	var framing framingMarker
+	if observed, ok := hr.Context().Value(framingObserverKey{}).(*framingConn); ok {
+		framing = observed.take(hr)
+	}
 	switch {
-	case hasBothLengthHeaders(hr):
+	case len(hr.TransferEncoding) > 0 && framing.transfer && framing.hasLength:
 		// 官方版对同时带 Transfer-Encoding 和 Content-Length 的请求回 400 并断开。
 		s.Respond(w, hr, Reply{Status: http.StatusBadRequest, Close: true})
 	case len(hr.TransferEncoding) > 0:
@@ -304,6 +296,7 @@ func (s *Server) Upgrade(w http.ResponseWriter, r *http.Request, hs wsx.Handshak
 		s.logWriteError(r, err)
 		return nil, false
 	}
+	stopFraming(conn)
 	con := s.trackUpgrade(conn)
 	if con == nil {
 		_ = conn.Close() // 尽力清理：服务已关闭，拒绝新升级
@@ -368,6 +361,7 @@ func (s *Server) dropConnection(w http.ResponseWriter, r *http.Request) {
 		s.logWriteError(r, err)
 		return
 	}
+	stopFraming(conn)
 	_ = conn.Close() // 尽力清理：非法请求，直接断开
 }
 
