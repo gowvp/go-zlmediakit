@@ -17,7 +17,7 @@ import (
 // live 保存播放描述。原生推流共享原始 RTP 环，跨协议播放按会话保存打包器。
 type live struct {
 	pub     *publication
-	sdpMu   sync.RWMutex // 保护 sdp 的并发读写（WebRTC 协程写、RTSP 协程读）
+	sdpMu   sync.RWMutex // 保护 sdp 的并发访问
 	sdp     string
 	tracks  []*rtsp.SDPTrack
 	packets *ring.Ring[*rtp.Packet]
@@ -35,13 +35,6 @@ func (l *live) SDP() string {
 	l.sdpMu.RLock()
 	defer l.sdpMu.RUnlock()
 	return l.sdp
-}
-
-// updateSDP 原子地替换播放描述，供首个关键帧到达后注入 sprop-parameter-sets 等参数。
-func (l *live) updateSDP(sdp string) {
-	l.sdpMu.Lock()
-	l.sdp = sdp
-	l.sdpMu.Unlock()
 }
 
 // announce 先验证 SDP 并为每个媒体段准备接收轨道，避免重复发布覆盖已有流。

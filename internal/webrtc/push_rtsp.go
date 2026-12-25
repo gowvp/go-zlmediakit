@@ -3,7 +3,6 @@ package webrtc
 import (
 	"encoding/binary"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"strings"
 
@@ -130,8 +129,8 @@ func (pub *publisher) openRaw() error {
 // Go 版的 caller 传入 decoder 的 key 判定（IDR 为 true），这里先归零再走提升，
 // 和官方两步行为对齐。
 //
-// 首个视频关键帧到达时从 RTP 负载中提取 SPS/PPS 注入 RTSP SDP，
-// 和官方 H264Sdp 包含 sprop-parameter-sets 的行为一致。
+// 直通 RTSP 描述保持协商的 fmtp，不从 RTP 带内参数集改写。
+// SPS/PPS 仍随原始 RTP 转发，保留缓存 GOP 内的参数集和 IDR。
 //
 // pion 通常把 SPS+PPS+IDR 合成 STAP-A(24) 一个 RTP 包；
 // 也兼容独立 SPS(7)、PPS(8) 包的情形：暂存到 keyBuf，
@@ -147,9 +146,6 @@ func (pub *publisher) writeRaw(p *rtp.Packet, key bool) {
 	// 官方 RtspMediaSourceImp::onWrite:55-74 在无转协议输出时每个视频包标 key。
 	if p.Type == media.TrackVideo && pub.mux.Sink().AllTrackReady() && !pub.mux.IsEnabled() {
 		key = true
-	}
-	if p.Type == media.TrackVideo && !pub.spropDone.Load() {
-		pub.tryExtractSprop(p)
 	}
 	if p.Type == media.TrackVideo && isH264ParamSet(p) {
 		pub.keyBuf = append(pub.keyBuf, rtspserver.RawPacket{P: p, Key: key})
@@ -172,50 +168,6 @@ func isH264ParamSet(p *rtp.Packet) bool {
 	}
 	nalType := payload[0] & 0x1F
 	return nalType == 7 || nalType == 8
-}
-
-// tryExtractSprop 从视频 RTP 包的 H264 负载中提取 SPS/PPS 并注入 RTSP SDP。
-// pion 默认不使用 STAP-A，SPS(7)、PPS(8)、IDR(5) 各自独立打包但共享同一时间戳。
-// 也兼容 STAP-A(24) 模式：一个 STAP-A 里同时包含 SPS+PPS+IDR。
-// 由 spropDone 原子标记去重，拿到 SPS+PPS 后只注入一次。
-func (pub *publisher) tryExtractSprop(p *rtp.Packet) {
-	payload := rtpPayload(p)
-	if len(payload) == 0 {
-		return
-	}
-	nalType := payload[0] & 0x1F
-	switch nalType {
-	case 7:
-		pub.rawSPS = append(pub.rawSPS[:0], payload...)
-	case 8:
-		pub.rawPPS = append(pub.rawPPS[:0], payload...)
-	case 24:
-		pub.parseSTAPA(payload)
-	}
-	if len(pub.rawSPS) > 0 && len(pub.rawPPS) > 0 {
-		pub.raw.UpdateSprop(pub.rawSPS, pub.rawPPS)
-		pub.spropDone.Store(true)
-		slog.Info("WHIP 直通注入 sprop-parameter-sets", "sps_len", len(pub.rawSPS), "pps_len", len(pub.rawPPS))
-	}
-}
-
-// parseSTAPA 从 STAP-A 负载中提取 SPS/PPS NAL 单元。
-func (pub *publisher) parseSTAPA(payload []byte) {
-	data := payload[1:]
-	for len(data) > 2 {
-		sz := int(binary.BigEndian.Uint16(data[:2]))
-		data = data[2:]
-		if sz > len(data) {
-			break
-		}
-		switch data[0] & 0x1F {
-		case 7:
-			pub.rawSPS = append(pub.rawSPS[:0], data[:sz]...)
-		case 8:
-			pub.rawPPS = append(pub.rawPPS[:0], data[:sz]...)
-		}
-		data = data[sz:]
-	}
 }
 
 // rtpPayload 返回 RTP 包去掉固定头和扩展后的 H264 负载。

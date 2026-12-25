@@ -2,6 +2,7 @@ package webrtc
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	pionrtp "github.com/pion/rtp"
@@ -127,6 +128,66 @@ func TestWriteRaw_KeyPromotionWhenMuxDisabled(t *testing.T) {
 		}
 	default:
 		t.Fatal("未收到写入的 raw 包")
+	}
+}
+
+// TestWriteRawPreservesNegotiatedSDP 确保直通描述只采用已协商参数：
+// 收到带内参数集不能改变 DESCRIBE，客户端仍收到原始 RTP 数据。
+// 允许超长：同一订阅验证前后 SDP 与原始 RTP 负载，避免拆开时丢失交互边界。
+func TestWriteRawPreservesNegotiatedSDP(t *testing.T) {
+	const fmtp = "a=fmtp:96 packetization-mode=1;profile-level-id=42e01f"
+	sps := []byte{0x67, 0x42, 0x00, 0x1f}
+	pps := []byte{0x68, 0xce, 0x3c, 0x80}
+	idr := []byte{0x65, 0x80, 0x80}
+	stapa := []byte{0x78, 0, 4, 0x67, 0x42, 0x00, 0x1f, 0, 4, 0x68, 0xce, 0x3c, 0x80, 0, 3, 0x65, 0x80, 0x80}
+	for _, tc := range []struct {
+		name, negotiatedSprop string
+		payloads              [][]byte
+	}{
+		{"split", "", [][]byte{sps, pps, idr}},
+		{"stap-a", "", [][]byte{stapa}},
+		{"offer-sprop", ";sprop-parameter-sets=Z0LgHw==,aM4/gA==", [][]byte{sps, pps, idr}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sdp := "v=0\r\nm=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\n" + fmtp + tc.negotiatedSprop + "\r\na=control:trackID=0\r\n"
+			tuple := media.MediaTuple{Vhost: "__defaultVhost__", App: "live", Stream: "sdp_" + tc.name}
+			raw, err := rtspserver.NewRawStream(tuple, false, sdp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(raw.Close)
+			mux := media.NewRegistry(nil).NewMuxer(tuple, media.ProtocolOption{}, nil, media.MuxerConfig{}, media.MuxerEvents{})
+			pub := &publisher{raw: raw, mux: mux}
+			attachment := raw.Source.Attachment()
+			describe := attachment.(interface{ SDP() string })
+			before := describe.SDP()
+			if !strings.Contains(before, fmtp+tc.negotiatedSprop) || strings.Contains(before, "sprop-parameter-sets") != (tc.negotiatedSprop != "") {
+				t.Fatalf("协商后的原始 fmtp 不符: %q", before)
+			}
+			_, sub := attachment.(rtspPackets).SubscribePackets()
+			t.Cleanup(sub.Close)
+			for i, payload := range tc.payloads {
+				packet := &pionrtp.Packet{Header: pionrtp.Header{Version: 2, PayloadType: 96, SequenceNumber: uint16(i + 1), Marker: i == len(tc.payloads)-1}, Payload: payload}
+				wire, err := packet.Marshal()
+				if err != nil {
+					t.Fatal(err)
+				}
+				pub.writeRaw(rtp.NewPacket(media.TrackVideo, 90000, wire), false)
+			}
+			if after := describe.SDP(); after != before {
+				t.Errorf("带内参数集改写了已协商 SDP: before=%q after=%q", before, after)
+			}
+			for _, want := range tc.payloads {
+				select {
+				case item := <-sub.C():
+					if got := rtpPayload(item.Data); !bytes.Equal(got, want) {
+						t.Fatalf("直通 RTP 负载改变：got=%x want=%x", got, want)
+					}
+				default:
+					t.Fatal("缺少原始 RTP 包")
+				}
+			}
+		})
 	}
 }
 
