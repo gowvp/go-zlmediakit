@@ -491,6 +491,9 @@ func (m *Muxer) SubscribeLive(schema string) *ring.Subscriber[FrameRef] {
 			return m.SubscribeRTP()
 		}
 		opts.DemandGroup = schema
+		if m.rtspColdOriginAllowed() {
+			return m.subscribeRTSPColdHistory(opts)
+		}
 	case SchemaTS:
 		if opt.TSDemand {
 			opts.DemandGroup = schema

@@ -213,3 +213,29 @@ func TestProcessPSHistoryTCPGap(t *testing.T) {
 		t.Fatal("乱序补齐仍不应恢复本次收流的冷回放资格")
 	}
 }
+
+// TestPSRTSPHistoryMustBeRetained 未持续维护父历史即便PS完整也不能冷回放，避免陈旧GOP。
+func TestPSRTSPHistoryMustBeRetained(t *testing.T) {
+	m := media.NewMuxer(media.MediaTuple{}, media.ProtocolOption{EnableRTMP: true, RTMPDemand: true}, nil, media.MuxerConfig{}, media.MuxerEvents{})
+	defer m.Close()
+	var p Process
+	o := &origin{p: &p, mux: m}
+	p.psHistory.begin()
+	p.psHistory.finish()
+	if o.CanReplayPSRTSPHistory() {
+		t.Fatal("未挂接持续保留错误授权")
+	}
+	o.EnablePSColdHistory()
+	if !o.CanReplayPSRTSPHistory() {
+		t.Fatal("已保留的清洁父GOP未授权")
+	}
+	p.psHistory.begin()
+	if o.CanReplayPSRTSPHistory() {
+		t.Fatal("解析中仍授权冷重放")
+	}
+	p.psHistory.block()
+	p.psHistory.finish()
+	if o.CanReplayPSRTSPHistory() {
+		t.Fatal("异常后仍授权")
+	}
+}

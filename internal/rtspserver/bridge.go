@@ -115,6 +115,12 @@ func (s *session) sendFrames(ctx context.Context) {
 	sub := mux.SubscribeLive(media.SchemaRTSP)
 	defer sub.Close()
 	gate := newStartGate(s, sub.ReplayLen())
+	if sub.ColdReplayed() {
+		if err := sendColdHistory(ctx, sub, s.sendFrame, s.flushColdVideo); err != nil {
+			return
+		}
+		gate.videoSent = true
+	}
 	for {
 		select {
 		case <-ctx.Done():

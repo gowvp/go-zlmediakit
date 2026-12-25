@@ -89,3 +89,36 @@ func TestDemandConcurrentClose(t *testing.T) {
 		}
 	}
 }
+
+// TestValidatedDemandColdReplay 验证授权只影响本次冷历史，不能绕过显式NoCache或慢读者限制。
+func TestValidatedDemandColdReplay(t *testing.T) {
+	r := New[string](64, 1, nil)
+	defer r.Close()
+	r.Write("existing-key", true)
+	s := r.Subscribe(SubOptions{DemandGroup: "rtsp", AllowColdReplay: true, QueueSize: 1})
+	if s.ReplayLen() != 1 || recv(t, s).Data != "existing-key" {
+		t.Fatal("已验证历史未原子重放")
+	}
+	r.Write("live", false)
+	if recv(t, s).Data != "live" {
+		t.Fatal("历史和实时边界丢帧")
+	}
+	// 先有历史的队列容量为2，故第三条未消费写入触发原慢读者门槛。
+	for _, f := range []string{"1", "2", "3"} {
+		r.Write(f, false)
+	}
+	if !errors.Is(s.Err(), ErrSlowSubscriber) {
+		t.Fatal("冷历史绕过慢读者限制", s.Err())
+	}
+	s.Close()
+	a := r.Subscribe(SubOptions{DemandGroup: "rtsp"})
+	defer a.Close()
+	if a.ReplayLen() != 0 {
+		t.Fatal("未验证重连错误继承冷授权")
+	}
+	b := r.Subscribe(SubOptions{DemandGroup: "rtsp", NoCache: true, AllowColdReplay: true})
+	defer b.Close()
+	if b.ReplayLen() != 0 {
+		t.Fatal("显式NoCache被绕过")
+	}
+}

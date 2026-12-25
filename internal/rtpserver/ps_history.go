@@ -81,3 +81,13 @@ func (p *Process) keepPSHistory() bool {
 	opt := p.muxer.Option()
 	return opt.EnableRTMP && opt.RTMPDemand
 }
+
+// CanReplayPSRTSPHistory 只有已经挂接可靠PS冷历史并持续收流的来源才允许RTSP首位读者重放。
+// 未启用持续保留时，Process.dispatch可能在无人期间跳过解码，旧历史不能用于冷启动。
+func (o *origin) CanReplayPSRTSPHistory() bool {
+	if o.mux == nil || !o.p.psHistory.retain.Load() || !o.CanReplayPSHistory() {
+		return false
+	}
+	opt := o.mux.Option()
+	return opt.EnableRTMP && opt.RTMPDemand
+}

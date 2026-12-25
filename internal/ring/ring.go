@@ -31,25 +31,30 @@ var (
 
 // SubOptions 是订阅选项，零值表示「要缓存、重放全部缓存的 GOP、队列用默认长度」。
 type SubOptions struct {
-	DemandGroup string // 按需输出的协议名，只有同组读者连续观看时才回放最近一个 GOP。空值沿用普通回放。
-	NoCache     bool   // 为真时不重放缓存，只收实时数据
-	MaxGop      int    // 重放最后几个 GOP；0 或负数表示缓存里有几个都重放
-	QueueSize   int    // 实时数据队列长度；0 或负数用 DefaultQueueSize
+	DemandGroup     string // 按需输出的协议名，只有同组读者连续观看时才回放最近一个 GOP。空值沿用普通回放。
+	NoCache         bool   // 为真时不重放缓存，只收实时数据
+	AllowColdReplay bool   // 仅调用方已原子验证该历史完整时，允许按需组首次重放。
+	MaxGop          int    // 重放最后几个 GOP；0 或负数表示缓存里有几个都重放
+	QueueSize       int    // 实时数据队列长度；0 或负数用 DefaultQueueSize
 }
 
 // Subscriber 是环的一个读取者。数据从 C() 读出；channel 被关闭后用 Err() 查看原因。
 type Subscriber[T any] struct {
-	readers  int    // 一个共享转封装订阅可以代表多个真实读者；普通订阅为 1。
-	group    string // 退订和慢端被动断开都需要扣减本组读者。
-	ring     *Ring[T]
-	ch       chan Item[T]
-	lazy     *lazyQueue[T]
-	replayed int   // 订阅时已放入队列的历史项数，实时写入不会改变它。
-	err      error // 关闭原因，由环的锁保护；channel 关闭后才会被读取
+	readers      int    // 一个共享转封装订阅可以代表多个真实读者；普通订阅为 1。
+	group        string // 退订和慢端被动断开都需要扣减本组读者。
+	ring         *Ring[T]
+	ch           chan Item[T]
+	lazy         *lazyQueue[T]
+	coldReplayed bool  // 仅本次按需冷历史经验证后实际入队。
+	replayed     int   // 订阅时已放入队列的历史项数，实时写入不会改变它。
+	err          error // 关闭原因，由环的锁保护；channel 关闭后才会被读取
 }
 
 // ReplayLen 返回订阅瞬间的历史项数，避免把并发到达的实时帧算进回溯窗口。
 func (s *Subscriber[T]) ReplayLen() int { return s.replayed }
+
+// ColdReplayed 告诉按需消费者已验证的首历史可以完整批量发出。
+func (s *Subscriber[T]) ColdReplayed() bool { return s.coldReplayed }
 
 // C 返回数据 channel。订阅者被关闭、踢掉或环关闭后，已入队的数据读完会看到 channel 关闭。
 func (s *Subscriber[T]) C() <-chan Item[T] { return s.ch }
@@ -179,15 +184,18 @@ func (r *Ring[T]) subscribe(opts SubOptions, lazy bool) *Subscriber[T] {
 	}
 	r.mu.Lock()
 	var replay []Item[T]
+	cold := false
 	if opts.DemandGroup != "" && !r.closed {
 		ready := r.joinGroup(opts.DemandGroup)
-		opts.NoCache = opts.NoCache || !ready
+		cold = !ready && opts.AllowColdReplay && !opts.NoCache
+		opts.NoCache = opts.NoCache || (!ready && !opts.AllowColdReplay)
 		opts.MaxGop = 1
 	}
 	if !opts.NoCache {
 		replay = r.st.replay(opts.gopLimit())
 	}
 	s := r.newSubscriber(opts.DemandGroup, replay, queue, lazy)
+	s.coldReplayed = cold && len(replay) > 0
 	if r.closed {
 		r.mu.Unlock()
 		return s
