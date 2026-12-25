@@ -1,5 +1,5 @@
-// Package embedded 让宿主在自己的进程里运行 Go-ZLM，不经过命令行或子进程。
-package embedded
+// Package mediaserver 让宿主在自己的进程里运行 Go-ZLM，不经过命令行或子进程。
+package mediaserver
 
 import (
 	"context"

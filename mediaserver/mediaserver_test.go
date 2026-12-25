@@ -1,4 +1,4 @@
-package embedded_test
+package mediaserver_test
 
 import (
 	"context"
@@ -17,16 +17,16 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/gowvp/go-zlmediakit/embedded"
+	"github.com/gowvp/go-zlmediakit/mediaserver"
 )
 
-// TestEmbeddedLifecycle 走真实监听：随机管理端口、公开媒体端口和同进程的重复启停。
+// TestMediaServerLifecycle 走真实监听：随机管理端口、公开媒体端口和同进程的重复启停。
 // 允许超长：在同一份真实配置上连续启动、验证管理与媒体隔离、关闭并重新绑定。
-func TestEmbeddedLifecycle(t *testing.T) {
+func TestMediaServerLifecycle(t *testing.T) {
 	path, mediaPort := testConfig(t)
 	for range 2 {
 		ctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
-		srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: path})
+		srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: path})
 		if err != nil {
 			stop()
 			t.Fatal(err)
@@ -69,8 +69,8 @@ func TestEmbeddedLifecycle(t *testing.T) {
 	}
 }
 
-// TestEmbeddedManagementIgnoresMediaBindConfig 验证管理地址不由 INI 的媒体监听地址决定。
-func TestEmbeddedManagementIgnoresMediaBindConfig(t *testing.T) {
+// TestMediaServerManagementIgnoresMediaBindConfig 验证管理地址不由 INI 的媒体监听地址决定。
+func TestMediaServerManagementIgnoresMediaBindConfig(t *testing.T) {
 	path, mediaPort := testConfig(t)
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -81,7 +81,7 @@ func TestEmbeddedManagementIgnoresMediaBindConfig(t *testing.T) {
 	if err := os.WriteFile(path, []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
 	}
-	srv, err := embedded.Start(t.Context(), embedded.Options{ConfigPath: path})
+	srv, err := mediaserver.Start(t.Context(), mediaserver.Options{ConfigPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,8 +102,8 @@ func TestEmbeddedManagementIgnoresMediaBindConfig(t *testing.T) {
 	}
 }
 
-// TestEmbeddedPortConflict 验证媒体端口冲突不会报告就绪，也不影响稍后重试。
-func TestEmbeddedPortConflict(t *testing.T) {
+// TestMediaServerPortConflict 验证媒体端口冲突不会报告就绪，也不影响稍后重试。
+func TestMediaServerPortConflict(t *testing.T) {
 	path, port := testConfig(t)
 	ln, err := net.Listen("tcp4", "127.0.0.1:"+strconv.Itoa(port))
 	if err != nil {
@@ -111,14 +111,14 @@ func TestEmbeddedPortConflict(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	if srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: path}); err == nil {
+	if srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: path}); err == nil {
 		srv.Close() // 尽力清理：测试失败后撤销意外启动
 		t.Fatal("startup reported ready with an occupied media port")
 	}
 	if err := ln.Close(); err != nil {
 		t.Fatal(err)
 	}
-	srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: path})
+	srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,12 +187,12 @@ func get(t *testing.T, target string, status int) []byte {
 	return body
 }
 
-// TestEmbeddedClosesLiveWebSocket 验证已升级的媒体连接不会被 HTTP Shutdown 遗留。
-func TestEmbeddedClosesLiveWebSocket(t *testing.T) {
+// TestMediaServerClosesLiveWebSocket 验证已升级的媒体连接不会被 HTTP Shutdown 遗留。
+func TestMediaServerClosesLiveWebSocket(t *testing.T) {
 	path, mediaPort := testConfig(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: path})
+	srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,9 +217,9 @@ func TestEmbeddedClosesLiveWebSocket(t *testing.T) {
 	}
 }
 
-// TestEmbeddedHook 管理 API 修改 Hook 后，真实回调仍发给宿主并带上原查询鉴权参数。
+// TestMediaServerHook 管理 API 修改 Hook 后，真实回调仍发给宿主并带上原查询鉴权参数。
 // 允许超长：完整覆盖启动、下发 Hook 配置、等待回调及资源回收。
-func TestEmbeddedHook(t *testing.T) {
+func TestMediaServerHook(t *testing.T) {
 	path, mediaPort := testConfig(t)
 	if mediaPort <= 0 {
 		t.Fatal("测试媒体端口未分配")
@@ -239,7 +239,7 @@ func TestEmbeddedHook(t *testing.T) {
 	defer receiver.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: path})
+	srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: path})
 	if err != nil {
 		t.Fatal(err)
 	}

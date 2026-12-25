@@ -9,10 +9,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/gowvp/go-zlmediakit/embedded"
+	"github.com/gowvp/go-zlmediakit/mediaserver"
 )
 
-// main 展示宿主保留自己的信号和日志管理，只把媒体生命周期交给 embedded。
+// main 展示宿主保留自己的信号和日志管理，只把媒体生命周期交给 mediaserver。
 func main() {
 	if err := serve(); err != nil {
 		slog.Error("Go-ZLM 示例退出", "err", err)
@@ -29,7 +29,7 @@ func serve() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	srv, err := embedded.Start(ctx, embedded.Options{ConfigPath: *ini, AssetDir: *assets, SSLPath: *ssl})
+	srv, err := mediaserver.Start(ctx, mediaserver.Options{ConfigPath: *ini, AssetDir: *assets, SSLPath: *ssl})
 	if err != nil {
 		return err
 	}

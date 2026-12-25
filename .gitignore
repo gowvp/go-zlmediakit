@@ -1,6 +1,10 @@
 /tmp/
 *.log
 /MediaServer
+# macOS 等大小写不敏感系统上，不能把同名 Go 包目录当成二进制忽略。
+!/mediaserver/
+/mediaserver/MediaServer
+/mediaserver/MediaServer.exe
 /MediaServer.exe
 *.test
 *.out

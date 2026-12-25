@@ -1,8 +1,8 @@
-# go-zlm
+# Go-ZLM：纯 Go 实现 · ZLMediaKit 接口一比一兼容 · 可作为库接入
 
 ## 项目简介
 
-用 Go 实现的流媒体服务器 **MediaServer**，在 HTTP API、Hook 回调、`config.ini`、命令行与各流媒体协议对外行为上与 [ZLMediaKit](https://github.com/ZLMediaKit/ZLMediaKit) 保持一致。本仓库为独立实现，仅以上游公开运行行为为对照基准。
+**Go-ZLM** 是纯 Go 实现的流媒体服务器 **MediaServer**，无需 C++ 运行库，可独立运行，也可作为 Go 库接入现有应用。已实现并验证的 HTTP API、Hook 回调、`config.ini`、命令行及流媒体协议，以 [ZLMediaKit](https://github.com/ZLMediaKit/ZLMediaKit) 的公开运行行为为基准，目标是接口和对外行为一比一兼容；具体范围与已知差异见下方功能清单。
 
 ## 当前状态
 
@@ -41,34 +41,54 @@ chmod +x ./MediaServer
 ./MediaServer -c ./config.ini
 ```
 
-Windows 使用对应的 `.exe` 文件。Linux ARM64 发布二进制经过裁剪调试符号及 UPX 压缩后实测约 **6.12 MiB**（不含配置和资源）；Linux AMD64 同样压缩，Windows AMD64 与 macOS ARM64 仅在链接时裁剪调试符号，不做 UPX 压缩。
+Windows 使用对应的 `.exe` 文件。若从源码构建，请在仓库根目录使用 `go build -o ./tmp/MediaServer ./cmd/MediaServer`（Windows 可使用 `./tmp/MediaServer.exe`），避免大小写不敏感文件系统上的同名包目录冲突。Linux ARM64 发布二进制经过裁剪调试符号及 UPX 压缩后实测约 **6.12 MiB**（不含配置和资源）；Linux AMD64 同样压缩，Windows AMD64 与 macOS ARM64 仅在链接时裁剪调试符号，不做 UPX 压缩。
 
 ## Go 进程内调用
 
-在应用中导入 `github.com/gowvp/go-zlmediakit/embedded` 即可把媒体服务编进宿主二进制；无需运行 MediaServer 子进程。以下写法不修改宿主的日志、工作目录或信号处理，服务日志通过标准库 `slog` 输出。
+在应用中导入 `github.com/gowvp/go-zlmediakit/mediaserver` 即可把媒体服务编进宿主二进制；无需运行 MediaServer 子进程。以下写法不修改宿主的日志、工作目录或信号处理，服务日志通过标准库 `slog` 输出。
 
 ```go
-srv, err := embedded.Start(ctx, embedded.Options{
-    ConfigPath: "./configs/go-zlm.ini",
-    AssetDir:   ".",
-})
-if err != nil {
-    return err
-}
-defer func() {
-    if err := srv.Close(); err != nil {
-        slog.Error("关闭 Go-ZLM 失败", "err", err)
+package main
+
+import (
+    "context"
+    "log/slog"
+    "os"
+    "os/signal"
+    "syscall"
+
+    "github.com/gowvp/go-zlmediakit/mediaserver"
+)
+
+func main() {
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+    srv, err := mediaserver.Start(ctx, mediaserver.Options{
+        ConfigPath: "./configs/go-zlm.ini",
+        AssetDir:   ".",
+    })
+    if err != nil {
+        slog.Error("启动 Go-ZLM 失败", "err", err)
+        return
     }
-}()
-slog.Info("媒体服务已就绪", "api_addr", srv.APIAddr, "http_port", srv.MediaHTTPPort)
-// 宿主向 http:// + srv.APIAddr 发管理请求，使用 srv.Secret 鉴权；不要记录密钥。
+    defer func() {
+        if err := srv.Close(); err != nil {
+            slog.Error("关闭 Go-ZLM 失败", "err", err)
+        }
+    }()
+    slog.Info("媒体服务已就绪", "api_addr", srv.APIAddr, "http_port", srv.MediaHTTPPort)
+    // 宿主向 http:// + srv.APIAddr 发管理请求，使用 srv.Secret 鉴权；不要记录密钥。
+    if err := srv.Wait(); err != nil {
+        slog.Error("Go-ZLM 退出", "err", err)
+    }
+}
 ```
 
 - `ConfigPath` 使用专属 INI 文件。首次可复制 `conf/config.ini`，并按部署要求配置媒体端口；不要和另一个 MediaServer 共用可写 INI。
 - `AssetDir` 是相对媒体文件和资源的解析基准；可用 `SSLPath` 指定 TLS 证书。未显式配置证书时，不应在 INI 启用 TLS 端口。
 - 管理 API 单独绑定 `127.0.0.1:0`，端口每次启动由操作系统分配，管理监听不读取 INI 的监听地址或端口。宿主只使用 `srv.APIAddr`，不应外部映射或持久化它。媒体监听（包括 HTTP 播放和 WebRTC 协商）仍读 INI。给宿主的 Hook 目标应单独配置，例如回环上的业务端口，不是管理 API 端口。
 - `Start` 返回时必需监听已绑定。请用真实业务流验证所需协议。宿主取消 `ctx` 后仍可调用 `Close` 等待资源回收，也可以直接用 `Close` 停止。`Wait` 只等待服务退出，不主动停止。
-- 完整可运行示例见 [examples/embedded](examples/embedded)：`go run ./examples/embedded -config /path/to/go-zlm.ini -assets /path/to/assets`。
+- 完整可运行示例见 [examples/mediaserver](examples/mediaserver)：`go run ./examples/mediaserver -config /path/to/go-zlm.ini -assets /path/to/assets`。
 
 ## 性能对比
 
