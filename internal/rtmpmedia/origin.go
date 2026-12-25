@@ -231,10 +231,14 @@ func (s *Stream) Tracks(ready bool) []media.Track {
 	return append(audio, video...)
 }
 
-// PlaybackTracks 实现 rtsp.playbackProvider：按官方拉流代理转封装规则（音频先就绪分配 trackID=0/PT 96，
-// 视频后就绪分配 trackID=1/PT 97），返回音频在前、视频在后的轨道列表。
+// PlaybackTracks 实现 rtsp.playbackProvider：直推按官方视频优先编号，拉流代理保持音频优先。
+// 查询 API 的 Tracks 始终维持音频、视频顺序。
 func (s *Stream) PlaybackTracks(ready bool) []media.Track {
-	return s.Tracks(ready)
+	tracks := s.Tracks(ready)
+	if s.Type() == media.OriginRTMPPush {
+		slices.Reverse(tracks)
+	}
+	return tracks
 }
 
 // addMuteAudioLocked 在轨道全部识别完时，给有视频、没有音频的流补一路静音 AAC：推流选项里 enable_audio 和 add_mute_audio
