@@ -19,15 +19,44 @@ jobs:
           go-version-file: go.mod
       - name: Verify release runtime defaults
         run: go test -tags gozlm_release ./cmd/MediaServer
+      - name: Install verified UPX 5.2.1
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/upx-5.2.1-amd64_linux.tar.xz"
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://github.com/upx/upx/releases/download/v5.2.1/upx-5.2.1-amd64_linux.tar.xz" \
+            --output "$archive"
+          printf '%s  %s\n' '402162aad30af47e60dbd767fb2e64ca394ace9727ba1f40283641f1d1b91657' "$archive" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/upx-5.2.1-amd64_linux" >> "$GITHUB_PATH"
       - name: Build MediaServer
         env:
           CGO_ENABLED: "0"
         run: |
+          set -euo pipefail
           mkdir -p dist
-          GOOS=windows GOARCH=amd64 go build -tags gozlm_release -trimpath -o dist/MediaServer-windows-amd64.exe ./cmd/MediaServer
-          GOOS=linux GOARCH=arm64 go build -tags gozlm_release -trimpath -o dist/MediaServer-linux-arm64 ./cmd/MediaServer
-          GOOS=linux GOARCH=amd64 go build -tags gozlm_release -trimpath -o dist/MediaServer-linux-amd64 ./cmd/MediaServer
-          GOOS=darwin GOARCH=arm64 go build -tags gozlm_release -trimpath -o dist/MediaServer-darwin-arm64 ./cmd/MediaServer
+          GOOS=windows GOARCH=amd64 go build -tags gozlm_release -trimpath -ldflags='-s -w' -o dist/MediaServer-windows-amd64.exe ./cmd/MediaServer
+          GOOS=linux GOARCH=arm64 go build -tags gozlm_release -trimpath -ldflags='-s -w' -o dist/MediaServer-linux-arm64 ./cmd/MediaServer
+          GOOS=linux GOARCH=amd64 go build -tags gozlm_release -trimpath -ldflags='-s -w' -o dist/MediaServer-linux-amd64 ./cmd/MediaServer
+          GOOS=darwin GOARCH=arm64 go build -tags gozlm_release -trimpath -ldflags='-s -w' -o dist/MediaServer-darwin-arm64 ./cmd/MediaServer
+      - name: Compress and verify supported release binaries
+        run: |
+          set -euo pipefail
+          upx --version
+          check_dir=$(mktemp -d "$RUNNER_TEMP/upx-check.XXXXXX")
+          for binary in dist/MediaServer-linux-arm64 dist/MediaServer-linux-amd64; do
+            name=$(basename "$binary")
+            cp "$binary" "$check_dir/$name.original"
+            upx -9 "$binary"
+            upx -t "$binary"
+            upx -d -o "$check_dir/$name.unpacked" "$binary"
+            cmp "$check_dir/$name.original" "$check_dir/$name.unpacked"
+          done
+          # Windows PE 不压缩，保留 ASLR 与原始链接布局；
+          # macOS ARM64 不支持 UPX，不对生成后的 Mach-O 作任何修改。
+          ./dist/MediaServer-linux-amd64 -v
+          wc -c dist/*
+          (cd dist; sha256sum MediaServer-* > SHA256SUMS; sha256sum -c SHA256SUMS)
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ github.token }}
