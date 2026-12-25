@@ -101,9 +101,11 @@ type Muxer struct {
 	sender   SenderController
 	probe    *frameProbe // 和关闭状态共用 mu，避免采样跨过关流边界。
 
-	stampMu sync.Mutex
-	stamps  map[int]*Stamp
-	order   []int // 轨道就绪的先后顺序
+	stampMu      sync.Mutex
+	stamps       map[int]*Stamp
+	order        []int                   // 轨道就绪的先后顺序
+	gbRTSPSource atomic.Bool             // 仅PS来源可能拥有独立RTSP零起点时戳。
+	gbRTSPStamps map[int]gbRTSPZeroStamp // stampMu 保护，仅可靠GB来源按需创建。
 
 	frameMu        sync.Mutex // 保护 videoKey，并保证写环的顺序
 	ringMu         sync.Mutex // 保护环的创建
@@ -254,6 +256,8 @@ func (m *Muxer) SetDelegate(d MuxerDelegate) {
 func (m *Muxer) SetOrigin(o Origin) {
 	m.mu.Lock()
 	m.origin = o
+	_, ps := o.(interface{ SupportsPSColdReplay() bool })
+	m.gbRTSPSource.Store(o != nil && o.Type() == OriginRTPPush && ps)
 	m.mu.Unlock()
 }
 
@@ -375,6 +379,9 @@ func (m *Muxer) reviseStamp(f Frame) Frame {
 		pts = int64(f.DTS)
 	}
 	dts, pts := st.Revise(int64(f.DTS), pts, m.opt.ModifyStamp == ModifyStampSystem)
+	if m.gbRTSPSource.Load() && m.opt.ModifyStamp == ModifyStampRelative && m.opt.EnableRTSP {
+		f.rtspOffset = m.gbRTSPStampOffset(f.TrackIndex(), f.DTS, uint64(dts))
+	}
 	f.DTS, f.PTS = uint64(dts), uint64(pts)
 	return f
 }
@@ -520,6 +527,7 @@ func (m *Muxer) ResetTracks() {
 	}
 	m.stampMu.Lock()
 	clear(m.stamps)
+	m.gbRTSPStamps = nil
 	m.order = nil
 	m.stampMu.Unlock()
 	m.frameMu.Lock()

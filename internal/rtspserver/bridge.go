@@ -152,7 +152,7 @@ func (l *live) encodeFrame(f media.Frame) []*rtp.Packet {
 	if encode == nil {
 		return nil
 	}
-	return encode(f)
+	return encode(f.RTSPFrame())
 }
 
 // sendFrame 把一帧打包后逐包经合并写缓冲发送。

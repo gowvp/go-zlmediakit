@@ -42,6 +42,7 @@ type Frame struct {
 	forceKey       bool           // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 	lengthPrefixed bool           // Data 引用一条已经校验长度的不可变 AVCC/HVCC NAL
 	fragmented     *fragmentedNAL // RTP分片只在实际消费时恢复连续NAL
+	rtspOffset     uint64         // 可靠国标TCP派生RTSP专用的真实零起点增量，其他输出保持原时戳。
 }
 
 // FrameRef 只保存一份已分发帧的不可变元数据；每个订阅队列仅存引用，容量和慢端处理规则不变。
@@ -441,4 +442,18 @@ func indexStartCode(data []byte, from int) int {
 		}
 	}
 	return -1
+}
+
+// RTSPFrame 返回用于派生RTSP的帧副本。
+func (f Frame) RTSPFrame() Frame {
+	if f.rtspOffset == 0 {
+		return f
+	}
+	if f.PTS == 0 {
+		f.PTS = f.DTS
+	}
+	f.DTS += f.rtspOffset
+	f.PTS += f.rtspOffset
+	f.rtspOffset = 0
+	return f
 }
