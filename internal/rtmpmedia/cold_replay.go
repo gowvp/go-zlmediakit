@@ -12,7 +12,7 @@ import (
 // 异常长/大的 GOP 仍按原先冷启动等待下一个关键帧。
 const maxColdReplayBytes = 16 << 20
 
-// supportsColdReplay 初版仅处理 RTSP 直播的 H264/H265 + AAC（或仅视频）。
+// supportsColdReplay 仅处理符合来源条件的 H264/H265 + AAC（或仅视频）。
 func (m *Muxer) supportsColdReplay() bool {
 	if m.vEnc == nil {
 		return false
@@ -82,7 +82,7 @@ func (s *Stream) subscribeFromHistory(headers bool) (start rtmp.PlaybackSnapshot
 		if !active && !s.bridgeStopped.Load() {
 			s.clearBridgeHistoryLocked()
 			// 只有能原子携带编码头的客户端才冷重放。其他订阅保持原来的启动方式。
-			if headers {
+			if headers && (s.bridgeAllowed == nil || s.bridgeAllowed()) {
 				s.replayColdLocked(history())
 			}
 		}

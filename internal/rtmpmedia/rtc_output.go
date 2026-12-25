@@ -58,13 +58,35 @@ func (o *rtcOutput) AddTrackCompleted() {
 			e.segmented = true
 		}
 	}
-	if s.option.RTMPDemand && origin != nil && origin.Type() == media.OriginRTSPPush && s.mux.supportsColdReplay() {
-		s.bridgeParent = o.parent
-	}
+	o.attachColdReplay(origin)
 	s.mux.OnTracksDone()
 	s.mu.Lock()
 	s.setMetaLocked(s.mux.Metadata())
 	s.mu.Unlock()
+}
+
+// attachColdReplay 仅对已支持的直播轨道启用父 GOP 按需回放，PS 还需来源完整性检查。
+func (o *rtcOutput) attachColdReplay(origin media.Origin) {
+	s := o.stream
+	if !s.option.RTMPDemand || origin == nil || !s.mux.supportsColdReplay() {
+		return
+	}
+	switch origin.Type() {
+	case media.OriginRTSPPush:
+		s.bridgeParent = o.parent
+	case media.OriginRTPPush:
+		ps, ok := origin.(interface {
+			SupportsPSColdReplay() bool
+			CanReplayPSHistory() bool
+			EnablePSColdHistory()
+		})
+		if !ok || !ps.SupportsPSColdReplay() {
+			return
+		}
+		s.bridgeParent = o.parent
+		s.bridgeAllowed = ps.CanReplayPSHistory
+		ps.EnablePSColdHistory()
+	}
 }
 
 // InputFrame 在首个媒体包入环后登记并唤醒等流连接，同名争用失败时结束本次推流。

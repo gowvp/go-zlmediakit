@@ -49,6 +49,7 @@ type psDecoder struct {
 	factory    *media.Factory
 	mergeFrame bool
 
+	history   *psHistoryGuard
 	demux     *mpegps.Demuxer
 	tracks    map[int]*psTrack
 	finished  bool
@@ -58,21 +59,26 @@ type psDecoder struct {
 }
 
 // newPSDecoder 创建 PS 解码器。mergeFrame 对应 rtp_proxy.merge_frame。
-func newPSDecoder(sink frameSink, factory *media.Factory, mergeFrame bool) *psDecoder {
-	d := &psDecoder{sink: sink, factory: factory, mergeFrame: mergeFrame, tracks: map[int]*psTrack{}}
+func newPSDecoder(sink frameSink, factory *media.Factory, mergeFrame bool, history *psHistoryGuard) *psDecoder {
+	d := &psDecoder{sink: sink, factory: factory, mergeFrame: mergeFrame, history: history, tracks: map[int]*psTrack{}}
 	d.demux = mpegps.NewDemuxer(d.onPacket, d.onStream)
 	return d
 }
 
 // input 喂入一块 PS 数据。解复用遇到畸形数据时丢弃这一块继续收，和官方捕获断言异常后丢弃的行为一致。
 func (d *psDecoder) input(data []byte) {
+	d.history.begin()
+	defer d.history.finish()
 	if _, err := d.demux.Input(data); err != nil {
+		d.history.block()
 		slog.Debug("PS 解析丢弃一块数据", "bytes", len(data), "err", err)
 	}
 }
 
 // flush 把缓存的视频帧立刻输出。
 func (d *psDecoder) flush() {
+	d.history.begin()
+	defer d.history.finish()
 	for _, t := range d.tracks {
 		d.flushVideo(t)
 	}
@@ -116,6 +122,9 @@ func (d *psDecoder) addTrack(stream int, t media.Track) {
 
 // onPacket 处理解复用出来的一包：时间戳从 90kHz 换成毫秒，按编码类型走视频合并或直接输出。
 func (d *psDecoder) onPacket(p mpegps.Packet) {
+	if p.Flags&mpegps.FlagPacketCorrupt != 0 {
+		d.history.block()
+	}
 	codec := codecByMpegID(p.CodecID)
 	if codec == media.CodecInvalid {
 		return

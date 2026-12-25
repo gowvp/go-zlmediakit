@@ -269,6 +269,9 @@ func TestProcessTSPayload(t *testing.T) {
 		}
 	}
 	eventually(t, "TS 流登记", func() bool { return len(schemasOf(env)) == 5 })
+	if o := (&origin{p: p}); o.SupportsPSColdReplay() || o.CanReplayPSHistory() {
+		t.Fatal("TS 来源不得使用 PS 冷回放")
+	}
 	if tr := env.Registry.Find("rtmp", media.DefaultVhost, "rtp", "live").Tracks(true); len(tr) != 2 || tr[0].Codec() != media.CodecAAC || tr[1].Codec() != media.CodecH264 {
 		t.Fatalf("TS 路径应有静音音频加 H264，补的静音音频排在前面：%v", tr)
 	}

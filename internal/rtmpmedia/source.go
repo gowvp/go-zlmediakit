@@ -44,7 +44,8 @@ type Stream struct {
 	rawConfig, muxConfig initialConfigs // 直通与重封装可能先后启用，首个媒体包决定对外可见的来源。
 
 	demand        *media.Demand // 只有帧转 RTMP 时按订阅人数决定是否继续封包。
-	bridgeParent  *media.Muxer  // RTSP 直播按需转封装首播时复用父 GOP 帧环。
+	bridgeParent  *media.Muxer  // 按需转封装首播时复用父 GOP 帧环。
+	bridgeAllowed func() bool   // PS 历史回放前检查源完整性，RTSP 无需额外检查。
 	bridgeCold    atomic.Bool
 	bridgeStopped atomic.Bool
 	proxyRing     *ring.Ring[*rtmp.Packet]

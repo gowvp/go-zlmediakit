@@ -89,10 +89,12 @@ func (s *session) searchTail(data []byte) (int, bool) {
 // onRTPPacket 处理一个 RTP 包（官方 onRtpPacket）。错误只在需要断开连接时返回。
 func (s *session) onRTPPacket(data []byte) error {
 	if !isRTP(data) {
+		s.blockPSHistory()
 		slog.Warn("Not rtp packet", "stream", s.tuple.Stream)
 		return nil
 	}
 	if !s.udp && s.skipWhileSearching(len(data)) {
+		s.blockPSHistory()
 		return nil
 	}
 	if s.ssrc == 0 {
@@ -107,11 +109,19 @@ func (s *session) onRTPPacket(data []byte) error {
 	}
 	s.ensureProcess()
 	if rtpSSRC, ok := readSSRC(data); !ok || rtpSSRC != s.ssrc {
+		s.blockPSHistory()
 		slog.Warn("ssrc mismatched, rtp dropped", "rtp", rtpSSRC, "want", s.ssrc)
 		return nil
 	}
 	err := s.process.InputRTP(s.udp, s.sock, data)
 	return s.handleInputErr(err)
+}
+
+// blockPSHistory 禁止已关联来源的历史回放，不改变分帧和报文过滤。
+func (s *session) blockPSHistory() {
+	if s.process != nil {
+		s.process.psHistory.block()
+	}
 }
 
 // skipWhileSearching 处理 TCP 的搜索恢复状态：搜索期间的包丢弃，恢复成功后的下一个包才是正常包；

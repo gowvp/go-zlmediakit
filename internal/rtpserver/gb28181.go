@@ -90,6 +90,7 @@ type gbProcess struct {
 	cfg     processConfig
 	now     func() time.Time
 	stream  string
+	history *psHistoryGuard
 
 	receivers map[uint8]*ptReceiver
 	ps        *psDecoder
@@ -126,9 +127,9 @@ type ptReceiver struct {
 }
 
 // newGBProcess 创建解码链。
-func newGBProcess(stream string, sink frameSink, factory *media.Factory, cfg processConfig, now func() time.Time) *gbProcess {
+func newGBProcess(stream string, sink frameSink, factory *media.Factory, cfg processConfig, now func() time.Time, history *psHistoryGuard) *gbProcess {
 	return &gbProcess{
-		stream: stream, sink: sink, factory: factory, cfg: cfg, now: now,
+		stream: stream, sink: sink, factory: factory, cfg: cfg, now: now, history: history,
 		receivers: map[uint8]*ptReceiver{}, warned: map[uint8]bool{},
 	}
 }
@@ -139,11 +140,18 @@ func (g *gbProcess) inputRTP(data []byte) error {
 	r := g.receivers[pt]
 	if r == nil {
 		if r = g.newReceiver(pt); r == nil {
+			g.history.block()
 			return nil
+		}
+		if len(g.receivers) > 0 {
+			g.history.block()
 		}
 		g.receivers[pt] = r
 	}
-	_, err := r.track.Input(media.TrackVideo, psSampleRate, data)
+	packet, err := r.track.Input(media.TrackVideo, psSampleRate, data)
+	if err != nil || packet == nil {
+		g.history.block()
+	}
 	return err
 }
 
@@ -159,6 +167,9 @@ func (g *gbProcess) newReceiver(pt uint8) *ptReceiver {
 	r := &ptReceiver{track: rtp.NewTrack(g.cfg.maxSizeKB, g.now)}
 	r.track.SetNtpStamp(0, 0) // GB28181 推流不带 NTP，时间戳直接按 90kHz 换算
 	r.assembler = newPayloadAssembler(maxPS, g.onFrame)
+	// TCP 源在进入排序前就检查连续性，不允许等待缺口期间回放历史。
+	// 保守拒绝已重排的历史，不影响原有排序和实时媒体。
+	r.track.OnBeforeSort = g.history.observe
 	r.track.OnSorted = r.assembler.input
 	g.openDump()
 	return r
@@ -200,10 +211,11 @@ func (g *gbProcess) onFrame(_ uint64, data []byte) {
 	if g.ps == nil && g.ts == nil {
 		if len(data)%tsPacketSize == 0 && data[0] == tsSyncByte {
 			slog.Info("判定为 TS 负载", "stream", g.stream)
+			g.history.block()
 			g.ts = newTSDecoder(g.sink, g.factory)
 		} else {
 			slog.Info("判定为 PS 负载", "stream", g.stream)
-			g.ps = newPSDecoder(g.sink, g.factory, g.cfg.mergeFrame)
+			g.ps = newPSDecoder(g.sink, g.factory, g.cfg.mergeFrame, g.history)
 		}
 	}
 	if g.ts != nil {

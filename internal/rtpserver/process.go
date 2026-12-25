@@ -37,6 +37,7 @@ type Process struct {
 	sock       *media.SockInfo
 	authErr    string
 	gb         *gbProcess
+	psHistory  psHistoryGuard
 	muxer      *media.Muxer
 	cached     []func()
 	cacheStart time.Time
@@ -152,6 +153,7 @@ func (p *Process) PauseTimeout(pause bool, seconds uint32) {
 
 // detach 通知上层这个对象已经失效（超时或被关闭），由上层决定是否移除服务、断开连接。
 func (p *Process) detach(reason error) {
+	p.psHistory.block()
 	// 输出遇到同名冲突时会同步关源，此时收流锁仍在当前协程手上。
 	p.srcMu.Lock()
 	f := p.onDetach
@@ -185,6 +187,7 @@ func (p *Process) waitSender() bool {
 // 允许超长：解除限速后必须在同一把锁内核对连接、更新包统计并送交解码，防止关源插到中间。
 func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 	if !isRTP(data) {
+		p.psHistory.block()
 		slog.Warn("Not rtp packet", "stream", p.info.Stream)
 		return errNotRTP
 	}
@@ -201,6 +204,9 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 	}
 	if p.sock == nil || *p.sock != sock {
 		first := p.sock == nil
+		if !first {
+			p.psHistory.block()
+		}
 		s := sock
 		p.sock = &s
 		if first {
@@ -214,8 +220,10 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 		p.info.Protocol = "tcp"
 		if udp {
 			p.info.Protocol = "udp"
+			// UDP 沿用原按需行为，本轮只对可靠 TCP 的 PS 历史回放。
+			p.psHistory.block()
 		}
-		p.gb = newGBProcess(p.info.Stream, p, p.env.factory(), p.cfg, p.env.now)
+		p.gb = newGBProcess(p.info.Stream, p, p.env.factory(), p.cfg, p.env.now, &p.psHistory)
 	}
 	if len(data) >= rtpHeaderMin {
 		seq := uint16(data[2])<<8 | uint16(data[3])
@@ -229,7 +237,7 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 // 一个输出都没有（没开对应的转协议开关，或这种输出还没有实现）时没有「不需要数据」的说法，
 // 照常解码，保证轨道和流注册完整。
 func (p *Process) dispatch(data []byte) error {
-	if p.muxer != nil && p.muxer.HasOutputs() && !p.muxer.IsEnabled() && p.cfg.dumpDir == "" {
+	if p.muxer != nil && p.muxer.HasOutputs() && !p.muxer.IsEnabled() && p.cfg.dumpDir == "" && !p.keepPSHistory() {
 		p.lastFrame = p.env.now()
 		return nil
 	}
@@ -444,6 +452,7 @@ func (p *Process) SockInfo() *media.SockInfo {
 
 // cancelInput 在等待网络协程前解除收流暂停。服务关闭和单独释放处理对象都可能调用它。
 func (p *Process) cancelInput() {
+	p.psHistory.block()
 	p.stopOnce.Do(func() { close(p.stop) })
 }
 
@@ -456,6 +465,7 @@ func (p *Process) Close() {
 		return
 	}
 	p.closed = true
+	p.psHistory.block()
 	p.cancelInput()
 	muxer, gb := p.muxer, p.gb
 	total, sock := p.totalBytes, p.sock
