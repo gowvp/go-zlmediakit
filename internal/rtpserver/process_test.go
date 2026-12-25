@@ -234,6 +234,7 @@ func TestProcessDirectPayloadIgnored(t *testing.T) {
 }
 
 // TestProcessTSPayload TS 负载（pt 33，按 188 字节对齐）：判定为 TS，解出 H264 视频后登记流。
+// 允许超长：同一真实TS封装和RTP输入用于验证多协议登记、音轨顺序及PS冷回放互斥。
 func TestProcessTSPayload(t *testing.T) {
 	var ts []byte
 	w, err := mpegts.NewH264Writer(writerFunc(func(b []byte) { ts = append(ts, b...) }))

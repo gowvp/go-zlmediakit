@@ -11,6 +11,7 @@ import (
 )
 
 // TestLazyColdReplayConcurrent 验证两个首位会话原子共享一次真实 IDR 和 P 帧历史，实时衔接不重复。
+// 允许超长：同一来源需要连续核对双订阅共享历史、实时接续以及父帧环没有收到重复历史。
 func TestLazyColdReplayConcurrent(t *testing.T) {
 	reg, m := newColdReplaySource(t)
 	defer m.Close()
