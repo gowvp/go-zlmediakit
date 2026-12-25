@@ -108,7 +108,10 @@ func (pub *publisher) openRaw() error {
 	if pub.rtspSDP == "" {
 		return nil
 	}
-	raw, err := rtspserver.NewRawStream(pub.outputTuple(), pub.snap.Bool("general.enableVhost"), pub.rtspSDP)
+	// writer claim 的唯一键不含Params；对外RTSP源及Hook仍保留推流请求参数。
+	tuple := pub.outputTuple()
+	tuple.Params = pub.Info.Params
+	raw, err := rtspserver.NewRawStream(tuple, pub.snap.Bool("general.enableVhost"), pub.rtspSDP)
 	if err != nil {
 		return err
 	}
