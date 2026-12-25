@@ -75,24 +75,48 @@ func (s *Stream) PreparePlayback() (rtmp.PlaybackSnapshot, bool) {
 // subscribeFromHistory 按父 frameMu -> trackMu -> 包环锁顺序完成一次冷重放，再原子接续实时帧。
 // 已有读者时不会复制或重新封装历史。网络发送不持有这些锁。
 func (s *Stream) subscribeFromHistory(headers bool) (start rtmp.PlaybackSnapshot) {
+	s.withPlaybackHistory(headers, func() { start.Sub = s.subscribeDirect() }, func(meta any, hasMeta bool, configs []*rtmp.Packet) {
+		start.Metadata, start.HasMetadata, start.Config = meta, hasMeta, configs
+	})
+	return
+}
+
+// PrepareSessionPlayback 为真实 RTMP 会话保留按需冷重放的原子快照，同时选择主动读取队列。
+func (s *Stream) PrepareSessionPlayback() (rtmp.SessionPlaybackSnapshot, bool) {
+	if s.bridgeParent == nil {
+		return rtmp.SessionPlaybackSnapshot{}, false
+	}
+	return s.subscribeSessionFromHistory(true), true
+}
+
+// subscribeSessionFromHistory 和普通订阅共用历史/配置准备，仅在最终读者队列上不同。
+func (s *Stream) subscribeSessionFromHistory(headers bool) (start rtmp.SessionPlaybackSnapshot) {
+	s.withPlaybackHistory(headers, func() { start.Sub = s.subscribeSessionDirect() }, func(meta any, hasMeta bool, configs []*rtmp.Packet) {
+		start.Metadata, start.HasMetadata, start.Config = meta, hasMeta, configs
+	})
+	return
+}
+
+// withPlaybackHistory 按父 frameMu -> trackMu -> 包环锁顺序完成冷重放与订阅切点。
+func (s *Stream) withPlaybackHistory(headers bool, subscribe func(), prepare func(any, bool, []*rtmp.Packet)) {
 	s.bridgeParent.WithFrameHistory(func(history func() []ring.Item[media.FrameRef]) {
 		s.trackMu.Lock()
 		defer s.trackMu.Unlock()
 		_, active := s.bridgeRingState()
 		if !active && !s.bridgeStopped.Load() {
 			s.clearBridgeHistoryLocked()
-			// 只有能原子携带编码头的客户端才冷重放。其他订阅保持原来的启动方式。
 			if headers && (s.bridgeAllowed == nil || s.bridgeAllowed()) {
 				s.replayColdLocked(history())
 			}
 		}
-		start.Sub = s.subscribeDirect()
+		subscribe()
 		if headers {
-			start.Metadata, start.HasMetadata = s.MetaData()
-			s.ConfigFrames(func(p *rtmp.Packet) { start.Config = append(start.Config, p) })
+			meta, hasMeta := s.MetaData()
+			var configs []*rtmp.Packet
+			s.ConfigFrames(func(p *rtmp.Packet) { configs = append(configs, p) })
+			prepare(meta, hasMeta, configs)
 		}
 	})
-	return
 }
 
 // replayColdLocked 只喂当前 RTMP 封包器，不经过父 Sink、时间戳修正、录像或其他输出。

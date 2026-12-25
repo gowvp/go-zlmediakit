@@ -711,6 +711,24 @@ func (s *Stream) subscribeDirect() rtmp.Subscription {
 	return s.proxyRing.Subscribe(ring.SubOptions{QueueSize: maxCachedPackets})
 }
 
+// SubscribeSessionPlayback 只为真实 RTMP 会话建立按需分配队列。
+func (s *Stream) SubscribeSessionPlayback() rtmp.SessionSubscription {
+	if s.bridgeParent != nil {
+		return s.subscribeSessionFromHistory(false).Sub
+	}
+	return s.subscribeSessionDirect()
+}
+
+// subscribeSessionDirect 使用和普通订阅一致的缓存范围和实时容量。
+func (s *Stream) subscribeSessionDirect() rtmp.SessionSubscription {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.proxyRing == nil {
+		s.proxyRing = ring.New[*rtmp.Packet](s.cfg.ringCap(), ring.DefaultMaxGop, s.onReaders)
+	}
+	return s.proxyRing.LazySubscribe(ring.SubOptions{QueueSize: maxCachedPackets})
+}
+
 // Stop 结束推流连接。hold 大于 0 且流已经登记时，流再保留这么长时间等待同一个推流器接管，到时没人接管就注销；
 // hold 为 0 时立即注销。从没登记过的流没人看得到、也没人能接管，不需要保留。
 func (s *Stream) Stop(hold time.Duration) {

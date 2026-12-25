@@ -42,21 +42,22 @@ func mergeTestConn(t *testing.T, secure bool) (*netx.Conn, *net.TCPConn, net.Con
 	if err != nil {
 		t.Fatal(err)
 	}
+	rawPeer := peer
 	t.Cleanup(func() {
-		if err := peer.Close(); err != nil {
+		if err := rawPeer.Close(); err != nil {
 			t.Error(err)
 		}
 	})
 	c := recv(t, accepted)
 	tcp := c.Conn.(*net.TCPConn)
 	if secure {
-		wrapMergeTLS(t, c, peer)
+		peer = wrapMergeTLS(t, c, peer)
 	}
 	return c, tcp, peer
 }
 
 // wrapMergeTLS 在本机完成 TLS 握手，让测试验证 RTMPS 选项落在加密层下面的 TCP 连接上。
-func wrapMergeTLS(t *testing.T, c *netx.Conn, peer net.Conn) {
+func wrapMergeTLS(t *testing.T, c *netx.Conn, peer net.Conn) net.Conn {
 	t.Helper()
 	key, err := tls.LoadX509KeyPair("../../default.pem", "../../default.pem")
 	if err != nil {
@@ -73,6 +74,7 @@ func wrapMergeTLS(t *testing.T, c *netx.Conn, peer net.Conn) {
 		t.Fatal(err)
 	}
 	c.Conn = server
+	return client
 }
 
 // checkNoDelay 从内核读取真实选项，避免只检查配置字段就通过。
@@ -165,11 +167,76 @@ func TestMergeSocketFlagsReplayBeforeMerge(t *testing.T) {
 	}
 }
 
+// lazyTestPlaySource 让真实 RTMP 会话使用主动订阅，同时保留旧 Source 接口。
+type lazyTestPlaySource struct{ *testPlaySource }
+
+// SubscribeSessionPlayback 建立主动队列。
+func (s *lazyTestPlaySource) SubscribeSessionPlayback() SessionSubscription {
+	return s.rg.LazySubscribe(ring.SubOptions{QueueSize: 1024})
+}
+
+// PrepareSessionPlayback 测试源无需冷转换，沿用普通配置头发送。
+func (s *lazyTestPlaySource) PrepareSessionPlayback() (SessionPlaybackSnapshot, bool) {
+	return SessionPlaybackSnapshot{}, false
+}
+
+// TestLazyPlaybackReplayBeforeMerge 验证主动队列真实 TCP/TLS 的历史与实时消息顺序、关闭清理及发送模式。
+func TestLazyPlaybackReplayBeforeMerge(t *testing.T) {
+	for _, secure := range []bool{false, true} {
+		t.Run(map[bool]string{false: "TCP", true: "TLS"}[secure], func(t *testing.T) {
+			c, tcp, peer := mergeTestConn(t, secure)
+			cfg := DefaultConfig()
+			cfg.MergeWriteMS = 300
+			cfg.Secure = secure
+			s := newSession(NewServer(cfg, nil), c)
+			defer s.cancel()
+			defer s.stopPlaying()
+			src := &lazyTestPlaySource{&testPlaySource{meta: Object{}, rg: ring.New[*Packet](ring.DefaultMaxSize, 1, nil)}}
+			key := &Packet{Type: TypeVideo, Payload: []byte{0x17, 1, 0, 0, 0, 0, 0, 0, 1, 0x65}}
+			audio := &Packet{Type: TypeAudio, Payload: []byte{0xaf, 1, 0x11}}
+			live := &Packet{Type: TypeVideo, Timestamp: 40, Payload: []byte{0x27, 1, 0, 0, 0, 0, 0, 0, 1, 0x41}}
+			src.rg.WriteBatch([]*Packet{key, audio}, true)
+			before := s.totalBytes
+			if err := s.sendPlayResponse("", src); err != nil {
+				t.Fatal(err)
+			}
+			if s.subC != nil || s.subReady == nil {
+				t.Fatal("会话没有选择主动读取")
+			}
+			checkNoDelay(t, tcp, true)
+			s.flush()
+			readMergeBytes(t, peer, int(s.totalBytes-before))
+			src.rg.Write(live, false)
+			for i, want := range []*Packet{key, audio, live} {
+				checkReplayPacket(t, s, tcp, peer, i, want)
+			}
+			s.stopPlaying()
+			if src.rg.Readers() != 0 || s.subReady != nil {
+				t.Fatal("会话退出未释放读者")
+			}
+		})
+	}
+}
+
 // checkReplayPacket 比较历史与实时包的实际网络字节，并确认首批结束才切换套接字。
 func checkReplayPacket(t *testing.T, s *session, tcp *net.TCPConn, peer net.Conn, i int, want *Packet) {
 	t.Helper()
 	before := s.totalBytes
-	it := <-s.subC
+	var it packetItem
+	if s.lazySub != nil {
+		select {
+		case <-s.subReady:
+			var ok, closed bool
+			it, ok, closed = s.lazySub.Pull()
+			if !ok || closed {
+				t.Fatal("主动订阅未返回预期数据")
+			}
+		case <-time.After(waitLimit):
+			t.Fatal("主动订阅等待超时")
+		}
+	} else {
+		it = <-s.subC
+	}
 	if it.Data != want {
 		t.Fatalf("重放顺序: 第 %d 包 %v，期望 %v", i, it.Data, want)
 	}

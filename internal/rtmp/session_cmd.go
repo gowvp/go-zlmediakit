@@ -375,35 +375,60 @@ func (s *session) startPlaying(src Source) error {
 	}
 	s.stopPlaying()
 	if sub == nil {
-		sub = src.Subscribe()
+		if lazy, ok := src.(SessionPlaybackSource); ok {
+			sub = lazy.SubscribeSessionPlayback()
+		} else {
+			sub = src.Subscribe()
+		}
 	}
-	s.sub = sub
+	s.setPlaybackSubscription(sub)
 	if tracker, ok := src.(interface{ TrackPlayer(Peer, string) func() }); ok {
 		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
 	}
-	s.subC = s.sub.C()
 	s.startPlaybackSocketMode()
 	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
 	return nil
 }
 
 // preparePlayHeaders 对按需输出先原子准备历史和参数，普通来源沿用先发头再订阅的行为。
-func (s *session) preparePlayHeaders(src Source) (Subscription, error) {
+func (s *session) preparePlayHeaders(src Source) (playbackSubscription, error) {
+	if p, ok := src.(SessionPlaybackSource); ok {
+		if snap, prepared := p.PrepareSessionPlayback(); prepared {
+			return s.sendPreparedHeaders(snap.Metadata, snap.HasMetadata, snap.Config, snap.Sub)
+		}
+	}
 	if p, ok := src.(PlaybackPreparer); ok {
 		if snap, prepared := p.PreparePlayback(); prepared {
-			if err := s.sendPlayHeaders(snap.Metadata, snap.HasMetadata, func(fn func(*Packet)) {
-				for _, pkt := range snap.Config {
-					fn(pkt)
-				}
-			}); err != nil {
-				snap.Sub.Close()
-				return nil, err
-			}
-			return snap.Sub, nil
+			return s.sendPreparedHeaders(snap.Metadata, snap.HasMetadata, snap.Config, snap.Sub)
 		}
 	}
 	meta, ok := src.MetaData()
 	return nil, s.sendPlayHeaders(meta, ok, src.ConfigFrames)
+}
+
+// sendPreparedHeaders 在锁外发原子快照的头，失败仍释放已经登记的订阅。
+func (s *session) sendPreparedHeaders(meta any, hasMeta bool, configs []*Packet, sub playbackSubscription) (playbackSubscription, error) {
+	if err := s.sendPlayHeaders(meta, hasMeta, func(fn func(*Packet)) {
+		for _, pkt := range configs {
+			fn(pkt)
+		}
+	}); err != nil {
+		sub.Close()
+		return nil, err
+	}
+	return sub, nil
+}
+
+// setPlaybackSubscription 仅启用对应订阅的通知方式，普通外部来源仍从原通道读取。
+func (s *session) setPlaybackSubscription(sub playbackSubscription) {
+	s.sub = sub
+	switch v := sub.(type) {
+	case SessionSubscription:
+		s.lazySub = v
+		s.subReady = v.Ready()
+	case Subscription:
+		s.subC = v.C()
+	}
 }
 
 // sendPlayHeaders 发送原本的元数据和编码配置顺序；调用时不持有历史和帧锁。
@@ -434,6 +459,8 @@ func (s *session) stopPlaying() {
 		s.sub.Close()
 		s.sub = nil
 		s.subC = nil
+		s.lazySub = nil
+		s.subReady = nil
 	}
 }
 
@@ -465,8 +492,17 @@ func (s *session) onPlayItem(it packetItem, ok bool) {
 		return
 	}
 	s.subC = nil
+	s.subReady = nil
 	s.fail(s.sendUserControl(ucStreamEOF, streamMedia))
 	s.shutdown(endShutdown, errors.New("rtmp: 播放订阅已关闭: "+errText(s.sub.Err())))
+}
+
+// onLazyPlayItem 每次通知只读取一项，维持原会话 select 和合并发送顺序。
+func (s *session) onLazyPlayItem() {
+	it, available, closed := s.lazySub.Pull()
+	if available || closed {
+		s.onPlayItem(it, available)
+	}
 }
 
 // onPause 处理 pause：回复暂停或恢复通知，并用 StreamEOF 或 StreamBegin 通知播放器。

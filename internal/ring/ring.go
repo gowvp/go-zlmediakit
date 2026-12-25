@@ -43,6 +43,7 @@ type Subscriber[T any] struct {
 	group    string // 退订和慢端被动断开都需要扣减本组读者。
 	ring     *Ring[T]
 	ch       chan Item[T]
+	lazy     *lazyQueue[T]
 	replayed int   // 订阅时已放入队列的历史项数，实时写入不会改变它。
 	err      error // 关闭原因，由环的锁保护；channel 关闭后才会被读取
 }
@@ -153,6 +154,9 @@ func (r *Ring[T]) WriteBatch(batch []T, key bool) {
 
 // offerBatch 非阻塞地逐条投递，首条数据沿用批次的 GOP 标记，让实时播放与回放顺序一致。
 func (s *Subscriber[T]) offerBatch(batch []T, key bool) bool {
+	if s.lazy != nil {
+		return s.lazy.offerBatch(batch, key)
+	}
 	for i, data := range batch {
 		select {
 		case s.ch <- Item[T]{Data: data, Key: key && i == 0, More: i+1 < len(batch)}:
@@ -165,7 +169,10 @@ func (s *Subscriber[T]) offerBatch(batch []T, key bool) bool {
 
 // Subscribe 加入一个订阅者：先把缓存里的 GOP 放进它的队列，再接收实时数据，两者在同一把锁里衔接，不会漏也不会重。
 // 环已经关闭时返回一个已关闭的订阅者（Err 为 ErrRingClosed）。
-func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
+func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] { return r.subscribe(opts, false) }
+
+// subscribe 在同一环锁内准备历史和读者登记，只有主动读取模式采用按需队列。
+func (r *Ring[T]) subscribe(opts SubOptions, lazy bool) *Subscriber[T] {
 	queue := opts.QueueSize
 	if queue <= 0 {
 		queue = DefaultQueueSize
@@ -180,22 +187,42 @@ func (r *Ring[T]) Subscribe(opts SubOptions) *Subscriber[T] {
 	if !opts.NoCache {
 		replay = r.st.replay(opts.gopLimit())
 	}
-	s := &Subscriber[T]{readers: 1, group: opts.DemandGroup, ring: r, ch: make(chan Item[T], len(replay)+queue)}
+	s := r.newSubscriber(opts.DemandGroup, replay, queue, lazy)
 	if r.closed {
-		s.err = ErrRingClosed
-		close(s.ch)
 		r.mu.Unlock()
 		return s
-	}
-	s.replayed = len(replay)
-	for _, it := range replay {
-		s.ch <- it
 	}
 	r.subs[s] = struct{}{}
 	r.readers++
 	r.enqueue()
 	r.mu.Unlock()
 	r.flushEvents()
+	return s
+}
+
+// newSubscriber 按读取方式准备队列，关闭的环不给任何新订阅者重放数据。
+// 调用者持有环锁，历史已经是原环的独立快照。
+func (r *Ring[T]) newSubscriber(group string, replay []Item[T], queue int, lazy bool) *Subscriber[T] {
+	s := &Subscriber[T]{readers: 1, group: group, ring: r}
+	if lazy {
+		if r.closed {
+			replay = nil
+		}
+		s.lazy = newLazyQueue(replay, len(replay)+queue)
+	} else {
+		s.ch = make(chan Item[T], len(replay)+queue)
+	}
+	if r.closed {
+		s.err = ErrRingClosed
+		s.closeQueue()
+		return s
+	}
+	s.replayed = len(replay)
+	if !lazy {
+		for _, it := range replay {
+			s.ch <- it
+		}
+	}
 	return s
 }
 
@@ -271,8 +298,17 @@ func (r *Ring[T]) detach(s *Subscriber[T], reason error) {
 		}
 	}
 	s.err = reason
-	close(s.ch)
+	s.closeQueue()
 	r.enqueue()
+}
+
+// closeQueue 结束对应读取方式的队列，旧通道和主动读取都保留已排队数据。
+func (s *Subscriber[T]) closeQueue() {
+	if s.lazy != nil {
+		s.lazy.close()
+		return
+	}
+	close(s.ch)
 }
 
 // enqueue 把当前订阅者数量排进回调队列。调用者必须持有 r.mu。

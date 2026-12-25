@@ -102,10 +102,19 @@ type session struct {
 	metaSent          bool
 	preConfig         []*Packet
 	untrackPlayer     func()
-	sub               Subscription
+	sub               playbackSubscription
+	lazySub           SessionSubscription
+	subReady          <-chan struct{}
 	subC              <-chan packetItem
 	replayBeforeMerge int // 订阅时的历史长度；最后一包刷出后才启用合并发送。
 	socketMerged      bool
+}
+
+// playbackSubscription 是会话两种读取方式共用的生命周期接口。
+type playbackSubscription interface {
+	Close()
+	Err() error
+	ReplayLen() int
 }
 
 // newSession 为一条已接受的连接创建会话。
@@ -159,6 +168,8 @@ func (s *session) run() {
 			}
 		case it, ok := <-s.subC:
 			s.onPlayItem(it, ok)
+		case <-s.subReady:
+			s.onLazyPlayItem()
 		case <-tick.C:
 			s.onManager()
 		}

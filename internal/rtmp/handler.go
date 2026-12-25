@@ -60,6 +60,23 @@ type PlaybackPreparer interface {
 	PreparePlayback() (PlaybackSnapshot, bool)
 }
 
+// SessionSubscription 是真实 RTMP 播放会话使用的主动读取订阅，不改普通 Source 订阅。
+type SessionSubscription = *ring.LazySubscriber[*Packet]
+
+// SessionPlaybackSnapshot 在同一冷历史切点准备主动读取订阅和编码头。
+type SessionPlaybackSnapshot struct {
+	Metadata    any
+	HasMetadata bool
+	Config      []*Packet
+	Sub         SessionSubscription
+}
+
+// SessionPlaybackSource 是可选的真实 RTMP 会话读取接口，外部来源仍沿用 Source。
+type SessionPlaybackSource interface {
+	SubscribeSessionPlayback() SessionSubscription
+	PrepareSessionPlayback() (SessionPlaybackSnapshot, bool)
+}
+
 // Publisher 是推流端拿到的一路流的写入权。
 type Publisher interface {
 	// SetMetaData 设置这一路流的元数据；推流器没发元数据时由会话传入一份只有标题的默认元数据。
