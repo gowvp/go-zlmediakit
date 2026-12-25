@@ -6,9 +6,9 @@
 - go-zlm 是用 Go 从零实现的流媒体服务器，目标是和官方 C++ 版 ZLMediaKit **对外效果一致**：命令行参数、配置文件 config.ini、HTTP API、Hook 回调、各协议的对外行为，对客户端来说和官方版没有区别，连对外可见的怪癖也照旧（日志除外，日志用 `log/slog`，见第 8 节）。
 - 核心是「功能一致」，不是「代码一致」。内部实现用 Go 的写法，不模仿 C++ 的类继承、虚函数、模板和标准容器；标准库和成熟第三方库能替代的，直接替代。拿不准时，以官方 C++ 版的真实运行结果为准。
 - 可执行文件叫 MediaServer，入口在 cmd/MediaServer。
-- 永久不做的功能：SRT、ONVIF；上游仓库里的 C API、各语言绑定、Python 插件、Android/iOS 工程、`player/`、`package/`、`docker/`、`k8s/`、`tools/`、`postman/`（均非官方 MediaServer 进程对外运行行为，详见 README「范围说明」）。本仓库自己的 `tools/` 下的工具（builder、probes 以及后面写的加速工具）是开发用工具，不在此列。不要碰 owl（gowvp/owl）。
+- 永久不做的功能：SRT、ONVIF；上游仓库里的 C API、各语言绑定、Python 插件、Android/iOS 工程、`player/`、`package/`、`docker/`、`k8s/`、`tools/`、`postman/`（均非官方 MediaServer 进程对外运行行为，详见 CHANGELOG「范围说明」）。本仓库自己的 `tools/` 下的工具（builder、probes 以及后面写的加速工具）是开发用工具，不在此列。不要碰 owl（gowvp/owl）。
 - 必须同时支持 Linux、Windows、macOS。
-- 优先级：先做 owl 现在用到的功能（README 功能清单里带 ★ 的项），再补齐其余功能。
+- 优先级：先做 owl 现在用到的功能（CHANGELOG 功能清单里带 ★ 的项），再补齐其余功能。
 
 ## 2. 术语
 - 官方版（oracle）：官方 C++ ZLMediaKit，用 Docker 镜像 zlmediakit/zlmediakit@sha256:40559c9d9c6c46407dab6dca40f5a7bd17a125e3a59e2eef9b991e64a45f47fb 运行，对应上游提交 874c96f7d07f4aedd486fdc465f4894f00ffaa60。镜像里带 ffmpeg。
@@ -96,5 +96,5 @@
 - 开发、提交、独立审查和合入时按改动范围验证。提交前要求 `gofmt -l .` 无输出，`go vet ./...`、`go build ./...`、三平台交叉编译和 `go test -count=1 -skip '^TestRepo_crossBuild$' ./tools/repoguard` 通过。另跑受影响的测试、真实链路和必要的竞态检查，保留每卡独立审查。同一提交、环境和参数的检查复用已有结果或等待在跑的任务，普通测试、测试台竞态和被测进程竞态分别记录。
 - 整个批次开发、审查和合入完成后，在发布前对最终候选提交统一跑一次全量 `go test ./...`，按 [docs/testing.md](docs/testing.md#发布前全量检查) 执行并保留日志和退出码。开发和合入不逐卡跑全量。未跑、跳过和失败都要单列，不计通过。失败须保留原始证据，定位、修复后定向复验，最终候选提交全量通过才能发布。
 - 临时文件放仓库根目录的 tmp/ 下（已被 .gitignore 忽略），做完清理。
-- 每张功能卡交付时同步更新 README.md 的功能清单：把已实现且有测试证据的项勾上，并在行尾补「（测试：`路径`）」；没有测试证据的不能勾。
+- 每张功能卡交付时同步更新 CHANGELOG.md 的功能清单：把已实现且有测试证据的项勾上，并在行尾补「（测试：`路径`）」；没有测试证据的不能勾。
 - 交接时写清楚：做了什么；怎么验证的（命令和结果）；官方版与 Go 版结果对照；已知差异和风险；提交了哪些内容。

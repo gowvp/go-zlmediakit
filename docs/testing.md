@@ -524,14 +524,14 @@ docker ps -a --filter label=go-zlm-conformance=1
 
 手工单独跑 lint：`go run ./tools/lintfuncs/cmd/lintfuncs <目录或文件>`，输出 `文件:行 规则 说明`，有违规时退出码为 1。这些检查只报告，不自动修复。
 
-### 单独检查 README
+### 单独检查 README 与 CHANGELOG
 
-只改根目录的 `README.md` 或 `LICENSE` 时，推送和拉取请求不会触发 CI。常规测试不读取这两个文件。修改功能清单时，运行 `go test -tags doccheck -count=1 -run '^TestRepo_(readme|roadmap)' ./tools/repoguard` 检查以下内容。
+只改根目录的 `README.md` 或 `LICENSE` 时，推送和拉取请求不会触发 CI。常规测试不读取 README、CHANGELOG 或 LICENSE。修改功能清单时，运行 `go test -tags doccheck -count=1 -run '^TestRepo_(readme|roadmap)' ./tools/repoguard` 检查以下内容。
 
-- README 不得出现项目禁用的口径。
-- README 功能清单：每行格式固定，编号唯一，总数 333 项（清单增减时同步改 `tools/repoguard/readme_test.go` 里的 `wantReadmeItems`），每个 `[x]` 的测试路径必须存在。
+- README 与 CHANGELOG 不得出现项目禁用的口径。
+- CHANGELOG 功能清单：每行格式固定，编号唯一，总数 333 项（清单增减时同步改 `tools/repoguard/readme_test.go` 里的 `wantReadmeItems`），每个 `[x]` 的测试路径必须存在。
 - `docs/roadmap.md`：每个清单编号恰好落在 M0–M6、M8 其中一个里程碑；M7 是验收行，不拥有编号；编号列里括号（全角或半角）包住的说明文字不算编号。
-- `docs/roadmap.md` 的「当前进度」小节：进度表里 M0–M6、M8 和合计每一行的「已勾 / 总数」、「已勾 X / Y」一句、「★ 的项为 A / B」一句，都要和 README 清单实际勾选数一致（`TestRepo_roadmapProgress`）。README 勾选一项后，要在同一个提交里把这几处数字一起改掉，否则变红；不一致时报「M0 路线图写 58 / 70，README 实际 67 / 69」这样能直接照着改的话。
+- `docs/roadmap.md` 的「当前进度」小节：进度表里 M0–M6、M8 和合计每一行的「已勾 / 总数」、「已勾 X / Y」一句、「★ 的项为 A / B」一句，都要和 CHANGELOG 清单实际勾选数一致（`TestRepo_roadmapProgress`）。CHANGELOG 勾选一项后，要在同一个提交里把这几处数字一起改掉，否则变红；不一致时报「M0 路线图写 58 / 70，CHANGELOG 实际 67 / 69」这样能直接照着改的话。
 
 ### FFmpeg 拉流接口的退出码对照
 

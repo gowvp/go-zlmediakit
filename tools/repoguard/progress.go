@@ -12,7 +12,7 @@ import (
 const (
 	// progressHeading 是路线图里「当前进度」小节的标题行，进度表和两句统计话都写在这一节里。
 	progressHeading = "## 当前进度"
-	// totalRowName 是进度表最后一行的行名，统计 README 全部清单项。
+	// totalRowName 是进度表最后一行的行名，统计 CHANGELOG 全部清单项。
 	totalRowName = "合计"
 	// doneSentenceName、starSentenceName 是两句统计话在问题说明里的叫法。
 	doneSentenceName = "已勾 X / Y"
@@ -49,11 +49,11 @@ func (p progress) add(done bool) progress {
 	return p
 }
 
-// progressCounts 是按 README 实际勾选情况统计出的结果。
+// progressCounts 是按 CHANGELOG 实际勾选情况统计出的结果。
 type progressCounts struct {
 	// Milestones 是各里程碑（M0–M6、M8）的统计；没有清单项的里程碑也有一项，值为零。
 	Milestones map[string]progress
-	// Total 是 README 全部清单项的统计，包括没有归属里程碑的编号，这样漏归属会让合计和各行对不上。
+	// Total 是 CHANGELOG 全部清单项的统计，包括没有归属里程碑的编号，这样漏归属会让合计和各行对不上。
 	Total progress
 	// Star 是名字里带 ★ 的项的统计。
 	Star progress
@@ -67,7 +67,7 @@ func (c progressCounts) row(name string) progress {
 	return c.Milestones[name]
 }
 
-// countProgress 按「编号 → 里程碑」把 README 清单分到各里程碑并统计。
+// countProgress 按「编号 → 里程碑」把 CHANGELOG 清单分到各里程碑并统计。
 // 没有归属的编号只计入合计和 ★，不计入任何里程碑，归属问题由 CheckRoadmap 报。
 func countProgress(items []ReadmeItem, owner map[string]string) progressCounts {
 	c := progressCounts{Milestones: map[string]progress{}}
@@ -174,7 +174,7 @@ func checkProgressRowNames(times map[string]int) []string {
 }
 
 // compareProgressRows 把进度表读出的行和实际统计逐行比对：缺行、数字不一致都报问题，
-// 说明里同时写出路线图写的和 README 实际的，能直接照着改。
+// 说明里同时写出路线图写的和 CHANGELOG 实际的，能直接照着改。
 func compareProgressRows(rows map[string]progress, want progressCounts) []string {
 	var problems []string
 	for _, name := range progressRowNames() {
@@ -184,7 +184,7 @@ func compareProgressRows(rows map[string]progress, want progressCounts) []string
 			continue
 		}
 		if actual := want.row(name); got != actual {
-			problems = append(problems, fmt.Sprintf("%s 路线图写 %s，README 实际 %s", name, got, actual))
+			problems = append(problems, fmt.Sprintf("%s 路线图写 %s，CHANGELOG 实际 %s", name, got, actual))
 		}
 	}
 	return problems
@@ -202,15 +202,15 @@ func checkProgressSentence(section, name string, re *regexp.Regexp, want progres
 		return []string{fmt.Sprintf("「%s」的数字无法读取: %s", name, m[0])}
 	}
 	if got != want {
-		return []string{fmt.Sprintf("「%s」写 %s，README 实际 %s", name, got, want)}
+		return []string{fmt.Sprintf("「%s」写 %s，CHANGELOG 实际 %s", name, got, want)}
 	}
 	return nil
 }
 
-// CheckRoadmapProgress 核对 docs/roadmap.md「当前进度」小节的数字与 README 清单实际勾选情况一致：
+// CheckRoadmapProgress 核对 docs/roadmap.md「当前进度」小节的数字与 CHANGELOG 清单实际勾选情况一致：
 // 进度表每个里程碑行和合计行、「已勾 X / Y」一句、「★ 的项为 A / B」一句。
 // 路线图本身的归属问题（重复、区间写反、里程碑缺失）也一并带出，因为它们会让统计不可信；
-// 没有归属的 README 编号由 CheckRoadmap 报，在这里只会表现为合计对不上。
+// 没有归属的 CHANGELOG 编号由 CheckRoadmap 报，在这里只会表现为合计对不上。
 func CheckRoadmapProgress(items []ReadmeItem, roadmapText string) []string {
 	owner, problems := ParseRoadmap(roadmapText)
 	want := countProgress(items, owner)

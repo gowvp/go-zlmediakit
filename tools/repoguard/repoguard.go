@@ -43,10 +43,10 @@ var roadmapMilestones = []string{"M0", "M1", "M2", "M3", "M4", "M5", "M6", "M7",
 // acceptanceMilestone 是只做联调验收、不独占清单编号的里程碑。
 const acceptanceMilestone = "M7"
 
-// starMark 是 README 清单里标记「owl 当前在用」的符号，写在项名称里。
+// starMark 是 CHANGELOG 清单里标记「owl 当前在用」的符号，写在项名称里。
 const starMark = "★"
 
-// ReadmeItem 是 README 功能清单里的一项。
+// ReadmeItem 是 CHANGELOG 功能清单里的一项。
 type ReadmeItem struct {
 	ID    string
 	Done  bool
@@ -55,7 +55,7 @@ type ReadmeItem struct {
 	Tests []string
 }
 
-// ParseReadme 解析 README 的功能清单。代码块里的内容不算；任何以 `- [` 开头却不符合
+// ParseReadme 解析 CHANGELOG 的功能清单。代码块里的内容不算；任何以 `- [` 开头却不符合
 // 两种固定格式的行都会作为问题返回，防止格式悄悄漂移后统计失真。
 func ParseReadme(text string) ([]ReadmeItem, []string) {
 	var items []ReadmeItem
@@ -83,7 +83,7 @@ func ParseReadme(text string) ([]ReadmeItem, []string) {
 func parseReadmeLine(line string, no int) (ReadmeItem, string) {
 	if m := uncheckedRe.FindStringSubmatch(line); m != nil {
 		if strings.Contains(m[2], "（测试：") {
-			return ReadmeItem{}, fmt.Sprintf("README:%d %s 没勾选却写了测试路径", no, m[1])
+			return ReadmeItem{}, fmt.Sprintf("CHANGELOG:%d %s 没勾选却写了测试路径", no, m[1])
 		}
 		return ReadmeItem{ID: m[1], Star: strings.Contains(m[2], starMark), Line: no}, ""
 	}
@@ -93,11 +93,11 @@ func parseReadmeLine(line string, no int) (ReadmeItem, string) {
 			tests = append(tests, p[1])
 		}
 		if len(tests) == 0 {
-			return ReadmeItem{}, fmt.Sprintf("README:%d %s 的「测试：」里没有用反引号包住的路径", no, m[1])
+			return ReadmeItem{}, fmt.Sprintf("CHANGELOG:%d %s 的「测试：」里没有用反引号包住的路径", no, m[1])
 		}
 		return ReadmeItem{ID: m[1], Done: true, Star: strings.Contains(m[2], starMark), Line: no, Tests: tests}, ""
 	}
-	return ReadmeItem{}, fmt.Sprintf("README:%d 清单格式不对，应为「- [ ] ID 名称」或「- [x] ID 名称（测试：`路径`）」: %s", no, line)
+	return ReadmeItem{}, fmt.Sprintf("CHANGELOG:%d 清单格式不对，应为「- [ ] ID 名称」或「- [x] ID 名称（测试：`路径`）」: %s", no, line)
 }
 
 // CheckReadmeItems 检查清单整体：编号唯一、总数等于 wantTotal、每个已勾选项的测试路径存在。
@@ -107,17 +107,17 @@ func CheckReadmeItems(items []ReadmeItem, wantTotal int, exists func(path string
 	seen := map[string]int{}
 	for _, it := range items {
 		if first, dup := seen[it.ID]; dup {
-			problems = append(problems, fmt.Sprintf("README:%d 编号 %s 与第 %d 行重复", it.Line, it.ID, first))
+			problems = append(problems, fmt.Sprintf("CHANGELOG:%d 编号 %s 与第 %d 行重复", it.Line, it.ID, first))
 		}
 		seen[it.ID] = it.Line
 		for _, p := range it.Tests {
 			if !exists(p) {
-				problems = append(problems, fmt.Sprintf("README:%d %s 的测试路径不存在: %s", it.Line, it.ID, p))
+				problems = append(problems, fmt.Sprintf("CHANGELOG:%d %s 的测试路径不存在: %s", it.Line, it.ID, p))
 			}
 		}
 	}
 	if len(items) != wantTotal {
-		problems = append(problems, fmt.Sprintf("README 清单共 %d 项，应为 %d 项", len(items), wantTotal))
+		problems = append(problems, fmt.Sprintf("CHANGELOG 清单共 %d 项，应为 %d 项", len(items), wantTotal))
 	}
 	return problems
 }
@@ -191,7 +191,7 @@ func rangeBounds(m []string) (from, to int, err error) {
 	return from, to, err
 }
 
-// CheckRoadmap 核对路线图与 README 清单：每个清单编号恰好落在一个里程碑里，
+// CheckRoadmap 核对路线图与 CHANGELOG 清单：每个清单编号恰好落在一个里程碑里，
 // 路线图里也不能出现清单里没有的编号。
 func CheckRoadmap(items []ReadmeItem, roadmapText string) []string {
 	owner, problems := ParseRoadmap(roadmapText)
@@ -204,7 +204,7 @@ func CheckRoadmap(items []ReadmeItem, roadmapText string) []string {
 	}
 	for id, ms := range owner {
 		if !ids[id] {
-			problems = append(problems, fmt.Sprintf("路线图 %s 里的编号 %s 不在 README 清单中", ms, id))
+			problems = append(problems, fmt.Sprintf("路线图 %s 里的编号 %s 不在 CHANGELOG 清单中", ms, id))
 		}
 	}
 	slices.Sort(problems)

@@ -36,7 +36,7 @@ find ZLMediaKit/src/Rtsp -type f \( -name '*.cpp' -o -name '*.h' \) -print0 \
 | TS 与 HLS-TS | `ZLMediaKit/src/TS/`、`media-server/libmpeg/` 的 TS 部分（`ENABLE_RTPPROXY` 或 `ENABLE_HLS` 时编译） | 243、6493 | 部分 | M5、M8 | 评估现成库 |
 | WebRTC | `ZLMediaKit/webrtc/` | 17433 | 是 | M6 | 优先 pion，用测试证明一致 |
 | Shell | `ZLMediaKit/src/Shell/` | 257 | 否 | M8 | 按功能实现 |
-| C API | `ZLMediaKit/api/` | 10964 | 否 | — | 不实现（见 README 范围说明） |
+| C API | `ZLMediaKit/api/` | 10964 | 否 | — | 不实现（见 CHANGELOG 范围说明） |
 | ONVIF | `ZLMediaKit/src/Onvif/` | — | 否 | — | 不实现 |
 | SRT | `ZLMediaKit/srt/` | — | 否 | — | 不实现 |
 | 对照测试台、探针、构建环境 | —（本仓库自己的工具） | — | 是 | M0 | `conformance/`、`tools/` |

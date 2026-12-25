@@ -21,7 +21,7 @@ const progressRoadmapOK = `| 里程碑 | 目标 | 编号 |
 
 ## 当前进度
 
-按 README 功能清单实时统计（统计日期 2026-12-18：已勾 3 / 7）。M7 是验收行；README 中带 ★ 的项为 1 / 3，供 M7 联调参考。
+按 CHANGELOG 功能清单实时统计（统计日期 2026-12-18：已勾 3 / 7）。M7 是验收行；CHANGELOG 中带 ★ 的项为 1 / 3，供 M7 联调参考。
 
 | 里程碑 | 已勾 / 总数 |
 |--------|-------------|
@@ -40,7 +40,7 @@ const progressRoadmapOK = `| 里程碑 | 目标 | 编号 |
 | M0 | 9 / 9 |
 `
 
-// progressItems 是和 progressRoadmapOK 对得上的 README 清单：
+// progressItems 是和 progressRoadmapOK 对得上的 CHANGELOG 清单：
 // M0 里 CLI-001（带 ★）和 CLI-002 已勾，M1 里 CFG-002 已勾，带 ★ 的共 CLI-001、CFG-001、CFG-004 三项。
 func progressItems() []ReadmeItem {
 	return []ReadmeItem{
@@ -162,14 +162,14 @@ func TestCheckRoadmapProgress_wrongRow(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("应只报 1 个问题，实际: %v", got)
 	}
-	mustContain(t, got, "M0 路线图写 1 / 4，README 实际 2 / 4")
+	mustContain(t, got, "M0 路线图写 1 / 4，CHANGELOG 实际 2 / 4")
 }
 
 // TestCheckRoadmapProgress_wrongTotal 合计行写错，同样直接报出两边的数字。
 func TestCheckRoadmapProgress_wrongTotal(t *testing.T) {
 	text := mutate(t, progressRoadmapOK, "| 合计 | 3 / 7 |", "| 合计 | 5 / 333 |")
 	got := CheckRoadmapProgress(progressItems(), text)
-	mustContain(t, got, "合计 路线图写 5 / 333，README 实际 3 / 7")
+	mustContain(t, got, "合计 路线图写 5 / 333，CHANGELOG 实际 3 / 7")
 }
 
 // TestCheckRoadmapProgress_missingRow 少一行（里程碑行或合计行）时指出缺的是哪一行。
@@ -183,10 +183,10 @@ func TestCheckRoadmapProgress_missingRow(t *testing.T) {
 // TestCheckRoadmapProgress_sentences 「已勾 X / Y」和「★ 的项为 A / B」两句写错或缺失都要报。
 func TestCheckRoadmapProgress_sentences(t *testing.T) {
 	cases := map[string]struct{ old, repl, want string }{
-		"已勾写错":  {"已勾 3 / 7", "已勾 4 / 7", "「已勾 X / Y」写 4 / 7，README 实际 3 / 7"},
-		"总数写错":  {"已勾 3 / 7", "已勾 3 / 334", "「已勾 X / Y」写 3 / 334，README 实际 3 / 7"},
+		"已勾写错":  {"已勾 3 / 7", "已勾 4 / 7", "「已勾 X / Y」写 4 / 7，CHANGELOG 实际 3 / 7"},
+		"总数写错":  {"已勾 3 / 7", "已勾 3 / 334", "「已勾 X / Y」写 3 / 334，CHANGELOG 实际 3 / 7"},
 		"已勾句缺失": {"已勾 3 / 7", "已勾若干", "缺少「已勾 X / Y」"},
-		"星数写错":  {"★ 的项为 1 / 3", "★ 的项为 2 / 3", "「★ 的项为 A / B」写 2 / 3，README 实际 1 / 3"},
+		"星数写错":  {"★ 的项为 1 / 3", "★ 的项为 2 / 3", "「★ 的项为 A / B」写 2 / 3，CHANGELOG 实际 1 / 3"},
 		"星句缺失":  {"★ 的项为 1 / 3", "★ 的项见表", "缺少「★ 的项为 A / B」"},
 	}
 	for name, c := range cases {
@@ -197,26 +197,26 @@ func TestCheckRoadmapProgress_sentences(t *testing.T) {
 	}
 }
 
-// TestCheckRoadmapProgress_staleAfterTick README 新勾了一项而路线图没改时，立刻在 M0 行、合计行和「已勾」句上报出。
+// TestCheckRoadmapProgress_staleAfterTick CHANGELOG 新勾了一项而路线图没改时，立刻在 M0 行、合计行和「已勾」句上报出。
 func TestCheckRoadmapProgress_staleAfterTick(t *testing.T) {
 	items := progressItems()
 	items[2].Done = true
 	got := CheckRoadmapProgress(items, progressRoadmapOK)
-	mustContain(t, got, "M0 路线图写 2 / 4，README 实际 3 / 4")
-	mustContain(t, got, "合计 路线图写 3 / 7，README 实际 4 / 7")
-	mustContain(t, got, "「已勾 X / Y」写 3 / 7，README 实际 4 / 7")
+	mustContain(t, got, "M0 路线图写 2 / 4，CHANGELOG 实际 3 / 4")
+	mustContain(t, got, "合计 路线图写 3 / 7，CHANGELOG 实际 4 / 7")
+	mustContain(t, got, "「已勾 X / Y」写 3 / 7，CHANGELOG 实际 4 / 7")
 }
 
 // TestCheckRoadmapProgress_orphans 清单有而路线图没有的编号会让合计对不上；
 // 路线图有而清单没有的编号不影响统计，由 CheckRoadmap 单独报，这里不重复。
 func TestCheckRoadmapProgress_orphans(t *testing.T) {
 	withOrphan := append(progressItems(), ReadmeItem{ID: "CFG-009"})
-	mustContain(t, CheckRoadmapProgress(withOrphan, progressRoadmapOK), "合计 路线图写 3 / 7，README 实际 3 / 8")
+	mustContain(t, CheckRoadmapProgress(withOrphan, progressRoadmapOK), "合计 路线图写 3 / 7，CHANGELOG 实际 3 / 8")
 	extra := mutate(t, progressRoadmapOK, "CFG-004 |", "CFG-004、CFG-099 |")
 	if got := CheckRoadmapProgress(progressItems(), extra); len(got) != 0 {
 		t.Fatalf("路线图多出的编号不应在进度检查里报: %v", got)
 	}
-	mustContain(t, CheckRoadmap(progressItems(), extra), "CFG-099 不在 README 清单中")
+	mustContain(t, CheckRoadmap(progressItems(), extra), "CFG-099 不在 CHANGELOG 清单中")
 }
 
 // TestParseProgressTable_sectionAtEnd 「当前进度」是文件最后一节（后面没有别的二级标题），

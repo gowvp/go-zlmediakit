@@ -21,7 +21,7 @@ const roadmapSample = `| 里程碑 | 目标 | 编号 |
 | **M8** a | x | |
 `
 
-// ids 把编号字符串列表变成 README 清单项，供路线图检查用。
+// ids 把编号字符串列表变成 CHANGELOG 清单项，供路线图检查用。
 func ids(list ...string) []ReadmeItem {
 	var out []ReadmeItem
 	for _, id := range list {
@@ -87,7 +87,7 @@ func TestCheckRoadmap(t *testing.T) {
 		t.Fatalf("合法路线图不应有问题: %v", got)
 	}
 	mustContain(t, CheckRoadmap(ids("CLI-001", "CLI-002", "CFG-001", "CFG-002", "API-001"), roadmapSample), "API-001 没有归属")
-	mustContain(t, CheckRoadmap(ids("CLI-001", "CLI-002", "CFG-001"), roadmapSample), "CFG-002 不在 README 清单中")
+	mustContain(t, CheckRoadmap(ids("CLI-001", "CLI-002", "CFG-001"), roadmapSample), "CFG-002 不在 CHANGELOG 清单中")
 	dup := strings.Replace(roadmapSample, "| CFG-002 |", "| CFG-002、CFG-001 |", 1)
 	mustContain(t, CheckRoadmap(ids("CLI-001", "CLI-002", "CFG-001", "CFG-002"), dup), "CFG-001 同时在 M0 与 M1")
 	rev := strings.Replace(roadmapSample, "CLI-001–002", "CLI-002–001", 1)

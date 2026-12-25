@@ -81,7 +81,7 @@ go test -count=1 ./internal/rtp -run '^TestAV1LEB(Golden|Limits)$'
 
 ### JPEG 原图编码
 
-网络推拉会丢失 JPEG 的霍夫曼表、标记前的填充字节，重建 JPEG 时也可能省略间隔为 0 的 DRI 段。探针 `tools/probes/rtp/native/jpeg.cpp` 直接调用官方 `JPEGRtpEncoder`，内嵌 `testdata/media/ext-jpeg.jpg` 和带真实重启标记的 `ext-jpeg-restart.jpg`。两张图的生成方法见 [README](../README.md#测试素材)。
+网络推拉会丢失 JPEG 的霍夫曼表、标记前的填充字节，重建 JPEG 时也可能省略间隔为 0 的 DRI 段。探针 `tools/probes/rtp/native/jpeg.cpp` 直接调用官方 `JPEGRtpEncoder`，内嵌 `testdata/media/ext-jpeg.jpg` 和带真实重启标记的 `ext-jpeg-restart.jpg`。两张图的生成方法见 [CHANGELOG](../CHANGELOG.md#测试素材)。
 
 34 组向量覆盖霍夫曼表分段、表号与内容、SOF0 缺失、段前填充、单个和多个 DRI、双量化表及 RST0 到 RST4。固定 PT 26、MTU 200、SSRC 1234、时钟 90000 Hz、时间戳 40 ms。金样保存输入图片和完整 RTP 包，拒绝时包数组为空。Go 比较每个包的全部字节，分别重组两端报文，检查帧数和可显示图片的像素。另用单元测试验证全 FF 结尾、短段、越界及恢复。
 
