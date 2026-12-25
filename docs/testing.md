@@ -39,14 +39,14 @@ ZLM_TARGET=oracle ZLM_REQUIRE_DOCKER=1 go test ./conformance/... -count=1 -timeo
   git rev-parse HEAD > "$report/head"
   go version > "$report/go-version"
   status=0
-  GOFLAGS='' ZLM_TARGET=go ZLM_RECORD=0 go test -count=1 -json -p 4 -parallel 4 -timeout 40m ./... \
+  GOFLAGS='' ZLM_TARGET=go ZLM_RECORD=0 go test -count=1 -json -p 4 -parallel 4 -timeout 60m ./... \
     > "$report/full.jsonl" 2> "$report/stderr.log" || status=$?
   echo "$status" > "$report/exit"
   exit "$status"
 )
 ```
 
-- `-p 4` 限制同时执行的包或构建任务，`-parallel 4` 限制包内并行测试。全量保留所有包、原有断言和等待窗口，包含 `TestRepo_crossBuild`。任一用例失败，命令返回非零。保留失败与跳过明细，按原环境、参数和用例名定向复验，未执行的项目单列。
+- `-p 4` 限制同时执行的包或构建任务，`-parallel 4` 限制包内并行测试。全量保留所有包、原有断言和等待窗口，包含 `TestRepo_crossBuild`。真实全量曾在 40 分钟仍有 RTMP 等并行用例正常运行，因此仅将 Go 版包整体时限延至 60 分钟，不改动单用例等待或质量门槛。任一用例失败，命令返回非零。保留失败与跳过明细，按原环境、参数和用例名定向复验，未执行的项目单列。
 - 本地 Go 版的 `RunRTMP` 组（大量连接和同名推流争用除外）、`TestHLS_playHook` 和 `TestHLS_flowReport` 仅在并行度为 2 到 4 时加入并行调度。每组启动服务前让出执行权，复用进程内一次构建，独占端口块、配置、Hook 和运行目录。组内仍按原顺序执行。并行度超过 4、官方版、外部服务和录制都保留这些组原有的调度。串行复现用 `-p 1 -parallel 1`。
 - ZLM-124 的历史全量使用 `-p 1`，耗时 1873 秒，其中 `conformance` 用了 1589.807 秒。ZLM-148 在 macOS arm64 上以 `-run '^Test(RTMP_(handshake|chunk|control)|HLS_playHook)$' ./conformance` 对照，原版串行 87.349 秒，四路并行 33.291 秒，均退出 0。两次各有 4 个顶层用例和 4 个子用例通过。以上是样本的包耗时，全量耗时以发布前报告为准。
 - 普通测试、测试台竞态和 MediaServer 进程竞态分开报告。单独给 `go test` 传 `-race` 只覆盖测试台。需同时验证本地子进程时设置 `GOFLAGS=-race`，核对 `go version -m tmp/conformance-build/MediaServer` 中的 `-race=true`。设置 `ZLM_COVER_DIR` 后检查 `MediaServer-cover` 和实际写出的覆盖文件，Windows 的文件名加 `.exe`。

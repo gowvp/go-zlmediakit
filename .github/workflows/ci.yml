@@ -42,7 +42,9 @@ jobs:
         env:
           ZLM_TARGET: go
           ZLM_RECORD: "0"
-        run: go test -count=1 -p 4 -parallel 4 -timeout 40m ./...
+        # 完整真实协议套件曾在 40 分钟仍有并行用例正常执行；仅延长包总时限。
+        # 各用例的协议等待、质量门槛和断言保持不变。
+        run: go test -count=1 -p 4 -parallel 4 -timeout 60m ./...
 
   cross:
     name: cross compile (CGO_ENABLED=0)
