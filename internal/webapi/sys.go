@@ -137,7 +137,12 @@ func (c *call) setServerConfig() error {
 		return err
 	}
 	skip := func(key string) bool { return slices.Contains(protectedConfigKeys, key) }
-	changed, err := c.api.cfg.Update(c.args.pairs(), skip, c.api.opts.ConfigPath)
+	updates := c.args.pairs()
+	if _, ok := updates[keyCharSet]; ok {
+		// 官方版在更新前就设置了响应头，当前请求仍用旧字符集，下一次请求才用新值。
+		c.setHeader("Content-Type", jsonContentType+"; charset="+c.api.cfg.Snapshot().Get(keyCharSet))
+	}
+	changed, err := c.api.cfg.Update(updates, skip, c.api.opts.ConfigPath)
 	if err != nil {
 		slog.Warn("setServerConfig 写回配置文件失败", "err", err)
 	}

@@ -148,7 +148,7 @@ for cat in sorted(by):
 - [x] API-056 录制回放跳转时间 (/index/api/seekRecordStamp)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [x] API-057 拉流代理跳转到指定位置 (/index/api/seekStream)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
-- [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
+- [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`、`conformance/config_effects_test.go`、`conformance/config_charset_test.go`）
 - [x] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
 - [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
 - [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_task_test.go`、`internal/record/task_test.go`）

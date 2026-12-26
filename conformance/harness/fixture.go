@@ -64,3 +64,25 @@ func UDPViewer(t *testing.T, srv Server) func(string, time.Duration) ([]rtspwire
 		return samples, err
 	}
 }
+
+// BlockConfigSave 把本用例的配置文件换成目录，保证即使容器以 root 运行也无法写回。
+// 原文件留在隔离目录里，随测试实例一起回收。外部服务不允许做这项操作。
+func BlockConfigSave(ctx context.Context, srv Server) error {
+	switch s := srv.(type) {
+	case *oracleServer:
+		const block = "cd /opt/media/conf && mv config.ini config.ini.bak && mkdir config.ini"
+		cmd := exec.CommandContext(ctx, "docker", "exec", s.cid, "sh", "-c", block)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("阻止容器保存配置: %w: %s", err, out)
+		}
+		return nil
+	case *goServer:
+		path := s.ConfigPath()
+		if err := os.Rename(path, path+".bak"); err != nil {
+			return err
+		}
+		return os.Mkdir(path, 0o700)
+	default:
+		return fmt.Errorf("服务 %T 没有独立的配置文件", srv)
+	}
+}
