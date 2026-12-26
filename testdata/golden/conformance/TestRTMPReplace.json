@@ -1,0 +1,69 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "改名、冲突、释放和重新登记",
+			"value": [
+				{
+					"fmp4": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"rtmp": [
+						"original",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"rtsp": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"ts": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					]
+				},
+				{
+					"fmp4": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"rtmp": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"rtsp": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					],
+					"ts": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/original"
+					]
+				},
+				[
+					true,
+					true
+				],
+				{
+					"fmp4": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/next"
+					],
+					"rtmp": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/next"
+					],
+					"rtsp": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/next"
+					],
+					"ts": [
+						"replaced",
+						"rtmp://__defaultVhost__/live/next"
+					]
+				}
+			]
+		}
+	]
+}

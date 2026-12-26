@@ -21,13 +21,14 @@ func metaForRing(s *Stream) any {
 	mergeTracks := s.allReady || !s.cfg.DirectProxy
 	if mergeTracks {
 		hasAudio := false
-		for _, t := range s.demux.Tracks() {
+		// 使用筛选后的轨道，避免重封装时重新声明被拒绝的音频。
+		for _, t := range s.tracks {
 			addTrackToMeta(meta, t, s.cfg.Enhanced)
 			if t.Codec().TrackType() == media.TrackAudio {
 				hasAudio = true
 			}
 		}
-		if !s.cfg.DirectProxy && !hasAudio {
+		if !s.cfg.DirectProxy && !hasAudio && s.mute != nil {
 			meta["audiocodecid"] = float64(rtmpCodecAAC)
 			meta["audiosamplerate"] = 8000.0
 			meta["audiosamplesize"] = 16.0

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -119,8 +120,13 @@ func GenerateFile(ctx context.Context, path string, spec StreamSpec) error {
 }
 
 // PushRTMP 以 -re 推送测试流到 RTMP URL，编码参数和 GenerateFile 完全一致。
-func PushRTMP(ctx context.Context, url string, spec StreamSpec) (*Pusher, error) {
-	args, err := buildPushArgs([]string{"-f", "flv"}, url, spec)
+func PushRTMP(ctx context.Context, raw string, spec StreamSpec) (*Pusher, error) {
+	opts := []string{"-f", "flv"}
+	// 测试台给回环地址用自签证书，只对本机 RTMPS 测试关闭证书校验。
+	if u, err := url.Parse(raw); err == nil && u.Scheme == "rtmps" && u.Hostname() == "127.0.0.1" {
+		opts = append(opts, "-tls_verify", "0")
+	}
+	args, err := buildPushArgs(opts, raw, spec)
 	if err != nil {
 		return nil, err
 	}

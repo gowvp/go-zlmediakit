@@ -11,8 +11,8 @@ func (s *Source) JSON(withLoss bool) map[string]any {
 }
 
 // RegistJSON 返回 on_stream_changed 注册通知里的流对象。官方在流所属线程里生成通知时带 loss：
-// 国标推流和 WebRTC 推流的注册都发生在收流线程里，其余来源没有。WebRTC 推流的注册发生在第一个包
-// 被统计之前，RTSP 拉流代理则只是读当前累计值，这两类来源实现 RegistLossRater；其余按来源类型决定。
+// RTMP 推流没有丢包统计时填 -1，WebRTC 推流在首包统计前注册，RTSP 拉流代理读取当前累计值。
+// 这些来源实现了 RegistLossRater，其余来源按类型决定。
 func (s *Source) RegistJSON() map[string]any {
 	origin := s.getOrigin()
 	if r, ok := origin.(RegistLossRater); ok && r.RegistLoss() {

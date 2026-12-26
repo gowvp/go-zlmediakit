@@ -1,0 +1,98 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "同名流隔离和 Opus 轨道",
+			"value": [
+				[
+					[
+						"mpeg4-generic",
+						44100,
+						true
+					],
+					[
+						"H264",
+						null,
+						true
+					]
+				],
+				[
+					[
+						"opus",
+						48000,
+						true
+					],
+					[
+						"H264",
+						null,
+						true
+					]
+				],
+				{
+					"code": 0,
+					"count_closed": 1,
+					"count_hit": 1
+				},
+				[
+					[
+						"opus",
+						48000,
+						true
+					],
+					[
+						"H264",
+						null,
+						true
+					]
+				],
+				{
+					"audio": true,
+					"meta": [
+						"onMetaData",
+						{
+							"audiocodecid": 1332770163,
+							"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+							"videocodecid": 7
+						}
+					],
+					"video": true
+				},
+				{
+					"code": 0,
+					"count_closed": 0,
+					"count_hit": 0
+				},
+				[
+					[
+						"opus",
+						48000,
+						true
+					],
+					[
+						"H264",
+						null,
+						true
+					]
+				],
+				{
+					"audio": true,
+					"meta": [
+						"onMetaData",
+						{
+							"audiocodecid": 1332770163,
+							"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+							"videocodecid": 7
+						}
+					],
+					"video": true
+				},
+				{
+					"code": 0,
+					"count_closed": 1,
+					"count_hit": 1
+				}
+			]
+		}
+	]
+}

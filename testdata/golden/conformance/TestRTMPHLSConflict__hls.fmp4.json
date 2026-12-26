@@ -1,0 +1,14 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "在播时同名竞争，关闭后重用",
+			"value": [
+				"second",
+				"second",
+				"first"
+			]
+		}
+	]
+}

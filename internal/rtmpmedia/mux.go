@@ -95,12 +95,9 @@ func (m *Muxer) OnFrame(f media.Frame) error {
 	return nil
 }
 
-// OnTracksDone 轨道齐全后按需补上静音 AAC，再生成配置包。
+// OnTracksDone 只为已接受的轨道生成配置包，是否补静音由流的协议选项决定。
 func (m *Muxer) OnTracksDone() {
 	m.trackDone = true
-	if !m.cfg.DirectProxy {
-		m.addMuteAudioTrackIfNeeded()
-	}
 	if m.vEnc != nil {
 		m.vEnc.MakeConfig()
 	}
@@ -112,13 +109,8 @@ func (m *Muxer) OnTracksDone() {
 // muteAACExtra 是官方 MediaSink::addMuteAudioTrack 用的 AudioSpecificConfig（0x1588）。
 var muteAACExtra = []byte{0x15, 0x88}
 
-// EnsureMuteTrack 在转协议播放前确保已补静音 AAC 轨（供 MetaData/ConfigFrames 与金样一致）。
+// EnsureMuteTrack 在上层要求补静音时创建 AAC 编码器，保证配置包和元数据一起生成。
 func (m *Muxer) EnsureMuteTrack() {
-	m.addMuteAudioTrackIfNeeded()
-}
-
-// addMuteAudioTrackIfNeeded 在转协议且没有音频轨时补一条静音 AAC，元数据字段与桥接金样一致。
-func (m *Muxer) addMuteAudioTrackIfNeeded() {
 	if m.aEnc != nil {
 		return
 	}
@@ -132,9 +124,6 @@ func (m *Muxer) addMuteAudioTrackIfNeeded() {
 	m.meta["audiosamplesize"] = 16.0
 	m.meta["stereo"] = false
 	m.meta["audiocodecid"] = float64(rtmpCodecAAC)
-	if m.trackDone {
-		m.aEnc.MakeConfig()
-	}
 }
 
 // Flush 刷出视频合并缓存。

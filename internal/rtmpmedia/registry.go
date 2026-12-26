@@ -2,6 +2,7 @@ package rtmpmedia
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -97,10 +98,15 @@ func (r *Registry) publish(info rtmp.MediaInfo, peer rtmp.Peer, cfg Config, opt 
 		return nil, rtmp.ErrAlreadyPublishing
 	}
 	if s == nil {
-		s = newStream(r, key, cfg)
+		// 官方先按输入名检查发布权，只有转协议输出使用替换名。输出冲突留给首帧登记处理。
+		output := info.MediaTuple
+		if raw == "" && !cfg.DirectProxy && opt.StreamReplace != "" {
+			output.Stream = opt.StreamReplace
+		}
+		s = newStream(r, output.ShortURL(), cfg)
 		s.tuple, s.option, s.pullURL = info.MediaTuple, opt, raw
 		if r.svc.Media != nil {
-			s.mediaSrc = media.NewSource(media.SchemaRTMP, s.tuple, cfg.EnableVhost, nil)
+			s.mediaSrc = media.NewSource(media.SchemaRTMP, output, cfg.EnableVhost, nil)
 			s.mediaSrc.SetOrigin(s)
 			s.mediaSrc.SetAttachment(s) // FLV 播放端从全局媒体源取得这一路 RTMP 的元数据、配置帧和订阅。
 			// 此时还没发布给其他协程，首个配置包就要进入这个源的累计值，续推沿用同一计数。
@@ -219,9 +225,20 @@ func (r *Registry) register(s *Stream) {
 	s.announcePending.Store(true)
 }
 
+// HLSConflict 只记录切片输出的同名冲突。录制器回调仍持有解包锁，不能在这里直接关闭输出。
+func (s *Stream) HLSConflict() {
+	if s.Type() == media.OriginRTMPPush {
+		s.lost.Store(true)
+	}
+}
+
 // announce 在流刚登记之后由推流 goroutine 调用（此时不持有任何锁）：先登记到全局媒体源表，再唤醒等这一路流出现的播放连接，
 // 这样播放连接拿到流的时候，getMediaList 已经能看到它。流没有刚登记过时什么也不做，所以每个包之后调用都很便宜。
 func (r *Registry) announce(s *Stream) {
+	if s.lost.Load() && s.Type() == media.OriginRTMPPush {
+		r.drop(s)
+		return
+	}
 	if s.outputReady.Load() {
 		defer s.announceOutputs()
 	}
@@ -243,7 +260,9 @@ func (r *Registry) publishMedia(s *Stream) {
 		return
 	}
 	if err := r.svc.Media.Register(src); err != nil {
-		slog.Warn("RTMP 流登记到媒体源表失败", "url", src.URL(), "err", err)
+		if !s.rejectPublishConflict(err) {
+			slog.Warn("RTMP 流登记到媒体源表失败", "url", src.URL(), "err", err)
+		}
 		return
 	}
 	r.mu.Lock()
@@ -252,6 +271,17 @@ func (r *Registry) publishMedia(s *Stream) {
 	if !alive {
 		r.svc.Media.Unregister(src)
 	}
+}
+
+// rejectPublishConflict 按实际输出冲突回滚本次推流。先来的源可能已改名，后来的普通推流也要退出，不能进入续推等待。
+// 两张登记表都按对象身份注销，同名的原有源和它的观众不受影响。调用时不能持有登记锁或解包锁。
+func (s *Stream) rejectPublishConflict(err error) bool {
+	if !errors.Is(err, media.ErrSourceExists) || s.mediaSrc.OriginType() != media.OriginRTMPPush {
+		return false
+	}
+	s.lost.Store(true)
+	s.reg.drop(s)
+	return true
 }
 
 // drop 注销一路流：从登记表去掉、关闭它的 GOP 环、从全局媒体源表注销。可以重复调用。

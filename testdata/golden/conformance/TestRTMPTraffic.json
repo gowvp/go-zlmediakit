@@ -1,0 +1,10 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "慢端不阻塞其他流，关流回收连接",
+			"value": 2
+		}
+	]
+}

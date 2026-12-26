@@ -166,3 +166,91 @@ func TestDirectProxyDoesNotRemux(t *testing.T) {
 	defer sub.Close()
 	checkMuxerFrames(t, pub, sub)
 }
+
+// TestPushAACReady 推流先发 AAC 配置，检查注册时和首帧后的对外状态，确保配置本身不计入音频帧。
+func TestPushAACReady(t *testing.T) {
+	reg, mr := muxerRegistry(nil)
+	pub := publishN(t, reg, "first", 1)[0]
+	defer pub.Stop(0)
+	if err := pub.SetMetaData(wireMeta()); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range testPackets()[:3] {
+		if err := pub.WritePacket(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	src := mr.Find(media.SchemaRTMP, testVhost, "live", "first")
+	if src == nil {
+		t.Fatal("首个关键帧后未登记")
+	}
+	initial := src.RegistJSON()["tracks"].([]any)[0].(map[string]any)
+	if initial["ready"] != false || initial["sample_rate"] != 0 || initial["channels"] != 0 || initial["loss"] != float64(-1) {
+		t.Errorf("首帧前轨道状态错误 %v", initial)
+	}
+	if err := pub.WritePacket(testPackets()[3]); err != nil {
+		t.Fatal(err)
+	}
+	ready := src.JSON(true)["tracks"].([]any)[0].(map[string]any)
+	if ready["ready"] != true || ready["sample_rate"] != 44100 || ready["channels"] != 1 {
+		t.Errorf("首帧后未就绪 %v", ready)
+	}
+}
+
+// TestRemuxWithoutAudio 禁音后，重封装的配置包与播放元数据都不能重新补上静音 AAC。
+func TestRemuxWithoutAudio(t *testing.T) {
+	sink := newHookSink(t, func(string) (int, string) { return 200, `{"code":0,"enable_audio":false}` })
+	reg, mr := muxerRegistry(hookClient(t, sink, nil))
+	cfg := reg.cfg()
+	cfg.DirectProxy = false
+	reg.cfg = func() Config { return cfg }
+	pub := publishN(t, reg, "silent", 1)[0]
+	defer pub.Stop(0)
+	feed(t, pub)
+	if mr.Find(media.SchemaRTMP, testVhost, "live", "silent") == nil {
+		t.Fatal("禁音后视频流没有登记")
+	}
+	src := pub.(*Publisher).stream
+	src.ConfigFrames(func(p *rtmp.Packet) {
+		if p.Type == rtmp.TypeAudio {
+			t.Error("禁音流不应输出音频配置")
+		}
+	})
+	meta, ok := src.MetaData()
+	if !ok {
+		t.Fatal("缺少元数据")
+	}
+	m, err := amfObject(meta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := m["audiocodecid"]; ok {
+		t.Fatalf("禁音流元数据包含音频 %v", m)
+	}
+}
+
+// TestReplacedSourceOwnership 同名重建后再收到旧对象的注销请求，两张登记表都必须保留新推流。
+func TestReplacedSourceOwnership(t *testing.T) {
+	sink := newHookSink(t, func(string) (int, string) { return 200, `{"code":0,"stream_replace":"renamed"}` })
+	reg, mr := muxerRegistry(hookClient(t, sink, nil))
+	cfg := reg.cfg()
+	cfg.DirectProxy = false
+	reg.cfg = func() Config { return cfg }
+	first := publishN(t, reg, "first", 1)[0]
+	feed(t, first)
+	old := first.(*Publisher).Source()
+	first.Stop(0)
+	next := publishN(t, reg, "next", 1)[0]
+	defer next.Stop(0)
+	feed(t, next)
+	current := next.(*Publisher).Source()
+	if old == nil || current == nil || old == current {
+		t.Fatal("两路必须分别登记")
+	}
+	if mr.Unregister(old) {
+		t.Fatal("失效的发布者注销了同名流")
+	}
+	if mr.Find(media.SchemaRTMP, testVhost, "live", "renamed") != current || reg.lookup(streamKey(testInfo("renamed"))) != next.(*Publisher).stream {
+		t.Fatal("新源在改名后的登记表里丢失")
+	}
+}

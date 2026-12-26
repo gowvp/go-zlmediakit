@@ -1,0 +1,69 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "后写入者退出，登记者可继续播放",
+			"value": [
+				{
+					"fmp4": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtmp": [
+						"second",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtsp": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"ts": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					]
+				},
+				[
+					true,
+					true
+				],
+				{
+					"fmp4": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtmp": [
+						"second",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtsp": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"ts": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					]
+				},
+				{
+					"fmp4": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtmp": [
+						"second",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"rtsp": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					],
+					"ts": [
+						"dest",
+						"rtmp://__defaultVhost__/live/second"
+					]
+				}
+			]
+		}
+	]
+}

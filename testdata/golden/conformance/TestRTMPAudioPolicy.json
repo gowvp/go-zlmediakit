@@ -1,0 +1,306 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "禁用音频时的直通与重封装",
+			"value": {
+				"direct": [
+					[
+						243,
+						[
+							"H264",
+							2
+						],
+						243,
+						[
+							"H264",
+							2
+						]
+					],
+					[
+						3303,
+						[
+							"H264",
+							20
+						],
+						3303,
+						[
+							"H264",
+							20
+						]
+					],
+					{
+						"audio": true,
+						"meta": [
+							"onMetaData",
+							{
+								"audiocodecid": 10,
+								"audiosamplerate": 44100,
+								"audiosamplesize": 16,
+								"duration": 0,
+								"framerate": 25,
+								"height": 48,
+								"stereo": false,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 7,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				],
+				"hookdirect": [
+					[
+						243,
+						[
+							"H264",
+							2
+						],
+						243,
+						[
+							"H264",
+							2
+						]
+					],
+					[
+						3303,
+						[
+							"H264",
+							20
+						],
+						3303,
+						[
+							"H264",
+							20
+						]
+					],
+					{
+						"audio": true,
+						"meta": [
+							"onMetaData",
+							{
+								"audiocodecid": 10,
+								"audiosamplerate": 44100,
+								"audiosamplesize": 16,
+								"duration": 0,
+								"framerate": 25,
+								"height": 48,
+								"stereo": false,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 7,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				],
+				"hookremux": [
+					[
+						107,
+						[
+							"H264",
+							2
+						],
+						107,
+						[
+							"H264",
+							2
+						]
+					],
+					[
+						521,
+						[
+							"H264",
+							20
+						],
+						521,
+						[
+							"H264",
+							20
+						]
+					],
+					{
+						"meta": [
+							"onMetaData",
+							{
+								"duration": 0,
+								"fileSize": 0,
+								"framerate": 25,
+								"height": 48,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 1635148593,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				],
+				"normal": [
+					[
+						243,
+						[
+							"mpeg4-generic",
+							2
+						],
+						[
+							"H264",
+							4
+						],
+						243,
+						[
+							"mpeg4-generic",
+							2
+						],
+						[
+							"H264",
+							4
+						]
+					],
+					[
+						3303,
+						[
+							"mpeg4-generic",
+							20
+						],
+						[
+							"H264",
+							22
+						],
+						3303,
+						[
+							"mpeg4-generic",
+							20
+						],
+						[
+							"H264",
+							22
+						]
+					],
+					{
+						"audio": true,
+						"meta": [
+							"onMetaData",
+							{
+								"audiocodecid": 10,
+								"audiosamplerate": 44100,
+								"audiosamplesize": 16,
+								"duration": 0,
+								"framerate": 25,
+								"height": 48,
+								"stereo": false,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 7,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				],
+				"remux": [
+					[
+						107,
+						[
+							"H264",
+							2
+						],
+						107,
+						[
+							"H264",
+							2
+						]
+					],
+					[
+						521,
+						[
+							"H264",
+							20
+						],
+						521,
+						[
+							"H264",
+							20
+						]
+					],
+					{
+						"meta": [
+							"onMetaData",
+							{
+								"duration": 0,
+								"fileSize": 0,
+								"framerate": 25,
+								"height": 48,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 1635148593,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				],
+				"restore": [
+					[
+						264,
+						[
+							"mpeg4-generic",
+							2
+						],
+						[
+							"H264",
+							4
+						],
+						264,
+						[
+							"mpeg4-generic",
+							2
+						],
+						[
+							"H264",
+							4
+						]
+					],
+					[
+						3432,
+						[
+							"mpeg4-generic",
+							20
+						],
+						[
+							"H264",
+							22
+						],
+						3432,
+						[
+							"mpeg4-generic",
+							20
+						],
+						[
+							"H264",
+							22
+						]
+					],
+					{
+						"audio": true,
+						"meta": [
+							"onMetaData",
+							{
+								"audiocodecid": 10,
+								"audiosamplerate": 44100,
+								"audiosamplesize": 16,
+								"duration": 0,
+								"fileSize": 0,
+								"framerate": 25,
+								"height": 48,
+								"stereo": false,
+								"title": "Streamed by ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:43:58)",
+								"videocodecid": 1635148593,
+								"width": 64
+							}
+						],
+						"video": true
+					}
+				]
+			}
+		}
+	]
+}

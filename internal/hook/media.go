@@ -31,7 +31,7 @@ const (
 	// keyStreamChangedSchemas 是 on_stream_changed 只关心哪些协议的过滤配置，用 / 分隔。
 	keyStreamChangedSchemas = "hook.stream_changed_schemas"
 
-	// keyOriginURL 非空表示开启了集群：on_stream_not_found 和 on_stream_none_reader 不再发送。
+	// keyOriginURL 配置回源地址，缺流时先回源，拉流无人观看时直接停止回源。
 	keyOriginURL = "cluster.origin_url"
 
 	// keyFlowThreshold 是流量上报的阈值，单位 KB。
@@ -146,7 +146,7 @@ func (c *Client) prepareStreamChanged(regist bool, src *media.Source) func(conte
 	}
 	var body map[string]any
 	if regist {
-		// 国标推流和 WebRTC 推流的注册通知来自收流线程，和单流查询一样带上丢包率。
+		// 由来源决定是否包含丢包率，保留注册当时的轨道状态。
 		body = src.RegistJSON()
 		// 官方的 RTSP 注册通知仍使用 RTMP 推流地址。只处理回退到输出地址的情况，保留显式来源。
 		if src.Schema() == media.SchemaRTSP && src.OriginType() == media.OriginRTMPPush && body["originUrl"] == src.URL() {
@@ -193,10 +193,10 @@ func (c *Client) clustered() bool {
 
 // StreamNoneReader 发送 on_stream_none_reader，返回调用方是否应该立即关闭这路流。
 // autoClose 是这路流的 protocol.auto_close：为真时关流由上层负责，这里永远返回 false（官方版此时也不处理响应）。
-// 开启集群时不发 Hook：来源是拉流且 autoClose 为假就关闭（边缘节点没人看就不再回源）。
+// 集群只对拉流跳过通知，边缘节点没有观众时停止回源。本地推流继续按通知响应处理。
 func (c *Client) StreamNoneReader(ctx context.Context, src *media.Source, autoClose bool) (closeNow bool) {
-	if c.clustered() {
-		return !autoClose && src.OriginType() == media.OriginPull
+	if c.clustered() && src.OriginType() == media.OriginPull {
+		return !autoClose
 	}
 	if !c.Enabled(keyOnStreamNoneRead) {
 		return false
@@ -233,7 +233,7 @@ func (c *Client) StreamNotFound(ctx context.Context, info media.MediaInfo, s Ses
 // BindMedia 把流注册、注销（on_stream_changed）和先播后推找不到流（on_stream_not_found）接到 Hook 上，
 // 返回取消订阅的函数。事件由注册表同步发布，所以这里每条通知各起一个协程去发请求，不阻塞注册表；
 // 同一条流的通知按事件先后写出请求（见 streamOrder），不同的流并发，都不等接收端应答。
-// 来源允许在事件里立刻生成内容的（WebRTC 推流），内容取事件发生那一刻的轨道状态；
+// 来源允许在事件里立刻生成内容的（RTMP、WebRTC 推流），内容取事件发生那一刻的轨道状态；
 // 其余来源在协程里生成，避免在持锁的事件调用方里读状态而死锁。
 func (c *Client) BindMedia(ctx context.Context, reg *media.Registry) (stop func()) {
 	order := newStreamOrder(streamOrderWait)

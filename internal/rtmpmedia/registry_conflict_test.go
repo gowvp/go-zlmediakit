@@ -168,3 +168,141 @@ func TestRegistry_expiryAfterTakeover(t *testing.T) {
 		t.Fatal("旧定时器不能注销已接管的流")
 	}
 }
+
+// mappedRegistry 让不同输入通过发布回调映射到相同输出名，两种直通模式共用同一个协议组合。
+func mappedRegistry(t *testing.T, direct bool) (*Registry, *media.Registry) {
+	t.Helper()
+	sink := newHookSink(t, func(string) (int, string) { return 200, `{"code":0,"stream_replace":"dest","enable_hls":false}` })
+	reg, mr := muxerRegistry(hookClient(t, sink, nil))
+	cfg := reg.cfg()
+	cfg.DirectProxy = direct
+	reg.cfg = func() Config { return cfg }
+	return reg, mr
+}
+
+// TestMappedOutputConflict 让不同协议的已有对象占用目标，回收先前登记的源时不能删除占位对象。
+func TestMappedOutputConflict(t *testing.T) {
+	for _, schema := range []string{media.SchemaRTSP, media.SchemaTS, media.SchemaFMP4, media.SchemaRTMP} {
+		t.Run(schema, func(t *testing.T) {
+			reg, mr := mappedRegistry(t, schema != media.SchemaRTMP)
+			existing := media.NewSource(schema, testInfo("dest").MediaTuple, false, nil)
+			if err := mr.Register(existing); err != nil {
+				t.Fatal(err)
+			}
+			pub := publishN(t, reg, "late", 1)[0]
+			if err := feedErr(pub); !errors.Is(err, errSourceExists) {
+				t.Fatalf("冲突推流未被拒绝 %v", err)
+			}
+			pub.Stop(time.Hour)
+			rows := mr.List("", "", "", "")
+			if len(rows) != 1 || rows[0] != existing || reg.lookup(streamKey(testInfo("late"))) != nil || reg.lookup(streamKey(testInfo("dest"))) != nil {
+				t.Fatalf("误删已有对象或残留冲突源 %v", rows)
+			}
+			if !mr.Unregister(existing) {
+				t.Fatal("原对象已被误删")
+			}
+			next := publishN(t, reg, "late", 1)[0]
+			feed(t, next)
+			next.Stop(0)
+			if len(mr.List("", "", "", "")) != 0 {
+				t.Fatal("重用目标后未完全注销")
+			}
+		})
+	}
+}
+
+// TestMappedOutputConcurrent 八个不同输入并发竞争同一个派生名，再并发回收失败者，四个输出都应属于同一个赢家。
+func TestMappedOutputConcurrent(t *testing.T) {
+	reg, mr := mappedRegistry(t, true)
+	pubs := make([]rtmp.Publisher, racePublishers)
+	errs := make([]error, racePublishers)
+	var wg sync.WaitGroup
+	for i := range pubs {
+		pubs[i] = publishN(t, reg, fmt.Sprint("source", i), 1)[0]
+	}
+	for i, p := range pubs {
+		wg.Go(func() { errs[i] = feedErr(p) })
+	}
+	wg.Wait()
+	winner := mappedWinner(t, pubs, errs)
+	for _, p := range pubs {
+		if p.(*Publisher).stream != winner {
+			wg.Go(func() { p.Stop(time.Hour) })
+		}
+	}
+	wg.Wait()
+	rows := mr.List("", "", "", "")
+	if len(rows) != 4 || reg.lookup(winner.key) != winner {
+		t.Fatalf("赢家的源不完整 %v", rows)
+	}
+	for _, row := range rows {
+		if row.OriginURL() != winner.URL() {
+			t.Fatalf("混入其他来源 %s", row.OriginURL())
+		}
+	}
+	winner.Stop(0)
+	if len(mr.List("", "", "", "")) != 0 {
+		t.Fatal("并发回收后残留媒体源")
+	}
+}
+
+// mappedWinner 核对全部并发写入结果，只接受一个成功者，其余都应因同名冲突失败。
+func mappedWinner(t *testing.T, pubs []rtmp.Publisher, errs []error) *Stream {
+	t.Helper()
+	var winner *Stream
+	for i, err := range errs {
+		if errors.Is(err, errSourceExists) {
+			continue
+		}
+		if err != nil || winner != nil {
+			t.Fatalf("第 %d 路出现错误或重复登记 %v", i, err)
+		}
+		winner = pubs[i].(*Publisher).stream
+	}
+	if winner == nil {
+		t.Fatal("没有推流成功")
+	}
+	return winner
+}
+
+// TestMixedLateStop 让普通推流碰到已改名的输出。连接晚于新主人退出时，不能因断线续推留下旧流或把新流带走。
+func TestMixedLateStop(t *testing.T) {
+	reg, mr := mappedRegistry(t, true)
+	first := publishN(t, reg, "first", 1)[0]
+	feed(t, first)
+	opts := first.(*Publisher).stream.option
+	opts.StreamReplace = ""
+	// 八路都按原名直推，先确认发生派生冲突，再把它们的连接清理推迟到目标被复用之后。
+	publish := func() *Publisher {
+		pub, err := reg.publish(testInfo("dest"), testPeer(nil), reg.cfg(), opts, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pub
+	}
+	losers := make([]*Publisher, racePublishers)
+	for i := range losers {
+		losers[i] = publish()
+		if err := feedErr(losers[i]); !errors.Is(err, errSourceExists) {
+			t.Fatalf("第 %d 个普通推流未被拒绝 %v", i, err)
+		}
+	}
+	if len(mr.List("", "", "", "")) != 4 || reg.lookup(streamKey(testInfo("dest"))) != nil {
+		t.Fatal("已改名推流的四个源未保留或普通输入名仍被占用")
+	}
+	first.Stop(0)
+	next := publish()
+	feed(t, next)
+	var wg sync.WaitGroup
+	for _, p := range losers {
+		wg.Go(func() { p.Stop(time.Hour) })
+	}
+	wg.Wait()
+	if reg.lookup(next.stream.key) != next.stream || len(mr.List("", "", "", "")) != 4 {
+		t.Fatal("冲突方并发退出影响了复用地址的新推流")
+	}
+	next.Stop(0)
+	if len(mr.List("", "", "", "")) != 0 {
+		t.Fatal("关流后还有残留输出")
+	}
+}

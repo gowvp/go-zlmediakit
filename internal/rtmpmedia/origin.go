@@ -74,8 +74,11 @@ func (s *Stream) LossRate(t media.TrackType) float32 {
 	return -1
 }
 
-// RegistLoss 实现 media.RegistLossRater：只有绑定了拉流端统计的代理，注册通知才带 loss。
-func (s *Stream) RegistLoss() bool { return s.loss.Load() != nil }
+// SnapshotOnChange 直推在释放解包锁后登记，回调可以立即读取首帧状态，避免被后续音视频包覆盖。
+func (s *Stream) SnapshotOnChange() bool { return s.Type() == media.OriginRTMPPush }
+
+// RegistLoss 官方直推在所属线程登记，轨道均带 loss。拉流代理仍只在绑定丢包统计时上报。
+func (s *Stream) RegistLoss() bool { return s.Type() == media.OriginRTMPPush || s.loss.Load() != nil }
 
 // RegistLossRate 实现 media.RegistLossRater：代理的注册通知直接读拉流端当前的累计值。
 func (s *Stream) RegistLossRate(t media.TrackType, _ string) float32 { return s.LossRate(t) }
@@ -107,8 +110,13 @@ func (s *Stream) Type() media.OriginType {
 	return media.OriginRTMPPush
 }
 
-// URL 实现 media.Origin：代理保留真实上游地址，推流使用媒体源自己的地址。
-func (s *Stream) URL() string { return s.pullURL }
+// URL 返回真实上游地址。发布回调替换流名时保留原推流地址，避免把派生地址当成来源。
+func (s *Stream) URL() string {
+	if s.option.StreamReplace != "" && s.Type() == media.OriginRTMPPush {
+		return media.MediaInfo{Schema: media.SchemaRTMP, MediaTuple: s.tuple}.URL()
+	}
+	return s.pullURL
+}
 
 // Sock 实现 media.Origin：返回当前推流连接的两端地址；流在等待续推、没有连接时返回上一个连接的地址。
 func (s *Stream) Sock() *media.SockInfo {
@@ -159,7 +167,8 @@ func (s *Stream) IsRecording(kind media.RecordKind) bool {
 // streamTrack 让 API 持有的轨道始终能读到当前统计。编码类型创建时就已确定，其他操作与本流的解包互斥。
 type streamTrack struct {
 	media.Track
-	mu *sync.Mutex
+	mu      *sync.Mutex
+	waitAAC bool
 }
 
 // Index 透传只读的轨道编号，让补出的静音轨和对应的帧使用同一索引。
@@ -176,7 +185,12 @@ func (t streamTrack) Ready() bool {
 func (t streamTrack) Info() media.TrackInfo {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.Track.Info()
+	info := t.Track.Info()
+	// 官方转协议轨道收到带 ADTS 的首帧才就绪，解包器单独收到的 AAC 配置不能提前显示。
+	if t.waitAAC && info.Frames == 0 {
+		info.Ready, info.SampleRate, info.Channels = false, 0, 0
+	}
+	return info
 }
 
 // PlaybackConfig 在解包锁内复制编码参数，确保播放描述不会混用两次发布的配置。
@@ -219,6 +233,7 @@ func (s *Stream) Tracks(ready bool) []media.Track {
 	var audio, video []media.Track
 	for _, track := range tracks {
 		t := streamTrack{Track: track, mu: &s.trackMu}
+		t.waitAAC = s.outputs != nil && s.Type() == media.OriginRTMPPush && track.Codec() == media.CodecAAC && t.Index() == int(media.TrackAudio)
 		if ready && !t.Ready() {
 			continue
 		}

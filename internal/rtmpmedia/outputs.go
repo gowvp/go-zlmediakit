@@ -121,6 +121,9 @@ func (s *Stream) announceOutputs() {
 	s.outputs.OnReaderChanged(nil, s.TotalReaders())
 	for _, src := range s.sources() {
 		if err := r.svc.Media.Register(src); err != nil {
+			if s.rejectPublishConflict(err) {
+				return
+			}
 			slog.Warn("登记转协议流失败", "url", src.URL(), "err", err)
 			continue
 		}

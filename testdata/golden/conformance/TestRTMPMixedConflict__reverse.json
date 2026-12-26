@@ -1,0 +1,21 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "同名发布的拒绝阶段与实际来源",
+			"value": [
+				"第二批",
+				[
+					"rtmp/dest",
+					"rtsp/dest"
+				],
+				[
+					"rtmp/dest",
+					"rtsp/dest"
+				],
+				null
+			]
+		}
+	]
+}

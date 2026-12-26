@@ -33,15 +33,17 @@ type Recorder struct {
 	demand   *media.Demand
 	muxer    atomic.Pointer[media.Muxer]
 
-	mu          sync.Mutex
-	closed      bool
-	mux         *mpegMuxer
-	frag        *record.MP4Muxer
-	buf         bytes.Buffer
-	initialized bool
-	mk          *maker
-	files       *fileSink
-	media       *Media
+	mu            sync.Mutex
+	closed        bool
+	writing       bool // 轨道就绪后才取得写入权，未取得前不能写文件或安排删除。
+	deferredClear bool // 同名输出要等到取得写入权才能清理旧索引。
+	mux           *mpegMuxer
+	frag          *record.MP4Muxer
+	buf           bytes.Buffer
+	initialized   bool
+	mk            *maker
+	files         *fileSink
+	media         *Media
 }
 
 // 编译期检查：Recorder 是 Muxer 能创建和挂载的输出。
@@ -91,7 +93,15 @@ func (e *Env) recorder(tuple media.MediaTuple, opt media.ProtocolOption, fmp4 bo
 	} else {
 		r.mux = newMPEGMuxer(r.mk.inputData)
 	}
-	r.clearCache(true, false)
+	r.deferredClear = opt.StreamReplace != ""
+	if !r.deferredClear {
+		e.writerMu.Lock()
+		r.deferredClear = e.writers[r.media.src.URL()] != nil
+		if !r.deferredClear {
+			r.clearCache(true, false)
+		}
+		e.writerMu.Unlock()
+	}
 	return r
 }
 
@@ -147,11 +157,45 @@ func (r *Recorder) AddTrack(t media.Track) bool {
 	return r.mux.addTrack(t)
 }
 
+// startWriting 先确认写入权，再允许清理旧片、写初始化段和切片。调用方持有录制锁。
+// 同一目标只接受先就绪的录制器，失败方只标记冲突，解包结束后再回收以免重入当前锁。
+func (r *Recorder) startWriting() bool {
+	if r.writing {
+		return true
+	}
+	e, key := r.env, r.media.src.URL()
+	e.writerMu.Lock()
+	if e.writers == nil {
+		e.writers = make(map[string]*Recorder)
+	}
+	t := r.media.src.Tuple()
+	existing := e.Registry.Find(r.media.src.Schema(), t.Vhost, t.App, t.Stream)
+	if e.writers[key] != nil || (existing != nil && existing != r.media.src) {
+		e.writerMu.Unlock()
+		r.closed = true
+		r.media.detached.Store(true)
+		r.media.close()
+		if mx := r.muxer.Load(); mx != nil {
+			if upstream, ok := mx.Origin().(interface{ HLSConflict() }); ok {
+				upstream.HLSConflict()
+			}
+		}
+		return false
+	}
+	e.writers[key] = r
+	e.writerMu.Unlock()
+	r.writing = true
+	if r.deferredClear {
+		r.clearCache(true, false)
+	}
+	return true
+}
+
 // AddTrackCompleted 在轨道就绪时先生成初始化段，确保索引不会指向一个尚不存在的文件。
 func (r *Recorder) AddTrackCompleted() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed || r.frag == nil {
+	if r.closed || !r.startWriting() || r.frag == nil {
 		return
 	}
 	r.initialized = false
@@ -178,7 +222,7 @@ func (r *Recorder) AddTrackCompleted() {
 func (r *Recorder) InputFrame(f media.Frame) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed || !r.demand.Admit(r.dropStale) {
+	if r.closed || !r.startWriting() || !r.demand.Admit(r.dropStale) {
 		return false
 	}
 	if r.frag != nil {
@@ -246,14 +290,22 @@ func (r *Recorder) Close() {
 		return
 	}
 	r.media.detached.Store(true)
-	r.flush()
-	r.clearCache(false, true)
-	if !r.mk.isLive() || r.mk.isKeep() {
-		r.files.saveCurrentDir()
+	// 只有已经写入或直接生成过分片的录制器才收尾。空闲录制器不在关闭时争用写入权。
+	if r.writing || r.mk.fileIndex != 0 {
+		r.flush()
+		r.clearCache(false, true)
+		if !r.mk.isLive() || r.mk.isKeep() {
+			r.files.saveCurrentDir()
+		}
 	}
 	r.closed = true
 	r.mu.Unlock()
 	r.media.close()
+	r.env.writerMu.Lock()
+	if key := r.media.src.URL(); r.env.writers[key] == r {
+		delete(r.env.writers, key)
+	}
+	r.env.writerMu.Unlock()
 }
 
 // flush 在切片收尾前送出合帧器里的最后一帧，两种封装都由调用方持锁。

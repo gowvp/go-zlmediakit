@@ -73,7 +73,11 @@ type Env struct {
 	// AfterFunc 安排一个延迟任务（流结束后删文件）；为空时用真实定时器。测试里替换成可控的。
 	AfterFunc func(d time.Duration, f func())
 
-	// 只保存等待延迟清理的 fMP4 路径。同一路流重新开启时，新录制会创建新的 fileSink。
+	// 切片写入者按协议和完整流名区分。第一份索引登记前也必须保护写入者。
+	writerMu sync.Mutex
+	writers  map[string]*Recorder
+
+	// 延迟清理按路径和批次区分，同一路流重开后不能误删新文件。
 	cleanupMu sync.Mutex
 	batch     uint64
 	pending   map[string]uint64

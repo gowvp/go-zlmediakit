@@ -213,6 +213,10 @@ func (s *Stream) OnTracksDone() {
 		}
 	}
 	s.mu.Unlock()
+	// 只有本流实际创建了静音轨才生成 AAC 配置，禁音时不能靠播放器订阅重新补回。
+	if !s.cfg.DirectProxy && s.mute != nil {
+		s.mux.EnsureMuteTrack()
+	}
 	s.mux.OnTracksDone()
 	if _, ok := s.mux.vEnc.(*vpxEncoder); ok && !s.cfg.DirectProxy && s.option.EnableAudio && len(s.tracks) == 2 {
 		s.waitVPxTracks()
@@ -634,7 +638,6 @@ func (s *Stream) MetaData() (any, bool) {
 		return s.rawMeta, true
 	}
 	if !s.cfg.DirectProxy && !s.rawFirst && s.hasMeta {
-		s.mux.EnsureMuteTrack()
 		return metaForRing(s), true
 	}
 	if s.hasMeta {
@@ -646,9 +649,6 @@ func (s *Stream) MetaData() (any, bool) {
 // ConfigFrames 回调配置帧：直通模式按入队逆序（与官方 map 在直推场景下一致），转协议模式先发视频再发音频。
 func (s *Stream) ConfigFrames(fn func(*rtmp.Packet)) {
 	s.mu.Lock()
-	if !s.cfg.DirectProxy && !s.rawFirst {
-		s.mux.EnsureMuteTrack()
-	}
 	frames := append([]*rtmp.Packet(nil), s.configs...)
 	direct := s.cfg.DirectProxy || s.rawFirst
 	s.mu.Unlock()
@@ -774,7 +774,7 @@ func (s *Stream) rebuildMetaLocked() {
 			meta[k] = v
 		}
 	}
-	for _, t := range s.demux.Tracks() {
+	for _, t := range s.tracks {
 		addTrackToMeta(meta, t, s.cfg.Enhanced)
 	}
 	obj := rtmp.Object{}

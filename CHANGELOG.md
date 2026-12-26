@@ -54,12 +54,12 @@ for cat in sorted(by):
 - [x] CFG-001 [api] 章节：HTTP API 相关配置（测试：`internal/config/config_test.go`）
 - [x] CFG-002 [cluster] 章节：集群溯源配置（测试：`conformance/cluster_test.go`）
 - [x] CFG-003 [ffmpeg] 章节：FFmpeg 外部进程配置（测试：`internal/config/config_test.go`、`internal/ffmpeg/process_test.go`、`conformance/snap_config_test.go`）
-- [ ] CFG-004 [general] 章节：全局通用配置
+- [x] CFG-004 [general] 章节：全局通用配置（测试：`conformance/env_test.go`）
 - [x] CFG-005 [hls] 章节：HLS 切片与缓存配置（测试：`internal/hls/env_test.go`、`conformance/hls_test.go`）
 - [x] CFG-006 [hook] 章节：Webhook 回调地址（URL 项见 HOOK 分类）（测试：`internal/config/config_test.go`）
 - [x] CFG-007 [http] 章节：HTTP 服务与访问控制（测试：`internal/config/config_test.go`）
 - [x] CFG-008 [multicast] 章节：组播地址配置（测试：`conformance/cluster_test.go`）
-- [ ] CFG-009 [protocol] 章节：协议开关与转协议默认项
+- [x] CFG-009 [protocol] 章节：协议开关与转协议默认项（测试：`conformance/env_test.go`）
 - [x] CFG-010 [record] 章节：录制路径与 MP4 选项（测试：`internal/record/recorder_test.go`、`conformance/record_mp4_test.go`）
 - [x] CFG-011 [rtc] 章节：WebRTC/ICE/DTLS 配置（测试：`internal/webrtc/config_test.go`）
 - [x] CFG-012 [rtmp] 章节：RTMP 服务配置（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
@@ -71,13 +71,13 @@ for cat in sorted(by):
 - [x] CFG-018 getServerConfig 响应：返回 183 个键，不包含 api.secret（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-019 setServerConfig：接受修改并持久化写入 config.ini（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-020 api.downloadRoot：禁止经 setServerConfig 放宽下载边界（测试：`internal/webapi/webapi_test.go`）
-- [ ] CFG-021 cluster.origin_url：非空时禁用 on_stream_not_found 与 on_stream_none_reader
+- [x] CFG-021 cluster.origin_url：开启回源后不发缺流通知，拉流无人观看时自动停止回源，本地推流仍发无人观看通知（测试：`conformance/cluster_test.go`、`conformance/rtmp_traffic_test.go`）
 - [x] CFG-022 general.streamNoneReaderDelayMS：触发 on_stream_none_reader 的无人观看等待（测试：`conformance/muxer_test.go`）
 - [x] CFG-023 general.maxStreamWaitMS：触发 on_stream_not_found 的等流时长（测试：`conformance/rtmp_test.go`）
-- [ ] CFG-024 general.flowThreshold：on_flow_report 流量阈值(KB)
+- [x] CFG-024 general.flowThreshold：on_flow_report 流量阈值(KB)（测试：`conformance/rtmp_edge_test.go`、`conformance/flow_report_test.go`）
 - [x] CFG-025 general.mediaServerId：Hook 与集群中的服务器标识（测试：`internal/config/config_test.go`）
 - [ ] CFG-026 protocol.modify_stamp：时间戳修正策略
-- [ ] CFG-027 protocol.enable_audio：默认是否开启音频转协议
+- [x] CFG-027 protocol.enable_audio：默认是否开启音频转协议（测试：`conformance/rtmp_audio_policy_test.go`）
 - [x] CFG-028 protocol.auto_close：无人观看是否直接关流（仍通知 Hook，忽略关流回复）（测试：`conformance/muxer_test.go`）
 - [x] CFG-029 record.fastStart：MP4 录制 moov 前置(fastStart) ★（测试：`internal/record/recorder_test.go`）
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
@@ -170,7 +170,7 @@ for cat in sorted(by):
 - [x] HOOK-001 on_flow_report：流量统计上报，WebRTC 保留 ICE 对端并在达标断开时上报，对讲须有下行订阅，固定官方版实测漏报（测试：`conformance/flow_report_test.go`、`conformance/flow_rtc_test.go`、`conformance/webrtc_talk_test.go`、`internal/httplive/flow_test.go`）
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
-- [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
+- [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`、`conformance/rtmp_replace_test.go`、`conformance/rtmp_mixed_conflict_test.go`、`conformance/rtmp_audio_policy_test.go`）
 - [x] HOOK-005 on_record_mp4：MP4 录制完成 ★（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`）
 - [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
@@ -181,8 +181,8 @@ for cat in sorted(by):
 - [x] HOOK-012 on_server_keepalive：进程保活 ★（测试：`internal/hook/hook_test.go`、`conformance/statistic_test.go`）
 - [x] HOOK-013 on_server_started：进程启动 ★（测试：`internal/hook/hook_test.go`、`internal/hook/golden_test.go`）
 - [x] HOOK-014 on_shell_login：Shell 登录鉴权（测试：`conformance/shell_hook_test.go`、`internal/hook/shell_test.go`）
-- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`、`conformance/rtp_traffic_test.go`、`conformance/stream_changed_whip_test.go`）
-- [x] HOOK-016 on_stream_none_reader：流无人观看 ★（测试：`conformance/muxer_test.go`）
+- [x] HOOK-015 on_stream_changed：流注册/注销 ★（测试：`conformance/rtmp_muxer_test.go`、`conformance/rtp_traffic_test.go`、`conformance/stream_changed_whip_test.go`、`conformance/rtmp_audio_policy_test.go`）
+- [x] HOOK-016 on_stream_none_reader：流无人观看 ★（测试：`conformance/muxer_test.go`、`conformance/rtmp_traffic_test.go`）
 - [x] HOOK-017 on_stream_not_found：播放流不存在 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-018 hook.enable：Webhook 总开关（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-019 hook.timeoutSec：Webhook HTTP 超时(秒)（测试：`internal/hook/hook_test.go`）
@@ -243,28 +243,28 @@ for cat in sorted(by):
 - [x] PROTO-048 HTTP 客户端下载(断点续传)（测试：`internal/httpclient/download_test.go`）
 - [x] PROTO-049 HTTP 客户端 API 请求器（测试：`internal/httpclient/requester_test.go`）
 - [x] PROTO-050 HTTP 客户端文件上传（测试：`internal/httpclient/upload_test.go`）
-- [ ] PROTO-051 虚拟主机(域名隔离)
+- [x] PROTO-051 虚拟主机(域名隔离)（测试：`conformance/rtmp_domains_test.go`）
 - [x] PROTO-052 按需转协议（RTSP、TS、fMP4 按读者状态独立回放，HLS 与 RTMP 按需封装）（测试：`conformance/demand_test.go`、`internal/ring/demand_test.go`、`internal/hls/recorder_test.go`、`internal/rtmpmedia/rtc_output_test.go`）
 - [x] PROTO-053 RTMP/MP4/HLS 转 RTSP，RTMP 输入已验证 H.265 + AAC 双轨、PCMA 和 PCMU 单轨（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_codecs_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [x] PROTO-054 RTSP/MP4/HLS 转 RTMP（测试：`conformance/stream_proxy_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [x] PROTO-055 单流多轨道(多视频/多音频)，RTP/PS 按索引区分，HTTP-fMP4 保留双音轨，HTTP-FLV 只发首条音轨（测试：`conformance/rtp_multitrack_test.go`、`internal/media/indexed_test.go`、`internal/rtpsender/ps_sink_test.go`）
-- [ ] PROTO-056 先播后推
-- [ ] PROTO-057 推流异常断开超时重连
-- [ ] PROTO-058 秒开与低延时 GOP 缓存
+- [x] PROTO-056 先播后推（测试：`conformance/rtmp_delivery_test.go`）
+- [x] PROTO-057 推流异常断开超时重连（测试：`conformance/rtmp_delivery_test.go`）
+- [x] PROTO-058 秒开与低延时 GOP 缓存（测试：`conformance/rtmp_long_gop_test.go`）
 - [x] PROTO-059 IPv6 监听与双栈（测试：`internal/netx/layout_test.go`、`internal/netx/listen_test.go`）
-- [ ] PROTO-060 播放器/推流器流量统计
+- [x] PROTO-060 播放器/推流器流量统计（测试：`conformance/rtmp_edge_test.go`、`conformance/rtmp_runtime_test.go`、`conformance/flow_report_test.go`）
 
 ### CODEC 编解码与封装
 
 - [x] CODEC-001 H264 RTMP/FLV 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-002 H264 RTP 打包 ★（测试：`internal/rtp`）
-- [ ] CODEC-003 H264 RTSP/fMP4/TS 轨道 ★
+- [x] CODEC-003 H264 RTSP/fMP4/TS 轨道 ★（测试：`conformance/rtmp_shared_nal_test.go`、`conformance/live_containers_test.go`）
 - [x] CODEC-004 H265 RTMP enhanced 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-005 H265 RTP 打包 ★（测试：`internal/rtp`）
-- [ ] CODEC-006 H265 RTSP/fMP4/TS 轨道 ★
+- [x] CODEC-006 H265 RTSP/fMP4/TS 轨道 ★（测试：`conformance/rtmp_delivery_test.go`、`conformance/rtmp_shared_nal_test.go`）
 - [x] CODEC-007 AAC RTMP/FLV 封装 ★（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-008 AAC RTP 打包 ★（测试：`internal/rtp`）
-- [ ] CODEC-009 AAC RTSP/fMP4/TS 轨道 ★
+- [x] CODEC-009 AAC RTSP/fMP4/TS 轨道 ★（测试：`conformance/rtmp_delivery_test.go`、`conformance/live_containers_test.go`）
 - [x] CODEC-010 G711A RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-012 Opus RTMP 封装（测试：`internal/rtmpmedia/replay_test.go`）

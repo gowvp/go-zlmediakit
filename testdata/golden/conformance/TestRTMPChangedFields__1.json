@@ -1,0 +1,107 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "直通源完整回调",
+			"value": [
+				[
+					{
+						"channels": 0,
+						"codec_id": 2,
+						"codec_id_name": "mpeg4-generic",
+						"codec_type": 1,
+						"duration": 0,
+						"frames": 0,
+						"loss": -1,
+						"ready": false,
+						"sample_bit": 16,
+						"sample_rate": 0
+					},
+					{
+						"codec_id": 0,
+						"codec_id_name": "H264",
+						"codec_type": 0,
+						"duration": 0,
+						"fps": 25,
+						"frames": 1,
+						"gop_interval_ms": "elapsed",
+						"gop_size": 1,
+						"height": 48,
+						"key_frames": 1,
+						"loss": -1,
+						"ready": true,
+						"width": 64
+					}
+				],
+				{
+					"aliveSecond": 0,
+					"app": "live",
+					"bytesSpeed": 0,
+					"createStamp": "unix",
+					"hook_index": 0,
+					"isRecordingHLS": true,
+					"isRecordingMP4": false,
+					"mediaServerId": "conformance-test",
+					"originSock": {
+						"identifier": "session",
+						"local_ip": "ip",
+						"local_port": "rtmp",
+						"peer_ip": "ip",
+						"peer_port": "client"
+					},
+					"originType": 1,
+					"originTypeStr": "rtmp_push",
+					"originUrl": "rtmp://__defaultVhost__/live/fields",
+					"params": "",
+					"readerCount": 0,
+					"regist": true,
+					"schema": "rtmp",
+					"stream": "fields",
+					"totalBytes": 75,
+					"totalReaderCount": 0,
+					"tracks": [
+						{
+							"channels": 0,
+							"codec_id": 2,
+							"codec_id_name": "mpeg4-generic",
+							"codec_type": 1,
+							"duration": 0,
+							"frames": 0,
+							"loss": -1,
+							"ready": false,
+							"sample_bit": 16,
+							"sample_rate": 0
+						},
+						{
+							"codec_id": 0,
+							"codec_id_name": "H264",
+							"codec_type": 0,
+							"duration": 0,
+							"fps": 25,
+							"frames": 1,
+							"gop_interval_ms": "elapsed",
+							"gop_size": 1,
+							"height": 48,
+							"key_frames": 1,
+							"loss": -1,
+							"ready": true,
+							"width": 64
+						}
+					],
+					"vhost": "__defaultVhost__"
+				},
+				{
+					"app": "live",
+					"hook_index": 1,
+					"mediaServerId": "conformance-test",
+					"params": "",
+					"regist": false,
+					"schema": "rtmp",
+					"stream": "fields",
+					"vhost": "__defaultVhost__"
+				}
+			]
+		}
+	]
+}

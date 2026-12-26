@@ -1,0 +1,31 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "缺流等待后开始播放",
+			"value": [
+				{
+					"Channels": 1,
+					"CodecName": "aac",
+					"CodecTag": "[0][0][0][0]",
+					"CodecType": "audio",
+					"Height": 0,
+					"PixFmt": "",
+					"SampleRate": 44100,
+					"Width": 0
+				},
+				{
+					"Channels": 0,
+					"CodecName": "h264",
+					"CodecTag": "[0][0][0][0]",
+					"CodecType": "video",
+					"Height": 240,
+					"PixFmt": "yuv420p",
+					"SampleRate": 0,
+					"Width": 320
+				}
+			]
+		}
+	]
+}

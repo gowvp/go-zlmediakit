@@ -315,10 +315,9 @@ func TestStreamNotFound(t *testing.T) {
 	}
 }
 
-// TestClusterDisablesHooks 开启 cluster.origin_url 后，on_stream_not_found 和 on_stream_none_reader 都不发请求；
-// 边缘节点没人看且来源是 pull 时关流（auto_close 时交给上层），其余来源不关。
+// TestClusterDisablesHooks 回源时缺流和拉流无人通知被禁用，本地推流仍根据无人通知响应决定关流。
 func TestClusterDisablesHooks(t *testing.T) {
-	env := mediaHookEnv(t, map[string]string{"cluster.origin_url": "rtmp://origin/%s/%s; "})
+	env := mediaHookEnv(t, map[string]string{"cluster.origin_url": "rtmp://origin/%s/%s; "}, textReply(200, `{"code":0,"close":true}`))
 	c, r := env.c, env.r
 	ctx := context.Background()
 	if c.StreamNotFound(ctx, testInfo(), testSession) {
@@ -327,11 +326,14 @@ func TestClusterDisablesHooks(t *testing.T) {
 	if !c.StreamNoneReader(ctx, noneReaderSource(media.OriginPull), false) {
 		t.Error("集群下来源是拉流且无人观看应关流")
 	}
-	if c.StreamNoneReader(ctx, noneReaderSource(media.OriginPull), true) || c.StreamNoneReader(ctx, noneReaderSource(media.OriginRTMPPush), false) {
-		t.Error("auto_close 或非拉流来源不应由这里关流")
+	if c.StreamNoneReader(ctx, noneReaderSource(media.OriginPull), true) {
+		t.Error("auto_close 时由上层关闭拉流")
 	}
 	if r.count() != 0 {
 		t.Errorf("集群下不应发这两个 Hook: %d", r.count())
+	}
+	if !c.StreamNoneReader(ctx, noneReaderSource(media.OriginRTMPPush), false) || r.count() != 1 {
+		t.Error("本地推流应发送无人回调并按响应关流")
 	}
 	blank := mediaClient(t, map[string]string{"cluster.origin_url": " ; "})
 	if blank.clustered() {

@@ -284,10 +284,6 @@ func (f *fileSink) removeFiles(list []string, immediately bool) {
 		deleteFiles(list)
 		return
 	}
-	if !f.set.fmp4 {
-		f.env.afterFunc(f.set.DeleteDelay, func() { deleteFiles(list) })
-		return
-	}
 	e := f.env
 	e.cleanupMu.Lock()
 	e.batch++
@@ -304,9 +300,6 @@ func (f *fileSink) removeFiles(list []string, immediately bool) {
 
 // reusePath 在创建同名文件前撤销旧批次的删除，已开始的删除要等它结束再写入新文件。
 func (f *fileSink) reusePath(path string) {
-	if !f.set.fmp4 {
-		return
-	}
 	f.env.cleanupMu.Lock()
 	delete(f.env.pending, path)
 	f.env.cleanupMu.Unlock()
