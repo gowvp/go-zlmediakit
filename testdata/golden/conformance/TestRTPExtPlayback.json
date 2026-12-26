@@ -1,0 +1,35 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "av1_split",
+			"value": "av1,96,64,5"
+		},
+		{
+			"kind": "doc",
+			"name": "av1_loss",
+			"value": "av1,96,64,4"
+		},
+		{
+			"kind": "doc",
+			"name": "av1_malformed",
+			"value": "av1,96,64,3"
+		},
+		{
+			"kind": "doc",
+			"name": "jpeg_normal",
+			"value": "mjpeg,96,64,5"
+		},
+		{
+			"kind": "doc",
+			"name": "jpeg_loss",
+			"value": "mjpeg,96,64,4"
+		},
+		{
+			"kind": "doc",
+			"name": "jpeg_malformed",
+			"value": "mjpeg,96,64,4"
+		}
+	]
+}

@@ -220,7 +220,7 @@ func TestRTPSenderConcurrent(t *testing.T) {
 	rtpHTTP(c, senderAPI("listRtpSender"))
 	results := make(chan error, 2)
 	for _, id := range []string{"111", "222"} {
-		go func() { results <- senderStop(c.Server(), id) }()
+		go func() { results <- senderStop(c.Server(), senderAPI("stopSendRtp", "ssrc", id)) }()
 	}
 	for range 2 {
 		if err := <-results; err != nil {
@@ -237,8 +237,7 @@ func TestRTPSenderConcurrent(t *testing.T) {
 }
 
 // senderStop 为并发停止使用独立连接，严格检查完整成功响应，避免调度顺序影响金样。
-func senderStop(srv harness.Server, id string) error {
-	req := senderAPI("stopSendRtp", "ssrc", id)
+func senderStop(srv harness.Server, req harness.Request) error {
 	url := srv.HTTPBaseURL() + strings.Replace(req.Target, "{{secret}}", srv.Secret(), 1)
 	client := http.Client{Timeout: senderWait}
 	res, err := client.Get(url)
@@ -251,7 +250,7 @@ func senderStop(srv harness.Server, id string) error {
 		return err
 	}
 	if res.StatusCode != http.StatusOK || string(body) != "{\n\t\"code\" : 0\n}\n" {
-		return fmt.Errorf("停止 %s 失败 %s", id, body)
+		return fmt.Errorf("停发失败，HTTP %d %s", res.StatusCode, body)
 	}
 	return nil
 }

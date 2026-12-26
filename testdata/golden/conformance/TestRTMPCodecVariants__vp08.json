@@ -1,0 +1,10 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "decode",
+			"value": "vp8,320,240,270"
+		}
+	]
+}

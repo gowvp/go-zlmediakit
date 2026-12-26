@@ -1,0 +1,38 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "av01",
+			"value": {
+				"audio": 0,
+				"audiocodecid": 0,
+				"audiosamplerate": 0,
+				"video": 11,
+				"videocodecid": 1
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "vp08",
+			"value": {
+				"audio": 0,
+				"audiocodecid": 0,
+				"audiosamplerate": 0,
+				"video": 16,
+				"videocodecid": 1
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "vp09",
+			"value": {
+				"audio": 0,
+				"audiocodecid": 0,
+				"audiosamplerate": 0,
+				"video": 16,
+				"videocodecid": 1
+			}
+		}
+	]
+}

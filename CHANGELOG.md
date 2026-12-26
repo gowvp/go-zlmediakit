@@ -216,8 +216,8 @@ for cat in sorted(by):
 - [x] PROTO-021 WebSocket-FLV 直播 ★（测试：`conformance/flv_test.go`）
 - [x] PROTO-022 WSS-FLV 直播（测试：`conformance/flv_test.go`）
 - [x] PROTO-023 enhanced RTMP H265 推流与播放 ★（测试：`internal/rtmpmedia/replay_test.go`）
-- [x] PROTO-024 enhanced RTMP AV1（测试：`conformance/rtmp_codecs_test.go`）
-- [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`）
+- [x] PROTO-024 enhanced RTMP AV1（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
+- [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
 - [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
 - [x] PROTO-028 HLS fMP4 切片生成 ★，支持 `hls.fmp4SegExt` 和同源 DASH 清单 `dash.mpd`（测试：`conformance/live_containers_test.go`、`conformance/dash_test.go`、`internal/hls/dash_test.go`、`internal/httpfile/dash_test.go`）
@@ -269,15 +269,15 @@ for cat in sorted(by):
 - [x] CODEC-011 G711U RTP 打包 ★（测试：`internal/rtp`）
 - [x] CODEC-012 Opus RTMP 封装（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] CODEC-013 Opus RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [x] CODEC-014 AV1 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
-- [x] CODEC-015 AV1 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/av1_leb_test.go`）
-- [x] CODEC-016 VP8 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
+- [x] CODEC-014 AV1 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
+- [x] CODEC-015 AV1 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/av1_leb_test.go`、`conformance/rtp_ext_decode_test.go`）
+- [x] CODEC-016 VP8 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
 - [x] CODEC-017 VP8 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [x] CODEC-018 VP9 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`）
+- [x] CODEC-018 VP9 RTMP enhanced 封装（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
 - [x] CODEC-019 VP9 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [x] CODEC-020 MP3 RTMP/FLV 封装（测试：`conformance/rtmp_codecs_test.go`）
+- [x] CODEC-020 MP3 RTMP/FLV 封装（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
 - [x] CODEC-021 MP3 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
-- [x] CODEC-022 JPEG RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/jpeg_dht_test.go`）
+- [x] CODEC-022 JPEG RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`、`internal/rtp/jpeg_dht_test.go`、`conformance/rtp_ext_decode_test.go`）
 - [x] CODEC-023 MP2 音频 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [x] CODEC-024 L16 音频 RTP 打包（测试：`conformance/rtp_ext_test.go`、`internal/rtp/ext_golden_test.go`）
 - [x] CODEC-025 仅转发不转协议的编码（测试：`internal/media/factory_test.go`）
@@ -331,10 +331,10 @@ for cat in sorted(by):
 - [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-012 listRtpServer 列表（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-013 connectRtpServer 连远端（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [x] RTP-014 startSendRtp 主动发送（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
+- [x] RTP-014 startSendRtp 主动发送（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`、`conformance/rtp_sender_stability_test.go`）
 - [x] RTP-015 startSendRtpPassive 被动发送（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`）
 - [x] RTP-016 startSendRtpTalk 语音对讲（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_test.go`、`conformance/rtp_sender_talk_close_test.go`）
-- [x] RTP-017 stopSendRtp 停止发送（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
+- [x] RTP-017 stopSendRtp 停止发送（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`、`conformance/rtp_sender_stability_test.go`）
 - [x] RTP-018 listRtpSender 列表（测试：`conformance/rtp_sender_test.go`、`internal/rtpsender/muxctrl_integration_test.go`）
 - [x] RTP-019 getRtpInfo 查询（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-020 updateRtpServerSSRC 更新 SSRC（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
@@ -440,6 +440,10 @@ for cat in sorted(by):
 另外，官方版没有 `http.forbid_ip_range` 这个配置项（上游源码和官方版实测数据包里都没有），`http.allow_ip_range` 作用于 HTTP 接口和 HTTP 文件访问，RTSP、RTMP 不读它，所以功能清单里不列禁止 IP 段。
 
 ## 测试素材
+
+扩展编码回归用 `TestRTPExtPlayback` 解码从 RTSP 实收的 JPEG 和 AV1，检查畸形包和丢片后的恢复。`TestRTPSenderSustained` 同时收取 TCP 和 UDP 两路 PCMA，持续 33 秒后并发停发并重新接入。
+
+`TestRTMPCodecVariants` 核对 RTMP 播放端收到的每帧载荷，再用 ffprobe 解码。`TestRTMPVariantTracks` 检查关闭静音补轨后，纯视频首播是否多出音频声明和配置包。原生 ffprobe 9.0.2 直拉这组样片时，两端都能识别 AV1 和 VP9，VP8 显示为 unknown。48 kHz 立体声 MP3 重封装后，官方和 Go 版都返回 `0x00` 音频头，直拉时被识别为 5512 Hz 单声道 PCM。后两种只确认了净载荷可以解码。
 
 `testdata/media/ext-*` 中的八份基础素材是用固定官方镜像中的 ffmpeg 合成的测试图和 440 Hz 正弦波。重制时请指定 `--platform=linux/amd64`，使用 `conformance/harness/constants.go` 中的 `oracleImageAMD64`。进入镜像后在空目录运行下列命令，生成的八份素材均小于 200 KB。Ogg 的流序号由编码器随机生成，页校验值也随之变化，比较时只取音频帧。
 
