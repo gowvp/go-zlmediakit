@@ -119,16 +119,9 @@ func rtpCapConf(section, key, value string) []harness.ConfigOverlay {
 	return []harness.ConfigOverlay{{Section: section, Key: key, Value: value}}
 }
 
-// TestRTP_packetizeGolden 把样片推给官方版，用 TCP 交织方式拉 RTSP，把收到的每个 RTP 包记成金样。
+// TestRTP_packetizeGolden 把样片推给被测服务，用 TCP 交织方式拉 RTSP，把收到的每个 RTP 包记成金样。
 // 拉流端先连上再等流出现，保证从第一帧开始收，抓到的内容可重复。
 func TestRTP_packetizeGolden(t *testing.T) {
-	target, err := harness.TargetFromEnv()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if target != harness.TargetOracle {
-		harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端后，让 Go 版也跑这些用例并删除本行")
-	}
 	for _, c := range rtpCapCases {
 		t.Run(c.name, func(t *testing.T) {
 			got := captureRTP(t, c)
@@ -137,7 +130,7 @@ func TestRTP_packetizeGolden(t *testing.T) {
 	}
 }
 
-// captureRTP 启动官方版，先开拉流连接等流，再用 ffmpeg 推样片，返回抓到的结果。
+// captureRTP 启动被测服务，先开拉流连接等流，再用 ffmpeg 推样片，返回抓到的结果。
 func captureRTP(t *testing.T, c rtpCapCase) *rtpCapResult {
 	t.Helper()
 	overlays := append([]harness.ConfigOverlay{{Section: "protocol", Key: "add_mute_audio", Value: "0"}}, c.config...)

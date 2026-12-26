@@ -3,6 +3,7 @@ package rtsp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"slices"
 	"sync"
@@ -13,6 +14,7 @@ import (
 	"github.com/bluenviron/gortsplib/v5/pkg/base"
 	"github.com/bluenviron/gortsplib/v5/pkg/description"
 	"github.com/bluenviron/gortsplib/v5/pkg/format"
+	"github.com/bluenviron/gortsplib/v5/pkg/liberrors"
 	pion "github.com/pion/rtp"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
@@ -33,7 +35,7 @@ const (
 type Puller struct {
 	rawURL  string
 	control atomic.Pointer[clientControl]
-	// RTPType 按代理参数取值，0 走 TCP，1 先试 UDP，2 请求组播。
+	// RTPType 按代理参数取值，0 走 TCP，1 指定 UDP，2 请求组播。
 	RTPType int
 	// receiver 是当前这次运行的媒体接收端，丢包率统计从它读取；还没连上时为空。
 	receiver atomic.Pointer[clientReceiver]
@@ -69,7 +71,9 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 			}
 			return proxy.TrackPull(sink, conn), nil
 		}
-	case 1: // 库在收不到 UDP 包时自动切回 TCP。
+	case 1:
+		// 指定 UDP 时由调用方决定是否重试，不能在对端拒绝时悄悄改成 TCP。
+		c.Protocol = new(gortsplib.ProtocolUDP)
 	case 2:
 		c.Protocol = new(gortsplib.ProtocolUDPMulticast)
 	default:
@@ -109,6 +113,10 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 		return err
 	}
 	if err := c.SetupAll(desc.BaseURL, desc.Medias); err != nil {
+		var status liberrors.ErrClientBadStatusCode
+		if p.RTPType == 1 && errors.As(err, &status) && status.Code == base.StatusUnsupportedTransport {
+			return fmt.Errorf("SETUP:%d %s", status.Code, status.Message)
+		}
 		return err
 	}
 	if err := sink.SetMetaData(receiver.mux.Metadata()); err != nil {

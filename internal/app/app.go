@@ -413,6 +413,7 @@ func listenRTSP(env rtmpEnv, streams *rtmpmedia.Registry) ([]io.Closer, error) {
 		}
 		srv := rtspserver.NewServer(rtspserver.ServerConfig{
 			Multicast: groups, Outputs: outputs,
+			Remux: func() bool { return !env.cfg.Snapshot().Bool("rtsp.directProxy") },
 			MuxerConfig: func() media.MuxerConfig {
 				c := rtmpmedia.ConfigFrom(env.cfg.Snapshot())
 				c.Muxer.Sink = c.Sink

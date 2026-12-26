@@ -120,7 +120,7 @@ func parseHEVCPTL(p []byte, maxSubLayersMinus1 int, out *hevcProfile) int {
 	return n
 }
 
-// parseHEVCVPS 读 VPS 里的时域层数和嵌套标志，同时取一份 profile_tier_level。
+// parseHEVCVPS 只取 VPS 的时域层数和嵌套标志。官方 hevc_vps_id 在子层不足时仍保留这两项，主层由后续 SPS 给出。
 func parseHEVCVPS(vps []byte, out *hevcProfile) error {
 	rbsp := unescapeRBSP(vps)
 	if len(rbsp) < 18 {
@@ -129,9 +129,6 @@ func parseHEVCVPS(vps []byte, out *hevcProfile) error {
 	maxSub := int(rbsp[3]>>1) & 0x07
 	out.temporalLayers = byte(maxSub + 1)
 	out.temporalNested = rbsp[3] & 1
-	if parseHEVCPTL(rbsp[6:], maxSub, out) == 0 {
-		return ErrBadParameterSet
-	}
 	return nil
 }
 
@@ -145,7 +142,7 @@ func HEVCProfileTierLevel(sps []byte) (profile, tier, level byte, ok bool) {
 	return p.spaceTierIdc & 31, p.spaceTierIdc >> 5 & 1, p.level, true
 }
 
-// parseHEVCRecordSPS 读 SPS 里的 profile_tier_level、色度格式和位深（会覆盖 VPS 里取到的 profile）。
+// parseHEVCRecordSPS 读 SPS 里的 profile_tier_level、色度格式和位深。
 func parseHEVCRecordSPS(sps []byte, out *hevcProfile) error {
 	rbsp := unescapeRBSP(sps)
 	if len(rbsp) < 15 {

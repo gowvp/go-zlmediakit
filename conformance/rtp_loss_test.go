@@ -395,16 +395,9 @@ type flvTag struct {
 	Data string `json:"data"`
 }
 
-// TestRTP_depacketizeGolden 向官方版推构造好的、带丢包和畸形内容的 RTP 流，再用 HTTP-FLV 拉出来，
+// TestRTP_depacketizeGolden 向被测服务推构造好的、带丢包和畸形内容的 RTP 流，再用 HTTP-FLV 拉出来，
 // 金样记录输入和官方版解包后封装出的标签。这样解包的容错和恢复规则以官方版实际行为为准。
 func TestRTP_depacketizeGolden(t *testing.T) {
-	target, err := harness.TargetFromEnv()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if target != harness.TargetOracle {
-		harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端和 FLV 输出后，让 Go 版也跑这些用例并删除本行；解包逻辑本身已由 internal/rtp 的单元测试覆盖")
-	}
 	srv := harness.StartServer(t, harness.StartOptions{ExtraOverlays: []harness.ConfigOverlay{{Section: "protocol", Key: "add_mute_audio", Value: "0"}}})
 	var all []rtpDepScenario
 	all = append(all, rtpDepH264Scenarios()...)
@@ -622,6 +615,36 @@ func checkDepGolden(t *testing.T, name string, got *rtpDepGolden) {
 		t.Fatalf("没有金样 %s，请先用 ZLM_TARGET=oracle ZLM_RECORD=1 录制: %v", path, err)
 	}
 	if string(want) != string(raw) {
-		t.Fatalf("官方版转发的 RTP 包和金样 %s 不一致", path)
+		t.Fatalf("实际 HTTP-FLV 和金样 %s 不一致", path)
+	}
+}
+
+// TestRTPReorder 交换同一 IDR 的第二和第三片，恢复后的 FLV 必须与按序发送时逐字节相同。
+func TestRTPReorder(t *testing.T) {
+	srv := harness.StartServer(t, harness.StartOptions{ExtraOverlays: []harness.ConfigOverlay{hlsOverlay("protocol", "add_mute_audio", "0")}})
+	for _, sc := range append(rtpDepH264Scenarios(), rtpDepH265Scenarios()...) {
+		if !strings.HasSuffix(sc.name, "_ok_fu_then_p") {
+			continue
+		}
+		t.Run(sc.name, func(t *testing.T) {
+			build := sc.build
+			sc.build = func(b *rtpDepBuilder) {
+				build(b)
+				b.inputs[2], b.inputs[3] = b.inputs[3], b.inputs[2]
+			}
+			got := runDepScenario(t, srv, sc)
+			path := filepath.Join(rtpDepGoldenDir, sc.name+".json")
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var want rtpDepGolden
+			if err := json.Unmarshal(data, &want); err != nil {
+				t.Fatal(err)
+			}
+			if got.Status != want.Status || len(got.Output) == 0 || !slices.Equal(got.Output, want.Output) {
+				t.Fatalf("乱序后状态 %d，收到 %d 个标签，预期 %d 个", got.Status, len(got.Output), len(want.Output))
+			}
+		})
 	}
 }

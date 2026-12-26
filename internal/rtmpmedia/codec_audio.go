@@ -90,8 +90,9 @@ func (e *aacEncoder) Input(f media.Frame) error {
 
 // rawAudioDecoder 解码 G.711 和 MP3 的传统单字节头音频包。
 type rawAudioDecoder struct {
-	track media.Track
-	emit  func(media.Frame) error
+	g711Bytes uint64
+	track     media.Track
+	emit      func(media.Frame) error
 }
 
 // newG711Decoder 创建 G.711 RTMP 解包器。
@@ -114,6 +115,10 @@ func (d *rawAudioDecoder) Input(pkt *rtmp.Packet) error {
 	}
 	raw := p[1:]
 	fr := media.Frame{Codec: d.track.Codec(), DTS: uint64(pkt.Timestamp), Data: raw, Prefix: 0}
+	if fr.Codec == media.CodecG711A || fr.Codec == media.CodecG711U {
+		fr.G711Offset = d.g711Bytes
+		d.g711Bytes += uint64(len(raw))
+	}
 	out, err := d.track.Input(fr)
 	if err != nil {
 		return err

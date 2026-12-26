@@ -24,7 +24,9 @@ const (
 
 // ServerConfig 是 RTSP 服务端配置。
 type ServerConfig struct {
-	Multicast              *Multicast
+	Multicast *Multicast
+	// Remux 在新推流开始时判断是否重新打包，未配置时沿用默认直通。
+	Remux                  func() bool
 	KeepAliveSeconds       int
 	HandshakeSeconds       int
 	AuthBasic, EnableVhost bool

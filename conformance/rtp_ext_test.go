@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +27,8 @@ const (
 	// 预热帧让 JPEG 等轨道先算出帧率，拉流端会清空旧 GOP 后再接收测试数据。
 	extWarm = 12
 	extIdle = 600 * time.Millisecond
+	// 在首帧前观察是否错误地提前发出了未经确认的声道信息。
+	mpaBeforeFrame = 200 * time.Millisecond
 )
 
 type extSample struct {
@@ -93,7 +96,7 @@ func (s extSample) sdp() string {
 	return (rtpDepScenario{media: typ, pt: extPT, attrs: fmt.Sprintf("a=rtpmap:%d %s\r\n", extPT, s.mapping)}).pushSDP()
 }
 
-// TestRTPExtGolden 关闭直通后从官方版拉 RTP，Go 端在相同输入上运行编解码器。
+// TestRTPExtGolden 在两端关闭直通后逐包核对，Go 端还单独验证编解码器。
 func TestRTPExtGolden(t *testing.T) {
 	target, err := harness.TargetFromEnv()
 	if err != nil {
@@ -104,7 +107,6 @@ func TestRTPExtGolden(t *testing.T) {
 	}
 	if target == harness.TargetGo {
 		t.Run("rtsp", func(t *testing.T) {
-			harness.PendingGo(t, "ZLM-31", "实现 RTSP 服务端后删除本行，用 Go 进程验证扩展编码推拉")
 			runExtRTSP(t)
 		})
 		runExtCases(t, "")
@@ -452,4 +454,46 @@ func (s extSample) warmup(payload []byte) []rtpDepInput {
 		b.add(uint32(i+1)*s.clock/25, true, payload)
 	}
 	return b.inputs
+}
+
+// TestMPADescribe 先发 DESCRIBE，再送真实立体声首帧，不能把缺省的单声道写入播放端 SDP。
+func TestMPADescribe(t *testing.T) {
+	srv := harness.StartServer(t, harness.StartOptions{ExtraOverlays: []harness.ConfigOverlay{hlsOverlay("rtsp", "directProxy", "0"), hlsOverlay("protocol", "add_mute_audio", "0")}})
+	addr := harness.ServerAddr(srv, srv.Ports().RTSP)
+	raw := "rtsp://" + addr + "/live/firstmpa"
+	samples := extSamples()
+	i := slices.IndexFunc(samples, func(s extSample) bool { return s.name == "mp2" })
+	if i < 0 {
+		t.Fatal("缺少 MP2 样本")
+	}
+	sample := samples[i]
+	pub, err := rtspwire.NewPublisher(addr, raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = pub.Close() // 尽力清理：断开发布连接
+	}()
+	if !pub.Announce(sample.sdp()) || pub.SetupAll(sample.sdp()) != 1 || !pub.Record() {
+		t.Fatal(pub.Steps)
+	}
+	c, err := rtspwire.Dial(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_ = c.Close() // 尽力清理：断开播放连接
+	}()
+	if err := c.Write(rtspwire.Request("DESCRIBE", raw, 1, nil, "")); err != nil {
+		t.Fatal(err)
+	}
+	var timeout net.Error
+	if r, err := c.ReadResponse(mpaBeforeFrame); !errors.As(err, &timeout) || !timeout.Timeout() {
+		t.Fatalf("未收首帧就答复 %v %+v", err, r)
+	}
+	extSend(t, pub, sample.warmup(sample.payload(t)))
+	r, err := c.ReadResponse(rtpCapIdle)
+	if err != nil || r.Status != 200 || !strings.Contains(r.Body, "MPA/90000/2") {
+		t.Fatalf("首帧后的描述 %v %+v", err, r)
+	}
 }

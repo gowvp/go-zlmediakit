@@ -195,9 +195,9 @@ for cat in sorted(by):
 
 - [x] PROTO-001 RTSP 服务器 TCP 传输拉流/推流（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_timeout_test.go`、`conformance/rtsp_rtcp_test.go`、`internal/rtspserver/timeout_test.go`）
 - [x] PROTO-002 RTSP 服务器 UDP 传输拉流/推流 ★（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_rtcp_test.go`、`internal/rtspserver/timeout_test.go`）
-- [ ] PROTO-003 RTSP 服务器 RTP 组播
+- [x] PROTO-003 RTSP 服务器 RTP 组播（测试：`conformance/multicast_test.go`、`conformance/relay_interop_test.go`、`internal/rtspserver/multicast_test.go`）
 - [x] PROTO-004 RTSP 服务器 RTP over HTTP（测试：`conformance/rtsp_tunnel_test.go`、`internal/rtspserver/tunnel_test.go`）
-- [x] PROTO-005 RTSP 服务器端推流（RTP over UDP/TCP），RTSP/RTSPS 直推 H.264 + AAC 转 RTMP、HTTP-FLV、HLS，支持 MP4 录制和断线续推（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_publish_test.go`、`internal/rtspserver/publish_test.go`）
+- [x] PROTO-005 RTSP 服务器端推流（RTP over UDP/TCP），RTSP/RTSPS 直推 H.264 + AAC 转 RTMP、HTTP-FLV、HLS，支持 MP4 录制和断线续推（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_publish_test.go`、`internal/rtspserver/publish_test.go`、`conformance/rtp_ext_test.go`、`conformance/rtp_loss_test.go`、`conformance/rtp_packetize_test.go`、`conformance/relay_interop_test.go`、`conformance/rtsp_inband_test.go`、`conformance/rtsp_owner_test.go`、`conformance/rtsp_direct_toggle_test.go`）
 - [ ] PROTO-006 RTSP 播放客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和取消，UDP 回退与组播待验证
 - [ ] PROTO-007 RTSP 推流客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和断开，UDP 推流待实现
 - [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
@@ -207,8 +207,8 @@ for cat in sorted(by):
 - [ ] PROTO-012 RTSP 拉流代理与静音音频
 - [x] PROTO-013 RTMP 播放服务器，支持 general.mergeWriteMS 合并发送，GOP 缓存按批次计数，已有连接保留开播时的套接字设置（测试：`internal/rtmp/socket_flags_test.go`、`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`conformance/rtmp_merge_write_test.go`、`conformance/rtmp_long_gop_test.go`、`internal/rtmpmedia/packet_cache_test.go`）
 - [x] PROTO-014 RTMP 发布服务器（测试：`conformance/rtmp_test.go`、`conformance/rtmp_runtime_test.go`、`internal/app/rtmp_process_test.go`）
-- [x] PROTO-015 RTMP 播放器客户端（测试：`conformance/rtmp_client_test.go`）
-- [x] PROTO-016 RTMP 推流客户端（测试：`conformance/rtmp_client_test.go`）
+- [x] PROTO-015 RTMP 播放器客户端（测试：`conformance/rtmp_client_test.go`、`conformance/client_certificates_test.go`、`conformance/relay_interop_test.go`）
+- [x] PROTO-016 RTMP 推流客户端（测试：`conformance/rtmp_client_test.go`、`conformance/client_certificates_test.go`、`conformance/relay_interop_test.go`）
 - [x] PROTO-017 RTMP/RTMPS 直播输出 ★（测试：`conformance/rtmp_edge_test.go`、`conformance/rtmp_test.go`、`internal/app/rtmp_process_test.go`、`internal/app/rtmp_identity_test.go`）
 - [x] PROTO-018 HTTP-FLV 直播服务 ★（测试：`conformance/flv_test.go`）
 - [x] PROTO-019 HTTPS-FLV 直播服务（测试：`conformance/flv_test.go`）
@@ -300,7 +300,7 @@ for cat in sorted(by):
 
 ### PROXY 拉流、推流代理与转发
 
-- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出，RTSP 上游按 rtsp.directProxy 直通原始 RTP（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`、`conformance/rtsp_proxy_direct_test.go`、`conformance/rtsp_proxy_direct_real_test.go`）
+- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出，RTSP 上游按 rtsp.directProxy 直通原始 RTP（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`、`conformance/rtsp_proxy_direct_test.go`、`conformance/rtsp_proxy_direct_real_test.go`、`conformance/rtsp_client_transport_test.go`）
 - [x] PROXY-002 删除拉流代理 delStreamProxy（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-003 列出拉流代理 listStreamProxy，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-004 拉流代理详情 getProxyInfo，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
@@ -339,7 +339,7 @@ for cat in sorted(by):
 - [x] RTP-019 getRtpInfo 查询（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-020 updateRtpServerSSRC 更新 SSRC（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-021 pauseRtpCheck/resumeRtpCheck（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [ ] RTP-022 RTP 组播发送
+- [x] RTP-022 RTP 组播发送（测试：`conformance/multicast_test.go`、`conformance/relay_interop_test.go`、`internal/rtspserver/multicast_test.go`）
 - [x] RTP-023 双向语音对讲（测试：`conformance/rtp_sender_media_test.go`、`conformance/rtp_sender_return_test.go`、`conformance/rtp_sender_talk_close_test.go`）
 
 ### RTC WebRTC
@@ -380,7 +380,7 @@ for cat in sorted(by):
 - [x] SYS-011 config.ini 热加载与保存（测试：`internal/app/process_test.go`）
 - [x] SYS-012 http.allow_ip_range 访问控制（HTTP 接口与文件访问）（测试：`conformance/static_test.go`、`conformance/api_ip_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [ ] SYS-013 cluster 溯源回源
-- [ ] SYS-014 multicast 组播 RTP
+- [x] SYS-014 multicast 组播 RTP（测试：`conformance/multicast_test.go`、`conformance/relay_interop_test.go`、`internal/rtspserver/multicast_test.go`）
 - [x] SYS-015 Shell Telnet 调试服务（测试：`conformance/shell_test.go`、`internal/shell/session_test.go`、`internal/shell/commands_test.go`、`internal/shell/options_test.go`）
 - [x] SYS-016 无人观看自动关流策略（测试：`conformance/muxer_test.go`）
 - [x] SYS-017 NoticeCenter 内部事件总线（测试：`internal/events/bus_test.go`）

@@ -17,6 +17,7 @@ import (
 // live 保存播放描述。原生推流共享原始 RTP 环，跨协议播放按会话保存打包器。
 type live struct {
 	pub     *publication
+	remux   bool
 	sdpMu   sync.RWMutex // 保护 sdp 的并发访问
 	sdp     string
 	tracks  []*rtsp.SDPTrack
@@ -125,8 +126,10 @@ type receiver struct {
 		GOPDropped() bool
 	}
 	audio        *rtp.AACDecoder
+	extra        func(*rtp.Packet) []media.Frame
 	audioSeq     uint16
 	haveAudioSeq bool
+	mpaParsed    bool
 	err          error
 	mu           sync.Mutex
 	info         media.TrackInfo
@@ -145,7 +148,8 @@ func (tr *transport) initReceiver(s *session) error {
 	if !ok {
 		return nil
 	}
-	rec.track, err = tr.desc.DecodeTrack(info.CodecID)
+	rec.extra = extraDecoder(info.CodecID)
+	rec.track, err = tr.newTrack()
 	switch info.CodecID {
 	case media.CodecH264:
 		rec.video = rtp.NewOwnedH264Decoder()
@@ -192,6 +196,15 @@ func (s *session) receiveRTP(tr *transport, data, owned []byte) error {
 	return s.sendReport(tr, report, p.SSRC())
 }
 
+// validRemuxFrame 只有 MPEG 音频的 SDP 时钟和实际采样率不同，必须先等到能解析声道的首帧。
+func (rec *receiver) validRemuxFrame(f media.Frame) bool {
+	if f.Codec != media.CodecMP2A || rec.mpaParsed {
+		return true
+	}
+	_, rec.mpaParsed = media.ParseMPEGAudioFrame(f.Payload())
+	return rec.mpaParsed
+}
+
 // forward 解包后分发给转协议和录制，原路播放订阅经验证的包，保持分片和时间戳。
 func (rec *receiver) forward(s *session, p *rtp.Packet) {
 	frames, key, dropped := rec.decodeFrames(s, p)
@@ -199,28 +212,57 @@ func (rec *receiver) forward(s *session, p *rtp.Packet) {
 		defer invalidateReplay(s)
 	}
 	for _, f := range frames {
-		if _, err := rec.track.Input(f); err != nil {
+		if err := rec.inputFrame(s, f); err != nil {
 			rec.err = err
 			return
 		}
-		rec.mu.Lock()
-		rec.info = rec.track.Info()
-		rec.mu.Unlock()
-		if m := s.stream.pub.Muxer(); m != nil {
-			if _, err := m.Sink().InputFrame(f); err != nil {
-				rec.err = err
-				return
-			}
-		}
 	}
 	s.source.AddBytes(p.Type, uint64(len(p.RTP())))
+	if s.stream.remux {
+		return
+	}
 	s.stream.latest[p.Type].Store(p)
 	key = key || s.idleVideo(p)
 	s.stream.cache.writeTo(s.stream.packets, p, key, s.srv.merge())
 }
 
+// inputFrame 按输入轨道更新统计，重封装路径经就绪检查后再分发，避免把帧重复交给其他协议。
+func (rec *receiver) inputFrame(s *session, f media.Frame) error {
+	if s.stream.remux && !rec.validRemuxFrame(f) {
+		return nil
+	}
+	decoded, err := rec.track.Input(f)
+	if err != nil {
+		return err
+	}
+	rec.mu.Lock()
+	rec.info = rec.track.Info()
+	rec.mu.Unlock()
+	if s.stream.remux {
+		for _, frame := range decoded {
+			if err := s.stream.pub.readySink.InputDecodedFrame(frame); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if m := s.stream.pub.Muxer(); m != nil {
+		if _, err := m.Sink().InputFrame(f); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // decodeFrames 保持原 RTP 解包路径，额外标记缺包后旧 GOP 不适合冷重放。
 func (rec *receiver) decodeFrames(s *session, p *rtp.Packet) (frames []media.Frame, key, dropped bool) {
+	if rec.extra != nil {
+		frames = rec.extra(p)
+		for _, f := range frames {
+			key = key || f.IsKey()
+		}
+		return
+	}
 	if rec.video != nil {
 		frames, key = rec.video.Input(p)
 		dropped = rec.video.GOPDropped()

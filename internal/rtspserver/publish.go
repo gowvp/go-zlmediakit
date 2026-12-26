@@ -13,15 +13,18 @@ import (
 
 // publication 让原始包、各路输出和录制共用发布生命周期，续推时只替换接收连接。
 type publication struct {
-	current atomic.Pointer[session]
-	mux     atomic.Pointer[media.Muxer]
-	mu      sync.Mutex
-	timer   *time.Timer
-	closed  bool
+	current    atomic.Pointer[session]
+	mux        atomic.Pointer[media.Muxer]
+	mu         sync.Mutex
+	timer      *time.Timer
+	closed     bool
+	readySink  *media.Sink
+	registered bool // 所有收包协程退出后才读取，未发布的流不进入断线续推窗口。
 }
 
-// publish 先原子登记原生源，再创建可能操作同名文件的输出，避免竞争失败方清空正在播放的索引。
+// publish 直通时直接登记，重新封装时先收集轨道。只有登记成功的发布者才能创建同名输出。
 func (s *session) publish() error {
+	s.stream.remux = s.srv.cfg.Remux != nil && s.srv.cfg.Remux()
 	p := &publication{}
 	p.current.Store(s)
 	s.stream.pub = p
@@ -29,9 +32,13 @@ func (s *session) publish() error {
 	s.source = media.NewSource(media.SchemaRTSP, s.info.MediaTuple, s.srv.cfg.EnableVhost, time.Now)
 	s.source.SetOrigin(p)
 	s.source.SetAttachment(s.stream)
+	if s.stream.remux {
+		return s.initRemux()
+	}
 	if err := s.srv.cfg.Media.Register(s.source); err != nil {
 		return err
 	}
+	p.registered = true
 	return p.initOutputs(s)
 }
 
@@ -56,7 +63,7 @@ func (p *publication) initOutputs(s *session) error {
 		if tr.rec.track == nil {
 			continue
 		}
-		track, err := tr.desc.DecodeTrack(tr.rec.Codec())
+		track, err := tr.newTrack()
 		if err != nil {
 			return err
 		}
@@ -93,7 +100,7 @@ func (p *publication) resume(s *session, src *media.Source, l *live) bool {
 // release 在收包协程全部退出后执行，仅网络中断时按本次鉴权结果保留源。
 func (p *publication) release(s *session) {
 	p.mu.Lock()
-	if !p.closed && s.disconnected && s.recording && s.option.ContinuePushMS > 0 {
+	if p.registered && !p.closed && s.disconnected && s.recording && s.option.ContinuePushMS > 0 {
 		p.timer = time.AfterFunc(time.Duration(s.option.ContinuePushMS)*time.Millisecond, func() { p.expire(s) })
 		p.mu.Unlock()
 		return
@@ -122,7 +129,9 @@ func (p *publication) finish(s *session) {
 	if m := p.Muxer(); m != nil {
 		m.Close()
 	}
-	s.source.Unregister()
+	if p.registered {
+		s.source.Unregister()
+	}
 	s.stream.cache.flushTo(s.stream.packets)
 	s.stream.packets.Close()
 }

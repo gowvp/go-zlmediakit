@@ -1,6 +1,7 @@
 package rtp
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -235,4 +236,27 @@ func roundTripG711(pkts []*Packet, m *Maker, clock uint32) []*Packet {
 		}
 	}
 	return out
+}
+
+// TestG711LateJoin 从不足一包的位置接入，丢掉前一包跨两帧的残片后，边界必须与源从头打包一致。
+func TestG711LateJoin(t *testing.T) {
+	e := NewG711Encoder(newTestMaker(t, 8, 600, 8000), 8000, 1, 16)
+	data := make([]byte, 480)
+	for i := range data {
+		data[i] = byte(i)
+	}
+	// 从第 32 字节接入，先收到不足以填完整 20 毫秒的一段。
+	if got := e.Input(media.Frame{Codec: media.CodecG711A, DTS: 4, G711Offset: 32, Data: data[32:96]}); len(got) != 0 {
+		t.Fatal("不完整的包不能输出")
+	}
+	got := e.Input(media.Frame{Codec: media.CodecG711A, DTS: 12, G711Offset: 96, Data: data[96:]})
+	if len(got) != 2 {
+		t.Fatalf("收到 %d 包，预期 2 包", len(got))
+	}
+	for i, p := range got {
+		start := (i + 1) * 160
+		if p.Stamp() != uint32(start) || !bytes.Equal(p.Payload(), data[start:start+160]) {
+			t.Fatalf("第 %d 包时间戳 %d，预期从样本 %d 开始", i, p.Stamp(), start)
+		}
+	}
 }

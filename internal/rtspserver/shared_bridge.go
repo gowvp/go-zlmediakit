@@ -143,6 +143,12 @@ func (b *sharedBridge) run(ctx context.Context, srv *Server, sub *ring.Subscribe
 	defer sub.Close()
 	defer func() {
 		if ctx.Err() == nil {
+			// 正常停推时源已不再产帧，先送出编码器暂存的最后一个 NAL，再关闭播放环。
+			if flush := b.out.encodeFlush[media.TrackVideo]; flush != nil {
+				for _, p := range flush() {
+					b.emit(srv, p, p.KeyStart)
+				}
+			}
 			b.ended.Store(true)
 			b.out.cache.flushTo(b.out.packets)
 			b.out.packets.Close()

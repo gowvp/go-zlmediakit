@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "跨网络命名空间实收",
+			"value": [
+				"h264",
+				"aac"
+			]
+		}
+	]
+}

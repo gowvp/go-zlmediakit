@@ -56,6 +56,7 @@ type G711Encoder struct {
 	channels uint64
 	bits     uint64
 	buf      []byte
+	skip     uint64
 }
 
 // NewG711Encoder 创建打包器：sampleRate 是采样率（8000 等），channels 是声道数，sampleBit 是原始 PCM 位宽（16）。
@@ -83,8 +84,21 @@ func (e *G711Encoder) Input(f media.Frame) []*Packet {
 	if e.pktBytes == 0 {
 		inPTS = framePTS(f)
 		e.pktBytes = e.durMS * e.channels * (e.bits / 8) * e.rate / msPerSecond / g711Ratio
+		if e.pktBytes == 0 {
+			return nil
+		}
+		// 官方从源开始打包，按需接入时要跳过头一个不完整的包，不能从当前帧头重新切分。
+		if rem := f.G711Offset % e.pktBytes; rem != 0 {
+			e.skip = e.pktBytes - rem
+		}
 	} else {
 		inPTS = framePTS(f) - uint64(len(e.buf))*e.durMS/e.pktBytes
+	}
+	if e.skip > 0 {
+		n := min(e.skip, uint64(len(data)))
+		e.skip -= n
+		data = data[n:]
+		inPTS += (n*e.durMS + e.pktBytes - 1) / e.pktBytes
 	}
 	e.buf = append(e.buf, data...)
 	var out []*Packet

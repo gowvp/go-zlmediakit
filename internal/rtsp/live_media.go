@@ -15,6 +15,8 @@ const (
 	dynamicPT = 96
 	// profileEnd 是 SPS 中 NAL 头和三个 profile 字节的总长度。
 	profileEnd = 4
+	// JPEG 按官方媒体描述使用静态载荷号。
+	jpegPT = 26
 	// PCMA 和 PCMU 的单声道 8000 Hz 使用 RFC 3551 静态负载号，不额外写 rtpmap。
 	pcmaPT = 8
 	pcmuPT = 0
@@ -71,6 +73,15 @@ func (m MediaDescription) WriteMedia(b *strings.Builder, index int, info media.T
 		}
 		mapping = fmt.Sprintf("mpeg4-generic/%d/%d", info.SampleRate, info.Channels)
 		fmtp = fmt.Sprintf("streamtype=5;profile-level-id=1;mode=AAC-hbr;sizelength=13;indexlength=3;indexdeltalength=3;config=%X", cfg)
+	case media.CodecJPEG:
+		pt = jpegPT
+	case media.CodecVP8, media.CodecVP9, media.CodecAV1:
+		mapping = info.CodecID.Name() + "/90000"
+	case media.CodecL16, media.CodecMP3, media.CodecMP2A:
+		if info.SampleRate <= 0 || info.Channels <= 0 {
+			return false
+		}
+		mapping = fmt.Sprintf("%s/%d/%d", info.CodecID.Name(), info.SampleRate, info.Channels)
 	case media.CodecOpus:
 		if info.SampleRate != opusClockRate || info.Channels != opusChannels {
 			return false
@@ -119,7 +130,10 @@ func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(medi
 	case media.CodecG711A, media.CodecG711U:
 		encode = rtp.NewG711Encoder(maker, info.SampleRate, info.Channels, info.SampleBit).Input
 	default:
-		return nil, nil, errors.New("rtsp: 没有对应的 RTP 打包器")
+		encode = extraEncoder(info.CodecID, maker)
+		if encode == nil {
+			return nil, nil, errors.New("rtsp: 没有对应的 RTP 打包器")
+		}
 	}
 	return func(f media.Frame) []*rtp.Packet {
 		if f.Codec != info.CodecID || t.sourceIndex != 0 && f.TrackIndex() != t.sourceIndex {
@@ -127,4 +141,25 @@ func (t *SDPTrack) NewEncoder(maker *rtp.Maker, opt rtp.VideoOptions) (func(medi
 		}
 		return encode(f)
 	}, flush, nil
+}
+
+// extraEncoder 按扩展编码选择没有延迟帧的打包器，未知编码由调用方报告错误。
+func extraEncoder(codec media.CodecID, maker *rtp.Maker) func(media.Frame) []*rtp.Packet {
+	switch codec {
+	case media.CodecL16:
+		return rtp.NewL16Encoder(maker).Input
+	case media.CodecMP3:
+		return rtp.NewMP3Encoder(maker).Input
+	case media.CodecMP2A:
+		return rtp.NewMP2AEncoder(maker).Input
+	case media.CodecVP8:
+		return rtp.NewVP8Encoder(maker).Input
+	case media.CodecVP9:
+		return rtp.NewVP9Encoder(maker).Input
+	case media.CodecAV1:
+		return rtp.NewAV1Encoder(maker).Input
+	case media.CodecJPEG:
+		return rtp.NewJPEGEncoder(maker).Input
+	}
+	return nil
 }

@@ -43,6 +43,9 @@
 | WebRTC 播放客户端直接断开连接时的读者回收时机 | 客户端未发送 DELETE 仅直接关闭 PeerConnection 时，官方版依赖底层 ICE/DTLS 会话超时（约 10 秒以上）才回收会话并扣除 readerCount | Go 版监听 PeerConnectionStateClosed 状态即时注销播放会话并清零读者数；通过 DELETE 接口正常离开时两端表现一致立即清零 | 及时注销可避免客户端意外断连后服务端仍虚增读者计数并占用推流资源，属于更及时回收资源的保护机制。审查见 ZLM-163 |
 | RTSP 拉流代理的注册通知 | 上游视频缺 6/63 个包时，RTSP 的 loss 为 0，RTMP、TS 和 fMP4 约为 0.0952 | 四种协议都约为 0.0952 | Go 的代理等输出就绪后登记，由 Hook 协程读取当时的累计值，样本里已包含缺口。见 ZLM-146 评论 3397 |
 | RTSP 拉流代理转封装输出的轨道编号顺序 | 官方版按上游首帧到达先后动态触发 MediaSink 就绪编号，常规音视频双轨源音频先到达分配得到 PT 96 / trackID=0，视频分配得到 PT 97 / trackID=1 | Go 版转封装时对齐主流双轨源行为固定音频拿 PT 96 / trackID=0、视频拿 PT 97 / trackID=1，SDP 视频段恒在音频段前面 | 绝大多数常规拉流代理输入源均为音频先到达并就绪，固定排号与官方真实行为一致，确保播放器按 SDP 取流时不依赖动态网络到达顺序。审查见 ZLM-160；xx 已批准保留这条偏差（ZLM-160 第 6 轮裁定，评论 3876） |
+| RTSPS 拉流代理校验证书 | 通过 `addStreamProxy` 拉取缺少 IP SAN 的自签名摄像头，官方版仍能播放 | Go 版校验证书和目标地址，验证失败返回 -1，代理不上线 | 保留系统的 TLS 信任边界，避免连接到无法确认身份的来源。见 ZLM-105 评论 5666、5675、5733 |
+| 推流代理无效目标的回收 | 在线来源使用无效 URL 或协议不匹配的目标，官方版可能返回 -400 或在 10 秒内没有响应，并保留任务键 | Go 版返回 -400 和对应错误信息，释放失败的任务键 | 防止失败请求泄漏代理资源或阻塞同一目标重试。见 ZLM-105 评论 5664、5733 |
+| RTSP 推流中热切换 `rtsp.directProxy` | 固定镜像在关闭续推的双轨实测中，0→1 时旧重封装流重复登记，旧读者收到 EOF，RTSP 和 RTMP 注销。1→0 时旧直通流仍在线，SDP 不变，原 RTSP 视频连接读完缓存后三秒没有新包。两方向的新流和同名重推都采用当前配置 | 发布时确定模式。切换后存量连接继续按原模式播放，重新发布才使用新模式 | 防止修改配置中断已有直播。上游 `RtspMediaSourceImp.cpp` 创建输出和写包时分别读取开关。以上是固定样本的观察结果，不代表所有切换必然断流。见 ZLM-105 评论 6176、6340 |
 
 ## 测试里如何放宽
 
@@ -88,3 +91,6 @@
 | 重新打包路径的 RTP 载荷字节差异 | 对照测试台在验证重新打包输出（如 `rtsp.directProxy=0`、RTMP 转 RTSP 等）时，按 ADR-017 标准通过 ffprobe/ffmpeg 解码核对音视频帧数、宽高、采样率与时间戳单调性，不逐字节比较 RTP 报文载荷。 |
 | WebRTC 播放客户端直接断开连接时的读者回收时机 | `conformance/webrtc_reader_count_test.go` 验证正常 DELETE 离开时两端即时清零；纯断开连接场景下，Go 版验证即时回收清零，官方版验证等待超时回收，两端均最终正确归零。 |
 | RTSP 拉流代理转封装输出的轨道编号顺序 | `conformance/rtsp_proxy_direct_test.go` 的 `TestRTSPProxyDirect/remux` 在两端验证转封装输出的 SDP 媒体段顺序与编号（官方实测金样比对），音频为 PT 96 / trackID=0，视频为 PT 97 / trackID=1；`conformance/rtsp_proxy_direct_real_test.go` 的转封装组比对金样时按该登记偏差放宽动态 PT（96/97）的互换映射。 |
+| RTSPS 拉流代理校验证书 | 隔离实测对允许的证书检查双轨和取消，对缺少 IP SAN 的自签名证书分别核对官方解码成功和 Go 的错误、未上线状态。证据见 ZLM-105 评论 5538、5540。 |
+| 推流代理无效目标的回收 | `conformance/relay_interop_test.go` 的 TestRelayErrors 允许官方版在 10 秒内不响应，收到响应时核对错误码和文字。Go 版还必须回收任务。连接拒绝仍要求两端都返回 -1。 |
+| RTSP 推流中热切换 `rtsp.directProxy` | `conformance/rtsp_direct_toggle_test.go` 的 `TestRTSPDirectProxyToggle` 分方向检查切换前已在播放的连接、新流、重复关闭和同名重推。`TestRTSPDirectProxyContinuity` 按 0→1→0 连续发布三路，Go 逐路核对原 SDP 和三秒双轨解码，官方版核对首路注销、中间一路停包及末路解码。独审 `TestThirdRuntime` 要求官方三路都连续播放，两次退出 1，见 ZLM-105 评论 6173、6194。 |
