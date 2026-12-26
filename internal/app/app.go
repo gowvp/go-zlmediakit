@@ -169,18 +169,6 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 	sessions := netx.NewRegistry()
 	reg.Stats, sessions.Stats = stats, stats
 	hlsSvc, mp4 := newMediaPlane(cfg, reg, hc, exe)
-	rtc, err := webrtc.Listen(cfg, stats)
-	if err != nil {
-		return fmt.Errorf("启动 WebRTC 监听失败: %w", err)
-	}
-	defer rtc.Close()
-	rtc.Sessions = sessions
-	rooms := webrtc.NewRoomManager(ctx, cfg)
-	closeSignaling, err := rooms.OpenListeners(store.ServerConfig(), stats)
-	if err != nil {
-		return fmt.Errorf("启动 WebRTC 信令监听失败: %w", err)
-	}
-	defer closeSignaling()
 	cookies := startCookies(ctx)
 	httpfile.New(hs, cfg, cookies, hc, filepath.ToSlash(filepath.Dir(exe))).SetHLS(hlsSvc)
 	httplive.New(hs, cfg, hc, reg)
@@ -197,13 +185,35 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 		Config: cfg, Registry: reg, Hooks: hc, Sessions: sessions, Outputs: outputs,
 		RTC: snap.Uint16(webrtc.KeyPort) != 0 || snap.Uint16(webrtc.KeyTCPPort) != 0,
 	})
-	defer rtpMgr.CloseAll()
 	reg.LoadVOD = vod.Demand(ctx, cfg, streams, filepath.ToSlash(filepath.Dir(exe)))
 	proxies := newProxies(streams, cfg, stats)
 	proxies.Stats = stats
 	defer proxies.Close()
 	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
 	defer stopOrigins()
+	stopBind := hc.BindMedia(ctx, reg)
+	stopBind = sync.OnceFunc(stopBind)
+	defer stopBind()
+
+	// 常驻 RTP 在启动时会短暂占用下一个 UDP 端口。按官方顺序先启动它，等复用模式释放 RTCP 后再开 RTC。
+	defer rtpMgr.CloseAll()
+	if port := snap.Uint16("rtp_proxy.port"); port != 0 {
+		if err := rtpMgr.StartDefault(snap.Get("general.listen_ip"), port); err != nil {
+			return err
+		}
+	}
+	rtc, err := webrtc.Listen(cfg, stats)
+	if err != nil {
+		return fmt.Errorf("启动 WebRTC 监听失败: %w", err)
+	}
+	defer rtc.Close()
+	rtc.Sessions = sessions
+	rooms := webrtc.NewRoomManager(ctx, cfg)
+	closeSignaling, err := rooms.OpenListeners(store.ServerConfig(), stats)
+	if err != nil {
+		return fmt.Errorf("启动 WebRTC 信令监听失败: %w", err)
+	}
+	defer closeSignaling()
 	apiOptions := webapi.Options{
 		Proxy:      proxies,
 		LoadMP4:    vod.Loader(ctx, streams),
@@ -223,10 +233,6 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 	if err != nil {
 		return fmt.Errorf("创建 HTTP API 失败: %w", err)
 	}
-	stopBind := hc.BindMedia(ctx, reg)
-	stopBind = sync.OnceFunc(stopBind)
-	defer stopBind()
-
 	shellSrv := shell.NewServer(ctx, shell.Options{
 		Config:   cfg,
 		Auth:     hc,
@@ -235,7 +241,7 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 		Groups:   eventPool,
 	})
 
-	err = startListeners(env, hs, rtpMgr)
+	err = listenHTTP(cfg, store, hs, eventPool, sessions)
 	if err == nil {
 		err = startShell(cfg, shellSrv)
 	}
@@ -321,22 +327,6 @@ func statsData(stats *stat.Registry) map[string]any {
 		data[k] = v
 	}
 	return data
-}
-
-// startListeners 按配置依次启动各个监听服务：HTTP/HTTPS，再是 RTP。
-func startListeners(env rtmpEnv, hs *httpx.Server, rtpMgr *rtpserver.Manager) error {
-	cfg := env.cfg
-	if err := listenHTTP(cfg, env.store, hs, env.pool, env.sessions); err != nil {
-		return err
-	}
-	snap := cfg.Snapshot()
-	ip := snap.Get("general.listen_ip")
-	if port := snap.Uint16("rtp_proxy.port"); port != 0 {
-		if err := rtpMgr.StartDefault(ip, port); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // startShell 按 shell.port 启动 Shell 调试服务；端口是 0（默认）表示不监听。

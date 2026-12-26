@@ -66,6 +66,8 @@ type StartOptions struct {
 	EnableSignaling bool
 	// SignalingTLS 让同一端口单独验证加密信令，不影响默认的明文测试。
 	SignalingTLS bool
+	// AdjacentRTC 让 RTC 使用已预留的 Shell 同号 UDP 端口，验证它紧邻常驻 RTP 的情况。
+	AdjacentRTC bool
 	// EnableTURN 让独立的 TURN 用例复用已映射的 RTC 端口，默认不暴露额外服务。
 	EnableTURN bool
 }
@@ -154,6 +156,9 @@ func resolveTarget(t *testing.T) (Target, error) {
 // launchWithPorts 合并配置并启动服务，失败时清理半成品 oracle 容器。
 func launchWithPorts(t *testing.T, target Target, moduleRoot, base string, opt StartOptions, p Ports, srv *Server) error {
 	t.Helper()
+	if opt.AdjacentRTC {
+		p.RTCUDP = p.Shell
+	}
 	merged, overlaysErr := buildMergedConfig(base, opt, p, target)
 	if overlaysErr != nil {
 		return overlaysErr

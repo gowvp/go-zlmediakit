@@ -83,7 +83,7 @@ for cat in sorted(by):
 - [ ] CFG-030 record.filePath：MP4 录制路径模板
 - [x] CFG-031 http.allow_ip_range：HTTP 接口与文件访问允许 IP 段（测试：`conformance/static_test.go`、`internal/httpx/ip_test.go`、`internal/webapi/webapi_test.go`）
 - [x] CFG-033 http.notFound：启动后写入的自定义 404 页面内容（测试：`conformance/static_test.go`）
-- [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
+- [x] CFG-034 rtp_proxy.port：GB28181 RTP 收流端口（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`、`conformance/adjacent_ports_test.go`、`internal/app/adjacent_ports_test.go`）
 - [x] CFG-035 rtp_proxy.gop_cache：RTP 收流 GOP 缓存（测试：`internal/rtpserver/env_test.go`、`internal/media/muxer_test.go`）
 - [x] CFG-036 rtc.externIP：WebRTC 对外公告 IP（测试：`conformance/webrtc_play_test.go`）
 - [x] CFG-037 rtc.icePort：ICE UDP 端口（测试：`conformance/webrtc_turn_test.go`）

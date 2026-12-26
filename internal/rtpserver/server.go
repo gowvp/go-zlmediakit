@@ -177,7 +177,7 @@ func (s *Server) startMultiplex() {
 	s.udpSrv = srv
 	pc := s.pair.rtp
 	go func() {
-		if err := srv.Serve(pc); err != nil {
+		if err := srv.Serve(pc); err != nil && !errors.Is(err, net.ErrClosed) {
 			slog.Warn("多路复用 UDP 收包退出", "err", err)
 		}
 	}()
@@ -339,7 +339,7 @@ func (s *Server) startTCP(ctx context.Context, host string) error {
 	s.tcpLn, s.tcpSrv = ln, srv
 	s.mu.Unlock()
 	go func() {
-		if err := srv.Serve(ln); err != nil {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, net.ErrClosed) {
 			slog.Warn("RTP TCP 服务退出", "err", err)
 		}
 	}()
@@ -472,12 +472,16 @@ func (s *Server) Close() {
 		return
 	}
 	s.closed = true
-	pair, udpSrv, tcpSrv, proc := s.pair, s.udpSrv, s.tcpSrv, s.process
+	pair, udpSrv, tcpSrv, tcpLn, proc := s.pair, s.udpSrv, s.tcpSrv, s.tcpLn, s.process
 	conns := s.conns
 	s.conns = map[net.Conn]struct{}{}
 	s.mu.Unlock()
 	if proc != nil {
 		proc.cancelInput()
+	}
+	// 后续服务启动失败时，Serve 协程可能还没接管监听器。先关闭原监听器，再让 TCP 服务清理已接入的连接。
+	if tcpLn != nil {
+		closeQuiet(tcpLn)
 	}
 	if tcpSrv != nil {
 		closeQuiet(tcpSrv)

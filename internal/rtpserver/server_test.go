@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtpserver/rtptest"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
 )
@@ -549,5 +550,42 @@ func TestStatisticRTP(t *testing.T) {
 	got = stats.Snapshot()
 	if got[stat.UdpServer] != 0 || got[stat.Socket] != 0 {
 		t.Error(got)
+	}
+}
+
+// TestSingleRTCPConflict 只占住 RTCP 端口，确认单路收流不能绕过配对检查，失败后也不会留下 RTP 监听。
+func TestSingleRTCPConflict(t *testing.T) {
+	m := newMgr(t, nil, nil)
+	rtp, rtcp := listenPair(t)
+	p := Params{LocalIP: loopback, Port: portOf(rtp), Tuple: testTuple}
+	if err := rtp.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.Open(p); err == nil || !strings.Contains(err.Error(), "创建rtcp端口") {
+		t.Fatalf("未拒绝 RTCP 冲突：%v", err)
+	}
+	if err := rtcp.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if got := open(t, m, p); got != p.Port {
+		t.Fatalf("释放后应在原端口 %d 重新启动，实际 %d", p.Port, got)
+	}
+}
+
+// TestCloseBeforeTCPServe 固定在监听器创建后、Serve 接管前关闭，模拟后续 RTC 启动失败的清理时机。
+func TestCloseBeforeTCPServe(t *testing.T) {
+	ln, err := net.Listen("tcp4", net.JoinHostPort(loopback, "0"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close() // 尽力清理：断言失败时释放监听器
+	s := &Server{tcpLn: ln, tcpSrv: netx.NewTCPServer(netx.NewRegistry(), netx.TCPOptions{}, nil)}
+	s.Close()
+	again, err := net.Listen("tcp4", ln.Addr().String())
+	if err != nil {
+		t.Fatalf("Serve 未接管的监听器没有释放：%v", err)
+	}
+	if err := again.Close(); err != nil {
+		t.Fatal(err)
 	}
 }
