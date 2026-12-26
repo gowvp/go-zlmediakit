@@ -119,7 +119,7 @@ func main() {
 
 - 项目规则：[AGENTS.md](AGENTS.md)
 - 架构决策：[docs/architecture.md](docs/architecture.md)
-- 测试说明：[docs/testing.md](docs/testing.md)
+- 测试说明：[docs/testing.md](docs/testing.md) · [已通过 TEST-013（RTMP 元数据）](tests/integration/rtmp_setdataframe.py)
 - 探针工具：[docs/probes.md](docs/probes.md)
 - 媒体流比较工具：[docs/testing.md](docs/testing.md#媒体流比较mediadiff)
 - 接口差分工具（逐个接口比较官方版与 Go 版的响应）：[docs/testing.md](docs/testing.md#api-diff接口差分)

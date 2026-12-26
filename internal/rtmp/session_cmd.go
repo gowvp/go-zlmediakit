@@ -262,7 +262,7 @@ func (s *session) onPublishResult(alive bool, saved uint32, pub Publisher, err e
 		s.shutdown(endShutdown, err)
 	default:
 		s.publisher, s.owner, s.continuePush = pub, true, pub.ContinuePush()
-		s.log.Info("RTMP 推流开始", "url", s.info.ShortURL())
+		s.log.Info("RTMP 推流开始", "url", s.logURL())
 		s.fail(s.sendStatus("level", "status", "code", "NetStream.Publish.Start",
 			"description", "Started publishing stream.", "clientid", clientID))
 		s.setSocketFlags()
@@ -386,7 +386,7 @@ func (s *session) startPlaying(src Source) error {
 		s.untrackPlayer = tracker.TrackPlayer(s.peer, s.srv.TCPOptions().Kind)
 	}
 	s.startPlaybackSocketMode()
-	s.log.Info("RTMP 播放开始", "url", s.info.ShortURL())
+	s.log.Info("RTMP 播放开始", "url", s.logURL())
 	return nil
 }
 
@@ -564,7 +564,7 @@ func (s *session) onPlayCtrl(dec *amfDecoder) error {
 	return s.sendUserControl(ucStreamEOF, streamMedia)
 }
 
-// onData 处理数据消息：@setDataFrame 或直接发来的 onMetaData 会更新推流的元数据，其他的忽略。
+// onData 只接受两种元数据名称，避免把 @setDataFrame 里的其他事件当作元数据。直接发来的 onMetaData 也能更新元数据。
 func (s *session) onData(dec *amfDecoder) error {
 	kind, err := dec.loadLeadingString()
 	if err != nil {
@@ -577,7 +577,8 @@ func (s *session) onData(dec *amfDecoder) error {
 			return err
 		}
 		if name != "onMetaData" && name != "@onMetaData" {
-			return errors.New("rtmp: 只能设置 onMetaData")
+			// 断开日志要能定位被拒绝的流，只记录应用和流名，避免带出推流参数。
+			return errors.New("rtmp: can only set metadata (" + s.logPath() + ")")
 		}
 		fallthrough
 	case "onMetaData":

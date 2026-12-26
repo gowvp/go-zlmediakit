@@ -3,14 +3,20 @@ package rtmp
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	w "github.com/gowvp/go-zlmediakit/conformance/scenarios/rtmpwire"
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 )
 
@@ -353,6 +359,212 @@ func TestPublishedMediaHoldsConfigFrames(t *testing.T) {
 			t.Errorf("第 %d 个写入的包不对: % x", i+1, pkt.Payload[:min(len(pkt.Payload), 8)])
 		}
 	}
+}
+
+// TestSetDataFrameRejection 用独立推流连接区分非法事件和 AMF 解析失败，避免把所有坏包都报成同一种错误。
+func TestSetDataFrameRejection(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		event       []byte
+		invalidName bool
+	}{
+		{"双前缀", w.Str("@@onMetaData"), true},
+		{"其他事件", w.Str("onCuePoint"), true},
+		{"空串", w.Str(""), true},
+		{"中文", w.Str("元数据"), true},
+		{"缺名称", nil, false},
+		{"非字符串", w.Num(0), false},
+		{"截断字符串", w.Str("onMetaData")[:4], false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			checkSetDataFrameRejection(t, tc.event, tc.invalidName)
+		})
+	}
+}
+
+// checkSetDataFrameRejection 等连接释放后再读日志，核对断开原因和流路径，同时防止查询参数被写入日志。
+func checkSetDataFrameRejection(t *testing.T, event []byte, invalidName bool) {
+	t.Helper()
+	var logs bytes.Buffer
+	cfg := DefaultConfig()
+	cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+	pub := newRecPublisher(0)
+	port, reg := startTracked(t, NewServer(cfg, newRecHandler(pub)))
+	s := openPublisher(t, port, "camera?token=private-value")
+	const dataCSID = 4
+	payload := w.Cat(w.Str("@setDataFrame"), event)
+	s.Send(w.Msg{Type: w.TypeData, Stream: w.MediaStream, Payload: payload}, dataCSID)
+	s.Drain("end", w.UntilClosed(), w.MaxWait(statusWait))
+	if !s.Closed() || recv(t, pub.stops) != 0 || len(pub.metas) != 0 {
+		t.Fatalf("非法数据帧应断开连接并释放推流权，不得写入元数据")
+	}
+	waitEnded(t, reg)
+	if strings.Contains(logs.String(), "private-value") {
+		t.Fatal("日志泄露了推流参数")
+	}
+	if strings.Contains(logs.String(), "can only set metadata") != invalidName ||
+		invalidName && !strings.Contains(logs.String(), "/live/camera)") {
+		t.Fatalf("断开原因或流路径不符，非法名称=%v，日志=%s", invalidName, logs.String())
+	}
+}
+
+// TestSetDataFrameLogPath 覆盖应用和流名可能保留原始查询串的入口，用独立连接核对日志与真实发布信息。
+func TestSetDataFrameLogPath(t *testing.T) {
+	const (
+		app   = "live?auth=app-secret"
+		query = "?token=stream-secret"
+	)
+	for _, tc := range []struct {
+		name, app, stream, wantStream, wantParams, path string
+	}{
+		{"发布前", app, "", "", "", "/live/"},
+		{"无参数", "live", "camera", "camera", "", "/live/camera"},
+		{"流带参数", "live", "camera" + query, "camera", "token=stream-secret", "/live/camera"},
+		{"仅查询", "live", query, query, "token=stream-secret", "/live/"},
+		{"斜杠后查询", "live", "/" + query, "/" + query, "token=stream-secret", "/live//"},
+		{"应用和流都带参数", app, "camera" + query, "camera" + query, "auth=app-secret/camera" + query, "/live/camera"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			logs, info := rejectDataFrame(t, tc.app, tc.stream)
+			urlCount := 1
+			if tc.stream != "" {
+				urlCount++
+				if info.App != "live" || info.Stream != tc.wantStream || info.Params != tc.wantParams {
+					t.Errorf("鉴权收到的应用、流名或参数有误：%+v", info)
+				}
+			}
+			if strings.Contains(logs, "?") || strings.Contains(logs, "-secret") {
+				t.Fatal("日志包含查询参数")
+			}
+			if strings.Count(logs, "url=__defaultVhost__"+tc.path) != urlCount ||
+				!strings.Contains(logs, "can only set metadata ("+tc.path+")") {
+				t.Errorf("推流或断开日志的路径不对：%s", logs)
+			}
+		})
+	}
+}
+
+// rejectDataFrame 在真实 TCP 连接上发送非法元数据，等连接结束后再读取日志和鉴权记录，避免并发读写。
+func rejectDataFrame(t *testing.T, app, stream string) (string, MediaInfo) {
+	t.Helper()
+	var logs bytes.Buffer
+	cfg := DefaultConfig()
+	cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+	pub := newRecPublisher(0)
+	h := newRecHandler(pub)
+	port, reg := startTracked(t, NewServer(cfg, h))
+	s := dialRTMP(t, port)
+	s.HandshakeSimple()
+	s.Connect(app)
+	if stream != "" {
+		s.SendCmd(0, w.CreateStreamCmd(2))
+		s.Drain("createStream")
+		s.SendCmd(w.MediaStream, w.PublishCmd(3, stream, "live"))
+		s.Drain("publish", w.Quiet(statusWait), w.StopAfter(w.IsAnyStatus))
+	}
+	const dataCSID = 4
+	payload := w.Cat(w.Str("@setDataFrame"), w.Str("onCuePoint"))
+	s.Send(w.Msg{Type: w.TypeData, Stream: w.MediaStream, Payload: payload}, dataCSID)
+	s.Drain("end", w.UntilClosed(), w.MaxWait(statusWait))
+	waitEnded(t, reg)
+	if !s.Closed() || len(pub.metas) != 0 {
+		t.Fatal("非法数据帧应关闭连接且不写入元数据")
+	}
+	if stream == "" {
+		if len(h.infos) != 0 {
+			t.Fatal("发布前不应调用推流鉴权")
+		}
+		return logs.String(), MediaInfo{}
+	}
+	if recv(t, pub.stops) != 0 {
+		t.Fatal("应释放推流权")
+	}
+	return logs.String(), recv(t, h.infos)
+}
+
+// TestVhostLogURL 对照虚拟主机开关及参数入口，防止日志隐藏路径时连鉴权和真实流归属一起改掉。
+func TestVhostLogURL(t *testing.T) {
+	const (
+		app    = "live?vhost=tenant"
+		stream = "camera?token=test-secret"
+		params = "vhost=tenant/" + stream
+	)
+	for _, tc := range []struct {
+		name                                             string
+		enabled                                          bool
+		app, stream, host, actualStream, params, logHost string
+	}{
+		{"关闭", false, app, stream, media.DefaultVhost, stream, params, media.DefaultVhost},
+		{"开启", true, app, stream, "tenant/" + stream, stream, params, "tenant"},
+		{"仅路径", true, app, "camera", "tenant/camera", "camera", "vhost=tenant/camera", "tenant"},
+		{"仅查询", true, "live", "camera?vhost=tenant?token=test-secret", "tenant?token=test-secret", "camera", "vhost=tenant?token=test-secret", "tenant"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var logs bytes.Buffer
+			cfg := DefaultConfig()
+			cfg.EnableVhost = tc.enabled
+			cfg.Logger = slog.New(slog.NewTextHandler(&logs, nil))
+			want := media.MediaTuple{Vhost: tc.host, App: "live", Stream: tc.actualStream, Params: tc.params}
+			checkVhostConnections(t, cfg, tc.app, tc.stream, want)
+			if strings.Contains(logs.String(), "test-secret") || strings.Contains(logs.String(), "?") ||
+				strings.Count(logs.String(), "url="+tc.logHost+"/live/camera") != 4 {
+				t.Fatal("推流、播放和两条断开日志应只包含虚拟主机和流路径")
+			}
+		})
+	}
+}
+
+// checkVhostConnections 通过真实 TCP 先推后播，核对两端的鉴权请求和结束时的流标识，确保日志处理没有改写业务数据。
+func checkVhostConnections(t *testing.T, cfg Config, app, stream string, want media.MediaTuple) {
+	t.Helper()
+	const connections = 2
+	hooks := make(chan media.MediaTuple, connections)
+	hook := httptest.NewServer(http.HandlerFunc(func(wr http.ResponseWriter, r *http.Request) {
+		var got media.MediaTuple
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Error(err)
+		}
+		hooks <- got
+		if _, err := wr.Write([]byte(`{"code":0}`)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer hook.Close()
+	cfg.FlowThresholdKB = 0
+	h := &flowHandler{fakeRegistry: newFakeRegistry(statusWait), reports: make(chan FlowReport, connections)}
+	h.hold = 0
+	h.hook = newHookModel(hook.URL, statusWait)
+	port, reg := startTracked(t, NewServer(cfg, h))
+	pub := openVhostStream(t, port, app, w.PublishCmd(3, stream, "live"), "NetStream.Publish.Start")
+	pushStream(pub)
+	player := openVhostStream(t, port, app, w.PlayCmd(4, stream), "NetStream.Play.Start")
+	player.Close()
+	pub.Close()
+	waitEnded(t, reg)
+	for range connections {
+		if recv(t, hooks) != want || recv(t, h.reports).Info.MediaTuple != want {
+			t.Fatal("鉴权或流量上报收到的流标识和参数不符")
+		}
+	}
+}
+
+// openVhostStream 显式指定 connect 的应用名，等待实际推流或播放成功后再继续，避免只检查握手。
+func openVhostStream(t *testing.T, port int, app string, command []byte, status string) *w.Session {
+	t.Helper()
+	s := dialRTMP(t, port)
+	s.HandshakeSimple()
+	s.Connect(app)
+	s.SendCmd(0, w.CreateStreamCmd(2))
+	s.Drain("createStream")
+	s.SendCmd(w.MediaStream, command)
+	s.Drain("start", w.Quiet(statusWait), w.StopAfter(w.IsStatus(status)))
+	if !s.Saw(status) {
+		t.Fatalf("未收到 %s", status)
+	}
+	return s
 }
 
 // TestPublishedMediaRejectedMetadata 媒体源拒绝元数据（返回错误）时，服务端断开推流连接并归还推流权。

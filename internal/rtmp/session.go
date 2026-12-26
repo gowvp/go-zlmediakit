@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"strings"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/netx"
@@ -360,12 +361,28 @@ func (s *session) post(fn func(alive bool)) bool {
 	return s.mail.put(fn)
 }
 
+// logPath 分别去掉应用名和流名中的查询串。路径缺段时这两个字段可能保留原始输入，不能改动鉴权使用的值。
+func (s *session) logPath() string {
+	app, _, _ := strings.Cut(s.info.App, "?")
+	stream, _, _ := strings.Cut(s.info.Stream, "?")
+	return "/" + app + "/" + stream
+}
+
+// logURL 只在日志里保留主机名。应用名里的 vhost 参数可能连着后续流路径和查询串，鉴权仍需原值。
+func (s *session) logURL() string {
+	host := s.info.Vhost
+	if i := strings.IndexAny(host, "/?"); i >= 0 {
+		host = host[:i]
+	}
+	return host + s.logPath()
+}
+
 // cleanup 在主循环结束后做收尾：上报流量、释放推流和订阅、处理还在信箱里的任务、关闭连接。
 func (s *session) cleanup() {
 	s.dead = true
 	s.cancel()
 	duration := time.Since(s.created)
-	s.log.Info("RTMP 连接断开", "player", !s.owner, "url", s.info.ShortURL(), "reason", errText(s.endErr),
+	s.log.Info("RTMP 连接断开", "player", !s.owner, "url", s.logURL(), "reason", errText(s.endErr),
 		"seconds", int(duration.Seconds()))
 	s.reportFlow(duration)
 	if s.publisher != nil {

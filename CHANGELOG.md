@@ -402,7 +402,7 @@ for cat in sorted(by):
 - [x] TEST-010 门禁用例 test_stun_attribute_bounds（测试：`internal/webrtc/stun_bounds_test.go`）
 - [ ] TEST-011 门禁用例 test_webrtc_regression
 - [x] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py（测试：`tests/integration/test_av1_rtmp_startup.py`、`internal/app/upstream_script_test.go`）
-- [ ] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py
+- [x] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py（测试：`tests/integration/rtmp_setdataframe.py`、`internal/rtmp/session_test.go`）
 - [x] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py（测试：`tests/integration/av1_rtmp_metadata.py`）
 
 
