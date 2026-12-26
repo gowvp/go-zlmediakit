@@ -1,0 +1,53 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "vp8",
+			"value": [
+				"connected",
+				"video/VP8",
+				320,
+				240,
+				"",
+				0
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "vp9",
+			"value": [
+				"connected",
+				"video/VP9",
+				320,
+				240,
+				"",
+				0
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "av1",
+			"value": [
+				"connected",
+				"video/AV1",
+				320,
+				240,
+				"",
+				0
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "aac",
+			"value": [
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"",
+				0
+			]
+		}
+	]
+}

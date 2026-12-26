@@ -10,6 +10,25 @@
 - **固定线程数**：启动命令使用 `-t 4`（`ConformanceThreadCount`），`getThreadsLoad` 返回 4 条 event poller。
 - **函数注释检查**：交付前用 lintfuncs（审查用的本地小工具，不在仓库里）扫描 `conformance` 下新增和改动的 Go 文件，应当零输出：每个函数有中文注释、不超过 40 行、不用 `_` 丢弃调用的返回值（「尽力清理」类除外）。
 
+## WebRTC 浏览器实播
+
+`TestRTCBrowser` 这组用例用本机 Chrome 或 Chromium，依赖支持 WHIP、libx264、libopus 和 AAC 的 FFmpeg，以及 ffprobe。没有浏览器或 FFmpeg 时会跳过，验收要检查四项都显示 PASS。浏览器使用隔离配置、随机调试端口和静音输出，不用摄像头或麦克风。截图在 `tmp/rtc-browser/`，每轮都生成新文件。测试页直接用浏览器的 RTCPeerConnection 解码，信令请求由 Go 测试台发出。
+
+```bash
+ZLM_TARGET=oracle ZLM_REQUIRE_DOCKER=1 go test -count=1 -v -timeout 12m ./conformance -run '^TestRTCBrowser'
+ZLM_TARGET=go go test -count=1 -v -timeout 12m ./conformance -run '^TestRTCBrowser'
+GOFLAGS=-race ZLM_TARGET=go ZLM_COVER_DIR="$PWD/tmp/cov/bb" go test -count=1 -v -timeout 12m ./conformance -run '^TestRTCBrowser'
+```
+
+| 用例后缀 | 输入和操作 | 接收端检查 |
+|---|---|---|
+| Codecs | Pion 经 WHIP 循环发送仓内 VP8、VP9、AV1 样片。另用 FFmpeg 推 RTMP H264 和 AAC | 原生 play 解码 320×240 视频。ffprobe 从同名 RTMP 读出 48 kHz 双声道 AAC，播放应答的音频为 inactive，浏览器没有音频包或采样 |
+| Network | FFmpeg 经 WHIP 发送 H264 和 Opus。WHEP 下行中断 500 ms，然后每 100 ms 只放行 2000 字节，持续 2 秒 | Chrome 发出 NACK 并收到重传。限速结束后解出新关键帧，有非零音频波形，持续到 16 秒以上。删除会话后等待人数清零，停推并同名重连 |
+| Congestion | Chrome 将播放中的视频轨经 WHIP 发回另一流名，对上行做相同限速 | 核对 TWCC 协商和反馈包头，观察 Chrome 发送带宽估计下降后回升。该数值来自发送端，不能推断服务端转码或特定带宽算法 |
+| Room | 两个独立 Chrome 同播一路 RTMP 输入，另起专用 TURN 实例。用 WebSocket 房间交换端到端 SDP | 两端都选中 relay，数据通道往返成功。播放连接按[已登记的 SCTP 差异](deviations.md)分开断言。Go 版还查错流隔离、双端广播和一端退出后继续投递 |
+
+样片复用 `codecSender` 的发送节奏，适合核对编码和解码，不能据此估算实时帧率。每轮日志保留浏览器统计、首帧首次观测时间、丢包数和进程退出结果。金样仅记录不受本机调度影响的字段。网络限制只在当前连接的 UDP 回环代理上生效，不改系统路由或带宽。
+
 ## 开发与合入
 
 每卡执行 [AGENTS.md 第 9 节](../AGENTS.md#9-提交与交付) 的检查、变更相关测试和独立审查。按实际调用路径补真实链路，涉及并发就跑对应的 `-race`。同一提交、环境和参数复用已有检查结果，不重复启动。日常 push 和 PR 的 CI 在三平台检查格式、静态分析、构建和以下快速回归，另有交叉编译任务。按卡选择的专项测试仍需单独验证。

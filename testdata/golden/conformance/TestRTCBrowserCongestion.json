@@ -1,0 +1,13 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "WHIP",
+			"value": [
+				201,
+				true
+			]
+		}
+	]
+}

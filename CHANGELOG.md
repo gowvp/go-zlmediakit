@@ -344,18 +344,18 @@ for cat in sorted(by):
 
 ### RTC WebRTC
 
-- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★，支持 rtc.bfilter 过滤 H.264 B 帧（测试：`conformance/webrtc_media_test.go`、`conformance/webrtc_bfilter_test.go`、`internal/webrtc/bfilter_test.go`）
+- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★，支持 rtc.bfilter 过滤 H.264 B 帧。Chrome 实测可解 VP8、VP9、AV1，RTMP 的 H264 和 AAC 组合只能播放视频（测试：`conformance/webrtc_browser_test.go`、`conformance/webrtc_media_test.go`、`conformance/webrtc_bfilter_test.go`、`internal/webrtc/bfilter_test.go`）
 - [x] RTC-002 WebRTC 推流，支持 H264、H265、VP8、VP9、AV1、Opus、PCMA、PCMU（测试：`conformance/whip_test.go`、`conformance/webrtc_codecs_test.go`）
 - [x] RTC-003 WHIP 推流端点，同名 RTMP 拉流解码 H264，同名 RTSP 播放 H264 和 Opus，支持按需首播和复接，关闭 rtsp.directProxy 后由复用器生成 RTSP 描述（测试：`conformance/whip_test.go`、`conformance/whip_rtsp_test.go`、`conformance/whip_rtsp_pion_test.go`、`conformance/whip_rtsp_cache_test.go`、`conformance/whip_rtsp_remux_test.go`、`conformance/whip_rtsp_raw_test.go`、`conformance/whip_rtsp_order_test.go`、`conformance/whip_burst_test.go`）
-- [x] RTC-004 WHEP 播放端点（测试：`conformance/whip_test.go`）
+- [x] RTC-004 WHEP 播放端点，支持 WHIP 同名重连、丢包后恢复关键帧与 Opus 音频（测试：`conformance/webrtc_network_test.go`、`conformance/whip_test.go`）
 - [x] RTC-005 ICE UDP 连通 ★（测试：`conformance/webrtc_media_test.go`）
 - [x] RTC-006 ICE TCP 模式（测试：`conformance/webrtc_advanced_test.go`）
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
-- [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
-- [ ] RTC-009 TWCC 拥塞控制
+- [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_network_test.go`、`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
+- [ ] RTC-009 TWCC 拥塞控制，已验证 WHIP 上行反馈和 Chrome 带宽估计变化（测试：`conformance/webrtc_network_test.go`）
 - [x] RTC-010 REMB/PLI/SR/RR RTCP（测试：`internal/webrtc/cc_test.go`、`conformance/webrtc_args_test.go`）
-- [x] RTC-011 DataChannel（测试：`conformance/webrtc_room_test.go`）
-- [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_room_test.go`）
+- [x] RTC-011 DataChannel（测试：`conformance/webrtc_browser_room_test.go`、`conformance/webrtc_room_test.go`）
+- [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_browser_room_test.go`、`conformance/webrtc_room_test.go`）
 - [x] RTC-013 WebrtcRoomKeeper 保活（测试：`conformance/webrtc_room_test.go`、`conformance/webrtc_disconnect_test.go`）
 - [x] RTC-014 Simulcast 推流（测试：`conformance/webrtc_simulcast_test.go`）
 - [ ] RTC-015 WebRTC GOP 缓冲秒开 ★

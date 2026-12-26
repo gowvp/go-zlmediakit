@@ -1,0 +1,104 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "joined",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "visitor",
+						"tours": [
+							{
+								"guest_id": "guest",
+								"room_id": "host"
+							}
+						]
+					},
+					{
+						"guests": [
+							{
+								"guest_id": "guest"
+							}
+						],
+						"room_id": "host",
+						"tours": []
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "isolated",
+			"value": {
+				"code": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "together",
+			"value": {
+				"code": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "host",
+			"value": [
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"",
+				0
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "visitor",
+			"value": [
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"",
+				0
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "left",
+			"value": {
+				"code": 0,
+				"data": [
+					{
+						"guests": [],
+						"room_id": "host",
+						"tours": []
+					}
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "alone",
+			"value": {
+				"code": 0
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "remaining",
+			"value": [
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"",
+				0
+			]
+		}
+	]
+}
