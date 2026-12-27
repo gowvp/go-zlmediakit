@@ -306,6 +306,16 @@ func TestSessionREMB(t *testing.T) {
 	}
 }
 
+// feedbackConfig 先写入真实配置再创建反馈链，避免直接赋值绕开键名和单位转换。
+func feedbackConfig(t *testing.T, values map[string]string) Settings {
+	t.Helper()
+	cfg := config.New()
+	if _, err := cfg.Update(values, nil, filepath.Join(t.TempDir(), "config.ini")); err != nil {
+		t.Fatal(err)
+	}
+	return LoadSettings(cfg.Snapshot())
+}
+
 // TestRetransmitWindow 在一个 NACK 里请求最旧和最新包，按 RTX 原序号判断旧包是否被配置淘汰。
 // 允许超长：每组参数单独装配发送器并读完重发结果，避免混用其他窗口的缓存。
 func TestRetransmitWindow(t *testing.T) {
@@ -313,9 +323,10 @@ func TestRetransmitWindow(t *testing.T) {
 		size, ms uint32
 		first    uint16
 	}{{2, 5000, 100}, {128, 5000, 1}, {128, 100, 100}, {90, 5000, 100}} {
-		cfg := LoadSettings(config.New().Snapshot())
-		cfg.MaxRtpCacheSize = tc.size
-		cfg.MaxRtpCacheMS = tc.ms
+		cfg := feedbackConfig(t, map[string]string{
+			"rtc.maxRtpCacheSize": strconv.Itoa(int(tc.size)),
+			"rtc.maxRtpCacheMS":   strconv.Itoa(int(tc.ms)),
+		})
 		reg := &interceptor.Registry{}
 		if err := configureFeedback(&pion.MediaEngine{}, reg, cfg); err != nil {
 			t.Fatal(err)
@@ -391,7 +402,11 @@ func TestFeedbackSettings(t *testing.T) {
 // TestReceiveNACK 使用虚拟时钟跑完整个报告周期，检查接收窗口和单包重试次数确实影响 NACK。
 // 允许超长：时钟、拦截器和结果收集必须放在同一轮虚拟时间测试内。
 func TestReceiveNACK(t *testing.T) {
-	for _, cfg := range []Settings{{NackMaxSize: 64, NackMaxCount: 1}, {NackMaxSize: 128, NackMaxCount: 2}} {
+	for _, tc := range []struct{ size, count uint32 }{{64, 1}, {128, 2}} {
+		cfg := feedbackConfig(t, map[string]string{
+			"rtc.nackMaxSize":  strconv.Itoa(int(tc.size)),
+			"rtc.nackMaxCount": strconv.Itoa(int(tc.count)),
+		})
 		synctest.Test(t, func(t *testing.T) {
 			reg := &interceptor.Registry{}
 			if err := configureFeedback(&pion.MediaEngine{}, reg, cfg); err != nil {
@@ -425,9 +440,9 @@ func TestReceiveNACK(t *testing.T) {
 					}
 				}
 			}
-			want := map[uint16]uint32{68: cfg.NackMaxCount}
-			if cfg.NackMaxSize == 128 {
-				want[2] = cfg.NackMaxCount
+			want := map[uint16]uint32{68: tc.count}
+			if tc.size == 128 {
+				want[2] = tc.count
 			}
 			if !maps.Equal(counts, want) {
 				t.Fatalf("窗口 %d 收到 %v，期望 %v", cfg.NackMaxSize, counts, want)

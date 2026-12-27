@@ -223,12 +223,19 @@ func TestSourceReplace(t *testing.T) {
 	s.stopped(t, other, 2)
 }
 
-// TestSourceRestart 区分异常退出和周期重启，并核对每个进程的真实输出。
+// TestSourceRestart 从配置加载命令和重启周期，核对受控进程的实参、PID 和退出回收。
+// 允许超长：每组需要连续观察两个进程和对应日志，拆开后无法区分自然退出和定时重启。
 func TestSourceRestart(t *testing.T) {
 	for _, restart := range []string{"0", "1"} {
 		t.Run(restart, func(t *testing.T) {
-			s := newSourceTest(t, restart)
-			s.SetTemplate(`%s -test.run=^TestReproHelperPid$ -- "%s"`)
+			s := newSourceTest(t, "0")
+			s.SetTemplate("")
+			if _, err := s.cfg.Update(map[string]string{
+				"ffmpeg.cmd":         `%s -test.run=^TestReproHelperPid$ -- "%s"`,
+				"ffmpeg.restart_sec": restart,
+			}, nil, filepath.Join(s.dir, "config.ini")); err != nil {
+				t.Fatal(err)
+			}
 			key, err := s.AddSource("带 空格", sourceDst, 200, false, false, "missing")
 			if err != nil {
 				t.Fatal(err)

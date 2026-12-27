@@ -2,10 +2,13 @@ package webrtc
 
 import (
 	"context"
+	"fmt"
 	"net"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/gowvp/go-zlmediakit/conformance/harness"
 	"github.com/pion/turn/v5"
 )
 
@@ -27,7 +30,16 @@ func TestTURNAuth(t *testing.T) {
 			if err := ln.Close(); err != nil {
 				t.Fatal(err)
 			}
-			srv, err := listenTURN("127.0.0.1", Settings{IceTCPPort: uint16(addr.Port), IceUfrag: "alice", IcePwd: "secret", EnableTurn: tc.enabled}, nil)
+			ports, err := harness.AllocatePorts()
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg := feedbackConfig(t, map[string]string{
+				"rtc.iceTcpPort": strconv.Itoa(addr.Port), "rtc.iceUfrag": "alice", "rtc.icePwd": "secret",
+				"rtc.enableTurn": strconv.FormatBool(tc.enabled),
+				"rtc.port_range": fmt.Sprintf("%d-%d", ports.RTCPortRangeStart, ports.RTCPortRangeEnd),
+			})
+			srv, err := listenTURN("127.0.0.1", cfg, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -50,6 +62,10 @@ func TestTURNAuth(t *testing.T) {
 			relay, err := client.AllocateWithContext(ctx)
 			if relay != nil {
 				defer relay.Close() // 尽力清理：归还中继
+				port := relay.LocalAddr().(*net.UDPAddr).Port
+				if port < ports.RTCPortRangeStart || port > ports.RTCPortRangeEnd {
+					t.Fatalf("中继端口 %d 超出分配范围", port)
+				}
 			}
 			if (err == nil) != tc.ok || ctx.Err() != nil {
 				t.Fatalf("分配结果 %v，期望成功 %v", err, tc.ok)

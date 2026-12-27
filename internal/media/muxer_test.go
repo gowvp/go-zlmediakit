@@ -431,7 +431,7 @@ func TestMuxerModifyStamp(t *testing.T) {
 		{ModifyStampRelative, func(d uint64) bool { return d < 1000 }, "相对"},
 	} {
 		opt := allOptions()
-		opt.ModifyStamp = c.mode
+		opt.ModifyStamp = NewProtocolOption(loadINI(t, fmt.Sprintf("[protocol]\nmodify_stamp=%d\n", c.mode))).ModifyStamp
 		opt.MaxTrack = 1
 		opt.EnableAudio = false
 		r := newRig(t, opt, nil)
@@ -451,7 +451,7 @@ func TestMuxerModifyStamp(t *testing.T) {
 // TestMuxerModifyStampSystem modify_stamp 为 1 时时间戳取自系统时间：就绪前输入的帧时间戳为 0，输出后随假时钟增长。
 func TestMuxerModifyStampSystem(t *testing.T) {
 	opt := allOptions()
-	opt.ModifyStamp = ModifyStampSystem
+	opt.ModifyStamp = NewProtocolOption(loadINI(t, "[protocol]\nmodify_stamp=1\n")).ModifyStamp
 	opt.MaxTrack = 1
 	opt.EnableAudio = false
 	r := newRig(t, opt, nil)
@@ -765,7 +765,7 @@ func TestMuxerSetupRecord(t *testing.T) {
 // TestMuxerSetupRecordMP4AsPlayer 开了 mp4_as_player 时，开关 MP4 录制会触发人数检查：停止后无人观看开始计时。
 func TestMuxerSetupRecordMP4AsPlayer(t *testing.T) {
 	opt := allOptions()
-	opt.MP4AsPlayer = true
+	opt.MP4AsPlayer = NewProtocolOption(loadINI(t, "[protocol]\nmp4_as_player=1\n")).MP4AsPlayer
 	r := newRig(t, opt, nil)
 	r.m.SetupRecord(OutputMP4, false, "", 0)
 	if len(r.timers.live()) != 1 {
@@ -817,7 +817,7 @@ func TestMuxerResetTracks(t *testing.T) {
 // TestMuxerPacedSender 开了 paced_sender_ms 后帧先进缓存，定时器触发后按时间戳放出，同时间戳的保持到达顺序。
 func TestMuxerPacedSender(t *testing.T) {
 	opt := allOptions()
-	opt.PacedSenderMS = 30
+	opt.PacedSenderMS = NewProtocolOption(loadINI(t, "[protocol]\npaced_sender_ms=30\n")).PacedSenderMS
 	opt.MaxTrack = 1
 	opt.EnableAudio = false
 	r := newRig(t, opt, nil)

@@ -2,8 +2,10 @@ package rtmpmedia
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 
+	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
 )
@@ -43,10 +45,15 @@ func TestRTCOutput(t *testing.T) {
 	}
 }
 
-// TestRTCOutputDemand 验证按需封包在观众离开后暂停，重置轨道时不留旧源。
+// TestRTCOutputDemand 从配置开启按需封包，验证观众离开后暂停，重置轨道时不留旧源。
 func TestRTCOutputDemand(t *testing.T) {
 	info := testInfo("demand")
-	opt := media.ProtocolOption{EnableRTMP: true, RTMPDemand: true, EnableAudio: true, MaxTrack: 1}
+	cfg := config.New()
+	if _, err := cfg.Update(map[string]string{"protocol.rtmp_demand": "1"}, nil, filepath.Join(t.TempDir(), "config.ini")); err != nil {
+		t.Fatal(err)
+	}
+	opt := media.NewProtocolOption(cfg.Snapshot())
+	opt.MaxTrack = 1
 	if NewRegistry(testConfig()).RTCOutput(info.MediaTuple, opt) != nil {
 		t.Fatal("未接媒体源表时不应创建输出")
 	}

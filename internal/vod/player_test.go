@@ -214,3 +214,36 @@ func TestPlaybackPause(t *testing.T) {
 		t.Fatal("恢复或释放失败")
 	}
 }
+
+// TestConfigRepeat 通过实际点播入口读两秒录像，选择循环播放后应重发第一帧而非结束。
+func TestConfigRepeat(t *testing.T) {
+	reg, streams, opt := playbackEnv(t)
+	cfg := config.New()
+	dir, err := filepath.Abs(filepath.Dir(fixture))
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, app := filepath.Dir(dir), filepath.Base(dir)
+	if _, err := cfg.Update(map[string]string{"protocol.mp4_save_path": filepath.ToSlash(root), "record.appName": app, "record.fileRepeat": "1", "record.sampleMS": "50"}, nil, filepath.Join(t.TempDir(), "config.ini")); err != nil {
+		t.Fatal(err)
+	}
+	info := media.MediaInfo{MediaTuple: opt.MediaTuple, Schema: media.SchemaRTMP}
+	info.App, info.Stream = app, filepath.Base(fixture)
+	if !Demand(t.Context(), cfg, streams, root)(info) {
+		t.Fatal("没有命中录像")
+	}
+	src := reg.FindAny(info.Vhost, info.App, info.Stream)
+	if src == nil {
+		t.Fatal("没有登记录像源")
+	}
+	sub := src.Attachment().(rtmp.Source).Subscribe()
+	defer sub.Close()
+	first := nextKey(t, sub)
+	if !src.SetSpeed(4) {
+		t.Fatal("不能加速点播")
+	}
+	loop := nextKey(t, sub)
+	if !bytes.Equal(first.Payload, loop.Payload) || !src.Close(true) {
+		t.Fatal("未回到首帧或无法关闭")
+	}
+}

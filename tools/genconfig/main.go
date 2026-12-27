@@ -37,7 +37,7 @@ const (
 	// docTitle 是文档开头的说明。
 	docTitle = "# 配置键矩阵\n\n" +
 		"本文件由 `go generate ./internal/config` 生成，键名与默认值来自官方版的真实导出（`testdata/golden/config/defaults.ini`），请勿手改前三列。\n" +
-		"后两列由各功能卡在交付时补写；ZLM-5 收口时逐行核对，空行补卡。\n\n"
+		"后两列由各功能卡在交付时补写。测试引用包含早期的配置读取和布局检查，请结合[逐键复验记录](config-effects.md)判断实际生效范围。\n\n"
 )
 
 // entry 是一个配置键和它的默认值。

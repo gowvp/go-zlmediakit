@@ -1,0 +1,59 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "first-first",
+			"value": [
+				"fmp4",
+				"rtmp",
+				"rtsp"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "second-first",
+			"value": [
+				"fmp4",
+				"rtmp",
+				"rtsp"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "second-second",
+			"value": [
+				"fmp4",
+				"rtmp",
+				"ts"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "third-first",
+			"value": [
+				"fmp4",
+				"rtmp",
+				"rtsp"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "third-second",
+			"value": [
+				"fmp4",
+				"rtmp",
+				"ts"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "third-third",
+			"value": [
+				"rtmp",
+				"rtsp",
+				"ts"
+			]
+		}
+	]
+}
