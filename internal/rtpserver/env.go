@@ -10,6 +10,7 @@ package rtpserver
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/config"
@@ -88,6 +89,9 @@ type Env struct {
 	Sessions *netx.Registry
 	// Clock 为空时用系统时钟；测试传入假时钟。
 	Clock func() time.Time
+
+	// factoryOnce 保护各路首包共用的轨道工厂，单条流的锁只能保护自己的解码器。
+	factoryOnce sync.Once
 }
 
 // now 返回当前时间。
@@ -98,11 +102,13 @@ func (e *Env) now() time.Time {
 	return time.Now()
 }
 
-// factory 返回轨道注册表，没有传入时按需创建一份默认的。
+// factory 让同时到达的首包共用同一份注册表。调用方没有提供时，只初始化一次默认工厂。
 func (e *Env) factory() *media.Factory {
-	if e.Factory == nil {
-		e.Factory = media.NewFactory()
-	}
+	e.factoryOnce.Do(func() {
+		if e.Factory == nil {
+			e.Factory = media.NewFactory()
+		}
+	})
 	return e.Factory
 }
 

@@ -165,6 +165,8 @@ for cat in sorted(by):
 
 ### HOOK 回调
 
+[混合压力对照](docs/mixed-soak.md)覆盖原业务配置、20 路拉流代理、5 路 GB28181、MP4 录像、HLS-fMP4 和 10 个 WebRTC 播放端（测试：`conformance/mixed_soak_test.go`）。
+
 原型联验见 `conformance/owl_hook_test.go` 的 `TestOwl_9WebHooks`。业务 Setup 配置八个回调，测试另行启用 `on_rtp_server_timeout`。用例通过隔离进程和模拟接收端核对推播鉴权、先播后推、录像成片、保活和无人关流。
 
 - [x] HOOK-001 on_flow_report：流量统计上报，WebRTC 保留 ICE 对端并在达标断开时上报，对讲须有下行订阅，固定官方版实测漏报（测试：`conformance/flow_report_test.go`、`conformance/flow_rtc_test.go`、`conformance/webrtc_talk_test.go`、`internal/httplive/flow_test.go`）
