@@ -8,6 +8,7 @@
 |------|------|
 | `h264_aac.mp4` | H.264 + AAC，约 2 秒，320×240 |
 | `h265_aac.mp4` | H.265 + AAC，约 2 秒，320×240 |
+| `h265_videotoolbox_nob.mp4` | Apple VideoToolbox 硬件编码的 H.265 Main 8-bit，320×240、15fps、3 秒、无 B 帧，仅视频 |
 | `g711_alaw.wav` | G.711 A-law 单声道 8kHz，约 2 秒 |
 | `opus_48000.opus` | Opus 单声道 48 kHz、523 Hz 正弦波，2 秒，供 WebRTC 逐包比对 |
 | `h264_320x240_15.h264` | 裸 H.264（Annex-B），320×240、15fps，2 秒，只有开头一个 IDR |
@@ -54,4 +55,15 @@ ffmpeg -y -f lavfi -i testsrc2=duration=1:size=320x240:rate=15 -vf noise=alls=8:
   -pix_fmt yuv420p -x265-params keyint=15:scenecut=0:bframes=0:log-level=error -f hevc h265_noisy_320x240_15.h265
 # G.711 u-law
 ffmpeg -y -f lavfi -i sine=frequency=800:duration=2 -ac 1 -ar 8000 -c:a pcm_mulaw g711_ulaw.wav
+```
+
+
+## HEVC 硬件编码回归样片
+
+在 Apple Silicon 上用实际 VideoToolbox 硬件编码生成，明确禁用软件编码回退。画面为 FFmpeg 合成测试图，不含真实用户素材。在其他平台可直接使用仓库中的固定样片，不需要 Apple 硬件。
+
+```bash
+ffmpeg -v error -f lavfi -i testsrc2=size=320x240:rate=15 -t 3 -pix_fmt yuv420p \
+  -c:v hevc_videotoolbox -allow_sw 0 -realtime 1 -bf 0 -g 15 -b:v 180k -an \
+  -y h265_videotoolbox_nob.mp4
 ```
