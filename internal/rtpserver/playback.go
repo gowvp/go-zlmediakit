@@ -26,6 +26,8 @@ func (o *origin) Tracks(ready bool) []media.Track {
 		switch c := tr.(type) {
 		case *media.H264Track:
 			t.params = [][]byte{slices.Clone(c.SPS()), slices.Clone(c.PPS())}
+		case *media.H265Track:
+			t.params = [][]byte{slices.Clone(c.VPS()), slices.Clone(c.SPS()), slices.Clone(c.PPS())}
 		case *media.AACTrack:
 			t.params = [][]byte{slices.Clone(c.Config())}
 		}
