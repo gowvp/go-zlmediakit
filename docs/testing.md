@@ -135,6 +135,43 @@ ZLM_TARGET=go go test ./conformance/... -count=1 -parallel 4 -timeout 40m -v
 - 录制模式只写金样，不比对；比对模式下金样缺失会失败，并提示录制命令。
 - **失败的用例不写金样**：录制时只要用例已经失败（规则不满足、用例被 `Fatalf` 终止、用例自己的断言失败），就不写金样，已有的金样保持原样，日志里会写明原因。一条观测都没有的用例也算失败。
 
+### 用官方 arm64 镜像复验 M0
+
+官方 amd64 和 Go 版使用默认金样。两个固定官方镜像的构建时间不同，amd64 为 `12:43:58`，arm64 为 `12:51:33`。时间会出现在版本、HTTP 头、404 页面、Hook 和配置里，也会影响配置文件摘要。arm64 对默认金样实测有 177 个用例失败。逐字段核对后，529 处只差构建时间，另有 2 处是配置内容变动后的摘要。两套金样都保留实际输出，比较规则不变。
+
+官方 arm64 的 [M0 清单](../testdata/golden/oracle-arm64/m0/TESTS) 有 180 个叶子用例。`TestStatisticLifecycle` 和 `TestStatisticUDPServerRule` 直接检查结果，其余 178 个用例各有一份[金样](../testdata/golden/oracle-arm64/m0/SHA256SUMS)。测试台不会自动切换金样。在仓库根目录用 Bash 执行下面的命令。需要 Docker、FFmpeg、ffprobe 和 shasum。每次在当前提交的新副本里运行，移走默认目录，避免漏件时读到其他架构的文件。
+
+```bash
+(
+set -euo pipefail
+host_tmp=${TMPDIR:-/tmp}
+export ZLM_REF_DIR=${ZLM_REF_DIR:-$PWD/../go-zlmediakit-ref}
+mkdir -p tmp
+work=$(mktemp -d "$PWD/tmp/m0-arm64.XXXXXX")
+printf 'M0 复验目录 %s\n' "$work"
+git archive HEAD | tar -x -C "$work"
+cd "$work"
+samples=testdata/golden/oracle-arm64/m0
+mv testdata/golden/conformance default-conformance
+mv testdata/golden/apidiff default-apidiff
+cp -R "$samples/conformance" "$samples/apidiff" testdata/golden/
+(cd testdata/golden && shasum -a 256 -c oracle-arm64/m0/SHA256SUMS)
+pattern=$(sed 's,/,$/^,g;s/^/^/;s/$/$/' "$samples/TESTS" | paste -sd '|' -)
+GOFLAGS=-p=1 GOMAXPROCS=2 ZLM_TARGET=oracle ZLM_ORACLE_PLATFORM=linux/arm64 ZLM_RECORD=0 \
+  ZLM_REQUIRE_DOCKER=1 ZLM_CONFORMANCE_LOCK_DIR="${host_tmp%/}/go-zlm-conformance-port-lock" \
+  go test -count=1 -p 1 -parallel 1 -timeout 50m -v ./conformance -run "$pattern" | tee m0.log
+awk '$1=="---" && $2=="PASS:" {
+  passed[$3]=1
+  if (sub("/[^/]+$", "", $3)) parent[$3]=1
+}
+END { for (name in passed) if (!(name in parent)) print name }' m0.log |
+  LC_ALL=C sort > leaves
+diff -u "$samples/TESTS" leaves
+)
+```
+
+更新金样时，每轮都从新副本开始。移走默认目录后，跳过复制和校验步骤，将 `ZLM_RECORD` 设为 `1`。连续录制三次，各核对 180 个用例通过、178 份金样全部写出。在每个副本的 `testdata/golden` 下运行 `shasum -a 256 apidiff/*.json conformance/*.json | LC_ALL=C sort -k 2`。三轮的文件名、摘要和原文逐份一致后，更新 arm64 专用目录里的实件和清单，再按上面的命令用新副本比对三次。
+
 ## 外部地址模式（attach / dual）
 
 测试台默认自己启动服务（`go` 起 Go 版，`oracle` 起 Docker 官方版）。另两种模式连的是**已经在运行**的服务，测试台不启停它：

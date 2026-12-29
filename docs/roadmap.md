@@ -45,6 +45,8 @@ M5 的 12 项 ★ 都有测试路径。还剩两个未勾的编号。CFG-030 写
 
 ## M0 详细说明
 
+M0 原有 70 项。官方版没有 `http.forbid_ip_range`，因此移除了 CFG-032，现有 69 项。Go 版能解析 `--affinity`（CLI-008），但不会把线程绑定到 CPU 核心，SYS-003 仍未勾选。详见 [功能清单](../CHANGELOG.md)和[已知差异](deviations.md)。
+
 实现与官方版一致的配置加载：`config.ini` 共 **184** 个键（含 `api.secret`）；`getServerConfig` 返回 **183** 个键（不含 `api.secret`）。启动时若 `api.secret` 为默认值则替换为随机 32 位字符串并写回配置文件（CFG-017、CFG-018）。
 
 ## M4 验收范围

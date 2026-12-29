@@ -70,7 +70,7 @@ func TestParseDefaults(t *testing.T) {
 	}
 }
 
-// TestParseForms 覆盖 getopt_long 认可的各种写法，以及非法取值的处理。
+// TestParseForms 覆盖不同参数写法与非法取值，用非默认值检查日志切片数量和容量有没有读错。
 func TestParseForms(t *testing.T) {
 	tests := []struct {
 		name string
@@ -94,6 +94,8 @@ func TestParseForms(t *testing.T) {
 		{"threads为0", []string{"-t", "0"}, func(o Options) any { return o.Threads }, 0},
 		{"affinity为0", []string{"--affinity=0"}, func(o Options) any { return o.Affinity }, false},
 		{"配置路径", []string{"-c", "/x/y.ini"}, func(o Options) any { return o.Config }, "/x/y.ini"},
+		{"日志切片个数", []string{"--log-slice=7"}, func(o Options) any { return o.LogSlice }, 7},
+		{"日志切片容量", []string{"--log-size", "32"}, func(o Options) any { return o.LogSizeMB }, 32},
 		{"日志目录", []string{"--log-dir", "/tmp/l/"}, func(o Options) any { return o.LogDir }, "/tmp/l/"},
 		{"单个连字符是非选项", []string{"-", "-m", "3"}, func(o Options) any { return o.MaxDay }, 3},
 	}
