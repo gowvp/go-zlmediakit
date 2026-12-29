@@ -57,8 +57,19 @@ func previewProxy(t *testing.T, c *harness.Case) func() {
 	t.Helper()
 	s := c.Server()
 	camera := browserPublish(t, s, "camerartmp", false)
+	remove := addPreviewProxy(t, c, "rtmp://127.0.0.1:{{rtmp.port}}/live/camerartmp")
+	return func() {
+		remove()
+		camera()
+	}
+}
+
+// addPreviewProxy 只切换源协议，保留客户端相同的代理参数、上线与清理检查。
+func addPreviewProxy(t *testing.T, c *harness.Case, source string) func() {
+	t.Helper()
+	s := c.Server()
 	args := map[string]any{
-		"app": "live", "stream": previewStream, "vhost": "__defaultVhost__", "url": "rtmp://127.0.0.1:{{rtmp.port}}/live/camerartmp",
+		"app": "live", "stream": previewStream, "vhost": "__defaultVhost__", "url": source,
 		"retry_count": 3, "rtp_type": 0, "timeout_sec": 10, "enable_hls_fmp4": true, "enable_audio": true, "enable_rtsp": true, "enable_rtmp": true, "add_mute_audio": true, "auto_close": true,
 	}
 	owlCheck(t, c, owlPost(t, "addStreamProxy", args))
@@ -67,7 +78,6 @@ func previewProxy(t *testing.T, c *harness.Case) func() {
 		owlCheck(t, c, owlPost(t, "delStreamProxy", map[string]any{"key": "__defaultVhost__/live/" + previewStream}))
 		codecOnline(t, s, previewStream, false)
 		codecOnline(t, s, "camerartmp", true)
-		camera()
 	}
 }
 
@@ -113,6 +123,18 @@ func TestWebRTCPreview(t *testing.T) {
 	harness.RequireFFmpeg(t)
 	c := previewSetup(t)
 	stop := previewProxy(t, c)
+	b := previewBrowser(t, c)
+	b.eval(t, `document.querySelector('button[onclick="start()"]').click()`, nil)
+	previewFrames(t, c, b)
+	previewPicture(t, b)
+	b.capture(t, c.Server().Target().String()+"-preview")
+	stopPreview(t, b)
+	stop()
+}
+
+// previewBrowser 使用服务自带的页面和 SDK，让单切片和多切片经过相同的浏览器入口。
+func previewBrowser(t *testing.T, c *harness.Case) *rtcChrome {
+	t.Helper()
 	b := openChrome(t)
 	b.call(t, "Emulation.setDeviceMetricsOverride", map[string]any{"width": 1440, "height": 900, "deviceScaleFactor": 2, "mobile": false})
 	// 只屏蔽外部调试工具，页面和 RTC SDK 都由本轮 MediaServer 提供。
@@ -124,16 +146,17 @@ func TestWebRTCPreview(t *testing.T) {
 		b.eval(t, `document.title==='ZLM RTC demo' && typeof window.ZLMRTCClient?.Endpoint==='function' && document.querySelector('#streamUrl')?.value.endsWith('/index/api/webrtc?app=live&stream=preview13&type=play')`, &ok)
 		return ok
 	})
-	b.eval(t, `document.querySelector('button[onclick="start()"]').click()`, nil)
-	previewFrames(t, c, b)
-	previewPicture(t, b)
-	b.capture(t, c.Server().Target().String()+"-preview")
+	return b
+}
+
+// stopPreview 检查停止按钮确实释放了播放对象，重连时不能沿用上一次的画面。
+func stopPreview(t *testing.T, b *rtcChrome) {
+	t.Helper()
 	var stopped bool
 	b.eval(t, `(()=>{document.querySelector('button[onclick="stop()"]').click();return !player && !document.getElementById("video").srcObject})()`, &stopped)
 	if !stopped {
 		t.Fatal("停止后页面仍在播放")
 	}
-	stop()
 }
 
 // previewPicture 读取 testsrc2 下半部分横向色条，至少要有红、蓝两个区域，防止解码器填充绿屏也算通过。

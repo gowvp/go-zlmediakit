@@ -25,6 +25,8 @@ import (
 )
 
 const (
+	// sliceQuietTime 给同一张图像的连续切片留出到达时间。没有后续切片时，单片和尾帧也会及时发出。
+	sliceQuietTime = 10 * time.Millisecond
 	// idleFallback 沿用 WebRtcTransport 对零超时的回退值。
 	idleFallback = 5 * time.Second
 	// icePasswordLength 与官方版生成的单次播放密码长度相同。
@@ -351,8 +353,15 @@ func (p *player) play(timer *time.Timer) {
 	if p.talk != nil {
 		mic, deviceDone = p.talk.frames, p.talk.deviceDone
 	}
+	var tail <-chan time.Time
+	var deadline *time.Timer
 	for _, out := range p.outputs {
 		go p.receiveReports(out.sender)
+		if out.flushH264 != nil && deadline == nil {
+			deadline = time.NewTimer(sliceQuietTime)
+			deadline.Stop()
+			defer deadline.Stop()
+		}
 	}
 	timer.Reset(p.timeout)
 	for {
@@ -367,24 +376,48 @@ func (p *player) play(timer *time.Timer) {
 			return
 		case <-kicked:
 			// 官方版踢掉观看者只结束观看会话，不断开 DTLS 和 ICE；这里停止下行，连接留给对端或超时去结束。
-			down, kicked = nil, nil
+			down, kicked, tail = nil, nil, nil
 		case f := <-mic:
 			if !p.talk.sender.InputFrame(f) {
 				return
 			}
 			timer.Reset(p.timeout)
-		case item, ok := <-down:
-			if !ok {
+		case <-tail:
+			tail = nil
+			if !p.flushSlices() {
 				return
 			}
+		case item, ok := <-down:
+			if !ok {
+				p.flushSlices()
+				return
+			}
+			f := item.Data.Value()
 			for _, out := range p.outputs {
-				if err := out.write(item.Data.Value()); err != nil {
+				if err := out.write(f); err != nil {
 					slog.Debug("WebRTC 发送中断", "err", err)
 					return
+				}
+				if out.flushH264 != nil && f.Codec == out.codec && f.TrackIndex() == out.index {
+					deadline.Reset(sliceQuietTime)
+					tail = deadline.C
 				}
 			}
 		}
 	}
+}
+
+// flushSlices 在播放循环里串行发送剩余切片，避免定时器并发改写打包器和序号。
+func (p *player) flushSlices() bool {
+	for _, out := range p.outputs {
+		if out.flushH264 != nil {
+			if err := out.writePackets(out.flushH264()); err != nil {
+				slog.Debug("WebRTC 末片发送中断", "err", err)
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // receiveReports 读取并交给 pion 的拦截器处理 RTCP，合并同一时刻的多个续期通知。

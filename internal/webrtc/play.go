@@ -41,6 +41,7 @@ type playTrack struct {
 	rids                   []string
 	waitKey                bool
 	armed                  bool
+	playback               bool // 只给响应播放请求的轨道修正切片边界，主动推流沿用源打包顺序。
 	lowLatency             bool
 	otherStamp, videoStamp uint64
 	pending                []*rtp.Packet
@@ -60,6 +61,7 @@ type playTrack struct {
 	sender                 *pion.RTPSender
 	local                  *pion.TrackLocalStaticRTP
 	encode                 func(media.Frame) []*rtp.Packet
+	flushH264              func() []*rtp.Packet // 只有低延迟 H264 播放需要在短暂无新切片时发出末片。
 }
 
 // negotiate 保留 pion 的 ICE 凭据、证书和 SSRC，响应只调整官方版对外公布的描述。
@@ -168,7 +170,7 @@ func (p *player) localAnswer() (*sdp.SessionDescription, error) {
 
 // chooseTrack 按真实来源选择编码，只有未匹配的媒体段才用配置偏好生成 inactive 应答。
 func chooseTrack(offer *sdp.SessionDescription, md *sdp.MediaDescription, tracks []media.Track, cfg Settings) *playTrack {
-	out := &playTrack{}
+	out := &playTrack{playback: true}
 	kind := media.TrackTypeByName(md.MediaName.Media)
 	known := false
 	for _, t := range tracks {
@@ -261,7 +263,7 @@ func (tr *playTrack) packetizer(snap *config.Snapshot) error {
 	var pay pionrtp.Payloader
 	switch tr.codec {
 	case media.CodecH264:
-		tr.encode = rtp.NewH264Encoder(maker, opts).Input
+		tr.h264Packetizer(maker, opts)
 	case media.CodecH265:
 		tr.encode = rtp.NewH265Encoder(maker, opts).Input
 	case media.CodecG711A, media.CodecG711U:
@@ -290,6 +292,25 @@ func (tr *playTrack) packetizer(snap *config.Snapshot) error {
 	return nil
 }
 
+// h264Packetizer 复用按时间戳判断末片的打包器。固定官方版在低延迟下每片都置 Marker，Chrome 只显示第一片。
+// WebRTC 低延迟播放还要识别同时间戳的新图像，不能把两个首片合并。独立 RTSP 保留原有打包行为。
+func (tr *playTrack) h264Packetizer(maker *rtp.Maker, opts rtp.VideoOptions) {
+	if !tr.playback || !opts.LowLatency {
+		tr.encode = rtp.NewH264Encoder(maker, opts).Input
+		return
+	}
+	opts.LowLatency = false
+	enc := rtp.NewH264Encoder(maker, opts)
+	tr.flushH264 = enc.Flush
+	tr.encode = func(f media.Frame) []*rtp.Packet {
+		if f.Decodable() || f.IsConfig() {
+			out := enc.Flush()
+			return append(out, enc.Input(f)...)
+		}
+		return enc.Input(f)
+	}
+}
+
 // write 每个输入帧只交给对应的轨道，按分片顺序发送，写失败时退出这一条会话。
 func (tr *playTrack) write(f media.Frame) error {
 	if f.Codec != tr.codec || f.TrackIndex() != tr.index {
@@ -312,7 +333,12 @@ func (tr *playTrack) write(f media.Frame) error {
 	if !tr.started && f.IsConfig() && len(tr.configFrames) < maxConfig {
 		tr.configFrames = append(tr.configFrames, f.Payload())
 	}
-	for _, pkt := range tr.encode(f) {
+	return tr.writePackets(tr.encode(f))
+}
+
+// writePackets 逐包沿用当前轨道的合批和发送策略，定时发出的末片也走同一条路径。
+func (tr *playTrack) writePackets(packets []*rtp.Packet) error {
+	for _, pkt := range packets {
 		for _, part := range tr.batch(pkt) {
 			if err := tr.send(part); err != nil {
 				return err
