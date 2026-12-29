@@ -182,8 +182,20 @@ func TestProcessPSHistoryUDP(t *testing.T) {
 	if err := feed(p, true, psPackets(t, 1, 30)); err != nil {
 		t.Fatal(err)
 	}
-	if (&origin{p: p}).SupportsPSColdReplay() {
+	o := &origin{p: p}
+	if o.SupportsPSColdReplay() || o.CanReplayPSHistory() {
 		t.Fatal("UDP 不应开启 TCP 专用历史回放")
+	}
+	if !o.SupportsPSRTSPZeroStamp() {
+		t.Fatal("完整UDP PS应提供已确认首时戳资格")
+	}
+	// An actual invalid RTP datagram invalidates the observed clock,
+	// independently of UDP's already-denied replay capability.
+	if err := p.InputRTP(true, testSock, []byte{0x80, 96}); err == nil {
+		t.Fatal("畸形RTP未拒绝")
+	}
+	if o.SupportsPSRTSPZeroStamp() || o.SupportsPSColdReplay() {
+		t.Fatal("损坏PS不得新增零时戳修正")
 	}
 }
 

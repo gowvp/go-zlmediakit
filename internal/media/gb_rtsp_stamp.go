@@ -1,6 +1,6 @@
 package media
 
-// gbRTSPZeroStamp 仅修正GB TCP派生RTSP的首个真实零值被旧修正器折叠的增量。
+// gbRTSPZeroStamp 仅修正GB PS 派生 RTSP的首个真实零值被旧修正器折叠的增量。
 // 一旦判断完毕只保留固定原始增量，后续跳变与回退仍由原修正器处理。
 type gbRTSPZeroStamp struct {
 	seen, decided        bool
@@ -31,8 +31,8 @@ func (s *gbRTSPZeroStamp) observe(raw, revised uint64) uint64 {
 // gbRTSPStampOffset 在每条源轨道独立记录真实零起点；资格丢失后不新增修正，已生效的时轴不回退。
 func (m *Muxer) gbRTSPStampOffset(index int, raw, revised uint64) uint64 {
 	o := m.Origin()
-	ps, ok := o.(interface{ SupportsPSColdReplay() bool })
-	supported := ok && ps.SupportsPSColdReplay()
+	ps, ok := o.(interface{ SupportsPSRTSPZeroStamp() bool })
+	supported := ok && ps.SupportsPSRTSPZeroStamp()
 	m.stampMu.Lock()
 	defer m.stampMu.Unlock()
 	s, exists := m.gbRTSPStamps[index]

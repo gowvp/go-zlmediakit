@@ -220,8 +220,8 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 		p.info.Protocol = "tcp"
 		if udp {
 			p.info.Protocol = "udp"
-			// UDP 沿用原按需行为，本轮只对可靠 TCP 的 PS 历史回放。
-			p.psHistory.block()
+			// UDP 不开启冷历史，但独立验证 PS 时间戳的首零点。
+			p.psHistory.disableReplay()
 		}
 		p.gb = newGBProcess(p.info.Stream, p, p.env.factory(), p.cfg, p.env.now, &p.psHistory)
 	}
