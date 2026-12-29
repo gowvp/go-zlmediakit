@@ -332,6 +332,7 @@ func (p *player) run() {
 // play 在握手后按协商方向收发，收到对端反馈或话筒数据才延长会话。
 // 允许超长：同一个循环串行处理两个方向，确保取消或设备下线后统一回收连接。
 func (p *player) play(timer *time.Timer) {
+	var replay replayPacer
 	var down <-chan ring.Item[media.FrameRef]
 	var kicked <-chan struct{}
 	if len(p.outputs) > 0 {
@@ -341,6 +342,12 @@ func (p *player) play(timer *time.Timer) {
 		}
 		defer sub.Close()
 		down = sub.C()
+		for _, out := range p.outputs {
+			if p.talk == nil && out.codec == media.CodecH264 {
+				replay = replayPacer{left: sub.ReplayLen(), index: out.index}
+				break
+			}
+		}
 		defer p.listViewer()()
 		kicked = p.kicked
 		// 官方对讲只给下行读者上报。纯话筒和订阅失败的会话不保留上报地址。
@@ -393,6 +400,10 @@ func (p *player) play(timer *time.Timer) {
 				return
 			}
 			f := item.Data.Value()
+			if replay.left > 0 && !replay.wait(p.ctx, kicked, f) {
+				down, kicked, tail = nil, nil, nil
+				continue
+			}
 			for _, out := range p.outputs {
 				if err := out.write(f); err != nil {
 					slog.Debug("WebRTC 发送中断", "err", err)

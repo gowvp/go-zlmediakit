@@ -1,0 +1,38 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "Cache-after",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				45,
+				1
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "Cache-middle",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				135,
+				3
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "Cache-before",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				225,
+				5
+			]
+		}
+	]
+}

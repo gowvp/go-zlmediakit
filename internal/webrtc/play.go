@@ -49,6 +49,8 @@ type playTrack struct {
 	mergeMS                uint64
 	configFrames           [][]byte
 	started                bool
+	firstIDRSeen           bool // SPS、PPS 后的 P 帧可能带兼容关键帧标记，这里只接受真正的 IDR。
+	flushFirstIDR          bool // 已经先发过其他画面时，首个 IDR 收齐后直接出包。
 	nextAudio              uint32
 	index                  int // 协商选中的源轨道，防止相同编码的其他帧进入会话。
 	codec                  media.CodecID
@@ -333,7 +335,15 @@ func (tr *playTrack) write(f media.Frame) error {
 	if !tr.started && f.IsConfig() && len(tr.configFrames) < maxConfig {
 		tr.configFrames = append(tr.configFrames, f.Payload())
 	}
-	return tr.writePackets(tr.encode(f))
+	if err := tr.writePackets(tr.encode(f)); err != nil {
+		return err
+	}
+	// 编码器输出的可能是上一个 NAL，必须等它发完才标记新进入的 IDR。
+	if !tr.firstIDRSeen && tr.playback && tr.codec == media.CodecH264 && !tr.lowLatency && !tr.immediate && tr.mergeMS == 0 && f.IsRandomAccess() {
+		tr.firstIDRSeen = true
+		tr.flushFirstIDR = tr.started
+	}
+	return nil
 }
 
 // writePackets 逐包沿用当前轨道的合批和发送策略，定时发出的末片也走同一条路径。
@@ -362,6 +372,15 @@ func (tr *playTrack) batch(pkt *rtp.Packet) []*rtp.Packet {
 		}
 	}
 	tr.pending = append(tr.pending, pkt)
+	// 默认 H264 打包器收到下一幅画面才给上一幅加 Marker。冷接先发过 P 帧时，
+	// 官方直通此时已发完首个 IDR，再等一次时间戳变化会多花一个帧周期。
+	if tr.flushFirstIDR && pkt.Mark() {
+		tr.flushFirstIDR = false
+		if tr.pending[0].KeyStart {
+			ready = append(ready, tr.pending...)
+			tr.pending = nil
+		}
+	}
 	return ready
 }
 

@@ -1,0 +1,38 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "Cold-after",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				45,
+				1
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "Cold-middle",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				45,
+				1
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "Cold-before",
+			"value": [
+				"video/H264",
+				320,
+				240,
+				45,
+				1
+			]
+		}
+	]
+}
