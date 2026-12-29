@@ -102,7 +102,7 @@ for cat in sorted(by):
 - [x] API-010 关闭 RTP 收流服务 (/index/api/closeRtpServer) ★（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`、`conformance/owl_media_test.go`）
 - [x] API-011 连接远端 RTP 服务 (/index/api/connectRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-012 删除 WebRTC 会话 (/index/api/delete_webrtc)（测试：`conformance/webrtc_disconnect_test.go`、`conformance/whip_test.go`）
-- [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`）
+- [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`、`conformance/m5_test.go`）
 - [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
 - [x] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-016 删除拉流代理 (/index/api/delStreamProxy)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
@@ -120,7 +120,7 @@ for cat in sorted(by):
 - [x] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
-- [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`、`conformance/snap_source_test.go`、`conformance/owl_media_test.go`）
+- [x] API-031 获取实时截图 (/index/api/getSnap) ★（测试：`conformance/snap_test.go`、`internal/webapi/snap_api_test.go`、`conformance/snap_source_test.go`、`conformance/owl_media_test.go`、`conformance/m5_test.go`）
 - [x] API-032 获取统计信息 (/index/api/getStatistic)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/statistic_test.go`）
 - [x] API-033 获取线程负载 (/index/api/getThreadsLoad)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
 - [x] API-034 获取 WebRTC 代理播放器信息 (/index/api/getWebrtcProxyPlayerInfo)（测试：`conformance/webrtc_proxy_info_test.go`、`conformance/webrtc_advanced_test.go`、`conformance/webrtc_p2p_test.go`、`conformance/webrtc_proxy_pending_test.go`）
@@ -150,12 +150,12 @@ for cat in sorted(by):
 - [x] API-058 设置录制回放倍速 (/index/api/setRecordSpeed)（测试：`conformance/mp4_vod_test.go`、`internal/vod/player_test.go`）
 - [x] API-059 设置服务器配置 (/index/api/setServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`、`conformance/config_effects_test.go`、`conformance/config_charset_test.go`）
 - [x] API-060 设置拉流代理播放倍速 (/index/api/setStreamSpeed)（测试：`conformance/proxy_remote_test.go`、`conformance/stream_proxy_test.go`）
-- [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
+- [x] API-061 开始录制 (/index/api/startRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`、`conformance/m5_test.go`）
 - [x] API-062 开始录制任务 (/index/api/startRecordTask)（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_task_test.go`、`internal/record/task_test.go`）
 - [x] API-063 开始主动发送 RTP (/index/api/startSendRtp)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`、`conformance/rtp_sender_limit_test.go`）
 - [x] API-064 开始被动发送 RTP (/index/api/startSendRtpPassive)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_rtcp_test.go`）
 - [x] API-065 开始语音对讲 RTP 发送 (/index/api/startSendRtpTalk)（支持 from_mp4 按需加载本地录像）（测试：`conformance/rtp_sender_vod_test.go`、`conformance/rtp_sender_media_test.go`、`conformance/apidiff_test.go`、`conformance/rtp_sender_talk_close_test.go`）
-- [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`）
+- [x] API-066 停止录制 (/index/api/stopRecord) ★（测试：`conformance/record_api_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_live_test.go`、`conformance/owl_media_test.go`、`conformance/m5_test.go`）
 - [x] API-067 停止发送 RTP (/index/api/stopSendRtp)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-068 更新 RTP 服务 SSRC (/index/api/updateRtpServerSSRC)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-069 获取版本信息 (/index/api/version)（测试：`conformance/apidiff_inproc_test.go`）
@@ -173,7 +173,7 @@ for cat in sorted(by):
 - [x] HOOK-002 on_http_access：HTTP 文件访问鉴权（测试：`conformance/static_test.go`、`internal/httpfile/httpfile_test.go`）
 - [x] HOOK-003 on_play：播放鉴权与业务 ★（测试：`conformance/rtmp_test.go`）
 - [x] HOOK-004 on_publish：推流鉴权与业务 ★（测试：`conformance/rtmp_test.go`、`conformance/rtmp_replace_test.go`、`conformance/rtmp_mixed_conflict_test.go`、`conformance/rtmp_audio_policy_test.go`）
-- [x] HOOK-005 on_record_mp4：MP4 录制完成 ★（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`）
+- [x] HOOK-005 on_record_mp4：MP4 录制完成 ★（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/m5_test.go`）
 - [x] HOOK-006 on_record_ts：HLS 切片完成（测试：`internal/hook/record_test.go`、`conformance/hls_test.go`）
 - [x] HOOK-007 on_rtp_server_timeout：RTP 收流超时 ★（测试：`internal/hook/media_test.go`、`conformance/rtp_server_test.go`）
 - [x] HOOK-008 on_rtsp_auth：RTSP 专属鉴权（测试：`internal/hook/media_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
@@ -222,7 +222,7 @@ for cat in sorted(by):
 - [x] PROTO-025 enhanced RTMP VP8/VP9（测试：`conformance/rtmp_codecs_test.go`、`conformance/rtmp_codec_variants_test.go`）
 - [x] PROTO-026 enhanced RTMP OPUS（测试：`internal/rtmpmedia/replay_test.go`）
 - [x] PROTO-027 HLS MPEG-TS 切片生成（测试：`internal/hls/tsmux_test.go`、`internal/hls/maker_test.go`、`conformance/hls_test.go`）
-- [x] PROTO-028 HLS fMP4 切片生成 ★，支持 `hls.fmp4SegExt` 和同源 DASH 清单 `dash.mpd`（测试：`conformance/live_containers_test.go`、`conformance/dash_test.go`、`internal/hls/dash_test.go`、`internal/httpfile/dash_test.go`）
+- [x] PROTO-028 HLS fMP4 切片生成 ★，支持 `hls.fmp4SegExt` 和同源 DASH 清单 `dash.mpd`（测试：`conformance/live_containers_test.go`、`conformance/dash_test.go`、`internal/hls/dash_test.go`、`internal/httpfile/dash_test.go`、`conformance/m5_test.go`）
 - [x] PROTO-029 HLS Cookie 长连接与统计（测试：`internal/httpfile/hls_test.go`、`internal/hls/player_test.go`、`internal/httpcookie/cookie_test.go`、`conformance/hls_test.go`）
 - [x] PROTO-030 HLS 播放器拉流转协议（测试：`conformance/protocol_convert_test.go`、`internal/hlsplayer/coverage_live_test.go`）
 - [x] PROTO-031 HLS programDateTime 标签（测试：`internal/hls/maker_test.go`、`conformance/hls_test.go`）
@@ -287,7 +287,7 @@ for cat in sorted(by):
 
 ### REC 录制与点播
 
-- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4，纯视频推流开启 `protocol.add_mute_audio` 时连续录像和事件录像带静音 AAC 音轨（[录制与播放边界](docs/record-matrix.md)）（测试：`conformance/mp4write_test.go`、`conformance/mp4write_ext_test.go`、`conformance/mp2v_bframes_test.go`、`conformance/record_matrix_test.go`、`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`conformance/record_mute_test.go`、`internal/record/recorder_test.go`、`internal/media/sink_test.go`）
+- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4，纯视频推流开启 `protocol.add_mute_audio` 时连续录像和事件录像带静音 AAC 音轨（[录制与播放边界](docs/record-matrix.md)）（测试：`conformance/mp4write_test.go`、`conformance/mp4write_ext_test.go`、`conformance/mp2v_bframes_test.go`、`conformance/record_matrix_test.go`、`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`conformance/record_mute_test.go`、`internal/record/recorder_test.go`、`internal/media/sink_test.go`、`conformance/m5_test.go`）
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）
@@ -327,7 +327,7 @@ for cat in sorted(by):
 - [x] RTP-005 RTP TS/ES 推流接入（测试：`internal/rtpserver/process_test.go`）
 - [x] RTP-006 RTP ehome 推流（测试：`internal/rtpserver/splitter_test.go`）
 - [x] RTP-007 RTP 收流 SSRC 过滤 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
-- [x] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★（测试：`conformance/rtp_play_test.go`、`internal/rtpserver/playback_test.go`、`conformance/rtp_gb_hevc_play_test.go`、`conformance/hevc_playback_test.go`）
+- [x] RTP-008 RTP 转 RTSP/RTMP/HLS/FLV ★（测试：`conformance/rtp_play_test.go`、`internal/rtpserver/playback_test.go`、`conformance/rtp_gb_hevc_play_test.go`、`conformance/hevc_playback_test.go`、`conformance/m5_test.go`）
 - [x] RTP-009 openRtpServer 收流端口 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-010 closeRtpServer 关闭收流 ★（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）
 - [x] RTP-011 openRtpServerMultiplex 端口复用（测试：`internal/rtpserver/server_test.go`、`conformance/rtp_server_test.go`）

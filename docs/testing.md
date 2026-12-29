@@ -37,6 +37,19 @@ GOFLAGS=-race ZLM_TARGET=go ZLM_COVER_DIR="$PWD/tmp/cov/bb" go test -count=1 -v 
 go test -count=1 -skip '^TestRepo_crossBuild$' ./tools/repoguard ./conformance/harness
 ```
 
+## 十路录像和十路 HLS 同时播放
+
+在 macOS 或 Linux 的仓库根目录执行，依赖 Go、Python 3、FFmpeg 和 ffprobe。使用单独的压测时段，保留测试台默认的宿主端口锁。只运行本地 Go 隔离服务，不访问已有实例。两次命令分别构建普通进程和竞态进程。
+
+```bash
+ZLM_TARGET=go ZLM_RECORD=0 ZLM_MIXED=soak GOFLAGS=-tags=zlmsoak go test -p 1 -parallel 1 -count=1 -v -timeout 5m ./conformance -run '^TestM5RecordSoak$'
+ZLM_TARGET=go ZLM_RECORD=0 ZLM_MIXED=race GOFLAGS='-tags=zlmsoak -race' GORACE=halt_on_error=1 go test -p 1 -parallel 1 -count=1 -v -timeout 5m ./conformance -run '^TestM5RecordSoak$'
+```
+
+[测试](../conformance/m5_soak_test.go)循环推送[双轨样片](../testdata/media/h264_aac_nob.mp4)。十路 HLS 都解出音视频后开始共同计时，每十秒检查十路录像状态和两轨帧数。持续一分钟后停止录像。播放器各解码 75 秒后正常退出，随后停止推流并确认媒体列表为空。逐个核对回调、文件大小、完整解码和时长，先用错误密钥确认录像仍可播放，再授权删除。下一路的录像必须仍能独立播放。
+
+[采样脚本](../conformance/testdata/m5_stats.py)只测服务 PID。CPU 按单核占比计算，RSS 峰值取自起点和六次窗口采样。进程写盘量取 macOS 的 `ri_diskio_byteswritten` 或 Linux 的 `write_bytes` 增量，包括切片和日志。该结果不能用于推断最大容量。
+
 ## 发布前全量检查
 
 本批次全部合入后，对最终候选提交统一执行一次。CI 通过 `workflow_dispatch` 手动启动三平台全量和 Linux 官方版对照，不执行发布。

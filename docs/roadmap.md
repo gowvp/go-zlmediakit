@@ -32,6 +32,10 @@
 | M8 | 26 / 28 |
 | 合计 | 317 / 333 |
 
+M5 的 12 项 ★ 都有测试路径。还剩两个未勾的编号。CFG-030 写的 `record.filePath` 不在官方默认配置里，实际路径由 `protocol.mp4_save_path` 或 `startRecord` 的 `customized_path` 指定。REC-005 的 FLV 录像只找到 C API 和测试程序入口，官方 MediaServer 的 `startRecord` 只接受 0 到 4，传 5 会失败。这两项保留原编号和未勾选状态。[录制与播放边界](record-matrix.md)列出官方接口的返回值和 24 个录制样本的测试入口。
+
+[M5 联调测试](../conformance/m5_test.go)用同一段国标流检查四路播放的连续画面，再用代理流检查录像、截图、HLS-fMP4、删除权限和跨流隔离。两种官方镜像的 `Server` 头包含不同的编译时间，分别录制金样。Go 版使用默认的 amd64 金样。
+
 ## 归属规则
 
 - CHANGELOG 功能清单共 333 项；每个编号恰好归属 M0–M6、M8 中的一个里程碑。M7 不独占编号，它是对全部 ★ 项的联调验收。
