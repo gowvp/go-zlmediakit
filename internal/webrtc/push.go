@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -56,6 +57,8 @@ func (m *Manager) releasePush(req PublishRequest) {
 
 // publisher 在会话协程串行处理音视频帧，轨道读取协程不直接操作注册表。
 type publisher struct {
+	// 独立数据段没有音视频帧，只有通道收到消息时才续期。
+	dataOnly  bool
 	manager   *Manager
 	pc        *pion.PeerConnection
 	videoSSRC atomic.Uint32
@@ -87,6 +90,7 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 	pub := p.push
 	pub.snap, pub.cancel, pub.pc = snap, p.cancel, p.pc
 	pub.rembBitRate = new(cfg.RembBitRate)
+	pub.dataOnly = bundleOnlyData(offer)
 	raw, err := offer.Marshal()
 	if err != nil {
 		return "", "", errors.New(invalidOrigin)
@@ -109,7 +113,7 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 		active = active || tr.active
 		pub.plans = append(pub.plans, tr)
 	}
-	if !active {
+	if !active && !pub.dataOnly {
 		return "", "", errors.New(noActiveMedia)
 	}
 	// 官方只在直通时把应答里协商的描述当作 RTSP 描述；关闭直通后描述由复用器按轨道生成，负载类型和参数都不同。
@@ -118,6 +122,25 @@ func (p *player) negotiatePush(offer *sdp.SessionDescription, ip string, cfg Set
 		pub.rawMids = pub.announcedMids(offer)
 	}
 	return renderAnswer(offer, local, pub.plans, ip, cfg)
+}
+
+// bundleOnlyData 只放行独立的零端口 BUNDLE 数据通道。上游启用 SCTP 时接受该段，固定镜像不带 SCTP。
+// Pion 协商成功后公开实际监听端口；不把 application 注册成音视频轨道，也不改变普通推流的校验。
+func bundleOnlyData(offer *sdp.SessionDescription) bool {
+	if len(offer.MediaDescriptions) != 1 {
+		return false
+	}
+	md := offer.MediaDescriptions[0]
+	m := md.MediaName
+	if m.Media != "application" || m.Port.Value != 0 || !slices.Equal(m.Protos, []string{"UDP", "DTLS", "SCTP"}) ||
+		!slices.Equal(m.Formats, []string{"webrtc-datachannel"}) || !hasAttr(md.Attributes, "bundle-only") || hasAttr(md.Attributes, "inactive") {
+		return false
+	}
+	mid, hasMid := md.Attribute("mid")
+	group, hasGroup := offer.Attribute("group")
+	raw, hasPort := md.Attribute("sctp-port")
+	port, err := strconv.ParseUint(raw, 10, 16)
+	return hasMid && hasGroup && hasPort && err == nil && port != 0 && mid != "" && group == "BUNDLE "+mid
 }
 
 // pushTrack 按输入方向和编码选择实际接收的轨道，保留未启用的媒体段编号。
@@ -254,6 +277,8 @@ func (pub *publisher) run(p *player) {
 			return
 		case <-timer.C:
 			return
+		case <-p.alive:
+			timer.Reset(p.timeout)
 		case item := <-pub.frames:
 			if err := pub.distribute(layers, item); err != nil {
 				slog.Warn("WebRTC 推流写帧失败", "err", err)

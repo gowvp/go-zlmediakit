@@ -25,6 +25,7 @@ const (
 
 // browserLink 仅限制指定会话的单向媒体，避免修改系统网络或影响其他连接。
 type browserLink struct {
+	observe                      func([]byte)
 	uplink                       bool
 	port                         int
 	start                        atomic.Pointer[time.Time]
@@ -35,12 +36,17 @@ type browserLink struct {
 
 // newBrowserLink 独占回环 UDP 端口，关闭后等转发协程退出，避免后续用例复用时串包。
 func newBrowserLink(t *testing.T, s harness.Server, uplink bool) *browserLink {
+	return observedBrowserLink(t, s, uplink, func([]byte) {})
+}
+
+// observedBrowserLink 允许观察客户端收到的下行包头；在转发前设置回调，避免并发改写。
+func observedBrowserLink(t *testing.T, s harness.Server, uplink bool, observe func([]byte)) *browserLink {
 	t.Helper()
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	link := &browserLink{uplink: uplink, port: conn.LocalAddr().(*net.UDPAddr).Port}
+	link := &browserLink{observe: observe, uplink: uplink, port: conn.LocalAddr().(*net.UDPAddr).Port}
 	server := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(s.Ports().RTCUDP))
 	done := make(chan error, 1)
 	go func() { done <- link.forward(conn, server) }()
@@ -73,6 +79,7 @@ func (l *browserLink) forward(conn *net.UDPConn, server netip.AddrPort) error {
 				continue
 			}
 			dst = client
+			l.observe(buf[:n])
 		} else {
 			if !client.IsValid() {
 				client = src

@@ -15,6 +15,12 @@ func (m *Manager) bindDataChannels(p *player) {
 			dc.OnClose(func() { m.channels.Delete(dc) })
 		}
 		dc.OnMessage(func(msg pion.DataChannelMessage) {
+			if p.push != nil && p.push.dataOnly {
+				select {
+				case p.alive <- struct{}{}:
+				default:
+				}
+			}
 			if !m.cfg.Snapshot().Bool(KeyDatachannelEcho) {
 				return
 			}

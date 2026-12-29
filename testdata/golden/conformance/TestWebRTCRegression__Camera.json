@@ -1,0 +1,23 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "camera",
+			"value": [
+				96,
+				"H264/90000",
+				""
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "camera",
+			"value": [
+				96,
+				"H264/90000",
+				" packetization-mode=1;profile-level-id=420029"
+			]
+		}
+	]
+}

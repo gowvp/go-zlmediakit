@@ -1,0 +1,29 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				404,
+				"id not found"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				401,
+				"token incorrect"
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": [
+				200,
+				""
+			]
+		}
+	]
+}

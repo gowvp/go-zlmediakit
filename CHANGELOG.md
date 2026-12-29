@@ -402,7 +402,7 @@ for cat in sorted(by):
 - [x] TEST-008 门禁用例 test_rtp_session_bounds（测试：`internal/rtpserver/splitter_test.go`）
 - [x] TEST-009 门禁用例 test_sortor（测试：`internal/rtp/oracle_test.go`、`internal/rtp/sortor_test.go`）
 - [x] TEST-010 门禁用例 test_stun_attribute_bounds（测试：`internal/webrtc/stun_bounds_test.go`）
-- [ ] TEST-011 门禁用例 test_webrtc_regression
+- [x] TEST-011 门禁用例 test_webrtc_regression（测试：`conformance/webrtc_regression_test.go`、`conformance/webrtc_location_test.go`）
 - [x] TEST-012 集成脚本 tests/integration/test_av1_rtmp_startup.py（测试：`tests/integration/test_av1_rtmp_startup.py`、`internal/app/upstream_script_test.go`）
 - [x] TEST-013 集成脚本 tests/integration/rtmp_setdataframe.py（测试：`tests/integration/rtmp_setdataframe.py`、`internal/rtmp/session_test.go`）
 - [x] TEST-014 集成脚本 tests/integration/av1_rtmp_metadata.py（测试：`tests/integration/av1_rtmp_metadata.py`）

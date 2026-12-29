@@ -1,0 +1,60 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "http",
+			"request": {
+				"method": "POST",
+				"target": "/index/api/webrtc?type=push&app=live&stream=data",
+				"version": "HTTP/1.1",
+				"headers": [
+					{
+						"name": "Host",
+						"value": "{{host}}"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/sdp"
+					},
+					{
+						"name": "Content-Length",
+						"value": "390"
+					}
+				],
+				"body_text": "v=0\r\no=- 0 0 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0\r\na=msid-semantic: WMS\r\nm=application 0 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=ice-ufrag:remoteUfrag\r\na=ice-pwd:remotePassword1234567890\r\na=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF\r\na=setup:actpass\r\na=mid:0\r\na=bundle-only\r\na=sctp-port:5000\r\n"
+			},
+			"response": {
+				"version": "HTTP/1.1",
+				"status": 200,
+				"reason": "OK",
+				"headers": [
+					{
+						"name": "Connection",
+						"value": "keep-alive"
+					},
+					{
+						"name": "Content-Length",
+						"value": "243"
+					},
+					{
+						"name": "Content-Type",
+						"value": "application/json; charset=utf-8"
+					},
+					{
+						"name": "Date",
+						"value": "<ignored:date>"
+					},
+					{
+						"name": "Keep-Alive",
+						"value": "timeout=30, max=100"
+					},
+					{
+						"name": "Server",
+						"value": "ZLMediaKit(git hash:874c96f/2026-12-16T11:25:49+08:00,branch:master,build time:2026-12-16T12:51:33)"
+					}
+				],
+				"body_text": "{\n\t\"code\" : -400,\n\t\"msg\" : \"Assertion failed: (!group.mids.empty() && group.mids.size() <= media.size(), \\u53ea\\u652f\\u6301group BUNDLE\\u6a21\\u5f0f), function checkValid, file /opt/media/ZLMediaKit/webrtc/Sdp.cpp, line 1377.\",\n\t\"sdp\" : null\n}\n"
+			}
+		}
+	]
+}
