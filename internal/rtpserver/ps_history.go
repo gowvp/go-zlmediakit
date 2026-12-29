@@ -13,7 +13,7 @@ const (
 	psHistoryBlocked
 )
 
-// psHistoryGuard 仅决定历史缓存能否安全用于首播，不参与实时收流和丢包处理。
+// psHistoryGuard 判断 PS 时钟与首播历史是否可信，不参与实时收流和丢包处理。
 type psHistoryGuard struct {
 	state          atomic.Uint32
 	replayDisabled atomic.Bool
@@ -47,12 +47,13 @@ func (h *psHistoryGuard) supports() bool {
 	return !h.replayDisabled.Load() && h.validPS()
 }
 
-// Zero-clock repair is independent of history eligibility. UDP stays
-// excluded from cold replay, but an intact PS stream has valid observed clocks.
+// validPS 独立确认 PS 时钟可信；UDP 不使用冷历史，但完整 PS 仍可提供真实时钟。
 func (h *psHistoryGuard) validPS() bool {
 	s := h.state.Load()
 	return s == psHistoryParsing || s == psHistoryReady
 }
+
+// disableReplay 禁用冷历史，不影响完整 PS 时钟的验证。
 func (h *psHistoryGuard) disableReplay() { h.replayDisabled.Store(true) }
 
 // canReplay 仅在当前解析完成且没有历史异常时允许读取缓存。
@@ -71,7 +72,9 @@ func (h *psHistoryGuard) observe(p *rtp.Packet) {
 }
 
 // SupportsPSColdReplay 判断是否可以为此 PS 来源挂接按需历史回放，不获取收流锁。
-func (o *origin) SupportsPSColdReplay() bool    { return o.p.psHistory.supports() }
+func (o *origin) SupportsPSColdReplay() bool { return o.p.psHistory.supports() }
+
+// SupportsPSRTSPZeroStamp 判断此来源的 PS 时钟可否用于 RTSP 零起点修正。
 func (o *origin) SupportsPSRTSPZeroStamp() bool { return o.p.psHistory.validPS() }
 
 // CanReplayPSHistory 判断当前缓存是否可安全重放，不获取收流锁。

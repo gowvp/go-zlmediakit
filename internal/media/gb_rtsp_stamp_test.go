@@ -8,8 +8,10 @@ type gbTimestampOrigin struct {
 	allowed bool
 }
 
-// SupportsPSColdReplay 标记可靠TCP PS是否可安全使用独立零时戳判定。
-func (o *gbTimestampOrigin) SupportsPSColdReplay() bool    { return o.allowed }
+// SupportsPSColdReplay 标记可靠 TCP PS 是否可使用首播历史。
+func (o *gbTimestampOrigin) SupportsPSColdReplay() bool { return o.allowed }
+
+// SupportsPSRTSPZeroStamp 标记 PS 时钟是否可安全用于 RTSP 零起点修正。
 func (o *gbTimestampOrigin) SupportsPSRTSPZeroStamp() bool { return o.allowed }
 
 // TestGBRTSPZeroStampBoundary 用真实旧修正器证明零值后首个AU被折叠，派生RTSP必须保留原增量。
@@ -97,15 +99,19 @@ func TestGBRTSPStampUnambiguousOnly(t *testing.T) {
 	}
 }
 
-// UDP deliberately cannot use cold history, but validated PS timestamps still
-// contain a real zero origin. This test must not turn on cold replay.
+// gbUDPStampOrigin 模拟不支持冷历史但具有合法零起始时钟的 UDP PS 来源。
 type gbUDPStampOrigin struct {
 	fakeOrigin
 	valid bool
 }
 
-func (o *gbUDPStampOrigin) SupportsPSColdReplay() bool    { return false }
+// SupportsPSColdReplay 确保 UDP 来源不使用冷历史。
+func (o *gbUDPStampOrigin) SupportsPSColdReplay() bool { return false }
+
+// SupportsPSRTSPZeroStamp 返回 UDP PS 时钟验证结果。
 func (o *gbUDPStampOrigin) SupportsPSRTSPZeroStamp() bool { return o.valid }
+
+// TestGBUDPZeroStampKeepsAudioSampleClock 验证 UDP PS 音频时间戳修正不启用冷历史。
 func TestGBUDPZeroStampKeepsAudioSampleClock(t *testing.T) {
 	m := NewMuxer(MediaTuple{}, ProtocolOption{EnableRTSP: true, ModifyStamp: ModifyStampRelative}, nil, MuxerConfig{}, MuxerEvents{})
 	defer m.Close()

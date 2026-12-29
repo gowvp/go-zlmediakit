@@ -2,10 +2,12 @@ package rtp
 
 import (
 	"bytes"
-	"github.com/gowvp/go-zlmediakit/internal/media"
 	"testing"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
+// TestG711CrossFrameSampleClock 验证跨帧剩余样本按真实采样时钟连续打包。
 func TestG711CrossFrameSampleClock(t *testing.T) {
 	maker, e := NewMaker(MakerConfig{MTU: 1400, SampleRate: 8000})
 	if e != nil {
@@ -30,7 +32,7 @@ func TestG711CrossFrameSampleClock(t *testing.T) {
 	}
 }
 
-// A legitimate RTP timestamp rollover is not a new stream origin.
+// TestG711RTPUint32Rollover 验证 RTP 时间戳自然回绕时仍保留正常采样间隔。
 func TestG711RTPUint32Rollover(t *testing.T) {
 	maker, e := NewMaker(MakerConfig{MTU: 1400, SampleRate: 8000})
 	if e != nil {
