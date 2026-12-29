@@ -43,6 +43,22 @@
 
 实现与官方版一致的配置加载：`config.ini` 共 **184** 个键（含 `api.secret`）；`getServerConfig` 返回 **183** 个键（不含 `api.secret`）。启动时若 `api.secret` 为默认值则替换为随机 32 位字符串并写回配置文件（CFG-017、CFG-018）。
 
+## M4 验收范围
+
+当前进度按功能清单的勾选统计。RTSP 配置、播放客户端、推流客户端、异步鉴权、代理补音和先播后推还要逐项验收。显式请求 UDP 时，对端只支持 TCP 会返回 461，见 `TestRTSPProxyTransport`。服务端组播发包和客户端组播接收要分别验证。
+
+- [直推转协议](../conformance/rtsp_publish_test.go)用 RTSP 和 RTSPS 推流，分别解码 RTMP、HTTP-FLV、RTSP 和 HLS，再检查录制和注销。转 RTMP 的编号计入 M2。
+- [摄像头代理](../conformance/m4_proxy_test.go)分别使用本机源和独立官方摄像头，核对来源、三端双轨解码、关闭、重复关闭和同名复接。[补音和先播后推](../conformance/m4_proxy_edge_test.go)另验纯视频源的静音开关，以及先发起播放再创建代理时原连接能否收到媒体。
+- 单路播放、20 路代理各带 5 个 RTSP 读者、官方双架构对照分别记录。单路通过不能证明并发容量。
+
+### M4 关流实测与待验项
+
+摄像头代理用 `POST /index/api/close_streams` 关闭同一条流的全部输出。请求带 `secret`、`app`、`stream` 和 `force=true`，省略 `schema`。关闭前确认 RTSP、RTMP 和 HLS-fMP4 已登记。测试要求首次命中并关闭 3 项，媒体和代理注销后再次关闭命中 0 项，同名重建后仍能播放。
+
+- Go 和官方 arm64 在本机源、独立官方摄像头两种条件下各通过两轮。官方 amd64 的 9 组测试通过 8 组。摄像头代理用例中，本机源第二轮和独立摄像头首轮的首次关流都返回 HTTP 200、业务码 `-400` 和 `RtmpMediaSource::getOwnerPoller failed`，整组失败。
+- 官方日志显示，关闭 HLS-fMP4 后，三个输出都已注销，随后处理 RTMP 时找不到所属事件线程。另设 `-t 1` 做诊断，不重试首次关流。官方 amd64 两次都报错，但随后媒体列表为空，代理查询返回 `-500`，摄像头仍在线，同名重建后能再次播放。Go 两次都返回成功。客户端可能看到关流失败，实际流已注销。详见 ZLM-27 评论 7749、7752、7756、7762、7764 和 7770。
+- 这次观察不放宽返回码和计数断言。跨里程碑全量仍待联验。另有 RTSP 上游已接受 UDP 播放却一直不送媒体时的代理返回和回收差异，由 ZLM-179 跟进。
+
 ## M7 详细说明
 
 owl 联调以 CHANGELOG 中带 ★ 的项为完成定义；参考（不修改）上游 owl 的 `pkg/zlm` 与 `internal/core/sms/driver_zlm.go` 中的配置项与 API 调用顺序，在 `conformance/` 中沉淀端到端对照用例。M7 完成即达到「可替换 owl 现用 C++ ZLM」的检查点。

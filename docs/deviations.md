@@ -1,5 +1,7 @@
 本文件登记 Go 版与官方版**对外可见**的已知差异（范围见 `docs/architecture.md` 的 ADR-017），审查通过后方可写入具体条目。内部实现不同、对外看不出来的差异不登记。
 
+[M4 关流实测与待验项](roadmap.md#m4-关流实测与待验项)保留了 ZLM-27 的官方失败记录，尚未列为获批差异。
+
 | 模块 | 官方版行为 | Go 版行为 | 原因 |
 |------|------------|-----------|------|
 | 日志 | 用 `ZLToolKit/src/Util/logger.h` 的 `Logger`、`LogChannel`、`ConsoleChannel`、`FileChannel`、`AsyncLogWriter` 输出，日志有固定的时间、级别、线程、文件行号格式，文件按天和大小切片，保留天数由 `--max_day` 控制 | 用 `log/slog` 输出，格式和文字由 slog 的处理器决定；命令行日志选项照常接受，映射到 slog 级别与日志文件滚动；不比对日志文字 | 用户决定日志全部使用 slog，不使用 ZLM 的日志；HTTP 响应和 Hook 请求里的文字不受影响，仍然和官方版一致 |
@@ -88,7 +90,7 @@
 | RTMP：超过 65535 字节的 AMF 字符串 | 编码长度超过 65535 的字符串（例如鉴权接收器返回很长的 msg）时，官方版源码里的 `assert(s.size() <= 0xFFFF)`（`src/Rtmp/amf.cpp` 第 338、439 行）失败；失败之后的表现没有用官方版实测 | 截断到 65535 字节后照常发送 | 只有对端构造的超长文字才会触发，没有可复现的目标（`internal/rtmp/amf_test.go` 的 `TestAMFEncodeLongStringTruncates`） |
 | RTSP 拉流代理直通：音频排序缓冲 | `rtsp.directProxy` 打开时，官方版把上游的音频包放进排序缓冲再转发，批末最后两个音频包要等后续包到达才会发出 | 直通按到达顺序立即转发，不经排序缓冲，批末的音频包不会滞留 | 官方版靠排序缓冲吸收乱序；上游包有序时（本差异的前提）两边内容相同，只影响流结束时最后两个音频包和起播的时序，Go 版不额外增加延迟（用例见 `conformance/rtsp_proxy_direct_test.go` 的直通组，比对时补两个批外音频包把批内的包顶出来） |
 | WebRTC 播放：多个 ICE 候选地址时的 UDP 会话 | 官方版按对端地址各建一条 UDP 会话：客户端用本机全部接口做候选时，`getAllSession` 里 `mediakit::WebRtcSession` 有 6 条，`getStatistic` 的 `UdpSession` 为 6；`kick_session` 踢观众后 2.5 秒内仍是 6，3.0 到 4.0 秒是 5，4.5 秒起回到 6 | 只登记一条 UDP 会话（ICE 选中的候选对），`getAllSession` 和 `UdpSession` 恒为 1 | 实现成本：要在 UDP 套接字外包一层记录对端源地址，再从 STUN 用户名里解析 ufrag 把地址对应到播放会话，并按官方版的超时和踢出时序维护每个地址的会话；这些在 pion 之外自己做，工作量大且需要多候选环境的官方版对照数据。客户端只含回环候选时两边一致，黑盒用例限定为这种场景（`conformance/media_players_edge_test.go` 的 `TestMediaPlayerListWebRTCKick`、`internal/webrtc/viewer_test.go`）；xx 已批准保留这条偏差（评论 3521、3522），不另建卡实现 |
-| 重新打包路径的 RTP 载荷字节差异 | 对照测试台在验证重新打包输出（如 `rtsp.directProxy=0`、RTMP 转 RTSP 等）时，按 ADR-017 标准通过 ffprobe/ffmpeg 解码核对音视频帧数、宽高、采样率与时间戳单调性，不逐字节比较 RTP 报文载荷。 |
+| 重新打包路径的 RTP 载荷字节差异 | 对照测试台在验证重新打包输出（如 `rtsp.directProxy=0`、RTMP 转 RTSP 等）时，按 ADR-017 标准通过 ffprobe/ffmpeg 解码核对音视频帧数、宽高、采样率与时间戳单调性，不逐字节比较 RTP 报文载荷。`conformance/m4_proxy_edge_test.go` 的 `TestM4ProxyMute` 关闭直通，检查纯视频摄像头经代理转出的 H.264 首帧与分辨率。补音开启时还检查 8 kHz 单声道 AAC、128 毫秒包间隔和解码后的音量，关闭时只允许视频轨。 |
 | WebRTC 播放客户端直接断开连接时的读者回收时机 | `conformance/webrtc_reader_count_test.go` 验证正常 DELETE 离开时两端即时清零；纯断开连接场景下，Go 版验证即时回收清零，官方版验证等待超时回收，两端均最终正确归零。 |
 | RTSP 拉流代理转封装输出的轨道编号顺序 | `conformance/rtsp_proxy_direct_test.go` 的 `TestRTSPProxyDirect/remux` 在两端验证转封装输出的 SDP 媒体段顺序与编号（官方实测金样比对），音频为 PT 96 / trackID=0，视频为 PT 97 / trackID=1；`conformance/rtsp_proxy_direct_real_test.go` 的转封装组比对金样时按该登记偏差放宽动态 PT（96/97）的互换映射。 |
 | RTSPS 拉流代理校验证书 | 隔离实测对允许的证书检查双轨和取消，对缺少 IP SAN 的自签名证书分别核对官方解码成功和 Go 的错误、未上线状态。证据见 ZLM-105 评论 5538、5540。 |

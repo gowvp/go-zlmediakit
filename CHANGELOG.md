@@ -200,8 +200,8 @@ for cat in sorted(by):
 - [x] PROTO-003 RTSP 服务器 RTP 组播（测试：`conformance/multicast_test.go`、`conformance/relay_interop_test.go`、`internal/rtspserver/multicast_test.go`）
 - [x] PROTO-004 RTSP 服务器 RTP over HTTP（测试：`conformance/rtsp_tunnel_test.go`、`internal/rtspserver/tunnel_test.go`）
 - [x] PROTO-005 RTSP 服务器端推流（RTP over UDP/TCP），RTSP/RTSPS 直推 H.264 + AAC 转 RTMP、HTTP-FLV、HLS，支持 MP4 录制和断线续推（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_publish_test.go`、`internal/rtspserver/publish_test.go`、`conformance/rtp_ext_test.go`、`conformance/rtp_loss_test.go`、`conformance/rtp_packetize_test.go`、`conformance/relay_interop_test.go`、`conformance/rtsp_inband_test.go`、`conformance/rtsp_owner_test.go`、`conformance/rtsp_direct_toggle_test.go`）
-- [ ] PROTO-006 RTSP 播放客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和取消，UDP 回退与组播待验证
-- [ ] PROTO-007 RTSP 推流客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和断开，UDP 推流待实现
+- [ ] PROTO-006 RTSP 播放客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和取消，显式 UDP 成功与拒绝已有用例，网络中断后的回退和客户端组播接收待验证
+- [ ] PROTO-007 RTSP 推流客户端，已验证 TCP 双轨 H.264/AAC、Basic、Digest 和断开，UDP 推流已通过同机回环，跨进程接收待复验
 - [x] PROTO-008 RTSP Digest 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [x] PROTO-009 RTSP Basic 鉴权（测试：`internal/rtsp/auth_test.go`、`conformance/rtsp_auth_test.go`、`conformance/rtsp_auth_replay_test.go`）
 - [ ] PROTO-010 RTSP 异步可配置鉴权
@@ -248,7 +248,7 @@ for cat in sorted(by):
 - [x] PROTO-051 虚拟主机(域名隔离)（测试：`conformance/rtmp_domains_test.go`）
 - [x] PROTO-052 按需转协议（RTSP、TS、fMP4 按读者状态独立回放，HLS 与 RTMP 按需封装）（测试：`conformance/demand_test.go`、`internal/ring/demand_test.go`、`internal/hls/recorder_test.go`、`internal/rtmpmedia/rtc_output_test.go`）
 - [x] PROTO-053 RTMP/MP4/HLS 转 RTSP，RTMP 输入已验证 H.265 + AAC 双轨、PCMA 和 PCMU 单轨（测试：`conformance/rtsp_live_test.go`、`conformance/rtsp_codecs_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
-- [x] PROTO-054 RTSP/MP4/HLS 转 RTMP（测试：`conformance/stream_proxy_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
+- [x] PROTO-054 RTSP/MP4/HLS 转 RTMP（测试：`conformance/rtsp_publish_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/mp4_vod_test.go`、`conformance/protocol_convert_test.go`）
 - [x] PROTO-055 单流多轨道(多视频/多音频)，RTP/PS 按索引区分，HTTP-fMP4 保留双音轨，HTTP-FLV 只发首条音轨（测试：`conformance/rtp_multitrack_test.go`、`internal/media/indexed_test.go`、`internal/rtpsender/ps_sink_test.go`）
 - [x] PROTO-056 先播后推（测试：`conformance/rtmp_delivery_test.go`）
 - [x] PROTO-057 推流异常断开超时重连（测试：`conformance/rtmp_delivery_test.go`）
