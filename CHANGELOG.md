@@ -354,7 +354,7 @@ for cat in sorted(by):
 - [x] RTC-006 ICE TCP 模式（测试：`conformance/webrtc_advanced_test.go`）
 - [x] RTC-007 DTLS-SRTP 加解密 ★（测试：`conformance/webrtc_media_test.go`）
 - [x] RTC-008 NACK/RTX 丢包重传（测试：`conformance/webrtc_network_test.go`、`conformance/webrtc_feedback_test.go`、`internal/webrtc/cc_test.go`）
-- [ ] RTC-009 TWCC 拥塞控制。WHIP 上行已验证反馈和 Chrome 带宽估计变化。固定码率源的 WHEP 下行在限速、丢包后能恢复播放，未观察到服务按反馈降低原发速率（测试：`conformance/webrtc_downlink_test.go`、`conformance/webrtc_network_test.go`）
+- [ ] RTC-009 TWCC 拥塞控制。WHIP 上行已验证反馈和 Chrome 带宽估计变化。固定码率源的 WHEP 下行在限速、丢包后能恢复播放，未观察到服务按反馈降低原发速率
 - [x] RTC-010 REMB/PLI/SR/RR RTCP（测试：`internal/webrtc/cc_test.go`、`conformance/webrtc_args_test.go`）
 - [x] RTC-011 DataChannel（测试：`conformance/webrtc_browser_room_test.go`、`conformance/webrtc_room_test.go`）
 - [x] RTC-012 WebRTC 房间与 broadcastMessage（测试：`conformance/webrtc_browser_room_test.go`、`conformance/webrtc_room_test.go`）
