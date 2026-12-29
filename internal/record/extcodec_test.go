@@ -210,7 +210,7 @@ func extraCodecCases(t *testing.T) []extraCodecCase {
 
 // feedExtraTrack 用 media.Sink 按官方录制流程喂帧：轨道就绪并加进封装器后，缓存帧补发，
 // 封装器输出的帧通过 OnFrame 写进 muxer。
-func feedExtraTrack(t *testing.T, tr media.Track, frames []media.Frame, m *MP4Muxer) {
+func feedExtraTrack(t *testing.T, tr media.Track, frames []media.Frame, m *MP4Muxer, startMS uint64) {
 	t.Helper()
 	up := media.NewStamp()
 	sink := media.NewSink(media.SinkConfig{
@@ -243,7 +243,7 @@ func feedExtraTrack(t *testing.T, tr media.Track, frames []media.Frame, m *MP4Mu
 		t.Fatal("加轨道被拒绝")
 	}
 	for _, f := range frames {
-		f.DTS += extraStartMS
+		f.DTS += startMS
 		f.PTS = f.DTS
 		if _, err := sink.InputFrame(f); err != nil {
 			t.Fatal(err)
@@ -264,7 +264,7 @@ func writeExtraMP4(t *testing.T, c extraCodecCase, fastStart bool) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	feedExtraTrack(t, c.track, c.frames, m)
+	feedExtraTrack(t, c.track, c.frames, m, extraStartMS)
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func writeExtraFMP4(t *testing.T, c extraCodecCase) string {
 	t.Helper()
 	var out bytes.Buffer
 	m := NewFMP4Muxer(&out, false)
-	feedExtraTrack(t, c.track, c.frames, m)
+	feedExtraTrack(t, c.track, c.frames, m, extraStartMS)
 	if err := m.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -560,4 +560,31 @@ func TestMP4Write_extraCodecsConcurrent(t *testing.T) {
 		}
 	}
 	wg.Wait()
+}
+
+// TestFMP4Muxer_zeroDTS 从零开始直写同一段 MP2V，确认首两个样本都能按源时钟展示。
+func TestFMP4Muxer_zeroDTS(t *testing.T) {
+	frames := loadMP2VFramesForRecord(t)
+	var out bytes.Buffer
+	m := NewFMP4Muxer(&out, false)
+	feedExtraTrack(t, newExtraCodecTrack(t, media.CodecMP2V), frames, m, 0)
+	if err := m.Close(); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "mp2v-zero.mp4")
+	if err := os.WriteFile(path, out.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got := probeFile(t, path)
+	if len(got.Packets) != len(frames) {
+		t.Fatalf("MP2V 样本数 %d，预期 %d", len(got.Packets), len(frames))
+	}
+	// O(n) 逐帧核对，防止解码器按同一时间戳丢掉首帧。
+	for i, p := range got.Packets {
+		t.Logf("第 %d 帧源 DTS=%d，成片 DTS=%d PTS=%d，关键帧=%t", i, frames[i].DTS, p.DTSMs, p.PTSMs, p.Key)
+		if !p.HasDTS || !p.HasPTS || p.DTSMs != int64(frames[i].DTS) || p.PTSMs != p.DTSMs || p.Key != frames[i].IsKey() {
+			t.Errorf("MP2V 时间或关键帧不符，包 %+v", p)
+		}
+	}
+	checkExtraDecode(t, path)
 }

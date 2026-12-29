@@ -146,7 +146,21 @@ func (m *MP4Muxer) InputFrame(f media.Frame) (bool, error) {
 		return true, err
 	}
 	if t.merger == nil {
-		return true, m.writeSample(t, f.Payload(), f.DTS, f.PTS, f.IsKey())
+		// 相对时钟把 0 当作未初始化。MP2V 分片整体平移 1ms 后再归零，保留从 0 开始的首个间隔。
+		if m.frag != nil && f.Codec == media.CodecMP2V {
+			f.DTS++
+			if f.PTS != 0 {
+				f.PTS++
+			}
+		}
+		err := m.writeSample(t, f.Payload(), f.DTS, f.PTS, f.IsKey())
+		if w, ok := m.w.(*MP4Writer); ok && err == nil && f.Codec == media.CodecMP2V && f.HasMP2VStamp {
+			// 仅普通 MP4 保存原始刻度。复用已写入的样本表，分片和直播仍使用原时钟。
+			samples := w.tracks[t.index].samples
+			last := &samples[len(samples)-1]
+			last.mp2vStamp, last.mp2vType = f.MP2VStamp, f.MP2VPictureType()
+		}
+		return true, err
 	}
 	return true, m.writeMerged(t, t.merger.input(f))
 }

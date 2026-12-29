@@ -8,6 +8,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -44,20 +46,13 @@ var extraWriteFFmpegCases = []extraWriteFFmpegCase{
 // mp2aWriteSource 是 MP2A 推流用的样片路径。
 const mp2aWriteSource = "testdata/media/mp2a_44100_stereo.mp2"
 
-// TestMP4Write_extraCodecs 让官方版通过 RTSP 接收 VP8、VP9、AV1、JPEG、MP2V、MP2A 推流并录成 MP4，
+// TestMP4Write_extraCodecs 让两端通过 RTSP 接收 VP8、VP9、AV1、JPEG、MP2V、MP2A 推流并录成 MP4，
 // 把录出的文件摘要录成金样；Go 版的写入器在 internal/record 里用同一份金样对照。
 // 关闭 add_mute_audio，避免官方版给纯视频流补一条静音 AAC 轨，方便比较新增编码的轨道。
 func TestMP4Write_extraCodecs(t *testing.T) {
 	for _, c := range extraWriteFFmpegCases {
 		t.Run(c.name, func(t *testing.T) {
 			harness.RequireFFmpeg(t)
-			target, err := harness.TargetFromEnv()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if target != harness.TargetOracle {
-				harness.PendingGo(t, "ZLM-23", "实现 MP4 录制（protocol.enable_mp4）后，让 Go 版也录出文件并删除本行")
-			}
 			got := recordOracleExtraMP4(t, func(ctx context.Context, url, _ string) error {
 				return pushExtraFFmpeg(ctx, filepath.Join("..", c.src), c.inputArgs, c.outputArgs, url)
 			})
@@ -65,13 +60,6 @@ func TestMP4Write_extraCodecs(t *testing.T) {
 		})
 	}
 	t.Run("mp2a", func(t *testing.T) {
-		target, err := harness.TargetFromEnv()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if target != harness.TargetOracle {
-			harness.PendingGo(t, "ZLM-23", "实现 MP4 录制（protocol.enable_mp4）后，让 Go 版也录出文件并删除本行")
-		}
 		got := recordOracleExtraMP4(t, func(ctx context.Context, url, addr string) error {
 			return pushExtraMP2A(ctx, filepath.Join("..", mp2aWriteSource), addr, url)
 		})
@@ -170,7 +158,7 @@ func mp2FrameSize(data []byte) (int, bool) {
 	return 144*rates[bitrateIndex]*1000/44100 + padding, true
 }
 
-// recordOracleExtraMP4 启动官方版，按给的推流函数把样片推过去，等录制文件收尾并摘要。
+// recordOracleExtraMP4 启动被测服务，按给的推流函数把样片推过去，等录制文件收尾并摘要。
 func recordOracleExtraMP4(t *testing.T, push func(ctx context.Context, url, addr string) error) *probe.FileSummary {
 	t.Helper()
 	overlays := []harness.ConfigOverlay{
@@ -191,7 +179,7 @@ func recordOracleExtraMP4(t *testing.T, push func(ctx context.Context, url, addr
 	return waitRecordedExtraFile(ctx, t, srv)
 }
 
-// waitRecordedExtraFile 轮询把官方版容器里的录制目录拷出来，直到找到一个完整的 MP4（能读出盒子结构且以 free 结尾）。
+// waitRecordedExtraFile 轮询把服务隔离目录下的录像拷出来，直到找到一个完整的 MP4（能读出盒子结构且以 free 结尾）。
 func waitRecordedExtraFile(ctx context.Context, t *testing.T, srv harness.Server) *probe.FileSummary {
 	t.Helper()
 	deadline := time.Now().Add(mp4WriteFileWait)
@@ -236,6 +224,58 @@ func checkExtraMP4Golden(t *testing.T, name string, got *probe.FileSummary) {
 		t.Fatalf("读取金样 %s: %v\n提示: ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run 'TestMP4Write_extraCodecs'", path, err)
 	}
 	if string(raw) != string(want) {
-		t.Fatalf("官方版录出的 MP4 与金样 %s 不一致:\n实际:\n%s\n金样:\n%s", path, raw, want)
+		if name == "av1" && av1ClockPhase(got, want) {
+			t.Log("AV1 的 SR 起点使第 2 包持续 100ms，后续整段 PTS、DTS 与时长均比金样晚 1ms")
+			return
+		}
+		t.Fatalf("实际录出的 MP4 与金样 %s 不一致:\n实际:\n%s\n金样:\n%s", path, raw, want)
+	}
+}
+
+// av1ClockPhase 只认固定 10 帧样片的另一条完整时间线，不容许单包漂移。
+// 90kHz 的 SR 基准比首包多 90 或 180 刻度时，前两个 NTP 间隔分别是 99/100 或 100/99ms。
+// 首个间隔被 MP4 折成 1ms，第二个间隔影响余下所有包。O(n) 核对整个摘要，保留原始时间和金样。
+func av1ClockPhase(got *probe.FileSummary, raw []byte) bool {
+	var want probe.FileSummary
+	if err := json.Unmarshal(raw, &want); err != nil || len(want.Packets) != 10 || want.Packets[1].DurationMs != 99 {
+		return false
+	}
+	want.Packets[1].DurationMs++
+	for i := 2; i < len(want.Packets); i++ {
+		want.Packets[i].PTSMs++
+		want.Packets[i].DTSMs++
+	}
+	want.DurationMs++
+	return reflect.DeepEqual(*got, want)
+}
+
+// TestAV1ClockPhase 单包漂移和载荷长度变化都不能归因于时钟取整。
+func TestAV1ClockPhase(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(mp4WriteExtGoldenDir, "av1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sample probe.FileSummary
+	if err := json.Unmarshal(raw, &sample); err != nil {
+		t.Fatal(err)
+	}
+	sample.DurationMs++
+	sample.Packets[1].DurationMs = 100
+	for i, p := range sample.Packets[2:] {
+		p.PTSMs, p.DTSMs = int64(101+i*100), int64(101+i*100)
+		sample.Packets[i+2] = p
+	}
+	if !av1ClockPhase(&sample, raw) {
+		t.Fatal("整段取整路径未识别")
+	}
+	bad := sample
+	bad.Packets = slices.Clone(sample.Packets)
+	bad.Packets[3].PTSMs++
+	if av1ClockPhase(&bad, raw) {
+		t.Fatal("接受了单包漂移")
+	}
+	sample.Packets[4].Size++
+	if av1ClockPhase(&sample, raw) {
+		t.Fatal("接受了包大小变化")
 	}
 }

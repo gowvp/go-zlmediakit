@@ -28,6 +28,8 @@ func extraDecoder(codec media.CodecID) func(*rtp.Packet) []media.Frame {
 		return rtp.NewVP9Decoder().Input
 	case media.CodecAV1:
 		return rtp.NewAV1Decoder().Input
+	case media.CodecMP2V:
+		return new(rtp.MP2VDecoder).Input
 	case media.CodecJPEG:
 		return rtp.NewJPEGDecoder().Input
 	}

@@ -46,11 +46,13 @@ type TrackConfig struct {
 
 // sample 是已经写进 mdat 的一个样本：文件位置、大小和以毫秒计的时间戳。
 type sample struct {
-	offset uint64
-	size   uint32
-	pts    int64
-	dts    int64
-	key    bool
+	offset    uint64
+	size      uint32
+	mp2vStamp uint32 // 仅 MP2V 记录 90kHz 原始刻度，供收尾时复原显示顺序。
+	pts       int64
+	dts       int64
+	key       bool
+	mp2vType  byte // 仅有 RTP 原始刻度时填写。0 表示没有可用的图像类型。
 }
 
 // mp4Track 是文件里的一条轨道。
@@ -209,6 +211,9 @@ func (w *MP4Writer) computeDurations() {
 	for _, t := range w.tracks {
 		n := len(t.samples)
 		if n < 1 {
+			continue
+		}
+		if t.restoreMP2VClock() {
 			continue
 		}
 		d := uint64(t.samples[n-1].dts - t.samples[0].dts)

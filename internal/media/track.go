@@ -41,6 +41,8 @@ type Frame struct {
 	Index          int            // PS 基本流或静音轨的编号，默认按编码对应的轨道类型取值。
 	forceKey       bool           // 配置帧后紧跟的非关键帧强制标成关键帧，与官方 FrameCacheAble(force) 一致
 	lengthPrefixed bool           // Data 引用一条已经校验长度的不可变 AVCC/HVCC NAL
+	HasMP2VStamp   bool           `json:"-"` // 原始 RTP 时钟可以从 0 开始，另记是否存在。
+	MP2VStamp      uint32         `json:"-"` // MP2V 录像收尾时用 90kHz 原始显示时钟修正 B 帧顺序。
 	fragmented     *fragmentedNAL // RTP分片只在实际消费时恢复连续NAL
 	G711Offset     uint64         // G.711 帧前已收到的字节数，供中途开始的 RTP 打包器恢复切包位置。
 	rtspOffset     uint64         // 验证过的国标PS派生RTSP专用的真实零起点增量，其他输出保持原时戳。
@@ -206,6 +208,17 @@ func (f Frame) Decodable() bool {
 	}
 }
 
+// MP2VPictureType 线性跳过序列头与 GOP 头。同步帧和重排判断都以第一幅图像的编码类型为准。
+func (f Frame) MP2VPictureType() byte {
+	data := f.Payload()
+	for i := 0; i+5 < len(data); i++ {
+		if data[i] == 0 && data[i+1] == 0 && data[i+2] == 1 && data[i+3] == 0 {
+			return data[i+5] >> 3 & 7
+		}
+	}
+	return 0
+}
+
 // IsKey 判断是不是关键帧，规则和官方 keyFrame 一致；AV1 只看首个 OBU，VP8 和 VP9 还要验证帧同步字。
 func (f Frame) IsKey() bool {
 	if f.forceKey {
@@ -214,14 +227,7 @@ func (f Frame) IsKey() bool {
 	t := f.nalType()
 	switch f.Codec {
 	case CodecMP2V:
-		// 线性跳过序列头和 GOP 头，只取第一幅图像的编码类型判断是否为 I 帧。
-		data := f.Payload()
-		for i := 0; i+5 < len(data); i++ {
-			if data[i] == 0 && data[i+1] == 0 && data[i+2] == 1 && data[i+3] == 0 {
-				return data[i+5]>>3&7 == 1
-			}
-		}
-		return false
+		return f.MP2VPictureType() == 1
 	case CodecJPEG:
 		return true
 	case CodecAV1:

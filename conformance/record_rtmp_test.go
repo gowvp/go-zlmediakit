@@ -38,6 +38,7 @@ func TestRecord_rtmp(t *testing.T) {
 			}
 		}()
 		waitTracksReady(t, srv, recordLiveStream)
+		checkRecordContract(t, srv)
 		args := []string{"vhost", "__defaultVhost__", "app", "live", "stream", recordLiveStream}
 		call := func(api, typ string) map[string]any { return shellAPI(t, srv, api, append(args, "type", typ)...) }
 		flow := []any{call("isRecording", "1"), call("startRecord", "5"), call("startRecord", "1"), call("isRecording", "1")}
@@ -63,7 +64,7 @@ func checkRecordNotice(t *testing.T, srv harness.Server, h *harness.HookServer) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	checkRecordFile(t, srv, calls[0].Body)
+	checkRecordFile(t, srv, recordLiveStream, calls[0].Body)
 }
 
 // recordClip 保留回调中的录像时长，便于与本地文件的最后一帧时间核对。
@@ -73,7 +74,7 @@ type recordClip struct {
 }
 
 // checkRecordFile 逐个核对回调和实际文件，返回本地副本供检查分片结构。
-func checkRecordFile(t *testing.T, srv harness.Server, body []byte) recordClip {
+func checkRecordFile(t *testing.T, srv harness.Server, stream string, body []byte) recordClip {
 	t.Helper()
 	var info struct {
 		FilePath string  `json:"file_path"`
@@ -89,11 +90,11 @@ func checkRecordFile(t *testing.T, srv harness.Server, body []byte) recordClip {
 		t.Fatal(err)
 	}
 	rel := recordFileRE.FindString(info.FilePath)
-	if rel == "" || info.FilePath != info.Folder+rel || info.FileName != filepath.Base(rel) || info.URL != "record/live/"+recordLiveStream+"/"+rel || info.Size <= 0 || info.Duration <= 0 || info.Stream != recordLiveStream || info.App != "live" {
+	if rel == "" || info.FilePath != info.Folder+rel || info.FileName != filepath.Base(rel) || info.URL != "record/live/"+stream+"/"+rel || info.Size <= 0 || info.Duration <= 0 || info.Stream != stream || info.App != "live" {
 		t.Fatalf("录制回调与推流不符 %s", body)
 	}
 	t.Logf("回调 %s %d 字节 %g 秒", info.URL, info.Size, info.Duration)
-	return recordClip{path: checkRecordDecode(t, srv, recordLiveRoot+rel, info.Size), seconds: info.Duration}
+	return recordClip{path: checkRecordDecode(t, srv, recordRootDir+"/record/live/"+stream+"/"+rel, info.Size), seconds: info.Duration}
 }
 
 // checkRecordDecode 从服务器取回成品，分别检查双轨参数和完整解码，防止只有容器头的空文件通过。
@@ -160,4 +161,19 @@ func TestRecord_ffmpeg(t *testing.T) {
 		checkRecordNotice(t, srv, h)
 		return []any{add["code"], state, del}, nil
 	})
+}
+
+// checkRecordContract 核对真实进程的录制目录配置，避免把清单中的路径模板当成已支持的配置。
+func checkRecordContract(t *testing.T, srv harness.Server) {
+	t.Helper()
+	data, ok := shellAPI(t, srv, "getServerConfig")["data"].([]any)
+	if !ok || len(data) != 1 {
+		t.Fatal("配置响应异常")
+	}
+	cfg, ok := data[0].(map[string]any)
+	_, hasPath := cfg["record.filePath"]
+	if !ok || hasPath || cfg["protocol.mp4_save_path"] != "./mp4_root" {
+		t.Fatalf("录像路径配置异常，模板存在=%v，实际路径=%v", hasPath, cfg["protocol.mp4_save_path"])
+	}
+	t.Log("未提供 record.filePath，protocol.mp4_save_path=./mp4_root")
 }

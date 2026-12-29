@@ -3,12 +3,14 @@ package conformance
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -48,26 +50,19 @@ var mp4WriteCases = []struct {
 	{"h264_high10_aac", "testdata/media/h264_high10_aac.mp4", false},
 }
 
-// TestMP4Write_oracleFile 让官方版录制样片，把录出的 MP4 摘要成金样（ZLM_RECORD=1 时写入，否则逐项比较）。
-// Go 版的写入器在 internal/record 里用同一份金样做单元测试；等录制入口（ZLM-23）实现后，本用例再对 Go 版跑。
+// TestMP4Write_oracleFile 让两端分别录制样片，把录出的 MP4 摘要成金样（ZLM_RECORD=1 时写入，否则逐项比较）。
+// Go 版的写入器在 internal/record 里用同一份金样做单元测试；本用例另查网络输入和录制成品。
 func TestMP4Write_oracleFile(t *testing.T) {
 	for _, c := range mp4WriteCases {
 		t.Run(c.name, func(t *testing.T) {
 			harness.RequireFFmpeg(t)
-			target, err := harness.TargetFromEnv()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if target != harness.TargetOracle {
-				harness.PendingGo(t, "ZLM-23", "实现 MP4 录制（protocol.enable_mp4）后，让 Go 版也录出文件并删除本行")
-			}
 			got := recordOracleMP4(t, filepath.Join("..", c.src), c.fastStart)
 			checkMP4Golden(t, c.name, got)
 		})
 	}
 }
 
-// recordOracleMP4 启动官方版、推流样片（src 是相对 conformance 目录或绝对路径）、等录制文件收尾，返回文件摘要。
+// recordOracleMP4 启动被测服务、推流样片（src 是相对 conformance 目录或绝对路径）、等录制文件收尾，返回文件摘要。
 func recordOracleMP4(t *testing.T, src string, fastStart bool) *probe.FileSummary {
 	t.Helper()
 	overlays := []harness.ConfigOverlay{{Section: "protocol", Key: "enable_mp4", Value: "1"}}
@@ -81,11 +76,11 @@ func recordOracleMP4(t *testing.T, src string, fastStart bool) *probe.FileSummar
 	if out, err := exec.CommandContext(ctx, "ffmpeg", "-re", "-i", src, "-c", "copy", "-f", "flv", url).CombinedOutput(); err != nil {
 		t.Fatalf("推流失败: %v\n%s", err, out)
 	}
-	return waitRecordedFile(ctx, t, srv)
+	return waitRecordedFile(ctx, t, srv, src)
 }
 
-// waitRecordedFile 轮询把官方版容器里的录制目录拷出来，直到找到一个完整的 MP4（能读出盒子结构且以 free 结尾）。
-func waitRecordedFile(ctx context.Context, t *testing.T, srv harness.Server) *probe.FileSummary {
+// waitRecordedFile 轮询把服务隔离目录下的录像拷出来，直到找到一个完整的 MP4（能读出盒子结构且以 free 结尾）。
+func waitRecordedFile(ctx context.Context, t *testing.T, srv harness.Server, src string) *probe.FileSummary {
 	t.Helper()
 	deadline := time.Now().Add(mp4WriteFileWait)
 	var last error
@@ -93,6 +88,7 @@ func waitRecordedFile(ctx context.Context, t *testing.T, srv harness.Server) *pr
 		dst := filepath.Join(t.TempDir(), "rec") // docker cp 目标目录不存在时，源目录就整个变成它；已存在则会多套一层
 		if err := srv.CopyFrom(ctx, mp4WriteRecordRoot, dst); err == nil {
 			if s, err := summarizeRecorded(ctx, dst); err == nil {
+				checkEditList(t, dst, src)
 				return s
 			} else {
 				last = err
@@ -148,7 +144,7 @@ func checkMP4Golden(t *testing.T, name string, got *probe.FileSummary) {
 		t.Fatalf("读取金样 %s: %v\n提示: ZLM_TARGET=oracle ZLM_RECORD=1 go test ./conformance -run 'TestMP4Write_oracleFile'", path, err)
 	}
 	if !bytes.Equal(raw, want) {
-		t.Fatalf("官方版录出的 MP4 与金样 %s 不一致:\n实际:\n%s\n金样:\n%s", path, raw, want)
+		t.Fatalf("实际录出的 MP4 与金样 %s 不一致:\n实际:\n%s\n金样:\n%s", path, raw, want)
 	}
 }
 
@@ -159,13 +155,6 @@ func TestMP4Write_aacConfig(t *testing.T) {
 	for _, v := range flvpatch.AACConfigVariants() {
 		t.Run(v.Name, func(t *testing.T) {
 			harness.RequireFFmpeg(t)
-			target, err := harness.TargetFromEnv()
-			if err != nil {
-				t.Fatal(err)
-			}
-			if target != harness.TargetOracle {
-				harness.PendingGo(t, "ZLM-23", "实现 MP4 录制（protocol.enable_mp4）后，让 Go 版也录出文件并删除本行")
-			}
 			src := writeAACVariant(t, v)
 			checkMP4Golden(t, "aacconfig_"+v.Name, recordOracleMP4(t, src, false))
 		})
@@ -199,17 +188,59 @@ func writeAACVariant(t *testing.T, v flvpatch.Variant) string {
 
 // TestMP4Write_ch8Quirk 记录一个官方版的怪癖：推流端把 AAC 声明成 8 声道（配置 1138，实际数据是单声道）时，
 // 官方版录出的 MP4 在最前面多一个 9 字节的音频样本（esds 的内容和正常配置一致），原因没有查清（见 docs/deviations.md）。
-// 金样只在官方版上录制和比对；Go 版的写入器按「不多写这个样本」实现，所以不进 flvpatch.AACConfigVariants，
-// 不参与 internal/record 里和金样逐包比较的用例。
+// 网络用例对两端都核对该样本。组件直写不经过 RTMP 接收，不能代替本用例。
 func TestMP4Write_ch8Quirk(t *testing.T) {
 	harness.RequireFFmpeg(t)
-	target, err := harness.TargetFromEnv()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if target != harness.TargetOracle {
-		harness.PendingGo(t, "ZLM-23", "实现 MP4 录制后，决定 Go 版对 8 声道配置是否也多写一个样本（docs/deviations.md 已登记差异），再删除本行")
-	}
 	src := writeAACVariant(t, flvpatch.Variant{Name: "ch8", Config: []byte{0x11, 0x38}})
 	checkMP4Golden(t, "aacconfig_ch8", recordOracleMP4(t, src, false))
+}
+
+// checkEditList 比较真实读者的默认输出和忽略编辑列表时的完整帧序，避免只数容器中的包。
+func checkEditList(t *testing.T, root, src string) {
+	t.Helper()
+	if name := filepath.Base(src); name != "h264_aac.mp4" && name != "h265_aac.mp4" {
+		return
+	}
+	files, err := filepath.Glob(filepath.Join(root, "*", "*.mp4"))
+	if err != nil || len(files) != 1 {
+		t.Fatalf("成片路径异常 %v %v", files, err)
+	}
+	source := recordPictures(t, src, false)
+	normal := recordPictures(t, files[0], false)
+	full := recordPictures(t, files[0], true)
+	t.Logf("%s 原片 %d，默认播放 %d，忽略编辑列表 %d 帧", filepath.Base(src), len(source), len(normal), len(full))
+	if len(source) != 30 || !slices.Equal(source, full) {
+		t.Fatal("完整录像帧序与原片不符")
+	}
+	// 两端的编辑列表都可能令 FFmpeg 丢弃显示序第 2 帧，其他帧仍须逐一匹配。
+	if !slices.Equal(source, normal) && !slices.Equal(slices.Delete(source, 1, 2), normal) {
+		t.Fatal("默认播放出现额外掉帧或错序")
+	}
+}
+
+// recordPictures 按 320×240 YUV420 原始画面的长度计算 SHA256。按帧扫描，最多 30 帧。
+func recordPictures(t *testing.T, file string, ignore bool) [][32]byte {
+	t.Helper()
+	args := []string{"-v", "error", "-xerror", "-threads", "1"}
+	if ignore {
+		args = append(args, "-ignore_editlist", "1")
+	}
+	args = append(args, "-i", file, "-map", "0:v", "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-")
+	cmd := exec.CommandContext(t.Context(), "ffmpeg", args...)
+	var diag bytes.Buffer
+	cmd.Stderr = &diag
+	data, err := cmd.Output()
+	const pixels = 320 * 240 * 3 / 2
+	if err != nil || len(data)%pixels != 0 {
+		t.Fatalf("解码失败 %v %s", err, diag.String())
+	}
+	if diag.Len() != 0 {
+		t.Logf("解码诊断 %s", diag.String())
+	}
+	var frames [][32]byte
+	for len(data) > 0 {
+		frames = append(frames, sha256.Sum256(data[:pixels]))
+		data = data[pixels:]
+	}
+	return frames
 }

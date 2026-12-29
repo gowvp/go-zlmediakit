@@ -1,0 +1,21 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "默认转码首片",
+			"value": [
+				0,
+				true,
+				"ffmpeg_pull",
+				250,
+				{
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				}
+			]
+		}
+	]
+}

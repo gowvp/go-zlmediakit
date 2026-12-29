@@ -246,6 +246,10 @@ func (rec *receiver) inputFrame(s *session, f media.Frame) error {
 		}
 		return nil
 	}
+	// JPEG 的前三帧用于学习宽高和帧率，还没有从接收轨道输出。让转协议轨道只接收有效帧。
+	if f.Codec == media.CodecJPEG && len(decoded) == 0 {
+		return nil
+	}
 	if m := s.stream.pub.Muxer(); m != nil {
 		if _, err := m.Sink().InputFrame(f); err != nil {
 			return err

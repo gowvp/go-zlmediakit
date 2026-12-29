@@ -1,6 +1,7 @@
 package record
 
 import (
+	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -82,3 +83,25 @@ func mustHex(t *testing.T, s string) []byte {
 
 // hexOf 把字节变成小写十六进制文本。
 func hexOf(b []byte) string { return hex.EncodeToString(b) }
+
+// TestMP4Muxer_ch8Input 直写八声道声明、单声道载荷的 FLV，确认封装器不会自行添加网络路径的前导样本。
+func TestMP4Muxer_ch8Input(t *testing.T) {
+	src := loadFLVSource(t, variantFLV(t, flvpatch.Variant{Name: "ch8", Config: []byte{0x11, 0x38}}))
+	path := writeSource(t, src, false)
+	ctx, cancel := context.WithTimeout(t.Context(), probeTimeout)
+	defer cancel()
+	got, err := probe.Run(ctx, path, probe.Options{ShowData: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Packets) != len(src.frames) || len(got.Packets) == 0 {
+		t.Fatalf("直写输入 %d 帧，成片 %d 包", len(src.frames), len(got.Packets))
+	}
+	// 短片只有几十个 AAC 包，逐包比较总开销与输入字节数成正比。
+	for i, p := range got.Packets {
+		if !bytes.Equal(p.Data, src.frames[i].frame.Payload()) {
+			t.Fatalf("直写第 %d 包与输入内容不同", i)
+		}
+	}
+	t.Logf("直写输入与输出均为 %d 包，首包 %d 字节", len(got.Packets), got.Packets[0].Size)
+}

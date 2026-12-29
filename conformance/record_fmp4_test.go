@@ -47,6 +47,9 @@ func TestRecord_fmp4(t *testing.T) {
 				},
 			})
 			clips := finishRecording(t, srv, h, tc.auto == "1")
+			if tc.auto == "0" {
+				checkEventPrefix(t, clips)
+			}
 			videoFrames := 0
 			for _, clip := range clips {
 				checkRecordLayout(t, clip.path, tc.frag == "1", tc.fast == "1")
@@ -60,6 +63,7 @@ func TestRecord_fmp4(t *testing.T) {
 	}
 }
 
+// 允许超长：手动请求、即时回溯、停流和回调顺序共同决定取帧边界，放在一起便于核查。
 // finishRecording 让自动录像自然结束，手动录像在换片后主动停止，两条路径都要能读回完整的末片。
 func finishRecording(t *testing.T, srv harness.Server, h *harness.HookServer, auto bool) []recordClip {
 	t.Helper()
@@ -75,8 +79,12 @@ func finishRecording(t *testing.T, srv harness.Server, h *harness.HookServer, au
 			t.Fatal(err)
 		}
 		waitRecordTail(t, srv)
+		before := recordPosition(t, srv)
+		start := time.Now()
 		task := shellAPI(t, srv, "startRecordTask", "vhost", "__defaultVhost__", "app", "live", "stream", recordLiveStream,
 			"path", "clip.mp4", "back_ms", "3000", "forward_ms", "0")
+		elapsed := time.Since(start)
+		t.Logf("回溯请求 %s，耗时 %s，视频/音频累计帧数 %v → %v", start.Format(time.RFC3339Nano), elapsed, before, recordPosition(t, srv))
 		if task["code"] != float64(0) {
 			t.Fatalf("事件录像失败 %v", task)
 		}
@@ -94,7 +102,7 @@ func finishRecording(t *testing.T, srv harness.Server, h *harness.HookServer, au
 		t.Fatalf("录像回调 %d 次，预期两次，错误 %v", len(h.Records()), err)
 	}
 	for _, call := range calls {
-		clips = append(clips, checkRecordFile(t, srv, call.Body))
+		clips = append(clips, checkRecordFile(t, srv, recordLiveStream, call.Body))
 	}
 	return clips
 }
@@ -179,10 +187,16 @@ func checkRecordClock(t *testing.T, clip recordClip) int {
 		if !p.HasDTS || !p.HasPTS || p.PTSMs != p.DTSMs || delta < 0 || delta > recordMaxGapMS {
 			t.Fatalf("录像时间不连续，上一个 DTS %d，当前 %+v", last[p.Stream], p)
 		}
+		if count[p.Stream] == 0 {
+			t.Logf("轨道 %d 首包 PTS=%dms 关键帧=%t", p.Stream, p.PTSMs, p.Key)
+			if p.Stream == muteFirstIndex(m, "video") && !p.Key {
+				t.Fatal("视频没有从关键帧开始")
+			}
+		}
 		last[p.Stream] = p.DTSMs
 		count[p.Stream]++
 	}
-	t.Logf("录像时长 %d ms，各轨包数 %v，末包 DTS(ms) %v", m.DurationMs, count, last)
+	t.Logf("录像时长 %d ms，各轨包数 %v，末包 PTS=DTS(ms) %v", m.DurationMs, count, last)
 	if delta := last[0] - last[1]; len(last) != 2 || min(last[0], last[1]) <= 0 || delta < -recordMaxSkewMS || delta > recordMaxSkewMS {
 		t.Fatalf("音画时长异常 %v", last)
 	}
@@ -219,7 +233,7 @@ func TestRecordRestart(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			clip := checkRecordFile(t, srv, calls[0].Body)
+			clip := checkRecordFile(t, srv, recordLiveStream, calls[0].Body)
 			checkRecordLayout(t, clip.path, mode == "1", false)
 			checkRecordClock(t, clip)
 			ctx, cancel := context.WithTimeout(t.Context(), recordFileTimeout)
@@ -250,5 +264,19 @@ func playSavedRecording(t *testing.T, path string) {
 	waitTracksReady(t, srv, recordLiveStream)
 	if err := vodDecode(t.Context(), "rtmp", "rtmp://"+harness.ServerAddr(srv, srv.Ports().RTMP)+"/live/"+recordLiveStream); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// checkEventPrefix 比较同一次推流的事件文件和连续录像末片，避免把丢失中间画面解释为请求时差。
+func checkEventPrefix(t *testing.T, clips []recordClip) {
+	t.Helper()
+	if len(clips) != 3 {
+		t.Fatalf("预期一次事件和两片连续录像，实际 %d", len(clips))
+	}
+	event := recordPictures(t, clips[0].path, false)
+	tail := recordPictures(t, clips[2].path, false)
+	t.Logf("回溯 %d 帧，连续末片 %d 帧", len(event), len(tail))
+	if len(event) == 0 || len(event) > len(tail) || !slices.Equal(event, tail[:len(event)]) {
+		t.Fatal("回溯录像不匹配连续录像的关键帧和后续画面")
 	}
 }

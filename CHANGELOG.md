@@ -287,7 +287,7 @@ for cat in sorted(by):
 
 ### REC 录制与点播
 
-- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4，纯视频推流开启 `protocol.add_mute_audio` 时连续录像和事件录像带静音 AAC 音轨（测试：`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`conformance/record_mute_test.go`、`internal/record/recorder_test.go`、`internal/media/sink_test.go`）
+- [x] REC-001 MP4 录制 ★，支持通过 `record.enableFmp4` 选择普通或分片 MP4，纯视频推流开启 `protocol.add_mute_audio` 时连续录像和事件录像带静音 AAC 音轨（[录制与播放边界](docs/record-matrix.md)）（测试：`conformance/mp4write_test.go`、`conformance/mp4write_ext_test.go`、`conformance/mp2v_bframes_test.go`、`conformance/record_matrix_test.go`、`conformance/record_mp4_test.go`、`conformance/record_rtmp_test.go`、`conformance/record_fmp4_test.go`、`conformance/record_mute_test.go`、`internal/record/recorder_test.go`、`internal/media/sink_test.go`）
 - [x] REC-002 MP4 录制 fastStart(moov 前置) ★（测试：`internal/record/mp4golden_test.go`、`internal/record/fmp4_test.go`）
 - [x] REC-003 HLS TS 切片录制（测试：`internal/hls/recorder_test.go`、`internal/hls/files_test.go`、`conformance/hls_test.go`）
 - [x] REC-004 HLS fMP4 切片录制 ★（测试：`conformance/live_containers_test.go`）
@@ -311,7 +311,7 @@ for cat in sorted(by):
 - [x] PROXY-007 列出推流代理 listStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] PROXY-008 推流代理详情 getProxyPusherInfo（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [ ] PROXY-009 PlayerProxy 先播后推
-- [x] PROXY-010 FFmpeg 拉流 addFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
+- [x] PROXY-010 FFmpeg 拉流 addFFmpegSource（测试：`conformance/record_segment_test.go`、`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] PROXY-011 删除 FFmpeg 源 delFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] PROXY-012 列出 FFmpeg 源 listFFmpegSource（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [ ] PROXY-013 FFmpeg 拉流任意容器/协议
