@@ -1,0 +1,531 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "describe",
+			"value": {
+				"add": {
+					"code": -1,
+					"msg": "DESCRIBE:404 Not Found"
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"first": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "transport",
+			"value": {
+				"add": {
+					"code": -1,
+					"msg": "SETUP:461 Unsupported Transport"
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"first": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"TEARDOWN"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "play",
+			"value": {
+				"add": {
+					"code": -1,
+					"msg": "rtsp play failed:455 Method Not Valid In This State"
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"first": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "silent",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"first": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"liveSecs": 0,
+						"rePullCount": 0,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "playing",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				],
+				"wait": null
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "delete",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"delete": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"duplicate": {
+					"code": -1,
+					"msg": "This stream already exists"
+				},
+				"first": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"liveSecs": 0,
+						"rePullCount": 0,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "playing",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				},
+				"list": {
+					"code": 0,
+					"data": [
+						{
+							"bytesSpeed": 0,
+							"key": "__defaultVhost__/live/none27",
+							"liveSecs": 0,
+							"rePullCount": 0,
+							"src": {
+								"app": "live",
+								"params": "",
+								"stream": "none27",
+								"vhost": "__defaultVhost__"
+							},
+							"status": 0,
+							"status_str": "playing",
+							"totalBytes": 0,
+							"totalReaderCount": 0,
+							"tracks": [
+								{
+									"codec_id": 0,
+									"codec_id_name": "H264",
+									"codec_type": 0,
+									"duration": 0,
+									"fps": 10,
+									"frames": 0,
+									"gop_interval_ms": 0,
+									"gop_size": 0,
+									"height": 64,
+									"key_frames": 0,
+									"ready": true,
+									"width": 96
+								}
+							],
+							"url": "rtsp://<本机动态地址>/live/none"
+						}
+					]
+				},
+				"readd": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"redelete": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN",
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "retry",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"first": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"liveSecs": 0,
+						"rePullCount": 0,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "playing",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN",
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				],
+				"wait": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"rePullCount": 1,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "play shutdown: receive rtp timeout",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				}
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "delayed",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"delete": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"first": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"liveSecs": 0,
+						"rePullCount": 0,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "playing",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				]
+			}
+		},
+		{
+			"kind": "doc",
+			"name": "live",
+			"value": {
+				"add": {
+					"code": 0,
+					"data": {
+						"key": "__defaultVhost__/live/none27"
+					}
+				},
+				"after": {
+					"code": -500,
+					"msg": "can not find the proxy"
+				},
+				"delete": {
+					"code": 0,
+					"data": {
+						"flag": true
+					}
+				},
+				"first": {
+					"code": 0,
+					"data": {
+						"bytesSpeed": 0,
+						"liveSecs": 0,
+						"rePullCount": 0,
+						"src": {
+							"app": "live",
+							"params": "",
+							"stream": "none27",
+							"vhost": "__defaultVhost__"
+						},
+						"status": 0,
+						"status_str": "playing",
+						"totalBytes": 0,
+						"totalReaderCount": 0,
+						"tracks": [
+							{
+								"codec_id": 0,
+								"codec_id_name": "H264",
+								"codec_type": 0,
+								"duration": 0,
+								"fps": 10,
+								"frames": 0,
+								"gop_interval_ms": 0,
+								"gop_size": 0,
+								"height": 64,
+								"key_frames": 0,
+								"ready": true,
+								"width": 96
+							}
+						],
+						"url": "rtsp://<本机动态地址>/live/none"
+					}
+				},
+				"removeAgain": {
+					"code": 0,
+					"data": {
+						"flag": false
+					}
+				},
+				"trace": [
+					"OPTIONS",
+					"DESCRIBE",
+					"SETUP",
+					"PLAY",
+					"TEARDOWN"
+				]
+			}
+		}
+	]
+}

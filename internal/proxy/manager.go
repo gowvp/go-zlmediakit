@@ -74,6 +74,9 @@ type stream struct {
 	status  string
 	puller  Puller
 	replay  Output // 只有拉流循环持有，等待重试时仍占用已登记的流名。
+
+	// 本次 UDP 协商的 SDP 快照，不依赖本地媒体源是否已经登记。
+	udpTracks []media.TrackInfo
 }
 
 // NewManager 每个服务单独持有代理表，测试可注入可控的输入和输出。
@@ -176,7 +179,7 @@ func (m *Manager) run(p *stream, force bool) {
 	}
 }
 
-// finish 每个代理只回复一次，首个媒体包与断线清理通过同一把锁协调。
+// finish 每个代理只回复一次，播放确认和断线清理通过同一把锁协调。
 func (p *stream) finish(err error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -186,7 +189,7 @@ func (p *stream) finish(err error) {
 	}
 }
 
-// attempt 为每次握手单独计时，超时取消拉流，已登记的流不再受握手时限影响。
+// attempt 为每次握手单独计时，超时取消拉流，播放成功后不再受握手时限影响。
 func (m *Manager) attempt(p *stream) (bool, error) {
 	if p.opt.Timeout < 0 {
 		return false, playTimeout(p.opt.URL)
@@ -215,7 +218,7 @@ func (m *Manager) attempt(p *stream) (bool, error) {
 	if ctx.Err() != nil {
 		err = context.Cause(ctx)
 	}
-	return sink.ready, playError(err)
+	return sink.played, playError(err)
 }
 
 // playTimeout 使用播放器自身的协议名，安全连接和普通连接共用相同的超时文字。
@@ -254,6 +257,10 @@ func (p *stream) disconnected(played bool, err error) {
 		p.held = nil
 	} else if p.src != nil {
 		p.held = p.src
+	}
+	// 无包断开后等待重试时，官方查询仍保留这次协商的零帧轨道。
+	if p.src != nil || !played {
+		p.udpTracks = nil
 	}
 	p.src = nil
 	p.recv = nil
@@ -306,8 +313,8 @@ func (p *stream) info() map[string]any {
 	src, elapsed, retries, status := p.src, p.elapsed, p.retries, p.status
 	// 官方 PlayerProxy 的数字状态在首次成功后一直为 0，连接是否中断由 status_str 表示。
 	played, held := !p.since.IsZero(), p.held
-	recv := p.recv
-	if src != nil {
+	recv, udpTracks := p.recv, p.udpTracks
+	if status == "playing" {
 		elapsed += time.Since(p.since)
 	}
 	p.mu.Unlock()
@@ -320,7 +327,10 @@ func (p *stream) info() map[string]any {
 	if played {
 		info["status"] = 0
 	}
-	if src != nil {
+	if src != nil && udpTracks != nil {
+		info["bytesSpeed"], info["totalBytes"] = src.BytesSpeed(media.TrackInvalid), src.TotalBytes(media.TrackInvalid)
+		info["totalReaderCount"] = src.TotalReaderCount()
+	} else if src != nil {
 		data := src.JSON(false)
 		for _, key := range []string{"bytesSpeed", "totalBytes", "totalReaderCount", "tracks"} {
 			info[key] = data[key]
@@ -328,10 +338,32 @@ func (p *stream) info() map[string]any {
 	} else if held != nil {
 		info["totalReaderCount"] = held.TotalReaderCount()
 	}
+	if udpTracks != nil {
+		info["tracks"] = udpTrackJSON(udpTracks, src)
+	}
 	if recv != nil {
 		info["bytesSpeed"], info["totalBytes"] = recv.snapshot()
 	}
 	return info
+}
+
+// udpTrackJSON 按上游 SDP 的顺序取实收帧统计，不能把本地补的静音轨道算在拉流端。
+// 用编码索引匹配轨道，开销与输入和输出的轨道数之和成正比。
+func udpTrackJSON(tracks []media.TrackInfo, src *media.Source) []any {
+	live := make(map[media.CodecID]media.TrackInfo)
+	if src != nil {
+		for _, track := range src.Tracks(false) {
+			live[track.Codec()] = track.Info()
+		}
+	}
+	items := make([]any, 0, len(tracks))
+	for _, tr := range tracks {
+		if current, ok := live[tr.CodecID]; ok {
+			tr = current
+		}
+		items = append(items, media.TrackJSON(tr))
+	}
+	return items
 }
 
 // Player 返回实际使用的客户端，连接信息查询不应维护另一张可能过期的代理表。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"slices"
 	"sync"
@@ -74,6 +75,7 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	case 1:
 		// 指定 UDP 时由调用方决定是否重试，不能在对端拒绝时悄悄改成 TCP。
 		c.Protocol = new(gortsplib.ProtocolUDP)
+		c.InitialUDPReadTimeout = mediaTimeout
 	case 2:
 		c.Protocol = new(gortsplib.ProtocolUDPMulticast)
 	default:
@@ -93,14 +95,20 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 	return err
 }
 
+// 允许超长：按握手顺序设置收包和应答，确保只在 PLAY 成功后才把代理交给调用方。
 // receiveStream 用原始 SDP 确定配置帧和媒体类型，库负责会话、重排、反馈和保活。
 func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.MediaSink, cancel context.CancelCauseFunc) error {
 	c := control.client
 	desc, res, err := c.Describe(u)
 	if err != nil {
-		return err
+		return p.responseError(base.Describe, err)
 	}
 	receiver := &clientReceiver{c: c, control: control, cancel: cancel, tracks: make(map[uint8]*clientTrack)}
+	if waiter, ok := sink.(interface {
+		AwaitUDPPlay() func([]media.TrackInfo) error
+	}); ok && p.RTPType == 1 {
+		receiver.udpPlay = waiter.AwaitUDPPlay()
+	}
 	if err := receiver.initRaw(sink, string(res.Body)); err != nil {
 		return err
 	}
@@ -114,10 +122,14 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 	}
 	if err := c.SetupAll(desc.BaseURL, desc.Medias); err != nil {
 		var status liberrors.ErrClientBadStatusCode
-		if p.RTPType == 1 && errors.As(err, &status) && status.Code == base.StatusUnsupportedTransport {
-			return fmt.Errorf("SETUP:%d %s", status.Code, status.Message)
+		if p.RTPType == 1 && errors.As(err, &status) && status.Code == base.StatusUnsupportedTransport && c.Transport().Session == nil {
+			// 首条轨道就被拒绝时库还没有保存会话地址，官方仍会发 TEARDOWN。后续轨道失败由库负责清理。
+			req := base.Request{Method: base.Teardown, URL: desc.BaseURL, Header: base.Header{"User-Agent": {c.UserAgent}}}
+			if e := control.sendControl(req); e != nil {
+				slog.Debug("清理被拒绝的 UDP 会话失败", "err", e)
+			}
 		}
-		return err
+		return p.responseError(base.Setup, err)
 	}
 	if err := sink.SetMetaData(receiver.mux.Metadata()); err != nil {
 		return err
@@ -125,10 +137,39 @@ func (p *Puller) receiveStream(control *clientControl, u *base.URL, sink proxy.M
 	receiver.mux.OnTracksDone()
 	c.OnPacketRTPAny(receiver.packet)
 	if _, err := c.Play(nil); err != nil {
-		return err
+		return p.responseError(base.Play, err)
 	}
 	p.control.Store(control)
-	return c.Wait()
+	if err := receiver.confirmUDP(); err != nil {
+		return err
+	}
+	err = c.Wait()
+	if p.RTPType == 1 && errors.As(err, new(liberrors.ErrClientUDPTimeout)) {
+		return errors.New("receive rtp timeout")
+	}
+	return err
+}
+
+// responseError 显式 UDP 拉流按失败的握手步骤保留上游状态码和原因，其他协议仍使用库的错误。
+func (p *Puller) responseError(method base.Method, err error) error {
+	var status liberrors.ErrClientBadStatusCode
+	if p.RTPType != 1 || !errors.As(err, &status) {
+		return err
+	}
+	if method == base.Play {
+		return fmt.Errorf("rtsp play failed:%d %s", status.Code, status.Message)
+	}
+	return fmt.Errorf("%s:%d %s", method, status.Code, status.Message)
+}
+
+// confirmUDP 只在 PLAY 成功后应答代理，与收包串行，避免首帧恰好到达时重复完成添加。
+func (r *clientReceiver) confirmUDP() error {
+	if r.udpPlay == nil {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.udpPlay(r.udpTracks)
 }
 
 // publishReceiver 先清掉上一次连接留下的统计，等新接收端配置完成后才对外发布，
@@ -156,6 +197,10 @@ type clientReceiver struct {
 	rawType map[uint8]*SDPTrack       // 直通时按负载类型找到轨道，决定包放在音频还是视频通道
 	rawNTP  map[uint8]*media.NtpStamp // 直通时每个轨道各自的 RTP 到 NTP 时间换算
 	rawLoss map[uint8]*clientTrack    // 直通时没有转封装轨道的编码，只用来统计丢包
+
+	// UDP 拉流代理以 PLAY 确认协商结果，未收包前查询的轨道来自原始 SDP。
+	udpPlay   func([]media.TrackInfo) error
+	udpTracks []media.TrackInfo
 }
 
 // audioDecoder 把音频 RTP 包解成媒体帧，AAC 和 G.711 各有自己的实现。
@@ -188,6 +233,9 @@ func (r *clientReceiver) configure(body []byte) error {
 		}
 		if !ok {
 			continue
+		}
+		if r.udpPlay != nil {
+			r.udpTracks = append(r.udpTracks, info)
 		}
 		t, ok, err := remuxTrack(s, info.CodecID)
 		if err != nil {

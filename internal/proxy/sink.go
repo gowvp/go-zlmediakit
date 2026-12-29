@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
@@ -14,33 +15,57 @@ import (
 type proxySink struct {
 	stats *stat.Registry
 	Output
-	p     *stream
-	timer *time.Timer
-	ready bool
-	once  sync.Once
-	err   error
+	p        *stream
+	timer    *time.Timer
+	played   bool // 已通知本次播放成功，UDP 在 PLAY 应答后就能成功。
+	waitPlay bool
+	ready    bool // 已经接上真实的媒体源。
+	once     sync.Once
+	err      error
 }
 
-// WritePacket 先把数据交给真实媒体层，等流名已经可播放再唤醒添加请求。
+// AwaitUDPPlay 让 UDP 拉流器接管本次播放确认，PLAY 被拒绝时抢先到达的 RTP 不能让添加成功。
+// 拉流端在启用收包前取得回调，收到成功应答后与写包串行调用。
+func (s *proxySink) AwaitUDPPlay() func([]media.TrackInfo) error {
+	s.waitPlay = true
+	return func(tracks []media.TrackInfo) error {
+		if err := s.p.ctx.Err(); err != nil {
+			return err
+		}
+		s.waitPlay = false
+		return s.playing(s.Output.Source(), tracks)
+	}
+}
+
+// WritePacket 将数据交给媒体层。未单独协商播放结果的协议仍在媒体源登记时才报告成功。
 func (s *proxySink) WritePacket(typ uint8, ts uint32, data []byte) error {
 	if err := s.Output.WritePacket(typ, ts, data); err != nil {
 		return err
 	}
-	if s.ready {
+	if s.ready || s.waitPlay {
 		return nil
 	}
-	src := s.Output.Source()
-	if src == nil {
-		return nil
+	if src := s.Output.Source(); src != nil {
+		return s.playing(src, nil)
 	}
-	if !s.timer.Stop() {
-		return playTimeout(s.p.opt.URL)
-	}
-	s.ready = true
+	return nil
+}
+
+// playing 只在首次确认播放时停止握手计时。首包迟到时只补媒体源，保留原来的开始时刻。
+func (s *proxySink) playing(src *media.Source, tracks []media.TrackInfo) error {
 	p := s.p
+	if !s.played && !s.timer.Stop() {
+		return playTimeout(p.opt.URL)
+	}
 	p.mu.Lock()
-	p.held = nil
-	p.src, p.since, p.status = src, time.Now(), "playing"
+	if !s.played {
+		s.played = true
+		p.since, p.status, p.udpTracks = time.Now(), "playing", tracks
+	}
+	if src != nil {
+		s.ready = true
+		p.held, p.src = nil, src
+	}
 	p.mu.Unlock()
 	p.finish(nil)
 	return nil

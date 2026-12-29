@@ -153,13 +153,18 @@ func (c *clientControl) playWith(header base.Header) error {
 		c.paused = false
 		return nil
 	}
+	req := *c.play.Load()
+	req.Header = maps.Clone(req.Header)
+	maps.Copy(req.Header, header)
+	return c.sendControl(req)
+}
+
+// sendControl 复用当前会话发出库不会代发的控制命令，用单独的序号避免串到其他请求。
+func (c *clientControl) sendControl(req base.Request) error {
 	conn := c.client.NetConn()
 	if conn == nil {
 		return errors.New("rtsp: not playing")
 	}
-	req := *c.play.Load()
-	req.Header = maps.Clone(req.Header)
-	maps.Copy(req.Header, header)
 	c.seq++
 	req.Header["CSeq"] = base.HeaderValue{strconv.FormatUint(uint64(c.seq)+controlSequenceBase, 10)}
 	data, err := req.Marshal()

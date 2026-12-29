@@ -93,7 +93,7 @@ for cat in sorted(by):
 - [x] API-001 HTTP 根路径与静态入口 (/index/)（测试：`conformance/apidiff_inproc_test.go`）
 - [x] API-002 添加 FFmpeg 拉流源 (/index/api/addFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-003 为流添加帧探测 (/index/api/addProbe)（测试：`conformance/add_probe_test.go`、`internal/media/muxer_probe_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`）
-- [x] API-004 添加拉流代理 (/index/api/addStreamProxy) ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/owl_media_test.go`）
+- [x] API-004 添加拉流代理 (/index/api/addStreamProxy) ★（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/owl_media_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] API-005 添加推流代理 (/index/api/addStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-006 添加 WebRTC 房间 Keeper (/index/api/addWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-007 WebRTC 房间广播消息 (/index/api/broadcastMessage)（测试：`conformance/webrtc_room_test.go`）
@@ -105,7 +105,7 @@ for cat in sorted(by):
 - [x] API-013 删除录制目录 (/index/api/deleteRecordDirectory)（测试：`conformance/record_mp4_test.go`、`internal/webapi/record_delete_test.go`、`conformance/m5_test.go`）
 - [x] API-014 删除截图目录 (/index/api/deleteSnapDirectory)（测试：`conformance/snap_delete_test.go`、`internal/webapi/snap_api_test.go`）
 - [x] API-015 删除 FFmpeg 拉流源 (/index/api/delFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
-- [x] API-016 删除拉流代理 (/index/api/delStreamProxy)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] API-016 删除拉流代理 (/index/api/delStreamProxy)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] API-017 删除推流代理 (/index/api/delStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-018 删除 WebRTC 房间 Keeper (/index/api/delWebrtcRoomKeeper)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-019 下载服务器可执行文件 (/index/api/downloadBin)（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`）
@@ -116,7 +116,7 @@ for cat in sorted(by):
 - [x] API-024 获取媒体流列表 (/index/api/getMediaList) ★（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/owl_media_test.go`、`conformance/rtp_traffic_test.go`）
 - [x] API-025 获取播放器列表 (/index/api/getMediaPlayerList)（测试：`conformance/media_management_test.go`、`conformance/apidiff_inproc_test.go`、`internal/webapi/media_api_test.go`、`conformance/media_players_test.go`、`conformance/media_players_sessions_test.go`、`conformance/media_players_edge_test.go`、`internal/webrtc/viewer_test.go`、`internal/netx/session_test.go`）
 - [x] API-026 获取 MP4 录制文件列表 (/index/api/getMP4RecordFile)（测试：`conformance/mp4_vod_test.go`）
-- [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] API-027 获取拉流代理信息 (/index/api/getProxyInfo)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] API-028 获取推流代理信息 (/index/api/getProxyPusherInfo)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-029 获取 RTP 流信息 (/index/api/getRtpInfo)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
 - [x] API-030 获取服务器配置 (/index/api/getServerConfig) ★（测试：`conformance/apidiff_inproc_test.go`、`internal/webapi/webapi_test.go`、`conformance/owl_setup_test.go`）
@@ -132,7 +132,7 @@ for cat in sorted(by):
 - [x] API-040 列出 FFmpeg 拉流源 (/index/api/listFFmpegSource)（测试：`conformance/ffmpeg_source_test.go`、`internal/webapi/ffmpeg_api_test.go`、`internal/ffmpeg/concurrent_test.go`）
 - [x] API-041 列出 RTP 发送端 (/index/api/listRtpSender)（测试：`conformance/rtp_sender_test.go`、`conformance/apidiff_test.go`）
 - [x] API-042 列出 RTP 收流服务 (/index/api/listRtpServer)（测试：`internal/webapi/rtp_api_test.go`、`testdata/golden/apidiff/`）
-- [x] API-043 列出拉流代理 (/index/api/listStreamProxy)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] API-043 列出拉流代理 (/index/api/listStreamProxy)（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] API-044 列出推流代理 (/index/api/listStreamPusherProxy)（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] API-045 列出 WebRTC 房间 Keeper (/index/api/listWebrtcRoomKeepers)（测试：`conformance/webrtc_room_test.go`）
 - [x] API-046 列出 WebRTC 房间 (/index/api/listWebrtcRooms)（测试：`conformance/webrtc_room_test.go`）
@@ -302,10 +302,10 @@ for cat in sorted(by):
 
 ### PROXY 拉流、推流代理与转发
 
-- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出，RTSP 上游按 rtsp.directProxy 直通原始 RTP（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`、`conformance/rtsp_proxy_direct_test.go`、`conformance/rtsp_proxy_direct_real_test.go`、`conformance/rtsp_client_transport_test.go`）
+- [x] PROXY-001 拉流代理 addStreamProxy ★，按 general.resetWhenRePlay 保留或重建转换输出，RTSP 上游按 rtsp.directProxy 直通原始 RTP（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/stream_proxy_replay_test.go`、`conformance/rtsp_proxy_direct_test.go`、`conformance/rtsp_proxy_direct_real_test.go`、`conformance/rtsp_client_transport_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] PROXY-002 删除拉流代理 delStreamProxy（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
 - [x] PROXY-003 列出拉流代理 listStreamProxy，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
-- [x] PROXY-004 拉流代理详情 getProxyInfo，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`）
+- [x] PROXY-004 拉流代理详情 getProxyInfo，首次查询后开始统计 RTMP 和 RTSP TCP 拉流字节，RTSP 显式 UDP 在 PLAY 成功后可查零帧轨道（测试：`conformance/stream_proxy_test.go`、`conformance/stream_proxy_live_test.go`、`conformance/rtsp_proxy_udp_test.go`）
 - [x] PROXY-005 推流代理 addStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] PROXY-006 删除推流代理 delStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）
 - [x] PROXY-007 列出推流代理 listStreamPusherProxy（测试：`conformance/pusher_proxy_test.go`、`conformance/pusher_peer_test.go`）

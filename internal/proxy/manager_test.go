@@ -255,3 +255,104 @@ func TestManagerTraffic(t *testing.T) {
 		t.Fatal(list, err)
 	}
 }
+
+// TestManagerUDPPlay 让 ACK 先于媒体到达，验证协商阶段可以查询但不会登记媒体，后续包能接管统计。
+func TestManagerUDPPlay(t *testing.T) {
+	opt := testOptions()
+	opt.RTPType = 1
+	out := &testOutput{src: media.NewSource(media.SchemaRTMP, opt.MediaTuple, true, nil)}
+	out.src.AddReader()
+	defer out.src.RemoveReader()
+	send := make(chan struct{})
+	written := make(chan error, 1)
+	m := NewManager(func(Options, func()) (Puller, Output, error) {
+		return udpAfterPlay(send, written), out, nil
+	})
+	defer m.Close()
+	key, err := m.AddStreamProxy(opt, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, ok := m.GetProxyInfo(key)
+	if !ok || info["status_str"] != "playing" || len(info["tracks"].([]any)) != 1 || out.Source() != nil {
+		t.Fatal(info)
+	}
+	close(send)
+	if err := <-written; err != nil {
+		t.Fatal(err)
+	}
+	info, ok = m.GetProxyInfo(key)
+	if !ok || info["totalReaderCount"] != 1 || out.Source() == nil {
+		t.Fatalf("没有切到媒体源的实际统计 %v", info)
+	}
+	deleteUDPProxy(t, m, key, out)
+}
+
+// deleteUDPProxy 两个调用者同时释放同一条连接，只有一个能真正注销。
+func deleteUDPProxy(t *testing.T, m *Manager, key string, out *testOutput) {
+	t.Helper()
+	removed := make(chan bool, 2)
+	for range 2 {
+		go func() { removed <- m.DelStreamProxy(key) }()
+	}
+	if <-removed == <-removed || out.closed.Load() != 1 {
+		t.Fatal("并发删除状态错误")
+	}
+	if _, ok := m.GetProxyInfo(key); ok {
+		t.Fatal("删除后仍能查到代理")
+	}
+}
+
+// udpAfterPlay 通过事件让测试控制第一帧的到达时机，避免假设某个延迟一定能隔开 PLAY 和首包。
+func udpAfterPlay(send <-chan struct{}, written chan<- error) playFunc {
+	return playFunc(func(ctx context.Context, sink MediaSink) error {
+		play, ok := sink.(udpPlayWaiter)
+		if !ok {
+			return errors.New("不支持协商播放")
+		}
+		if err := play.AwaitUDPPlay()([]media.TrackInfo{{CodecName: "H264", Ready: true}}); err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-send:
+			written <- sink.WritePacket(9, 0, nil)
+		}
+		<-ctx.Done()
+		return ctx.Err()
+	})
+}
+
+// udpPlayWaiter 只让显式 UDP 拉流使用 PLAY 通知，其余拉流器仍通过输出登记通知。
+type udpPlayWaiter interface {
+	AwaitUDPPlay() func([]media.TrackInfo) error
+}
+
+// TestManagerUDPRejected 先送媒体后拒绝 PLAY，不能把抢先收到的数据当成握手成功。
+func TestManagerUDPRejected(t *testing.T) {
+	opt := testOptions()
+	opt.RTPType = 1
+	out := &testOutput{src: media.NewSource(media.SchemaRTMP, opt.MediaTuple, true, nil)}
+	rejected := errors.New("rtsp play failed:455 Method Not Valid In This State")
+	m := NewManager(func(Options, func()) (Puller, Output, error) {
+		return playFunc(func(ctx context.Context, sink MediaSink) error {
+			waiter, ok := sink.(udpPlayWaiter)
+			if !ok {
+				return errors.New("不支持协商播放")
+			}
+			waiter.AwaitUDPPlay()
+			if err := sink.WritePacket(9, 0, nil); err != nil {
+				return err
+			}
+			return rejected
+		}), out, nil
+	})
+	defer m.Close()
+	if key, err := m.AddStreamProxy(opt, false); key != "" || !errors.Is(err, rejected) {
+		t.Fatal(key, err)
+	}
+	if _, ok := m.GetProxyInfo(opt.ShortURL()); ok || out.closed.Load() != 1 {
+		t.Fatal("拒绝播放后有残留")
+	}
+}
