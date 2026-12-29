@@ -256,7 +256,7 @@ func (m *Muxer) SetDelegate(d MuxerDelegate) {
 func (m *Muxer) SetOrigin(o Origin) {
 	m.mu.Lock()
 	m.origin = o
-	_, ps := o.(interface{ SupportsPSColdReplay() bool })
+	_, ps := o.(interface{ SupportsPSRTSPZeroStamp() bool })
 	m.gbRTSPSource.Store(o != nil && o.Type() == OriginRTPPush && ps)
 	m.mu.Unlock()
 }

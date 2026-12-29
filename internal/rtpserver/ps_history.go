@@ -15,11 +15,12 @@ const (
 
 // psHistoryGuard 仅决定历史缓存能否安全用于首播，不参与实时收流和丢包处理。
 type psHistoryGuard struct {
-	state      atomic.Uint32
-	retain     atomic.Bool
-	havePacket bool // 以下字段由 Process 收流锁保护。
-	lastSeq    uint16
-	lastSSRC   uint32
+	state          atomic.Uint32
+	replayDisabled atomic.Bool
+	retain         atomic.Bool
+	havePacket     bool // 以下字段由 Process 收流锁保护。
+	lastSeq        uint16
+	lastSSRC       uint32
 }
 
 // begin 标记 PS 数据正在解析，期间输出可能还没有验证完整。
@@ -43,12 +44,21 @@ func (h *psHistoryGuard) block() { h.state.Store(psHistoryBlocked) }
 
 // supports 已确认 PS 来源且未出现异常，允许输出挂接；解析中也可挂接。
 func (h *psHistoryGuard) supports() bool {
+	return !h.replayDisabled.Load() && h.validPS()
+}
+
+// Zero-clock repair is independent of history eligibility. UDP stays
+// excluded from cold replay, but an intact PS stream has valid observed clocks.
+func (h *psHistoryGuard) validPS() bool {
 	s := h.state.Load()
 	return s == psHistoryParsing || s == psHistoryReady
 }
+func (h *psHistoryGuard) disableReplay() { h.replayDisabled.Store(true) }
 
 // canReplay 仅在当前解析完成且没有历史异常时允许读取缓存。
-func (h *psHistoryGuard) canReplay() bool { return h.state.Load() == psHistoryReady }
+func (h *psHistoryGuard) canReplay() bool {
+	return !h.replayDisabled.Load() && h.state.Load() == psHistoryReady
+}
 
 // observe 检查进入排序器前的有效 RTP 包，跨时间戳也检查序号，uint16 自然支持回绕。
 func (h *psHistoryGuard) observe(p *rtp.Packet) {
@@ -61,7 +71,8 @@ func (h *psHistoryGuard) observe(p *rtp.Packet) {
 }
 
 // SupportsPSColdReplay 判断是否可以为此 PS 来源挂接按需历史回放，不获取收流锁。
-func (o *origin) SupportsPSColdReplay() bool { return o.p.psHistory.supports() }
+func (o *origin) SupportsPSColdReplay() bool    { return o.p.psHistory.supports() }
+func (o *origin) SupportsPSRTSPZeroStamp() bool { return o.p.psHistory.validPS() }
 
 // CanReplayPSHistory 判断当前缓存是否可安全重放，不获取收流锁。
 func (o *origin) CanReplayPSHistory() bool { return o.p.psHistory.canReplay() }

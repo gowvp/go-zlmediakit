@@ -9,7 +9,8 @@ type gbTimestampOrigin struct {
 }
 
 // SupportsPSColdReplay 标记可靠TCP PS是否可安全使用独立零时戳判定。
-func (o *gbTimestampOrigin) SupportsPSColdReplay() bool { return o.allowed }
+func (o *gbTimestampOrigin) SupportsPSColdReplay() bool    { return o.allowed }
+func (o *gbTimestampOrigin) SupportsPSRTSPZeroStamp() bool { return o.allowed }
 
 // TestGBRTSPZeroStampBoundary 用真实旧修正器证明零值后首个AU被折叠，派生RTSP必须保留原增量。
 func TestGBRTSPZeroStampBoundary(t *testing.T) {
@@ -93,5 +94,33 @@ func TestGBRTSPStampUnambiguousOnly(t *testing.T) {
 	g := f.RTSPFrame()
 	if g.DTS != 120 || g.PTS != 80 || g.RTSPFrame().DTS != 120 || f.DTS != 80 {
 		t.Fatal("B帧PTS/DTS差值或原帧改变")
+	}
+}
+
+// UDP deliberately cannot use cold history, but validated PS timestamps still
+// contain a real zero origin. This test must not turn on cold replay.
+type gbUDPStampOrigin struct {
+	fakeOrigin
+	valid bool
+}
+
+func (o *gbUDPStampOrigin) SupportsPSColdReplay() bool    { return false }
+func (o *gbUDPStampOrigin) SupportsPSRTSPZeroStamp() bool { return o.valid }
+func TestGBUDPZeroStampKeepsAudioSampleClock(t *testing.T) {
+	m := NewMuxer(MediaTuple{}, ProtocolOption{EnableRTSP: true, ModifyStamp: ModifyStampRelative}, nil, MuxerConfig{}, MuxerEvents{})
+	defer m.Close()
+	o := &gbUDPStampOrigin{fakeOrigin: fakeOrigin{typ: OriginRTPPush}, valid: true}
+	m.SetOrigin(o)
+	m.stamps[1] = NewStamp()
+	for _, raw := range []uint64{0, 128, 256, 384} {
+		f := Frame{Codec: CodecG711A, Index: 1, DTS: raw, PTS: raw}
+		revised := m.reviseStamp(f)
+		out := revised.RTSPFrame()
+		if out.DTS != raw || out.PTS != raw {
+			t.Fatalf("raw=%d RTSP=%d/%d", raw, out.DTS, out.PTS)
+		}
+	}
+	if o.SupportsPSColdReplay() {
+		t.Fatal("UDP historical replay inadvertently enabled")
 	}
 }
