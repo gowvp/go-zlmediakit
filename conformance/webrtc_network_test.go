@@ -25,7 +25,7 @@ const (
 
 // browserLink 仅限制指定会话的单向媒体，避免修改系统网络或影响其他连接。
 type browserLink struct {
-	observe                      func([]byte)
+	filter                       func(fromServer bool, packet []byte) bool
 	uplink                       bool
 	port                         int
 	start                        atomic.Pointer[time.Time]
@@ -41,12 +41,22 @@ func newBrowserLink(t *testing.T, s harness.Server, uplink bool) *browserLink {
 
 // observedBrowserLink 允许观察客户端收到的下行包头；在转发前设置回调，避免并发改写。
 func observedBrowserLink(t *testing.T, s harness.Server, uplink bool, observe func([]byte)) *browserLink {
+	return startBrowserLink(t, s, &browserLink{uplink: uplink, filter: func(fromServer bool, p []byte) bool {
+		if fromServer {
+			observe(p)
+		}
+		return false
+	}})
+}
+
+// startBrowserLink 在转发开始前装好观察和丢包策略，避免并发修改正在使用的回调。
+func startBrowserLink(t *testing.T, s harness.Server, link *browserLink) *browserLink {
 	t.Helper()
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	link := &browserLink{observe: observe, uplink: uplink, port: conn.LocalAddr().(*net.UDPAddr).Port}
+	link.port = conn.LocalAddr().(*net.UDPAddr).Port
 	server := netip.AddrPortFrom(netip.MustParseAddr("127.0.0.1"), uint16(s.Ports().RTCUDP))
 	done := make(chan error, 1)
 	go func() { done <- link.forward(conn, server) }()
@@ -79,7 +89,6 @@ func (l *browserLink) forward(conn *net.UDPConn, server netip.AddrPort) error {
 				continue
 			}
 			dst = client
-			l.observe(buf[:n])
 		} else {
 			if !client.IsValid() {
 				client = src
@@ -88,14 +97,14 @@ func (l *browserLink) forward(conn *net.UDPConn, server netip.AddrPort) error {
 				continue
 			}
 		}
-		if buf[0]>>6 == 2 {
-			if (src == server) == l.uplink {
-				if buf[1] == 205 && buf[0]&31 == 15 {
-					l.twcc.Add(1)
-				}
-			} else if buf[1]&127 >= 96 && l.drop(n) {
-				continue
-			}
+		if l.filter(src == server, buf[:n]) {
+			continue
+		}
+		if buf[0]>>6 == 2 && (src == server) == l.uplink && buf[1] == 205 && buf[0]&31 == 15 {
+			l.twcc.Add(1)
+		}
+		if buf[0]>>6 == 2 && (src == server) != l.uplink && buf[1]&127 >= 96 && l.drop(n) {
+			continue
 		}
 		if _, err = conn.WriteToUDPAddrPort(buf[:n], dst); err != nil {
 			return err
@@ -118,6 +127,11 @@ func (l *browserLink) drop(n int) bool {
 	if elapsed >= browserBlackout+browserCongestion {
 		return false
 	}
+	return l.overBudget(now, n)
+}
+
+// overBudget 为独立限流和中断后限流复用同一个窗口，方便比较两组真实发送结果。
+func (l *browserLink) overBudget(now time.Time, n int) bool {
 	if now.Sub(l.window) >= browserWindow {
 		l.window, l.bytes = now, 0
 	}

@@ -1,0 +1,33 @@
+{
+	"spec_version": 2,
+	"observations": [
+		{
+			"kind": "doc",
+			"name": "TWCC-true",
+			"value": [
+				200,
+				"",
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"audio/opus",
+				48000
+			]
+		},
+		{
+			"kind": "doc",
+			"name": "TWCC-false",
+			"value": [
+				200,
+				"",
+				"connected",
+				"video/H264",
+				320,
+				240,
+				"audio/opus",
+				48000
+			]
+		}
+	]
+}

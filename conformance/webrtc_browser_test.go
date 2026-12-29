@@ -44,9 +44,15 @@ func browserPublish(t *testing.T, s harness.Server, stream string, whip bool) fu
 	if whip {
 		audio, format, url = "libopus", "whip", s.HTTPBaseURL()+whipURL+stream
 	}
+	return runBrowserFFmpeg(t, s, stream, []string{"-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-c:v", "libx264", "-threads", "1", "-profile:v", "baseline", "-bf", "0", "-g", "15", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-c:a", audio, "-ar", "48000", "-ac", "2", "-f", format, url})
+}
+
+// runBrowserFFmpeg 让不同码率的测试源共用注销和退出检查，防止后台推流影响下一次连接。
+func runBrowserFFmpeg(t *testing.T, s harness.Server, stream string, args []string) func() {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	t.Cleanup(cancel)
-	cmd := exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=15", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000", "-c:v", "libx264", "-threads", "1", "-profile:v", "baseline", "-bf", "0", "-g", "15", "-pix_fmt", "yuv420p", "-preset", "ultrafast", "-c:a", audio, "-ar", "48000", "-ac", "2", "-f", format, url)
+	cmd := exec.CommandContext(ctx, "ffmpeg", args...)
 	var log bytes.Buffer
 	cmd.Stderr = &log
 	stdin, err := cmd.StdinPipe()
@@ -63,7 +69,7 @@ func browserPublish(t *testing.T, s harness.Server, stream string, whip bool) fu
 		if err := errors.Join(writeErr, stdin.Close(), cmd.Wait()); err != nil {
 			t.Error(err, log.String())
 		}
-		t.Logf("FFmpeg %s %s 退出码 %d", format, stream, cmd.ProcessState.ExitCode())
+		t.Logf("FFmpeg %s 退出码 %d", stream, cmd.ProcessState.ExitCode())
 	})
 	t.Cleanup(stop)
 	codecOnline(t, s, stream, true)

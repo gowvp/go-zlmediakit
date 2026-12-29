@@ -12,7 +12,7 @@
 
 ## WebRTC 浏览器实播
 
-`TestRTCBrowser` 这组用例用本机 Chrome 或 Chromium，依赖支持 WHIP、libx264、libopus 和 AAC 的 FFmpeg，以及 ffprobe。没有浏览器或 FFmpeg 时会跳过，验收要检查四项都显示 PASS。浏览器使用隔离配置、随机调试端口和静音输出，不用摄像头或麦克风。截图在 `tmp/rtc-browser/`，每轮都生成新文件。测试页直接用浏览器的 RTCPeerConnection 解码，信令请求由 Go 测试台发出。
+`TestRTCBrowser` 这组用例用本机 Chrome 或 Chromium，依赖支持 WHIP、libx264、libopus 和 AAC 的 FFmpeg，以及 ffprobe。没有浏览器或 FFmpeg 时会跳过，验收要检查下表各项都显示 PASS。浏览器使用隔离配置、随机调试端口和静音输出，不用摄像头或麦克风。截图在 `tmp/rtc-browser/`，每轮都生成新文件。测试页直接用浏览器的 RTCPeerConnection 解码，信令请求由 Go 测试台发出。
 
 ```bash
 ZLM_TARGET=oracle ZLM_REQUIRE_DOCKER=1 go test -count=1 -v -timeout 12m ./conformance -run '^TestRTCBrowser'
@@ -24,10 +24,23 @@ GOFLAGS=-race ZLM_TARGET=go ZLM_COVER_DIR="$PWD/tmp/cov/bb" go test -count=1 -v 
 |---|---|---|
 | Codecs | Pion 经 WHIP 循环发送仓内 VP8、VP9、AV1 样片。另用 FFmpeg 推 RTMP H264 和 AAC | 原生 play 解码 320×240 视频。ffprobe 从同名 RTMP 读出 48 kHz 双声道 AAC，播放应答的音频为 inactive，浏览器没有音频包或采样 |
 | Network | FFmpeg 经 WHIP 发送 H264 和 Opus。WHEP 下行中断 500 ms，然后每 100 ms 只放行 2000 字节，持续 2 秒 | Chrome 发出 NACK 并收到重传。限速结束后解出新关键帧，有非零音频波形，持续到 16 秒以上。删除会话后等待人数清零，停推并同名重连 |
+| Downlink | FFmpeg 经 WHIP 发送 600 kbit/s 的 H264 和 48 kHz Opus。Chrome 默认协商一次，去掉 TWCC 后同名重连一次 | 每轮首帧后预热两秒。依次正常播放、限制到每 100 ms 最多 2000 字节、每十包丢一包、解除限制，每段至少四秒。恢复后必须解出新关键帧、连续视频和有效音频，两次删除后都要等读者清零 |
 | Congestion | Chrome 将播放中的视频轨经 WHIP 发回另一流名，对上行做相同限速 | 核对 TWCC 协商和反馈包头，观察 Chrome 发送带宽估计下降后回升。该数值来自发送端，不能推断服务端转码或特定带宽算法 |
 | Room | 两个独立 Chrome 同播一路 RTMP 输入，另起专用 TURN 实例。用 WebSocket 房间交换端到端 SDP | 两端都选中 relay，数据通道往返成功。播放连接按[已登记的 SCTP 差异](deviations.md)分开断言。Go 版还查错流隔离、双端广播和一端退出后继续投递 |
 
 样片复用 `codecSender` 的发送节奏，适合核对编码和解码，不能据此估算实时帧率。每轮日志保留浏览器统计、首帧首次观测时间、丢包数和进程退出结果。金样仅记录不受本机调度影响的字段。网络限制只在当前连接的 UDP 回环代理上生效，不改系统路由或带宽。
+
+### 如何判断下行有没有降码率
+
+`TestRTCBrowserDownlink` 在输入和播放两条回环链路上记录 SRTP、SRTCP。原始包在 `tmp/rtc-browser/*-downlink-*.jsonl`，一行一包。`Input` 为真表示 FFmpeg 发布链路，`FromServer` 表示服务发出，`Drop` 表示模拟丢弃。`Datagram` 是 Base64 编码的原报文。`Micros` 从本段切换开始计时。
+
+1. 日志的 `Input` 是源发往服务的 SRTP 字节数。服务发出的原包和重传分别记为 `Media` 和 `RTX`。`Passed` 是模拟链路放行的两者总量。比较各段速率时用字节数乘 8 再除以实测毫秒数，得到 kbit/s。
+2. Chrome 的接收字节按音视频载荷计数，与含包头的链路统计口径不同。首帧和新关键帧是本段第一次观察到新增帧的相对时间，0 表示未观测到。冻结结束时 Chrome 才更新累计时长，跨段冻结可能记在下一段。接收带宽估算缺失记为 `null`。
+3. `WithTWCC` 统计带协商扩展的媒体包，`TWCC` 统计 Chrome 发回的反馈。SRTCP 只能按明文首部识别复合包的首条报告。NACK 和 PLI 总数看浏览器统计。动态计数、估算值和时点留在日志，金样只比较连接、轨道和删除结果。
+
+固定镜像与 Go 版都协商了 TWCC。该固定源下，官方未发出带 TWCC 扩展的下行包，Go 版发出后可见 Chrome 反馈。两端受限时都继续转发接近输入速率的媒体，并产生额外重传。解除限制后均恢复解码。这组结果只覆盖单路固定码率源，不能证明服务端能按 TWCC 调码率。WHIP 上行的码率估算由作为发送端的 Chrome 给出。
+
+反馈的处理路径要单独看。`internal/webrtc/engine.go` 的 `configureFeedback` 注册了 Pion 的发送扩展和接收反馈生成器。`internal/webrtc/manager.go` 的 `receiveReports` 读取 RTCP 并在收到 PLI 或 FIR 时请求关键帧。NACK 由 Pion 重传器处理。这条路径未发现根据下行 TWCC 改写目标码率的控制器。对应的官方 `WebRtcTransport.cpp` 在接收媒体时生成 TWCC，处理 RTPFB 时只对 NACK 发起重传。回环抓包能证明反馈经过转发器，不能证明服务内部逐条消费了这些反馈。
 
 ## 开发与合入
 
