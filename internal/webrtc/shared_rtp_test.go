@@ -8,6 +8,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
+	pionrtp "github.com/pion/rtp"
 	"github.com/pion/sdp/v3"
 )
 
@@ -92,8 +93,86 @@ func TestSharedRTPPayload(t *testing.T) {
 				if !bytes.Equal(p.Payload(), q.Payload()) || &p.Payload()[0] != &q.Payload()[0] {
 					t.Fatalf("fragment %d payload not shared", i)
 				}
+				var px, qx pionrtp.Packet
+				if err := p.ToPion(&px); err != nil {
+					t.Fatal(err)
+				}
+				if err := q.ToPion(&qx); err != nil {
+					t.Fatal(err)
+				}
+				if px.PayloadType != 96 || qx.PayloadType != 101 {
+					t.Fatal("peer PT was shared")
+				}
+				px.SSRC = 999
+				if qx.SSRC == 999 {
+					t.Fatal("header was shared")
+				}
 				if p.Seq() == q.Seq() || p.Stamp() != q.Stamp() || p.Mark() != q.Mark() {
 					t.Fatalf("fragment %d peer state", i)
+				}
+			}
+		})
+	}
+}
+
+// TestSharedRTPMarkerPerPeer 同一NAL因加入时机不同可以有两个不同的帧结束位，负载仍只保留一份。
+func TestSharedRTPMarkerPerPeer(t *testing.T) {
+	a, b := sharedNALPublished(t, media.CodecH264)
+	tracks := []*playTrack{{codec: media.CodecH264, playback: true, plan: sdp.Codec{ClockRate: 90000, PayloadType: 96}}, {codec: media.CodecH264, playback: true, plan: sdp.Codec{ClockRate: 90000, PayloadType: 96}}}
+	for _, tr := range tracks {
+		if err := tr.packetizer(config.New().Snapshot()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tracks[0].encode(a)
+	tracks[1].encode(b)
+	same := media.Frame{Codec: media.CodecH264, Data: []byte{0x41, 0x80}, PTS: a.PTS, DTS: a.DTS}
+	next := same
+	next.PTS++
+	left, right := tracks[0].encode(same), tracks[1].encode(next)
+	if len(left) < 2 || len(right) != len(left) {
+		t.Fatal("wrong fragments")
+	}
+	lastA, lastB := left[len(left)-1], right[len(right)-1]
+	if lastA.Mark() || !lastB.Mark() {
+		t.Fatal("marker improperly shared")
+	}
+	if &lastA.Payload()[0] != &lastB.Payload()[0] {
+		t.Fatal("payload not shared")
+	}
+}
+
+// TestSharedRTPFiftyPeers 用一份真实发布的源帧驱动50个独立打包器，逐个确认同一分片只引用同一份负载。
+func TestSharedRTPFiftyPeers(t *testing.T) {
+	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265} {
+		t.Run(codec.Name(), func(t *testing.T) {
+			src, _ := sharedNALPublished(t, codec)
+			tail := media.Frame{Codec: codec, Data: []byte{0x41, 0x80}, PTS: 200, DTS: 200}
+			if codec == media.CodecH265 {
+				tail.Data = []byte{0x02, 1, 0x80}
+			}
+			var first [][]byte
+			for peer := range 50 {
+				pt := uint8(96 + peer%16)
+				tr := &playTrack{codec: codec, playback: true, plan: sdp.Codec{ClockRate: 90000, PayloadType: pt}}
+				if err := tr.packetizer(config.New().Snapshot()); err != nil {
+					t.Fatal(err)
+				}
+				tr.encode(src)
+				fragments := tr.encode(tail)
+				if len(fragments) < 2 || (peer != 0 && len(fragments) != len(first)) {
+					t.Fatal("wrong fragments")
+				}
+				for j, frag := range fragments {
+					var packet pionrtp.Packet
+					if err := frag.ToPion(&packet); err != nil || packet.PayloadType != pt {
+						t.Fatal("invalid peer packet", err)
+					}
+					if peer == 0 {
+						first = append(first, packet.Payload)
+					} else if &packet.Payload[0] != &first[j][0] {
+						t.Fatalf("peer %d fragment %d copied", peer, j)
+					}
 				}
 			}
 		})

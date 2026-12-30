@@ -79,14 +79,29 @@ func (e *H264Encoder) packFrame(f media.Frame, mark bool) []*Packet {
 	var out []*Packet
 	pts := framePTS(f)
 	if f.IsKey() && e.sps != nil && e.pps != nil {
-		out = append(out, e.pack(e.sps.Payload(), pts, false)...)
-		out = append(out, e.pack(e.pps.Payload(), pts, false)...)
+		out = append(out, e.packNAL(e.sps.Payload(), pts, false)...)
+		out = append(out, e.packNAL(e.pps.Payload(), pts, false)...)
 	}
-	return markKeyStart(append(out, e.pack(f.Payload(), pts, mark)...), f.IsKey())
+	return markKeyStart(append(out, e.pack(f, pts, mark)...), f.IsKey())
 }
 
-// pack 按长度选封装：放得进一个包就用小帧封装，否则用 FU-A 分片。
-func (e *H264Encoder) pack(nal []byte, pts uint64, mark bool) []*Packet {
+// pack 只共享普通NAL的分片载荷；SPS/PPS补发、结束位、序号和时间戳均留在该会话。
+func (e *H264Encoder) pack(f media.Frame, pts uint64, mark bool) []*Packet {
+	if e.maker.cfg.ShareVideoPayloads && !e.maker.measureOnly && !f.IsConfig() {
+		parts, ok := f.SharedRTCPayloads(e.maker.cfg.MTU, e.opt.StapA, func() [][]byte {
+			maker := *e.maker
+			enc := H264Encoder{maker: &maker, opt: e.opt}
+			return packetPayloads(enc.packNAL(f.Payload(), 0, false))
+		})
+		if ok {
+			return e.maker.sharedVideoPackets(parts, pts, mark)
+		}
+	}
+	return e.packNAL(f.Payload(), pts, mark)
+}
+
+// packNAL 按长度选封装：放得进一个包就用小帧封装，否则用 FU-A 分片。
+func (e *H264Encoder) packNAL(nal []byte, pts uint64, mark bool) []*Packet {
 	if len(nal) == 0 {
 		return nil
 	}

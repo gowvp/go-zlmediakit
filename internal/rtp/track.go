@@ -40,46 +40,89 @@ func (e *badRTPError) Error() string { return e.reason }
 // Is 让 errors.Is(err, ErrBadRTP) 对所有 badRTPError 成立。
 func (e *badRTPError) Is(target error) bool { return target == ErrBadRTP }
 
-// Packet 是通过校验、已加上 4 字节交织前缀的 RTP 包。
+// Packet 是通过校验、通常已加上 4 字节交织前缀的 RTP 包。
 type Packet struct {
-	// Data 是 4 字节前缀加原始 RTP 报文。
+	// Data 是 4 字节前缀加原始 RTP 报文；仅共享载荷模式下是不可变RTP负载。
 	Data []byte
 	// SampleRate 是时间戳基准时钟（视频 90000，音频是采样率）。
-	SampleRate   uint32
-	measuredSize uint32 // 仅统计打包器的交织字节数；实际网络包仍用Data。
-	Type         media.TrackType
+	SampleRate uint32
+	sizeOrSSRC uint32 // Data==nil 的统计模式为交织字节数；shared.enabled 模式为会话SSRC。
+	Type       media.TrackType
 	// NtpStamp 是 RTP 时间戳折算出的 NTP 毫秒时间。
 	NtpStamp uint64
 	// KeyStart 表示这是关键帧的第一个包。H.264、H.265 打包器会延后一帧出包，
 	// 出包时才知道属于哪一帧，所以由打包器带出，不能用当前输入帧推断。
 	KeyStart bool
+	shared   sharedPacketHeader // WebRTC 共享负载时的独立头部，零值表示普通网络包。
 }
 
 // WireSize 返回包含4字节TCP交织头的长度。只统计模式没有网络负载，不能发送该Packet。
 func (p *Packet) WireSize() int {
+	if p.shared.enabled {
+		return tcpHeaderSize + headerSize + len(p.Data)
+	}
 	if p.Data != nil {
 		return len(p.Data)
 	}
-	return int(p.measuredSize)
+	return int(p.sizeOrSSRC)
 }
 
 // RTP 返回去掉交织前缀的原始 RTP 报文。
-func (p *Packet) RTP() []byte { return p.Data[tcpHeaderSize:] }
+func (p *Packet) RTP() []byte {
+	if p.shared.enabled {
+		// 调用方需要连续报文时才物化；WebRTC 直接使用独立头部和共享负载。
+		data := make([]byte, headerSize+len(p.Data))
+		data[0] = rtpVersionByte
+		data[1] = p.shared.payloadType
+		if p.shared.marker {
+			data[1] |= markBit
+		}
+		binary.BigEndian.PutUint16(data[2:], p.shared.seq)
+		binary.BigEndian.PutUint32(data[4:], p.Stamp())
+		binary.BigEndian.PutUint32(data[8:], p.sizeOrSSRC)
+		copy(data[headerSize:], p.Data)
+		return data
+	}
+	return p.Data[tcpHeaderSize:]
+}
 
 // Seq 返回 RTP 序号。
-func (p *Packet) Seq() uint16 { return binary.BigEndian.Uint16(p.Data[tcpHeaderSize+2:]) }
+func (p *Packet) Seq() uint16 {
+	if p.shared.enabled {
+		return p.shared.seq
+	}
+	return binary.BigEndian.Uint16(p.Data[tcpHeaderSize+2:])
+}
 
 // Stamp 返回 RTP 时间戳。
-func (p *Packet) Stamp() uint32 { return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+4:]) }
+func (p *Packet) Stamp() uint32 {
+	if p.shared.enabled {
+		return uint32(p.NtpStamp * uint64(p.SampleRate) / msPerSecond)
+	}
+	return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+4:])
+}
 
 // SSRC 返回同步源标识。
-func (p *Packet) SSRC() uint32 { return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+8:]) }
+func (p *Packet) SSRC() uint32 {
+	if p.shared.enabled {
+		return p.sizeOrSSRC
+	}
+	return binary.BigEndian.Uint32(p.Data[tcpHeaderSize+8:])
+}
 
 // Mark 返回 RTP 头里的 marker 位。
-func (p *Packet) Mark() bool { return p.Data[tcpHeaderSize+1]&0x80 != 0 }
+func (p *Packet) Mark() bool {
+	if p.shared.enabled {
+		return p.shared.marker
+	}
+	return p.Data[tcpHeaderSize+1]&0x80 != 0
+}
 
 // Payload 返回有效负载：去掉固定头、CSRC、扩展头和末尾的填充。Track 已经校验过长度，所以不会越界。
 func (p *Packet) Payload() []byte {
+	if p.shared.enabled {
+		return p.Data
+	}
 	rtp := p.RTP()
 	size, err := payloadSize(rtp)
 	if err != nil || size <= 0 {

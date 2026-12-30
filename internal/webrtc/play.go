@@ -257,7 +257,7 @@ func (tr *playTrack) bind(pc *pion.PeerConnection, index int, snap *config.Snaps
 func (tr *playTrack) packetizer(snap *config.Snapshot) error {
 	kind := tr.codec.TrackType()
 	mtu := snap.Int("rtp." + kind.String() + "MtuSize")
-	maker, err := rtp.NewMaker(rtp.MakerConfig{Seq: 1, MTU: mtu, SampleRate: tr.plan.ClockRate, PayloadType: tr.plan.PayloadType})
+	maker, err := rtp.NewMaker(rtp.MakerConfig{Seq: 1, MTU: mtu, SampleRate: tr.plan.ClockRate, PayloadType: tr.plan.PayloadType, ShareVideoPayloads: tr.playback})
 	if err != nil {
 		return err
 	}
@@ -413,7 +413,7 @@ func (tr *playTrack) batch(pkt *rtp.Packet) []*rtp.Packet {
 // send 写入当前会话的 SRTP 轨道，首帧前补发配置，音频按采样数保持时钟连续；开启 B 帧过滤时在配置之后过滤视频包。
 func (tr *playTrack) send(pkt *rtp.Packet) error {
 	var packet pionrtp.Packet
-	if err := packet.Unmarshal(pkt.RTP()); err != nil {
+	if err := pkt.ToPion(&packet); err != nil {
 		return err
 	}
 	if !tr.started {

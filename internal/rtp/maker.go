@@ -39,6 +39,8 @@ type MakerConfig struct {
 	Interleaved uint8
 	// Seq 是第一个包的序号。
 	Seq uint16
+	// ShareVideoPayloads 只对 WebRTC 播放从源帧复用不可变 H26x RTP 载荷。
+	ShareVideoPayloads bool
 }
 
 // Maker 给一路 RTP 流生成带头的包：负责序号递增、负载类型、SSRC 和时间戳换算，
@@ -82,7 +84,7 @@ func (m *Maker) makeParts(typ media.TrackType, prefix, payload []byte, mark bool
 	size := headerSize + len(prefix) + len(payload)
 	if m.measureOnly {
 		m.seq++
-		return &Packet{measuredSize: uint32(tcpHeaderSize + size), SampleRate: m.cfg.SampleRate, Type: typ, NtpStamp: stampMS}
+		return &Packet{sizeOrSSRC: uint32(tcpHeaderSize + size), SampleRate: m.cfg.SampleRate, Type: typ, NtpStamp: stampMS}
 	}
 	data := make([]byte, tcpHeaderSize+size)
 	data[0] = '$'

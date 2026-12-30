@@ -417,14 +417,14 @@ func (m *Muxer) writeRing(f Frame) {
 		return
 	}
 	if f.Codec.TrackType() != TrackVideo {
-		r.Write(FrameRef{frame: &f}, !m.haveVideo.Load())
+		r.Write(newFrameRef(f), !m.haveVideo.Load())
 		return
 	}
 	if m.historyInvalid && f.IsRandomAccess() {
 		m.historyInvalid = false
 	}
 	key := f.IsKey() || f.IsConfig()
-	r.Write(FrameRef{frame: &f}, key && !m.videoKey)
+	r.Write(newFrameRef(f), key && !m.videoKey)
 	if !f.IsDroppable() {
 		m.videoKey = key
 	}
