@@ -121,7 +121,14 @@ func NewOwnedH264Decoder() *H264Decoder {
 func (d *H264Decoder) Input(p *Packet) (frames []media.Frame, gopStart bool) {
 	isGop := d.decode(p)
 	gopStart = d.finish(p.Seq(), isGop)
-	return d.takeFrames(), gopStart
+	frames = d.takeFrames()
+	for i := range frames {
+		frames[i].H264Boundary = media.H264BoundaryMore
+		if i == len(frames)-1 && p.Mark() {
+			frames[i].H264Boundary = media.H264BoundaryEnd
+		}
+	}
+	return frames, gopStart
 }
 
 // decode 按 NAL 类型分流：24 是 STAP-A，28 是 FU-A，1 到 23 是单 NAL，其他类型不支持，标记丢包状态。

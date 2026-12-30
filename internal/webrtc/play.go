@@ -294,6 +294,7 @@ func (tr *playTrack) packetizer(snap *config.Snapshot) error {
 	return nil
 }
 
+// 允许超长：打包器与静默刷新共享当前接入单元的状态，需要在同一闭包内串行维护。
 // h264Packetizer 复用按时间戳判断末片的打包器。固定官方版在低延迟下每片都置 Marker，Chrome 只显示第一片。
 // WebRTC 低延迟播放还要识别同时间戳的新图像，不能把两个首片合并。独立 RTSP 保留原有打包行为。
 func (tr *playTrack) h264Packetizer(maker *rtp.Maker, opts rtp.VideoOptions) {
@@ -303,13 +304,38 @@ func (tr *playTrack) h264Packetizer(maker *rtp.Maker, opts rtp.VideoOptions) {
 	}
 	opts.LowLatency = false
 	enc := rtp.NewH264Encoder(maker, opts)
-	tr.flushH264 = enc.Flush
-	tr.encode = func(f media.Frame) []*rtp.Packet {
-		if f.Decodable() || f.IsConfig() {
-			out := enc.Flush()
-			return append(out, enc.Input(f)...)
+	// 入站明确表示后续还有切片时，静默超时不是帧边界；只在收到可信结束或下一张图像时结束。
+	var open bool
+	var pts uint64
+	tr.flushH264 = func() []*rtp.Packet {
+		if open {
+			return nil
 		}
-		return enc.Input(f)
+		return enc.Flush()
+	}
+	tr.encode = func(f media.Frame) []*rtp.Packet {
+		var out []*rtp.Packet
+		if f.Decodable() || f.IsConfig() {
+			out = enc.Flush()
+			open = false
+		}
+		if open && pts != f.PTS {
+			open = false
+		}
+		out = append(out, enc.Input(f)...)
+		if f.IsConfig() || f.IsDroppable() {
+			return out
+		}
+		switch f.H264Boundary {
+		case media.H264BoundaryMore:
+			open, pts = true, f.PTS
+		case media.H264BoundaryEnd:
+			if open {
+				out = append(out, enc.Flush()...)
+			}
+			open = false
+		}
+		return out
 	}
 }
 

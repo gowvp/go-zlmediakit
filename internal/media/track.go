@@ -29,11 +29,21 @@ const (
 // annexBStartCode 是官方 createConfigFrame 给补发的配置帧加的 4 字节起始码。
 var annexBStartCode = []byte{0, 0, 0, 1}
 
+// H264Boundary 表示入站 RTP 给出的接入单元边界；未知来源不据此推断末片。
+type H264Boundary uint8
+
+const (
+	H264BoundaryUnknown H264Boundary = iota
+	H264BoundaryMore
+	H264BoundaryEnd
+)
+
 // Frame 是一帧媒体数据。Data 含前缀：视频通常是起始码（3 或 4 字节，Prefix 记长度），
 // 也可引用已验证的 RTMP 四字节长度前缀 NAL；需 Annex-B 的输出使用 AnnexBData/AppendAnnexB。
 // AAC 是 7 字节 ADTS 头；没有前缀的帧 Prefix 为 0。Data 在分发后不可修改。
 type Frame struct {
 	Codec          CodecID
+	H264Boundary   H264Boundary `json:"-"`
 	DTS            uint64
 	PTS            uint64 // 为 0 表示和 DTS 相同
 	Data           []byte

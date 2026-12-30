@@ -346,7 +346,7 @@ for cat in sorted(by):
 
 ### RTC WebRTC
 
-- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★，支持 rtc.bfilter 过滤 H.264 B 帧。Chrome 实测可解 VP8、VP9、AV1，RTMP 的 H264 和 AAC 组合只能播放视频。低延迟下，同一 RTMP 消息的多切片 H.264 经 RTSP 代理预览可完整显示，固定官方版在 Chrome 下只显示第一片（测试：`conformance/webrtc_preview_slices_test.go`、`internal/webrtc/h264_slices_test.go`、`conformance/webrtc_browser_test.go`、`conformance/webrtc_media_test.go`、`conformance/webrtc_bfilter_test.go`、`internal/webrtc/bfilter_test.go`）
+- [x] RTC-001 WebRTC 播放(HTTP API webrtc) ★，支持 rtc.bfilter 过滤 H.264 B 帧。Chrome 实测可解 VP8、VP9、AV1，RTMP 的 H264 和 AAC 组合只能播放视频。低延迟下，同一 RTMP 消息的多切片 H.264 经 RTSP 代理预览可完整显示，固定官方版在 Chrome 下只显示第一片；RTSP 入站明确标记尚有切片时，即使间隔超过静默窗口，也不提前结束画面（测试：`conformance/webrtc_delayed_slices_test.go`、`internal/webrtc/h264_delayed_slice_test.go`、`internal/rtp/h264_boundary_test.go`、`conformance/webrtc_preview_slices_test.go`、`internal/webrtc/h264_slices_test.go`、`conformance/webrtc_browser_test.go`、`conformance/webrtc_media_test.go`、`conformance/webrtc_bfilter_test.go`、`internal/webrtc/bfilter_test.go`）
 - [x] RTC-002 WebRTC 推流，支持 H264、H265、VP8、VP9、AV1、Opus、PCMA、PCMU（测试：`conformance/whip_test.go`、`conformance/webrtc_codecs_test.go`）
 - [x] RTC-003 WHIP 推流端点，同名 RTMP 拉流解码 H264，同名 RTSP 播放 H264 和 Opus，支持按需首播和复接，关闭 rtsp.directProxy 后由复用器生成 RTSP 描述（测试：`conformance/whip_test.go`、`conformance/whip_rtsp_test.go`、`conformance/whip_rtsp_pion_test.go`、`conformance/whip_rtsp_cache_test.go`、`conformance/whip_rtsp_remux_test.go`、`conformance/whip_rtsp_raw_test.go`、`conformance/whip_rtsp_order_test.go`、`conformance/whip_burst_test.go`）
 - [x] RTC-004 WHEP 播放端点，支持 WHIP 同名重连、丢包后恢复关键帧与 Opus 音频（测试：`conformance/webrtc_network_test.go`、`conformance/whip_test.go`）
