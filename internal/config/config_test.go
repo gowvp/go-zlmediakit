@@ -22,8 +22,8 @@ func defaultsRaw(t *testing.T) string {
 	return string(b)
 }
 
-// TestDefaults_Golden 默认值 184 个键逐项对照官方版：键数量、默认值、导出文本都一致，
-// 只有每次启动都随机的 general.mediaServerId 例外（金样里是空值，这里是 16 位随机串）。
+// TestDefaults_Golden 默认值 184 个键逐项对照官方版：只允许随机 mediaServerId
+// 和用户确认的 WebRTC 发送重传缓存 512 包两处差异。
 func TestDefaults_Golden(t *testing.T) {
 	if len(defaultEntries) != 184 {
 		t.Fatalf("默认键数量 %d，应为 184", len(defaultEntries))
@@ -35,8 +35,69 @@ func TestDefaults_Golden(t *testing.T) {
 		t.Fatalf("mediaServerId %q 不是 16 位字母数字", id)
 	}
 	got = strings.Replace(got, "mediaServerId="+id, "mediaServerId=", 1)
-	if want := defaultsRaw(t); got != want {
+	want := defaultsRaw(t)
+	if !strings.Contains(want, "maxRtpCacheSize=2048") {
+		t.Fatal("官方金样的重传缓存默认值不是 2048")
+	}
+	want = strings.Replace(want, "maxRtpCacheSize=2048", "maxRtpCacheSize=512", 1)
+	if got != want {
 		t.Fatalf("默认配置导出与官方版不一致\n got: %q\nwant: %q", got[:min(len(got), 300)], want[:min(len(want), 300)])
+	}
+}
+
+// TestWebRTCCacheSizeDefault 验证所有新配置入口使用 512。
+func TestWebRTCCacheSizeDefault(t *testing.T) {
+	const key = "rtc.maxRtpCacheSize"
+	for _, tc := range []struct {
+		name string
+		path string
+		want string
+	}{
+		{"首次启动", filepath.Join(t.TempDir(), "config.ini"), "512"},
+		{"出厂模板", filepath.Join(golden.Root(), "conf", "config.ini"), "512"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := New()
+			if got := cfg.Snapshot().Get(key); got != "512" {
+				t.Errorf("内置默认值 = %s，期望 512", got)
+			}
+			if _, err := cfg.Load(tc.path); err != nil {
+				t.Fatal(err)
+			}
+			if got := cfg.Snapshot().Get(key); got != tc.want {
+				t.Errorf("读取配置后 = %s，期望 %s", got, tc.want)
+			}
+			raw, err := os.ReadFile(tc.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(string(raw), "maxRtpCacheSize=512") {
+				t.Error("配置文件未保留 512")
+			}
+			if got := cfg.Snapshot().Get("rtc.maxRtpCacheMS"); got != "5000" {
+				t.Errorf("时间窗口 = %s，期望 5000", got)
+			}
+		})
+	}
+}
+
+// TestWebRTCCacheSizeOverride 确认新默认值不改变用户显式配置。
+func TestWebRTCCacheSizeOverride(t *testing.T) {
+	const key = "rtc.maxRtpCacheSize"
+	for _, value := range []string{"0", "128", "1000", "2048"} {
+		t.Run("用户显式配置"+value, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.ini")
+			if err := os.WriteFile(path, []byte("[rtc]\nmaxRtpCacheSize="+value+"\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg := New()
+			if _, err := cfg.Load(path); err != nil {
+				t.Fatal(err)
+			}
+			if got := cfg.Snapshot().Get(key); got != value {
+				t.Fatalf("用户配置 = %s，期望 %s", got, value)
+			}
+		})
 	}
 }
 

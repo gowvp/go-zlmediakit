@@ -277,3 +277,26 @@ func writeConfigFile(t *testing.T, content string) string {
 	}
 	return root
 }
+
+// TestComparisonCacheWindow 固定旧金样的配置，同时允许具体用例选择其他缓存容量。
+func TestComparisonCacheWindow(t *testing.T) {
+	base, err := LoadBaseConfig(ModuleRoot(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, target := range []Target{TargetGo, TargetOracle} {
+		for _, size := range []string{"2048", "512", "0"} {
+			opt := StartOptions{}
+			if size != "2048" {
+				opt.ExtraOverlays = []ConfigOverlay{{Section: "rtc", Key: "maxRtpCacheSize", Value: size}}
+			}
+			got, err := buildMergedConfig(base, opt, blockAt(2), target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(got, "maxRtpCacheSize="+size+"\n") || strings.Count(got, "maxRtpCacheSize=") != 1 {
+				t.Fatalf("target=%v size=%s，配置为 %s", target, size, got)
+			}
+		}
+	}
+}

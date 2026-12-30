@@ -200,6 +200,8 @@ func buildMergedConfig(base string, opt StartOptions, p Ports, target Target) (s
 // buildOverlays 组装端口、Shell 端口（按需）、额外覆盖与 Hook 回调地址。
 func buildOverlays(base string, opt StartOptions, p Ports, target Target) ([]ConfigOverlay, error) {
 	overlays := DefaultPortOverlays(p)
+	// 旧金样按官方 2048 包录制；两个引擎都显式使用相同窗口，用例仍可另行覆盖。
+	overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: "maxRtpCacheSize", Value: "2048"})
 	if opt.EnableTURN {
 		overlays = append(overlays, ConfigOverlay{Section: "rtc", Key: "port", Value: "0"}, ConfigOverlay{Section: "rtc", Key: "tcpPort", Value: "0"},
 			ConfigOverlay{Section: "rtc", Key: "icePort", Value: strconv.Itoa(p.RTCUDP)}, ConfigOverlay{Section: "rtc", Key: "iceTcpPort", Value: strconv.Itoa(p.RTCTCP)})

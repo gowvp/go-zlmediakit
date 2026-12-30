@@ -146,7 +146,8 @@ func loadInprocConfig(t *testing.T) (*config.Config, string) {
 	if _, err := cfg.Load(path); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := cfg.Update(map[string]string{config.KeySecret: inprocSecret}, nil, path); err != nil {
+	// API 金样来自官方 2048 包配置；对照测试显式复用该配置。
+	if _, err := cfg.Update(map[string]string{config.KeySecret: inprocSecret, "rtc.maxRtpCacheSize": "2048"}, nil, path); err != nil {
 		t.Fatal(err)
 	}
 	return cfg, path

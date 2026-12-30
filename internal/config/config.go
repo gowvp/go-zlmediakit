@@ -1,7 +1,7 @@
 // Package config 实现 config.ini 的读写和全部配置键。
 //
 // 对外效果和官方版一致：同样的 config.ini 读进来、同样的内容写出去（注释、顺序、CRLF、
-// 默认值、随机 api.secret 的改写都一样），并且从一开始就登记官方版全部 184 个配置键，
+// 默认值（已登记的 Go-ZLM 调优项除外）、随机 api.secret 的改写都一样），并且从一开始就登记官方版全部 184 个配置键，
 // 即使对应功能还没实现。内部用「不可变快照 + 订阅」：读配置的代码拿 Snapshot 只读使用，
 // 重新加载时发布新快照并通知订阅者。
 package config
@@ -105,10 +105,12 @@ type reloadEvent struct {
 	old, cur *Snapshot
 }
 
-// New 创建配置中心，载入官方版全部 184 个键的默认值。
+// New 创建配置中心，载入官方版全部 184 个键，再应用 Go-ZLM 已确认的调优默认值。
 // general.mediaServerId 每次随机生成 16 位，和官方版启动时的行为一致。
 func New() *Config {
 	c := newConfig(defaultEntries)
+	// 官方默认 2048；Go-ZLM 的资源压测选择 512，文件/API 显式值仍可覆盖。
+	c.ref.values["rtc.maxRtpCacheSize"] = "512"
 	c.ref.values[KeyMediaServerID] = randString(mediaServerIDLen)
 	c.publish()
 	return c

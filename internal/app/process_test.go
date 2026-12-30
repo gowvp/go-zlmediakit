@@ -373,6 +373,26 @@ func TestStartRewritesDefaultSecret(t *testing.T) {
 	}
 }
 
+// TestWebRTCCacheDefaultThroughMain 真实启动 MediaServer，配置文件未指定缓存数量时通过 API 读到 512。
+func TestWebRTCCacheDefaultThroughMain(t *testing.T) {
+	hp, sp := freePort(t), freePort(t)
+	conf := writeConf(t, t.TempDir(), nil, hp, sp)
+	p := startProc(t, conf, hp, sp)
+	p.waitReady()
+	if got := serverConfigValue(p, "rtc.maxRtpCacheSize"); got != "512" {
+		t.Fatalf("默认缓存 = %q，期望 512", got)
+	}
+	if got := serverConfigValue(p, "rtc.maxRtpCacheMS"); got != "5000" {
+		t.Fatalf("默认时长 = %q，期望 5000", got)
+	}
+	if result := p.api("setServerConfig", "&rtc.maxRtpCacheSize=1024"); result["code"] != float64(0) {
+		t.Fatalf("通过 API 修改缓存失败：%v", result)
+	}
+	if got := serverConfigValue(p, "rtc.maxRtpCacheSize"); got != "1024" {
+		t.Fatalf("API 修改后 = %q，期望 1024", got)
+	}
+}
+
 // TestHTTPSListener sslport 不为 0 时，HTTPS 端口用默认证书提供同样的接口。
 func TestHTTPSListener(t *testing.T) {
 	hp, sp := freePort(t), freePort(t)
