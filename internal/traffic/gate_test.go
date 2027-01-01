@@ -59,3 +59,46 @@ func TestGateConcurrentDisable(t *testing.T) {
 		t.Fatal("shutdown failed")
 	}
 }
+
+// TestFinalAcknowledgement 只有最终回调确认且仍无连接，才清掉对应代的累计；重连后产生新代。
+func TestFinalAcknowledgement(t *testing.T) {
+	var gate Gate
+	gate.Enable()
+	key := Key{"v", "a", "s"}
+	c := gate.Open(key)
+	c.In(10)
+	c.Out(20)
+	c.Close()
+	first := gate.Snapshot()
+	if !first.FreshEpoch || len(first.Data) != 1 {
+		t.Fatal(first)
+	}
+	reopened := gate.Open(key)
+	if removed := gate.Acknowledge(first); len(removed) != 0 {
+		t.Fatal("deleted active generation", removed)
+	}
+	reopened.Close() // 即使零额外字节，连接生命周期也已变化。
+	if removed := gate.Acknowledge(first); len(removed) != 0 {
+		t.Fatal("deleted reopened generation", removed)
+	}
+	latest := gate.Snapshot()
+	if latest.FreshEpoch || len(latest.Data) != 1 || latest.Data[0].Generation != first.Data[0].Generation {
+		t.Fatal(latest)
+	}
+	if removed := gate.Acknowledge(latest); len(removed) != 1 || removed[0] != key {
+		t.Fatal("final idle entry not removed", removed)
+	}
+	if now := gate.Snapshot(); len(now.Data) != 0 || now.Evictions != 0 {
+		t.Fatal(now)
+	}
+	next := gate.Open(key)
+	next.Out(7)
+	next.Close()
+	now := gate.Snapshot()
+	if now.Data[0].Generation == latest.Data[0].Generation || now.Data[0].OutboundBytes != 7 {
+		t.Fatal(now)
+	}
+	if removed := gate.Acknowledge(latest); len(removed) != 0 {
+		t.Fatal("stale acknowledgement removed new generation", removed)
+	}
+}

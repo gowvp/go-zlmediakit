@@ -25,27 +25,28 @@ func TestTrafficReporterRetry(t *testing.T) {
 	defer stop()
 	r.waitN(t, 2)
 	a, b := r.at(0).body, r.at(1).body
-	for _, key := range []string{"epoch", "sampledAt", "data", "coverage"} {
+	for _, key := range []string{"epoch", "sampledAt", "data", "coverage", "freshEpoch"} {
 		if !reflect.DeepEqual(a[key], b[key]) {
 			t.Fatalf("retry changed %s: %v != %v", key, a[key], b[key])
 		}
 	}
 	row := b["data"].([]any)[0].(map[string]any)
-	if row["inboundBytes"] != json.Number("12") || row["outboundBytes"] != json.Number("30") || b["enabled"] != true {
+	if row["inboundBytes"] != json.Number("12") || row["outboundBytes"] != json.Number("30") || b["enabled"] != true || b["freshEpoch"] != true {
 		t.Fatal(b)
 	}
-	// 跨越多个统计周期，无变化不应再报告。
+	// 确认最后一次累计后立即清理，跨越多个周期不应多发空报告。
 	<-time.After(150 * time.Millisecond)
-	if r.count() != 2 {
-		t.Fatal("unchanged counters sent again", r.count())
+	if r.count() != 2 || len(gate.Snapshot().Data) != 0 {
+		t.Fatal("confirmed idle counters retained or sent again", r.count(), gate.Snapshot())
 	}
+	previousGeneration := row["generation"]
 	session = gate.Open(traffic.Key{Vhost: "v", App: "app", Stream: "stream"})
 	session.Out(11)
 	session.Close()
 	r.waitN(t, 3)
 	row = r.at(2).body["data"].([]any)[0].(map[string]any)
-	if row["outboundBytes"] != json.Number("41") {
-		t.Fatal(row)
+	if row["outboundBytes"] != json.Number("11") || row["generation"] == previousGeneration || r.at(2).body["freshEpoch"] != false {
+		t.Fatal(row, r.at(2).body)
 	}
 }
 
