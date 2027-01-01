@@ -146,7 +146,10 @@ func TestSharedRTPMarkerPerPeer(t *testing.T) {
 func TestSharedRTPFiftyPeers(t *testing.T) {
 	for _, codec := range []media.CodecID{media.CodecH264, media.CodecH265} {
 		t.Run(codec.Name(), func(t *testing.T) {
-			src, _ := sharedNALPublished(t, codec)
+			src, second := sharedNALPublished(t, codec)
+			if len(src.Payload()) == 0 || !bytes.Equal(src.Payload(), second.Payload()) || src.PTS != second.PTS {
+				t.Fatal("second subscriber received a different source frame")
+			}
 			tail := media.Frame{Codec: codec, Data: []byte{0x41, 0x80}, PTS: 200, DTS: 200}
 			if codec == media.CodecH265 {
 				tail.Data = []byte{0x02, 1, 0x80}
