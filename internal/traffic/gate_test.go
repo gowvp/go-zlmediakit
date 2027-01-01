@@ -61,6 +61,7 @@ func TestGateConcurrentDisable(t *testing.T) {
 }
 
 // TestFinalAcknowledgement 只有最终回调确认且仍无连接，才清掉对应代的累计；重连后产生新代。
+// 允许超长：连续验证活跃、重连、旧回执和新 generation，不能拆散生命周期。
 func TestFinalAcknowledgement(t *testing.T) {
 	var gate Gate
 	gate.Enable()
@@ -104,6 +105,7 @@ func TestFinalAcknowledgement(t *testing.T) {
 }
 
 // TestConcurrentFinalAcknowledgement 并发创建、关闭及确认回收不误删尚在写入的会话或重复计数。
+// 允许超长：同一并发压测需完整核算所有已确认 generation 的精确字节。
 func TestConcurrentFinalAcknowledgement(t *testing.T) {
 	var gate Gate
 	gate.Enable()

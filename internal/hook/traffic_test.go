@@ -110,6 +110,7 @@ func TestTrafficConfiguration(t *testing.T) {
 }
 
 // TestTrafficFinalFailure 跨多个报告周期失败时保留短连接的完整累计，直到服务端确认成功。
+// 允许超长：同一后台报告循环内确认失败、重试、成功回收，保留时序。
 func TestTrafficFinalFailure(t *testing.T) {
 	release := make(chan struct{})
 	arrival := make(chan struct{})

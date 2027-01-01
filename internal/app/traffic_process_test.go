@@ -229,6 +229,7 @@ func (s *trafficTestSink) final(generation any) map[string]any {
 }
 
 // readRTSPTraffic 连接真实服务器并读到至少一份 TCP 交织 RTP 负载。
+// 允许超长：完整的 DESCRIBE/SETUP/PLAY 和真实包读取需在同一会话中完成。
 func readRTSPTraffic(t *testing.T, port int, send func()) {
 	t.Helper()
 	addr := fmt.Sprintf("127.0.0.1:%d", port)
