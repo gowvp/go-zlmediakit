@@ -13,7 +13,11 @@ import (
 	"github.com/gowvp/go-zlmediakit/conformance/harness"
 )
 
-const gbLateHookDelay = 6 * time.Second
+const (
+	// 回调应答窗口及 8 秒 15fps 实际视频阈值，容许时间边界少量采样偏差。
+	gbLateHookDelay      = 6 * time.Second
+	gbLateMinVideoFrames = 118
+)
 
 // TestRTP_GBNoneReaderLateClose 在真实国标 PS/RTP 推流期间阻塞无人观看回调，新 RTSP/RTMP 观众进入后确认不误断。
 // 允许超长：同一收流会话覆盖无人停流通知、等待期间接入真实播放器和延迟回执后的实际视频解码。
@@ -134,7 +138,7 @@ func gbVerifyLateReaders(t *testing.T, srv harness.Server, result <-chan gbLateR
 				}
 			}
 			t.Logf("%s 最终实际解码 %d 帧，进程结果 %v", r.proto, frames, r.err)
-			if r.err != nil || frames < 110 {
+			if r.err != nil || frames < gbLateMinVideoFrames {
 				t.Errorf("%s 回调返回后未保持8秒正常解码，frames=%d err=%v", r.proto, frames, r.err)
 			}
 		case <-time.After(20 * time.Second):
@@ -166,4 +170,61 @@ func gbWaitSecondNoneReaderClose(t *testing.T, srv harness.Server, h *harness.Ho
 		<-time.After(50 * time.Millisecond)
 	}
 	t.Fatal("无人观看的国标 RTP 收流未正常关闭")
+}
+
+// TestRTP_GBNoneReaderLateRecording 当 MP4 录制算作观众时，迟到 close=true 不得关闭新开始的真实录像。
+// 允许超长：同一国标源依次覆盖初始观众离开、回调阻塞、真实录像持续和结束后的文件解码。
+func TestRTP_GBNoneReaderLateRecording(t *testing.T) {
+	harness.RequireFFmpeg(t)
+	target, err := harness.TargetFromEnv()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.External() {
+		t.Skip("需要独立的 RTP 和录像目录")
+	}
+	h := harness.StartHookServer(t)
+	h.SetHandler(muxerNoneReaderHook, harness.HookHandler{Delay: gbLateHookDelay, Body: []byte(`{"code":0,"close":true}`)})
+	srv := harness.StartServer(t, harness.StartOptions{Hook: h, HookNames: []string{"on_stream_none_reader", "on_record_mp4"}, ExtraOverlays: []harness.ConfigOverlay{
+		hlsOverlay("general", "streamNoneReaderDelayMS", "3000"), hlsOverlay("general", "listen_ip", "0.0.0.0"),
+		hlsOverlay("hook", "timeoutSec", "15"), hlsOverlay("hook", "retry", "0"),
+		hlsOverlay("protocol", "auto_close", "0"), hlsOverlay("protocol", "enable_hls", "0"),
+		hlsOverlay("protocol", "enable_ts", "0"), hlsOverlay("protocol", "enable_fmp4", "0"), hlsOverlay("protocol", "enable_hls_fmp4", "0"),
+		hlsOverlay("protocol", "enable_mp4", "0"), hlsOverlay("protocol", "mp4_as_player", "1"),
+	}})
+	r := shellAPI(t, srv, "openRtpServer", "stream_id", gbPlayStream, "port", "0", "tcp_mode", "1")
+	if r["code"] != float64(0) || r["port"] == nil {
+		t.Fatalf("开国标 RTP 端口失败 %v", r)
+	}
+	stop := gbPush(t, "tcp", int(r["port"].(float64)), gbPSPacketsRepeat(t, "h264", 18))
+	defer stop()
+	gbWaitSchemas(t, srv, "rtmp", "rtsp")
+	gbDecodeRTSP(t, srv)
+	if _, err := h.WaitFor(muxerNoneReaderHook, 1, muxerHookWait); err != nil {
+		t.Fatal(err)
+	}
+	waiting := time.Now()
+	args := []string{"vhost", "__defaultVhost__", "app", "rtp", "stream", gbPlayStream, "type", "1"}
+	if start := shellAPI(t, srv, "startRecord", args...); start["code"] != float64(0) || start["result"] != true {
+		t.Fatalf("Hook 等待期间录制启动失败 %v", start)
+	}
+	if info := shellAPI(t, srv, "getMediaInfo", "vhost", "__defaultVhost__", "app", "rtp", "stream", gbPlayStream, "schema", "rtsp"); info["totalReaderCount"] != float64(1) {
+		t.Fatalf("录像未计入总观看人数 %v", info)
+	}
+	if time.Since(waiting) >= gbLateHookDelay {
+		t.Fatal("录像开始过迟，未实际覆盖 Hook 等待窗口")
+	}
+	// 必须保持到实际延迟回执返回之后，不能只在回调刚开始时检查状态。
+	if !edgeHold(gbLateHookDelay+time.Second, func() bool {
+		info := shellAPI(t, srv, "getRtpInfo", "stream_id", gbPlayStream)
+		rec := shellAPI(t, srv, "isRecording", args...)
+		return info["exist"] == true && rec["status"] == true
+	}) {
+		t.Fatal("迟到无人回调误停录像或收流")
+	}
+	if res := shellAPI(t, srv, "stopRecord", args...); res["result"] != true {
+		t.Fatal("停止录像失败", res)
+	}
+	gbRecord(t, srv, h)
+	t.Log("MP4 录像跨迟到回调持续，实际录像文件可解码")
 }
