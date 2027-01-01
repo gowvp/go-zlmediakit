@@ -318,7 +318,7 @@ func (p *Process) muxerEvents(opt media.ProtocolOption) media.MuxerEvents {
 	}
 }
 
-// onNoneReader 无人观看时广播 on_stream_none_reader，Hook 回复要关闭就移除对象。
+// onNoneReader 无人观看时广播 on_stream_none_reader；回调等待期间可能有新读者，返回后按实时总人数尝试关闭。
 func (p *Process) onNoneReader(autoClose bool) {
 	if p.env.Hooks == nil {
 		return
@@ -330,7 +330,7 @@ func (p *Process) onNoneReader(autoClose bool) {
 	}
 	mux, err := media.MuxerFromSource(src)
 	if err == nil && mux.Origin() == p.muxer.Origin() && p.env.Hooks.StreamNoneReader(context.Background(), src, autoClose) {
-		p.detach(ErrShutdown)
+		src.Close(false)
 	}
 }
 
