@@ -102,3 +102,46 @@ func TestFinalAcknowledgement(t *testing.T) {
 		t.Fatal("stale acknowledgement removed new generation", removed)
 	}
 }
+
+// TestConcurrentFinalAcknowledgement 并发创建、关闭及确认回收不误删尚在写入的会话或重复计数。
+func TestConcurrentFinalAcknowledgement(t *testing.T) {
+	var gate Gate
+	gate.Enable()
+	key := Key{"v", "a", "s"}
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for range 1000 {
+				c := gate.Open(key)
+				c.Out(1)
+				c.Close()
+			}
+		})
+	}
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	var delivered uint64
+	// 只累加确认后真正删除的最终记录，每代只可能成功确认一次。
+	ack := func() {
+		s := gate.Snapshot()
+		removed := gate.Acknowledge(s)
+		if len(removed) > 0 {
+			if len(removed) != 1 || len(s.Data) != 1 {
+				t.Fatal("unexpected acknowledged entries", s, removed)
+			}
+			delivered += s.Data[0].OutboundBytes
+		}
+	}
+	for {
+		select {
+		case <-done:
+			ack()
+			if delivered != 4000 || len(gate.Snapshot().Data) != 0 {
+				t.Fatal("lost or duplicated concurrent bytes", delivered, gate.Snapshot())
+			}
+			return
+		default:
+			ack()
+		}
+	}
+}

@@ -2,8 +2,10 @@ package hook
 
 import (
 	"encoding/json"
+	"net/http"
 	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -105,4 +107,54 @@ func TestTrafficConfiguration(t *testing.T) {
 	if gate.Snapshot().Enabled {
 		t.Fatal("global switch still collecting")
 	}
+}
+
+// TestTrafficFinalFailure 跨多个报告周期失败时保留短连接的完整累计，直到服务端确认成功。
+func TestTrafficFinalFailure(t *testing.T) {
+	release := make(chan struct{})
+	arrival := make(chan struct{})
+	var releaseOnce sync.Once
+	defer releaseOnce.Do(func() { close(release) })
+	reject := textReply(503, `{"code":1}`)
+	r := newReceiver(t, reject, reject, func(w http.ResponseWriter) {
+		close(arrival)
+		select {
+		case <-release:
+			okReply(w)
+		case <-time.After(waitLimit):
+			t.Error("test did not release final acknowledgement")
+		}
+	})
+	c := New(newConfig(t, map[string]string{"hook.retry": "0"}), nil)
+	var gate traffic.Gate
+	gate.Enable()
+	session := gate.Open(traffic.Key{Vhost: "v", App: "live", Stream: "test"})
+	session.Out(123)
+	session.Close()
+	stop := c.startTrafficReporter(t.Context(), &gate, trafficTarget{r.srv.URL, 40 * time.Millisecond})
+	defer stop()
+	select {
+	case <-arrival:
+	case <-time.After(waitLimit):
+		t.Fatal("expected failed callbacks to be retried in next periods")
+	}
+	snap := gate.Snapshot()
+	if len(snap.Data) != 1 || snap.Data[0].OutboundBytes != 123 || !snap.FreshEpoch {
+		t.Fatal("lost unconfirmed final data", snap)
+	}
+	for i := range 3 {
+		body := r.at(i).body
+		if body["freshEpoch"] != true || !reflect.DeepEqual(body["data"], r.at(0).body["data"]) {
+			t.Fatal("pending epoch or cumulative bytes changed", body)
+		}
+	}
+	releaseOnce.Do(func() { close(release) })
+	deadline := time.Now().Add(waitLimit)
+	for time.Now().Before(deadline) {
+		if snap := gate.Snapshot(); len(snap.Data) == 0 && !snap.FreshEpoch {
+			return
+		}
+		<-time.After(5 * time.Millisecond)
+	}
+	t.Fatal("confirmed cumulative data was not removed", gate.Snapshot())
 }
