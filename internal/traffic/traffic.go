@@ -50,6 +50,7 @@ func (c *Counter) Close() {
 type entry struct {
 	key               Key
 	generation        string
+	lifecycle         uint64
 	created, updated  time.Time
 	active            map[*Counter]struct{}
 	inbound, outbound uint64
@@ -60,6 +61,7 @@ type Tracker struct {
 	mu          sync.Mutex
 	stopped     atomic.Bool
 	epoch       string
+	fresh       bool
 	seq         uint64
 	streams     map[Key]*entry
 	idle        list.List
@@ -75,7 +77,7 @@ func New() *Tracker {
 	if _, err := rand.Read(b[:]); err != nil {
 		panic(err)
 	}
-	return &Tracker{epoch: hex.EncodeToString(b[:]), streams: make(map[Key]*entry), now: time.Now, retention: Retention, maxRetained: MaxRetained}
+	return &Tracker{epoch: hex.EncodeToString(b[:]), fresh: true, streams: make(map[Key]*entry), now: time.Now, retention: Retention, maxRetained: MaxRetained}
 }
 
 // Open 按源流标识注册一条连接并返回独立计数器。
@@ -102,6 +104,7 @@ func (t *Tracker) Open(key Key) *Counter {
 	}
 	c := &Counter{owner: t, entry: e}
 	e.active[c] = struct{}{}
+	e.lifecycle++
 	e.updated = now
 	return c
 }
@@ -118,6 +121,7 @@ func (t *Tracker) close(c *Counter) {
 		return
 	}
 	delete(e.active, c)
+	e.lifecycle++
 	e.inbound += c.inbound.Load()
 	e.outbound += c.outbound.Load()
 	e.updated = t.now()
@@ -144,16 +148,18 @@ func (t *Tracker) prune(now time.Time) {
 type Sample struct {
 	Key                         Key
 	Generation                  string
+	Lifecycle                   uint64 // 内部生命周期版本，不进入外部 JSON。
 	CreatedAt, UpdatedAt        int64
 	InboundBytes, OutboundBytes uint64
 	ActiveSessions              int
 }
 type Snapshot struct {
-	Enabled   bool
-	Epoch     string
-	SampledAt int64
-	Evictions uint64
-	Data      []Sample
+	Enabled    bool
+	FreshEpoch bool // 是否尚未收到本统计周期首次成功回调的确认。
+	Epoch      string
+	SampledAt  int64
+	Evictions  uint64
+	Data       []Sample
 }
 
 // Snapshot 得到所有活跃与已结束连接的流累计快照，不重置计数。
@@ -165,9 +171,9 @@ func (t *Tracker) Snapshot() Snapshot {
 	}
 	now := t.now()
 	t.prune(now)
-	out := Snapshot{Enabled: true, Epoch: t.epoch, SampledAt: now.UnixMilli(), Evictions: t.evictions, Data: make([]Sample, 0, len(t.streams))}
+	out := Snapshot{Enabled: true, FreshEpoch: t.fresh, Epoch: t.epoch, SampledAt: now.UnixMilli(), Evictions: t.evictions, Data: make([]Sample, 0, len(t.streams))}
 	for _, e := range t.streams {
-		s := Sample{Key: e.key, Generation: e.generation, CreatedAt: e.created.UnixMilli(), UpdatedAt: e.updated.UnixMilli(), InboundBytes: e.inbound, OutboundBytes: e.outbound, ActiveSessions: len(e.active)}
+		s := Sample{Key: e.key, Generation: e.generation, Lifecycle: e.lifecycle, CreatedAt: e.created.UnixMilli(), UpdatedAt: e.updated.UnixMilli(), InboundBytes: e.inbound, OutboundBytes: e.outbound, ActiveSessions: len(e.active)}
 		if len(e.active) > 0 {
 			s.UpdatedAt = now.UnixMilli()
 		}
@@ -178,6 +184,30 @@ func (t *Tracker) Snapshot() Snapshot {
 		out.Data = append(out.Data, s)
 	}
 	return out
+}
+
+// acknowledge 仅成功送达的快照才可回收；任意重连、关闭或计数变化均保留到下次上报。
+func (t *Tracker) acknowledge(snap Snapshot) []Key {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.stopped.Load() || !snap.Enabled || snap.Epoch != t.epoch {
+		return nil
+	}
+	t.fresh = false
+	var removed []Key
+	for _, row := range snap.Data {
+		e := t.streams[row.Key]
+		if row.ActiveSessions != 0 || e == nil || e.idle == nil || len(e.active) != 0 ||
+			e.generation != row.Generation || e.lifecycle != row.Lifecycle ||
+			e.inbound != row.InboundBytes || e.outbound != row.OutboundBytes {
+			continue
+		}
+		t.idle.Remove(e.idle)
+		e.idle = nil
+		delete(t.streams, row.Key)
+		removed = append(removed, row.Key)
+	}
+	return removed
 }
 
 // stop 标记旧周期不可用并立即解除全表引用。仍在使用的连接计数对象随连接回收。

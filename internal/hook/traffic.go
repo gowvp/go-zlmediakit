@@ -17,6 +17,7 @@ const (
 	defaultTrafficInterval = 30 * time.Second
 	minTrafficInterval     = time.Second
 	maxTrafficInterval     = time.Hour
+	trafficWarningInterval = time.Minute
 )
 
 type trafficTarget struct {
@@ -86,6 +87,7 @@ func (c *Client) StartTraffic(ctx context.Context, gate *traffic.Gate) func() {
 // sampleValue 去掉采样时间，仅在累计值、会话数或生命周期变化时触发上报。
 type sampleValue struct {
 	generation        string
+	lifecycle         uint64
 	inbound, outbound uint64
 	active            int
 }
@@ -94,12 +96,13 @@ type sampleValue struct {
 func sampleState(s traffic.Snapshot) map[traffic.Key]sampleValue {
 	out := make(map[traffic.Key]sampleValue, len(s.Data))
 	for _, row := range s.Data {
-		out[row.Key] = sampleValue{row.Generation, row.InboundBytes, row.OutboundBytes, row.ActiveSessions}
+		out[row.Key] = sampleValue{row.Generation, row.Lifecycle, row.InboundBytes, row.OutboundBytes, row.ActiveSessions}
 	}
 	return out
 }
 
 // startTrafficReporter 仅在启用状态运行，一个协程串行发送和重试，避免慢回调积压协程。
+// 允许超长：采样、请求、失败限频和确认回收须保持在同一串行循环。
 func (c *Client) startTrafficReporter(ctx context.Context, gate *traffic.Gate, target trafficTarget) func() {
 	ctx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
@@ -111,6 +114,7 @@ func (c *Client) startTrafficReporter(ctx context.Context, gate *traffic.Gate, t
 		defer ticker.Stop()
 		var last map[traffic.Key]sampleValue
 		var evictions uint64
+		var nextWarning time.Time
 		for {
 			select {
 			case <-ctx.Done():
@@ -121,11 +125,17 @@ func (c *Client) startTrafficReporter(ctx context.Context, gate *traffic.Gate, t
 				if !snap.Enabled || equalTrafficState(last, state) && snap.Evictions == evictions {
 					continue
 				}
-				if _, err := reporter.Post(ctx, target.url, snap.Payload()); err != nil {
-					if ctx.Err() == nil {
+				body := snap.Payload()
+				body["freshEpoch"] = snap.FreshEpoch
+				if _, err := reporter.post(ctx, target.url, body, false); err != nil {
+					if now := time.Now(); ctx.Err() == nil && !now.Before(nextWarning) {
 						slog.Warn("流量统计回调失败，下次继续累计", "err", err)
+						nextWarning = now.Add(trafficWarningInterval)
 					}
 					continue
+				}
+				for _, key := range gate.Acknowledge(snap) {
+					delete(state, key)
 				}
 				last, evictions = state, snap.Evictions
 			}

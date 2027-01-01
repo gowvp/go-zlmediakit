@@ -40,3 +40,14 @@ func (g *Gate) Snapshot() Snapshot {
 	}
 	return t.Snapshot()
 }
+
+// Acknowledge 只确认当前统计周期已成功发送的快照；查询不会调用此方法。
+func (g *Gate) Acknowledge(snap Snapshot) []Key {
+	if g == nil {
+		return nil
+	}
+	if t := g.current.Load(); t != nil {
+		return t.acknowledge(snap)
+	}
+	return nil
+}

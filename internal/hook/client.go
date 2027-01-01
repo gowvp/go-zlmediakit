@@ -78,6 +78,11 @@ func (c *Client) Enabled(urlKey string) bool {
 // 失败返回 *Error；应答体不是对象时返回 errNoReply，不重试。body 不会被修改。重试期间 ctx 被取消时立即返回取消原因。
 // 调用方在等应答的回调（鉴权类）要用 postAwait，其余回调用它，遇到失败只记日志。
 func (c *Client) Post(ctx context.Context, url string, body map[string]any) (map[string]any, error) {
+	return c.post(ctx, url, body, true)
+}
+
+// post 共用原 Hook 请求和重试语义；仅新流量报告选择关闭逐次失败日志。
+func (c *Client) post(ctx context.Context, url string, body map[string]any, logRetries bool) (map[string]any, error) {
 	snap := c.cfg.Snapshot()
 	retries := int(snap.Uint32(keyRetry))
 	delay := time.Duration(max(snap.Float64(keyRetryDelay), 0) * float64(time.Second))
@@ -87,7 +92,9 @@ func (c *Client) Post(ctx context.Context, url string, body map[string]any) (map
 		if err == nil || !errors.As(err, &he) || !he.Retryable || attempt >= retries {
 			return obj, err
 		}
-		slog.Warn("Hook 调用失败，准备重试", "url", url, "err", err.Error(), "attempt", attempt+1)
+		if logRetries {
+			slog.Warn("Hook 调用失败，准备重试", "url", url, "err", err.Error(), "attempt", attempt+1)
+		}
 		select {
 		case <-ctx.Done():
 			return nil, context.Cause(ctx)
