@@ -47,6 +47,12 @@ func gbPSPackets(t *testing.T) [][]byte {
 // gbPSPacketsCodec 使用真实无重排视频和AAC样片，按测试编码封装PS。
 func gbPSPacketsCodec(t *testing.T, codec string) [][]byte {
 	t.Helper()
+	return gbPSPacketsRepeat(t, codec, 12)
+}
+
+// gbPSPacketsRepeat 指定同一无重排样片的连续重复次数，长时测试不重置 RTP/PS 时钟。
+func gbPSPacketsRepeat(t *testing.T, codec string, repetitions int) [][]byte {
+	t.Helper()
 	bsf, format, stream, split := "h264_mp4toannexb", "h264", mpegps.StreamH264, rtptest.H264AccessUnits
 	if codec == "h265" {
 		bsf, format, stream, split = "hevc_mp4toannexb", "hevc", mpegps.StreamH265, rtptest.H265AccessUnits
@@ -68,7 +74,7 @@ func gbPSPacketsCodec(t *testing.T, codec string) [][]byte {
 		a.ADTS = append(a.ADTS, data[:n])
 		data = data[n:]
 	}
-	pkts, err := rtptest.PSRTP(slices.Repeat(split(video), 12), rtptest.Options{FPS: 15, SSRC: 118, Audio: a, VideoStream: stream})
+	pkts, err := rtptest.PSRTP(slices.Repeat(split(video), repetitions), rtptest.Options{FPS: 15, SSRC: 118, Audio: a, VideoStream: stream})
 	if err != nil {
 		t.Fatal(err)
 	}
