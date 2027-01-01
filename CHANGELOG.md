@@ -201,7 +201,7 @@ for cat in sorted(by):
 - [x] HOOK-022 hook.retry：Webhook 失败重试次数（测试：`internal/hook/hook_test.go`）
 - [x] HOOK-023 hook.retry_delay：Webhook 重试间隔(秒)（测试：`internal/hook/hook_test.go`）
 
-Go-ZLM 可选扩展：[通道累计流量统计](docs/traffic-stats.md)。新增 `on_traffic_stats` 和 `getTrafficStats`，无回调地址不创建计数器、不启动报告协程；回调失败保留累计，关闭及切换地址重置统计周期。已测试（`internal/app/traffic_process_test.go`、`internal/hook/traffic_test.go`、`internal/traffic/gate_test.go`），不计入原版兼容清单。
+Go-ZLM 可选扩展：[通道累计流量统计](docs/traffic-stats.md)。新增 `on_traffic_stats` 和 `getTrafficStats`，无回调地址不创建计数器、不启动报告协程；回调失败有界保留累计，成功确认后清理未变化的闲置流，关闭及切换地址重置统计周期。已测试（`internal/app/traffic_process_test.go`、`internal/hook/traffic_test.go`、`internal/traffic/gate_test.go`），不计入原版兼容清单。
 
 ### PROTO 协议与服务
 

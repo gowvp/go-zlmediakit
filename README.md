@@ -72,6 +72,74 @@ func main() {
 - `Start` 返回时必需监听已绑定。请用真实业务流验证所需协议。宿主取消 `ctx` 后仍可调用 `Close` 等待资源回收，也可以直接用 `Close` 停止。`Wait` 只等待服务退出，不主动停止。
 - 完整可运行示例见 [examples/mediaserver](examples/mediaserver)：`go run ./examples/mediaserver -config /path/to/go-zlm.ini -assets /path/to/assets`。
 
+## 通道流量统计（可选）
+
+新增 `on_traffic_stats` Webhook，按流汇总媒体的上行（推流/代理拉流）和下行（观看）字节，不统计 SIP 信令。与已有的单会话结束回调 `on_flow_report` 独立，旧接口不变。
+
+默认关闭。未配置有效回调地址时不会启动统计、不创建统计器和连接计数对象、不累计流量。只需配置：
+
+```ini
+[hook]
+enable=1
+on_traffic_stats=http://127.0.0.1:8080/index/hook/on_traffic_stats
+traffic_interval=30
+```
+
+默认每 30 秒向该地址 POST 累计数据，有变化才上报。下面是真实测试中最后一个连接关闭时的请求：
+
+```json
+{
+  "enabled": true,
+  "mediaServerId": "If1iP3RkIjaFGmJg",
+  "epoch": "77aa5538aafb44fd36aa609a7513d9f6",
+  "freshEpoch": false,
+  "sampledAt": 1798804075616,
+  "hook_index": 3,
+  "retentionSeconds": 86400,
+  "data": [
+    {
+      "activeSessions": 0,
+      "app": "live",
+      "createdAt": 1798804072423,
+      "generation": "1",
+      "inboundBytes": 596,
+      "outboundBytes": 4951,
+      "stream": "traffic",
+      "updatedAt": 1798804075603,
+      "vhost": "__defaultVhost__"
+    }
+  ],
+  "coverage": {
+    "evictions": 0,
+    "protocols": [
+      "rtmp",
+      "rtsp-unicast",
+      "gb-rtp",
+      "http-live",
+      "webrtc",
+      "hls",
+      "rtsp-proxy-tcp",
+      "rtsp-proxy-udp",
+      "rtmp-proxy",
+      "http-proxy"
+    ],
+    "unsupported": [
+      "webrtc-proxy",
+      "rtsp-proxy-multicast",
+      "rtp-sender",
+      "multicast",
+      "webrtc-talk-room",
+      "stream-remap"
+    ]
+  }
+}
+```
+
+- `vhost/app/stream` 标识流；`inboundBytes/outboundBytes` 为本代累计字节，不是单次增量。 `activeSessions` 表示当前连接数。
+- `epoch` 是统计周期，`generation` 是该周期内单调递增的流代号。首个新周期收到 `freshEpoch:true`；已知新代的累计从零计入，后续按累计差计算，重复回调不重复计量。
+- 最后一个连接关闭后，最终累计数据待 HTTP 200 且返回 `{"code":0}` 后才清掉未变化的闲置流；回调失败有界保留并自动重试。相同流名在清理后重新连接时使用新代号。
+- 新增 `POST /index/api/getTrafficStats`（已有 API 鉴权），只查询当前统计，不清零。覆盖 RTMP、RTSP 单播、GB RTP、HTTP/WS 直播、HLS、WebRTC 及部分拉流代理，不含组播、主动 RTP 发送、对讲房间和 WebRTC 代理；完整协议与字节口径见 [流量统计文档](docs/traffic-stats.md)。
+
 ## 性能对比
 
 测试环境：MacBook Pro（M1 Pro，10 核，16 GiB），原生运行，每个服务按 4 个工作线程配置。视频 25fps、约 875 kbit/s。CPU 100% 表示占用一个核心，内存单位为 MiB。`-` 表示未测或没有合格结果。
