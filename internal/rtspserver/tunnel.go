@@ -81,6 +81,7 @@ func (t *tunnel) feed(data []byte) bool {
 		return false
 	}
 	s.total.Add(uint64(len(data)))
+	s.trafficIn(len(data))
 	pkts, err := s.splitter.Feed(data)
 	if e := s.handlePackets(pkts); e != nil || err != nil {
 		s.Close()

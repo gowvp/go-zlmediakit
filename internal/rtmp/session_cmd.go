@@ -262,6 +262,7 @@ func (s *session) onPublishResult(alive bool, saved uint32, pub Publisher, err e
 		s.shutdown(endShutdown, err)
 	default:
 		s.publisher, s.owner, s.continuePush = pub, true, pub.ContinuePush()
+		s.bindTraffic(false)
 		s.log.Info("RTMP 推流开始", "url", s.logURL())
 		s.fail(s.sendStatus("level", "status", "code", "NetStream.Publish.Start",
 			"description", "Started publishing stream.", "clientid", clientID))
@@ -361,6 +362,7 @@ func (s *session) sendPlayResponse(authErr string, src Source) error {
 
 // startPlaying 发完开播状态后，把元数据、配置帧发给播放器，再订阅流。
 func (s *session) startPlaying(src Source) error {
+	s.bindTraffic(true)
 	for _, st := range [][]string{
 		{"level", "status", "code", "NetStream.Play.Start", "description", "Started playing.", "details", s.info.Stream, "clientid", clientID},
 		{"level", "status", "code", "NetStream.Play.PublishNotify", "description", "Now published.", "details", s.info.Stream, "clientid", clientID},

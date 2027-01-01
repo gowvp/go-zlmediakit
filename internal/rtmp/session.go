@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/gowvp/go-zlmediakit/internal/netx"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // endKind 表示会话为什么结束，决定推流端断开后要不要保留流等待续推。
@@ -86,6 +87,8 @@ type session struct {
 	dataStarted       bool
 	controlStream     uint32
 	totalBytes        uint64
+	trafficCounter    *traffic.Counter
+	trafficPlayer     bool
 	created           time.Time
 	lastRecv          time.Time
 	closing           bool
@@ -266,6 +269,9 @@ func (s *session) onRead(r readResult) {
 func (s *session) onRecv(data []byte) error {
 	s.lastRecv = time.Now()
 	s.totalBytes += uint64(len(data))
+	if !s.trafficPlayer {
+		s.trafficCounter.In(len(data))
+	}
 	if len(s.in) > maxParseBuffer {
 		return fmt.Errorf("%w: %d 字节", errTooMuchData, len(s.in))
 	}
@@ -326,7 +332,10 @@ func (s *session) flush() {
 	}
 	// 官方 onSendRawData 在交给套接字之前计入所有握手、控制和媒体数据。
 	s.totalBytes += uint64(len(s.out))
-	_, err := s.conn.Write(s.out)
+	n, err := s.conn.Write(s.out)
+	if s.trafficPlayer {
+		s.trafficCounter.Out(n)
+	}
 	s.out = s.out[:0]
 	if err != nil {
 		s.shutdown(endPeer, err)
@@ -380,6 +389,7 @@ func (s *session) logURL() string {
 // cleanup 在主循环结束后做收尾：上报流量、释放推流和订阅、处理还在信箱里的任务、关闭连接。
 func (s *session) cleanup() {
 	s.dead = true
+	s.trafficCounter.Close()
 	s.cancel()
 	duration := time.Since(s.created)
 	s.log.Info("RTMP 连接断开", "player", !s.owner, "url", s.logURL(), "reason", errText(s.endErr),
@@ -426,4 +436,15 @@ func errText(err error) string {
 		return ""
 	}
 	return err.Error()
+}
+
+func (s *session) bindTraffic(player bool) {
+	s.trafficCounter.Close()
+	s.trafficCounter = nil
+	s.trafficPlayer = player
+	if h, ok := s.srv.handler.(interface {
+		OpenTraffic(MediaInfo) *traffic.Counter
+	}); ok {
+		s.trafficCounter = h.OpenTraffic(s.info)
+	}
 }

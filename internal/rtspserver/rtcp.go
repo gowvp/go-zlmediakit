@@ -90,6 +90,7 @@ func (s *session) queueReport(tr *transport, data []byte, ssrc uint32, emit func
 		if tr.udp != nil {
 			n, err := tr.rtcp.WriteToUDP(b, tr.rtcpPeer)
 			s.total.Add(uint64(n))
+			s.trafficOut(n)
 			if err != nil {
 				return err
 			}
@@ -120,6 +121,7 @@ func (s *session) readRTCP(tr *transport) {
 			continue
 		}
 		s.total.Add(uint64(n))
+		s.trafficIn(n)
 		if err := s.conn.SetReadDeadline(time.Now().Add(idle)); err != nil {
 			return
 		}

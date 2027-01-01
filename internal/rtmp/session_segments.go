@@ -63,6 +63,9 @@ func (s *session) sendSegmentedMedia(p *Packet) error {
 	s.totalBytes += uint64(n)
 	s.bytesSent += uint64(n)
 	written, err := s.conn.WriteBuffers(&view)
+	if s.trafficPlayer {
+		s.trafficCounter.Out(int(written))
+	}
 	clear(wire)
 	clear(s.mediaSpans)
 	// 每会话只缓存常见尺寸的描述符，异常大AU不能使其永久扩张。

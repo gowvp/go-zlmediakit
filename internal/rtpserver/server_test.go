@@ -157,6 +157,10 @@ func TestSSRCFilter(t *testing.T) {
 		defer proc.mu.Unlock()
 		return proc.totalBytes == uint64(want)
 	})
+	eventually(t, "GB RTP counter is exact", func() bool {
+		rows := env.Registry.Traffic.Snapshot().Data
+		return len(rows) == 1 && rows[0].InboundBytes == uint64(want) && rows[0].OutboundBytes == 0
+	})
 	if err := m.UpdateSSRC(testTuple, 0x2222); err != nil || m.List()[0].SSRC != 0x2222 {
 		t.Fatalf("SSRC 应已更新：%v %+v", err, m.List())
 	}

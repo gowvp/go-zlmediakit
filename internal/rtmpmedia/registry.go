@@ -10,6 +10,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtmp"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // Services 是登记表依赖的外部服务，各项都可以为空。HLS 为空时不生成切片。
@@ -330,4 +331,9 @@ func (r *Registry) finishDrop(s *Stream, ms *media.Source) {
 	if ms != nil && r.svc.Media != nil {
 		r.svc.Media.Unregister(ms)
 	}
+}
+
+// OpenTraffic is used only for externally authenticated RTMP sessions, not internal transmuxing.
+func (r *Registry) OpenTraffic(info rtmp.MediaInfo) *traffic.Counter {
+	return r.svc.Media.OpenTraffic(info)
 }

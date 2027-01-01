@@ -13,6 +13,7 @@ type recordingTCPReader struct{ s *session }
 func (r recordingTCPReader) Read(p []byte) (int, error) {
 	n, err := r.s.read(p)
 	r.s.total.Add(uint64(n))
+	r.s.trafficIn(n)
 	return n, err
 }
 

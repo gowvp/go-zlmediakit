@@ -80,6 +80,7 @@ func TestLivePacketAndCleanup(t *testing.T) {
 		t.Fatal(duplicate.Steps)
 	}
 	a, b := subscribe(t, addr, url), subscribe(t, addr, url)
+	beforeTraffic := reg.Traffic.Snapshot().Data[0]
 	data := []byte{0x80, 0xe0, 0, 1, 0, 0, 0, 7, 1, 2, 3, 4, 0x65, 1, 2}
 	if err := pub.SendInterleaved(0, data); err != nil {
 		t.Fatal(err)
@@ -95,6 +96,10 @@ func TestLivePacketAndCleanup(t *testing.T) {
 		if err != nil || f.Channel != 0 || !bytes.Equal(f.Data, data) {
 			t.Fatalf("RTP %x %v", f.Data, err)
 		}
+	}
+	afterTraffic := reg.Traffic.Snapshot().Data[0]
+	if afterTraffic.InboundBytes-beforeTraffic.InboundBytes != uint64(len(data)+4) || afterTraffic.OutboundBytes-beforeTraffic.OutboundBytes < uint64(2*(len(data)+4)) {
+		t.Fatalf("directional RTSP traffic before=%+v after=%+v", beforeTraffic, afterTraffic)
 	}
 	if err := pub.Close(); err != nil {
 		t.Fatal(err)

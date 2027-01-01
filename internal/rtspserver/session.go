@@ -15,6 +15,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtsp"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 	"github.com/gowvp/go-zlmediakit/internal/version"
 )
 
@@ -55,11 +56,12 @@ type session struct {
 	reportReaders          sync.WaitGroup
 	stopPlay               context.CancelFunc
 	// viewer 是本会话在观看者列表里的注销函数，第一次 PLAY 开始发送时登记，会话结束才注销，PAUSE 期间保留。
-	viewer  func()
-	total   atomic.Uint64
-	started time.Time
-	ctx     context.Context
-	cancel  context.CancelFunc
+	viewer         func()
+	total          atomic.Uint64
+	trafficCounter *traffic.Counter
+	started        time.Time
+	ctx            context.Context
+	cancel         context.CancelFunc
 }
 
 // newSession 从 TCP 连接建立时计时，让流量上报包含握手时间。
@@ -108,6 +110,7 @@ func (s *session) run() {
 	for {
 		n, err := s.read(buf)
 		s.total.Add(uint64(n))
+		s.trafficIn(n)
 		pkts, splitErr := s.splitter.FeedBorrowed(buf[:n])
 		if first && len(pkts) > 0 {
 			first = false
@@ -192,6 +195,7 @@ func (s *session) cleanup() {
 	}
 	s.workers.Wait()
 	s.reportReaders.Wait()
+	s.trafficCounter.Close()
 	s.releaseBridge()
 	if s.vod != nil && s.stopPlay != nil {
 		s.source.RemoveReader()
@@ -287,6 +291,7 @@ func (s *session) open(r *rtsp.Request) error {
 		return err
 	}
 	if s.publisher {
+		s.trafficCounter = s.srv.cfg.Media.OpenTraffic(info)
 		return s.announce(r)
 	}
 	s.source = s.srv.cfg.Media.FindWait(context.Background(), info, s.Sock())
@@ -297,6 +302,7 @@ func (s *session) open(r *rtsp.Request) error {
 	if s.stream == nil {
 		return s.reject(r, "404 Stream Not Found", "")
 	}
+	s.trafficCounter = s.srv.cfg.Media.OpenTraffic(info)
 	s.initTracks()
 	return s.reply(r, "200 OK", headers{{"Content-Base", s.base + "/"}, {"x-Accept-Retransmit", "our-retransmit"}, {"x-Accept-Dynamic-Rate", "1"}, {"Content-Type", "application/sdp"}}, s.stream.SDP())
 }
@@ -396,6 +402,7 @@ func (s *session) write(data []byte) error {
 	defer s.writeMu.Unlock()
 	n, err := s.conn.Write(data)
 	s.total.Add(uint64(n))
+	s.trafficOut(n)
 	return err
 }
 
@@ -413,4 +420,17 @@ func (s *session) Close() bool {
 	}
 	_ = s.conn.Close() // 尽力清理：断开会话后资源由控制循环统一释放
 	return true
+}
+
+// Only the source-facing input and viewer-facing output are media traffic.
+// RTSP control bytes in those directions are included after stream authentication.
+func (s *session) trafficIn(n int) {
+	if s.publisher {
+		s.trafficCounter.In(n)
+	}
+}
+func (s *session) trafficOut(n int) {
+	if !s.publisher {
+		s.trafficCounter.Out(n)
+	}
 }

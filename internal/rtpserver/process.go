@@ -13,6 +13,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // ErrTimeout 表示收流处理对象因为长时间没有数据被移除，此时要发 on_rtp_server_timeout。
@@ -33,24 +34,25 @@ type Process struct {
 	cfg       processConfig
 	created   time.Time
 
-	mu         sync.Mutex
-	sock       *media.SockInfo
-	authErr    string
-	gb         *gbProcess
-	psHistory  psHistoryGuard
-	muxer      *media.Muxer
-	cached     []func()
-	cacheStart time.Time
-	totalBytes uint64
-	recv       *rtp.RecvContext
-	lastFrame  time.Time
-	pause      bool
-	pauseSecs  uint32
-	lastCheck  time.Time
-	dts        uint64
-	dumpRTP    *os.File
-	dumpVideo  *os.File
-	closed     bool
+	mu             sync.Mutex
+	sock           *media.SockInfo
+	authErr        string
+	gb             *gbProcess
+	psHistory      psHistoryGuard
+	muxer          *media.Muxer
+	cached         []func()
+	cacheStart     time.Time
+	totalBytes     uint64
+	trafficCounter *traffic.Counter
+	recv           *rtp.RecvContext
+	lastFrame      time.Time
+	pause          bool
+	pauseSecs      uint32
+	lastCheck      time.Time
+	dts            uint64
+	dumpRTP        *os.File
+	dumpVideo      *os.File
+	closed         bool
 
 	srcMu    sync.Mutex
 	onDetach func(error)
@@ -214,6 +216,10 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 			p.emitOnPublish()
 		}
 	}
+	if p.trafficCounter == nil {
+		p.trafficCounter = p.env.Registry.OpenTraffic(p.info)
+	}
+	p.trafficCounter.In(len(data))
 	p.totalBytes += uint64(len(data))
 	p.dumpPacket(data)
 	if p.gb == nil {
@@ -465,6 +471,7 @@ func (p *Process) Close() {
 		return
 	}
 	p.closed = true
+	p.trafficCounter.Close()
 	p.psHistory.block()
 	p.cancelInput()
 	muxer, gb := p.muxer, p.gb

@@ -12,6 +12,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/config"
 	"github.com/gowvp/go-zlmediakit/internal/events"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // 协议（schema）名，和官方一致。
@@ -60,8 +61,9 @@ type NotFoundEvent struct {
 
 // Registry 是所有流的注册表：按协议、虚拟主机、应用名、流 ID 四层键存放。并发安全。
 type Registry struct {
-	Stats *stat.Registry // 在开始收流前接入进程计数表。
-	cfg   func() RegistryConfig
+	Traffic *traffic.Tracker // 按真实推拉连接统计方向字节。
+	Stats   *stat.Registry   // 在开始收流前接入进程计数表。
+	cfg     func() RegistryConfig
 
 	mu sync.RWMutex
 	m  map[string]map[string]map[string]map[string]*Source
@@ -80,7 +82,7 @@ func NewRegistry(cfg func() RegistryConfig) *Registry {
 	if cfg == nil {
 		cfg = func() RegistryConfig { return RegistryConfig{} }
 	}
-	return &Registry{cfg: cfg, m: map[string]map[string]map[string]map[string]*Source{}}
+	return &Registry{Traffic: traffic.New(), cfg: cfg, m: map[string]map[string]map[string]map[string]*Source{}}
 }
 
 // Register 注册一路流并发布注册事件。同一个对象重复注册什么也不做、返回 nil；
@@ -259,4 +261,11 @@ func (r *Registry) FindWait(ctx context.Context, info MediaInfo, sock *SockInfo)
 	case <-ctx.Done():
 		return nil
 	}
+}
+
+func (r *Registry) OpenTraffic(info MediaInfo) *traffic.Counter {
+	if r == nil {
+		return nil
+	}
+	return r.Traffic.Open(traffic.Key{Vhost: info.Vhost, App: info.App, Stream: info.Stream})
 }

@@ -118,6 +118,7 @@ func (s *session) readUDP(tr *transport) {
 			continue
 		}
 		s.total.Add(uint64(n))
+		s.trafficIn(n)
 		if err := s.receive(tr, buf[:n]); err != nil {
 			return
 		}
@@ -443,6 +444,7 @@ func (s *session) sendBatch(pkts []*rtp.Packet) error {
 		}
 		n, err := tr.udp.WriteToUDP(p.RTP(), tr.peer)
 		s.total.Add(uint64(n))
+		s.trafficOut(int(n))
 		if err != nil {
 			return err
 		}
@@ -452,6 +454,7 @@ func (s *session) sendBatch(pkts []*rtp.Packet) error {
 		defer s.writeMu.Unlock()
 		n, err := s.conn.WriteBuffers(&buffers)
 		s.total.Add(uint64(n))
+		s.trafficOut(int(n))
 		return err
 	}
 	if len(buf) == 0 {
