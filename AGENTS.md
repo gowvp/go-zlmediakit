@@ -88,6 +88,7 @@
 - 日志一律用标准库 `log/slog`：官方版的 Trace、Debug、Info、Warn、Error 依次对应 slog 级别 -8、-4、0、4、8（Trace 用自定义级别 `slog.Level(-8)`）。不实现上游的 `Logger`、`LogChannel`、`ConsoleChannel`、`FileChannel`、`AsyncLogWriter`，不照抄上游日志的格式和文字。命令行的日志选项（`--level`、`--max_day`、`--log-slice`、`--log-size`、`--log-dir`）仍要接受，`--help` 输出和官方版一致，再映射到 slog 的级别和日志文件滚动。
 - 测试里不用固定 `time.Sleep` 等结果，必须用事件或轮询加超时。
 - 不重构、不优化与当前卡片无关的代码。
+- 通道累计流量统计是可选扩展：未配置有效回调地址时不得启动流量 Tracker、扫描或定时报告，优先复用现有计数位置，绝不修改既有对外接口/回调语义。新统计代码需比较旧版、新版关闭及启用三组真实相同场景性能。
 - 不要新增 NOTICE 文件，不要改 LICENSE，不要改 owl 相关内容。
 
 ## 9. 提交与交付
