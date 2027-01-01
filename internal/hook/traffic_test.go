@@ -86,9 +86,20 @@ func TestTrafficConfiguration(t *testing.T) {
 		t.Fatal("empty endpoint still collecting")
 	}
 	update(map[string]string{config.KeyTrafficHook: r.srv.URL})
-	if gate.Snapshot().Epoch == first.Epoch {
+	second := gate.Snapshot()
+	if second.Epoch == first.Epoch {
 		t.Fatal("disable/enable reuses epoch")
 	}
+	update(map[string]string{config.KeyTrafficHook: r.srv.URL + "/next"})
+	third := gate.Snapshot()
+	if !third.Enabled || third.Epoch == second.Epoch {
+		t.Fatal("new callback destination did not reset epoch")
+	}
+	update(map[string]string{config.KeyTrafficHook: "ftp://example.invalid"})
+	if gate.Snapshot().Enabled {
+		t.Fatal("unsupported callback URL started collecting")
+	}
+	update(map[string]string{config.KeyTrafficHook: r.srv.URL})
 	update(map[string]string{"hook.enable": "0"})
 	if gate.Snapshot().Enabled {
 		t.Fatal("global switch still collecting")
