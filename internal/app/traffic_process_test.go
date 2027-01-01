@@ -5,6 +5,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"testing"
 	"time"
 
@@ -18,6 +19,15 @@ func TestTrafficStatsProcess(t *testing.T) {
 	conf := rtmpConf(t, hp, rp, 0)
 	p := startProc(t, conf, hp, 0)
 	p.waitReady()
+	if got := p.api("getTrafficStats", ""); got["enabled"] != false || len(got["data"].([]any)) != 0 {
+		t.Fatalf("default must disable traffic: %v", got)
+	}
+	sink := newHookSink(t)
+	q := "&hook.enable=1&hook.traffic_interval=1&hook.on_traffic_stats=" + url.QueryEscape(sink.srv.URL+"/traffic")
+	if got := p.api("setServerConfig", q); got["changed"] != float64(3) {
+		t.Fatalf("could not configure traffic hook: %v", got)
+	}
+	p.eventually("traffic enabled", func() bool { return p.api("getTrafficStats", "")["enabled"] == true })
 	addr := net.JoinHostPort("127.0.0.1", fmt.Sprint(rp))
 	pub, err := w.Dial(addr)
 	if err != nil {
@@ -92,6 +102,13 @@ func TestTrafficStatsProcess(t *testing.T) {
 		_, x := read(p)
 		return x != nil && x["activeSessions"] == float64(0) && x["outboundBytes"] == after["outboundBytes"]
 	})
+	p.eventually("traffic callback", func() bool { return sink.has("/traffic") })
+	if got := p.api("setServerConfig", "&hook.on_traffic_stats="); got["changed"] != float64(1) {
+		t.Fatalf("could not disable: %v", got)
+	}
+	p.eventually("disabled after reload", func() bool { return p.api("getTrafficStats", "")["enabled"] == false })
+	p.api("setServerConfig", q)
+	p.eventually("re-enabled", func() bool { return p.api("getTrafficStats", "")["enabled"] == true })
 	stopRunningProc(t, p)
 	next := startProc(t, conf, hp, 0)
 	next.waitReady()
