@@ -9,6 +9,7 @@ import (
 	"net"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -96,9 +97,10 @@ func (p *udpPeer) session(c net.Conn) error {
 		return err
 	}
 	wire := conn.NewConn(bufio.NewReader(c), c)
+	teardown := false
 	for {
 		msg, err := wire.Read()
-		if errors.Is(err, io.EOF) {
+		if errors.Is(err, io.EOF) || (teardown && errors.Is(err, syscall.ECONNRESET)) {
 			return nil
 		}
 		if err != nil {
@@ -133,6 +135,8 @@ func (p *udpPeer) session(c net.Conn) error {
 		if err := wire.WriteResponse(res); err != nil {
 			return err
 		}
+		// TEARDOWN 应答成功后，对端直接 reset 也表示正常关会话；之前的 reset 仍是错误。
+		teardown = req.Method == base.Teardown
 	}
 }
 
