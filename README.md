@@ -135,8 +135,9 @@ traffic_interval=30
 }
 ```
 
-- `vhost/app/stream` 标识流；`inboundBytes/outboundBytes` 为本代累计字节，不是单次增量。 `activeSessions` 表示当前连接数。
-- `epoch` 是统计周期，`generation` 是该周期内单调递增的流代号。首个新周期收到 `freshEpoch:true`；已知新代的累计从零计入，后续按累计差计算，重复回调不重复计量。
+- `mediaServerId` 标识媒体服务，`vhost/app/stream` 标识流；`inboundBytes/outboundBytes` 是本代累计字节，`activeSessions` 是当前连接数。
+- `epoch` 是统计周期，`generation` 是该周期内单调递增的流代号。新周期首次成功回调前 `freshEpoch:true`；已知新代的累计从零计入，后续按累计差计算，重复回调不重复计量。 `hook_index` 是发送序号，重试时变化，不能用它计费。
+- `sampledAt/createdAt/updatedAt` 是毫秒时间戳（采样、创建、更新）。 `retentionSeconds` 是未确认闲置数据保留上限，`coverage.evictions` 是超限淘汰计数。
 - 最后一个连接关闭后，最终累计数据待 HTTP 200 且返回 `{"code":0}` 后才清掉未变化的闲置流；回调失败有界保留并自动重试。相同流名在清理后重新连接时使用新代号。
 - 新增 `POST /index/api/getTrafficStats`（已有 API 鉴权），只查询当前统计，不清零。覆盖 RTMP、RTSP 单播、GB RTP、HTTP/WS 直播、HLS、WebRTC 及部分拉流代理，不含组播、主动 RTP 发送、对讲房间和 WebRTC 代理；完整协议与字节口径见 [流量统计文档](docs/traffic-stats.md)。
 
