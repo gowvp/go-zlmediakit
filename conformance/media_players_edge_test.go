@@ -294,7 +294,16 @@ func edgeRTSPPlayers(t *testing.T, srv harness.Server, app, stream string) []str
 // 观看者数量先等到 want，再保持一个观察窗口，确认状态稳定而不是一闪而过。
 func edgeRTSPStep(t *testing.T, srv harness.Server, status int, first *string, want int) map[string]any {
 	t.Helper()
-	ok := edgeHold(edgeObserve, func() bool { return len(edgeRTSPPlayers(t, srv, "rtp", playersStream)) == want })
+	cond := func() bool { return len(edgeRTSPPlayers(t, srv, "rtp", playersStream)) == want }
+	// TEARDOWN 响应可能早于会话资源清理，等真实列表达到目标后再观察完整稳定窗口。
+	deadline := time.Now().Add(playersTimeout)
+	for !cond() {
+		if time.Now().After(deadline) {
+			t.Fatalf("RTSP 观看者未达到期望数量 %d", want)
+		}
+		time.Sleep(edgePoll) // 轮询接口，等待有总时限
+	}
+	ok := edgeHold(edgeObserve, cond)
 	ids := edgeRTSPPlayers(t, srv, "rtp", playersStream)
 	same := false
 	if len(ids) == 1 {
