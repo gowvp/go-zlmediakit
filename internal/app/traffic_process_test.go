@@ -196,6 +196,11 @@ func newTrafficTestSink(t *testing.T) *trafficTestSink {
 		for _, item := range obj["data"].([]any) {
 			row := item.(map[string]any)
 			if row["activeSessions"] == float64(0) && !s.allowFinal.Load() {
+				if encoded, err := json.Marshal(obj); err == nil {
+					t.Logf("真实最终回调样本：%s", encoded)
+				} else {
+					t.Error(err)
+				}
 				w.WriteHeader(http.StatusServiceUnavailable)
 				return
 			}
