@@ -52,6 +52,12 @@ func TestServerStartedMatchesOfficialGolden(t *testing.T) {
 	for k, v := range vars {
 		want = strings.ReplaceAll(want, "{{"+k+"}}", v)
 	}
+	// 官方金样保留 2048；Go 默认值 512 是 docs/deviations.md 登记的唯一重传缓存差异。
+	const officialCache = `"rtc.maxRtpCacheSize" : "2048"`
+	if strings.Count(want, officialCache) != 1 {
+		t.Fatal("官方重传缓存金样应只出现一次")
+	}
+	want = strings.Replace(want, officialCache, `"rtc.maxRtpCacheSize" : "512"`, 1)
 	if got := r.at(0).raw; got != want {
 		t.Errorf("请求体和金样不一致:\n%s", firstDiff(got, want))
 	}
