@@ -36,6 +36,7 @@ func (h *Handler) serveContainer(w http.ResponseWriter, r *httpx.Request, src *m
 		Status: http.StatusOK, ContentType: mime,
 		Headers:    []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
 		BodyReader: streamReader{reader, flow}, NoContentLength: true,
+		OnBodyWritten: flow.traffic.Out,
 	})
 }
 

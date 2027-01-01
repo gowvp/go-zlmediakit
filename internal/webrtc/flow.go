@@ -9,6 +9,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 	"github.com/pion/interceptor"
 	"github.com/pion/rtp"
 	pion "github.com/pion/webrtc/v4"
@@ -26,14 +27,20 @@ type rtcFlow struct {
 	started time.Time
 	seq     uint64
 	total   atomic.Uint64
+	counter *traffic.Counter
+	mode    string
 }
 
 // newFlow 只为有回调客户端的推拉会话创建计数器，保留原始 RTC 地址和查询参数。
-func (m *Manager) newFlow(info media.MediaInfo, hooks *hook.Client) *rtcFlow {
-	if hooks == nil {
+func (m *Manager) newFlow(info media.MediaInfo, hooks *hook.Client, mode string) *rtcFlow {
+	if hooks == nil && m.Traffic == nil {
 		return nil
 	}
-	return &rtcFlow{hooks: hooks, info: info, started: time.Now(), seq: m.flowSeq.Add(1)}
+	var counter *traffic.Counter
+	if mode != "talk" {
+		counter = m.Traffic.Open(traffic.Key{Vhost: info.Vhost, App: info.App, Stream: info.Stream})
+	}
+	return &rtcFlow{hooks: hooks, info: info, started: time.Now(), seq: m.flowSeq.Add(1), counter: counter, mode: mode}
 }
 
 // NewInterceptor 每个 PeerConnection 都有自己的注册表，各条音视频轨道共用这一份统计。
@@ -45,6 +52,9 @@ func (f *rtcFlow) BindLocalStream(_ *interceptor.StreamInfo, out interceptor.RTP
 		n, err := out.Write(h, b, a)
 		if err == nil {
 			f.total.Add(uint64(h.MarshalSize() + len(b)))
+			if f.mode == "play" {
+				f.counter.Out(h.MarshalSize() + len(b))
+			}
 		}
 		return n, err
 	})
@@ -55,6 +65,9 @@ func (f *rtcFlow) BindRemoteStream(_ *interceptor.StreamInfo, in interceptor.RTP
 	return interceptor.RTPReaderFunc(func(b []byte, a interceptor.Attributes) (int, interceptor.Attributes, error) {
 		n, attr, err := in.Read(b, a)
 		f.total.Add(uint64(n))
+		if f.mode == "push" {
+			f.counter.In(n)
+		}
 		return n, attr, err
 	})
 }
@@ -64,6 +77,9 @@ func (f *rtcFlow) BindRTCPReader(in interceptor.RTCPReader) interceptor.RTCPRead
 	return interceptor.RTCPReaderFunc(func(b []byte, a interceptor.Attributes) (int, interceptor.Attributes, error) {
 		n, attr, err := in.Read(b, a)
 		f.total.Add(uint64(n))
+		if f.mode == "push" {
+			f.counter.In(n)
+		}
 		return n, attr, err
 	})
 }
@@ -101,7 +117,7 @@ func (f *rtcFlow) rememberPeer(pc *pion.PeerConnection) {
 // report 只由会话的清理协程调用一次，按断开时生效的阈值判断。没有建立媒体连接时不报。
 func (f *rtcFlow) report(player bool) {
 	total := f.total.Load()
-	if f.session.ID == "" || !f.hooks.FlowThresholdReached(total) {
+	if f.hooks == nil || f.session.ID == "" || !f.hooks.FlowThresholdReached(total) {
 		return
 	}
 	go f.hooks.FlowReport(context.Background(), f.info, f.session, total, uint64(time.Since(f.started)/time.Second), player)

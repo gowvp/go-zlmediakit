@@ -250,6 +250,11 @@ func TestHLSPlayIndexAndSegment(t *testing.T) {
 		resp.Header.Get("Content-Range") != fmt.Sprintf("bytes 0-187/%d", len(ts)) {
 		t.Fatalf("切片 Range: %d %v len=%d", resp.StatusCode, resp.Header, len(part))
 	}
+	wantBytes := uint64(len(index) + len(ts) + len(part))
+	waitFor(t, "真实 HLS 响应累计字节", func() bool {
+		measured := he.reg.Traffic.Snapshot().Data
+		return len(measured) == 1 && measured[0].InboundBytes == 0 && measured[0].OutboundBytes == wantBytes && measured[0].ActiveSessions == 0
+	})
 }
 
 // TestHLSSegmentNeedsCookie 切片请求没带 HLS 播放 Cookie 时按普通文件处理：到网站根目录里找，找不到就是 404。

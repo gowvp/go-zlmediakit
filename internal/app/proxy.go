@@ -176,7 +176,9 @@ type httpPull struct {
 
 // Run 从真实 HTTP 响应解析 FLV，未识别的媒体格式必须返回错误。
 func (h httpPull) Run(ctx context.Context, sink proxy.MediaSink) error {
-	return flv.NewPlayer(h.client).Play(ctx, h.raw, func(p *rtmp.Packet) error {
+	player := flv.NewPlayer(h.client)
+	player.OnBodyRead = func(n int) { proxy.CountPullBody(sink, n) }
+	return player.Play(ctx, h.raw, func(p *rtmp.Packet) error {
 		if p.Type != rtmp.TypeData {
 			return sink.WritePacket(p.Type, p.Timestamp, p.PayloadBytes())
 		}

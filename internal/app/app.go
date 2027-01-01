@@ -188,6 +188,7 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 	reg.LoadVOD = vod.Demand(ctx, cfg, streams, filepath.ToSlash(filepath.Dir(exe)))
 	proxies := newProxies(streams, cfg, stats)
 	proxies.Stats = stats
+	proxies.Traffic = reg.Traffic
 	defer proxies.Close()
 	stopOrigins := cluster.Bind(reg, cfg, proxies.AddStreamProxy)
 	defer stopOrigins()
@@ -208,6 +209,7 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 	}
 	defer rtc.Close()
 	rtc.Sessions = sessions
+	rtc.Traffic = reg.Traffic
 	rooms := webrtc.NewRoomManager(ctx, cfg)
 	closeSignaling, err := rooms.OpenListeners(store.ServerConfig(), stats)
 	if err != nil {

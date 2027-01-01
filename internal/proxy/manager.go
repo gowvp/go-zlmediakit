@@ -14,6 +14,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/media"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 const (
@@ -51,6 +52,7 @@ type Factory func(Options, func()) (Puller, Output, error)
 
 // Manager 按流名保留一个代理，网络操作和媒体注销都在表锁外执行。
 type Manager struct {
+	Traffic *traffic.Tracker
 	Stats   *stat.Registry // 开始拉流前由入口绑定。
 	mu      sync.Mutex
 	entries map[string]*stream
@@ -210,7 +212,7 @@ func (m *Manager) attempt(p *stream) (bool, error) {
 	p.mu.Lock()
 	p.puller = puller
 	p.mu.Unlock()
-	sink := &proxySink{Output: out, p: p, stats: m.Stats}
+	sink := &proxySink{Output: out, p: p, stats: m.Stats, traffic: m.Traffic.Open(traffic.Key{Vhost: opt.Vhost, App: opt.App, Stream: opt.Stream})}
 	sink.timer = time.AfterFunc(timeout, func() { cancel(playTimeout(p.opt.URL)) })
 	err = puller.Run(ctx, sink)
 	sink.timer.Stop()

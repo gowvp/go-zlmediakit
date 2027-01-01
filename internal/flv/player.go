@@ -20,7 +20,8 @@ type Handler func(pkt *rtmp.Packet) error
 
 // Player 通过 HTTP 拉取 FLV 直播并按标签回调，供拉流代理等模块复用。
 type Player struct {
-	client *http.Client
+	client     *http.Client
+	OnBodyRead func(int)
 }
 
 // NewPlayer 创建播放器；client 为 nil 时用默认 HTTP 客户端。
@@ -46,7 +47,11 @@ func (p *Player) Play(ctx context.Context, url string, fn Handler) error {
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096)) // 尽力清理：错误体仅用于报错文字，读失败则用空串
 		return fmt.Errorf("flv: HTTP %d %s", resp.StatusCode, strings.TrimSpace(string(b)))
 	}
-	return ParseStream(resp.Body, fn)
+	var reader io.Reader = resp.Body
+	if p.OnBodyRead != nil {
+		reader = observedReader{reader, p.OnBodyRead}
+	}
+	return ParseStream(reader, fn)
 }
 
 // ParseStream 从 r 读取完整 FLV 流并对每个音视频/脚本标签调用 fn（跳过文件头与 PreviousTagSize）。
@@ -101,4 +106,15 @@ func ParseStarPts(raw string) uint32 {
 		return 0
 	}
 	return uint32(n)
+}
+
+type observedReader struct {
+	io.Reader
+	observe func(int)
+}
+
+func (r observedReader) Read(b []byte) (int, error) {
+	n, err := r.Reader.Read(b)
+	r.observe(n)
+	return n, err
 }

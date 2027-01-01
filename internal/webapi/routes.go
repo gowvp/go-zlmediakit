@@ -86,6 +86,9 @@ func (a *API) registerAll() {
 		a.register(p, placeholder(p))
 	}
 	a.sortPaths()
+	// 扩展接口保留官方 getApiList 兼容性，不混入其固定路径集合。
+	const trafficPath = "/index/api/getTrafficStats"
+	a.routes[lowerASCII(trafficPath)] = route{path: trafficPath, fn: (*call).getTrafficStats}
 }
 
 // registerImplemented 登记本包已经实现的接口。

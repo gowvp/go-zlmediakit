@@ -42,7 +42,7 @@ func (m *Manager) Talk(src *media.Source, ip string, offer Offer, info media.Med
 		G711Duration: snap.Uint32("rtp_proxy.rtp_g711_dur_ms"),
 	}, snap.Get("rtp_proxy.port_range"))
 	talk := &talkSession{sender: sender, frames: make(chan media.Frame), maxSize: snap.Uint32("rtp.rtpMaxSize")}
-	return m.start(&player{src: src, talk: talk, flow: m.newFlow(info, hooks)}, ip, offer)
+	return m.start(&player{src: src, talk: talk, flow: m.newFlow(info, hooks, "talk")}, ip, offer)
 }
 
 // configure 只允许话筒回传音频。没有音轨的源仍可接收话筒，有音轨时必须与源的编码匹配。

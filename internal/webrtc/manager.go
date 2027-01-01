@@ -18,6 +18,7 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/proxy"
 	"github.com/gowvp/go-zlmediakit/internal/ring"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 	"github.com/pion/ice/v4"
 	"github.com/pion/rtcp"
 	"github.com/pion/turn/v5"
@@ -40,6 +41,7 @@ type Manager struct {
 	// Sessions 是全进程共用的会话登记表：播放中的 WebRTC 观看者登记进去，getAllSession 能列出、kick_session 能踢掉。
 	// 启动监听后、接受请求前由调用方设置；为空时不登记。
 	Sessions *netx.Registry
+	Traffic  *traffic.Tracker
 
 	cfg      *config.Config
 	udp      ice.UDPMux
@@ -157,7 +159,7 @@ func (m *Manager) peer(cfg Settings, push bool, flow *rtcFlow) (*pion.PeerConnec
 
 // Play 注册协商中的会话，返回后由播放协程接管连接，HTTP 请求结束不会终止播放。
 func (m *Manager) Play(src *media.Source, ip string, offer Offer, info media.MediaInfo, hooks *hook.Client) (string, string, error) {
-	return m.start(&player{src: src, flow: m.newFlow(info, hooks)}, ip, offer)
+	return m.start(&player{src: src, flow: m.newFlow(info, hooks, "play")}, ip, offer)
 }
 
 // Push 在两种信令入口共用推流会话，拒绝已经登记的同名源，避免抢占正在推送的流。
@@ -166,7 +168,7 @@ func (m *Manager) Push(req PublishRequest, offer Offer, hooks *hook.Client) (str
 	if req.Registry.Find("rtsp", info.Vhost, info.App, info.Stream) != nil {
 		return "", "", errors.New("already publishing")
 	}
-	p := &player{flow: m.newFlow(req.Info, hooks), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame), stats: newLossStats()}}
+	p := &player{flow: m.newFlow(req.Info, hooks, "push"), push: &publisher{manager: m, PublishRequest: req, frames: make(chan inboundFrame), stats: newLossStats()}}
 	return m.start(p, req.Sock.LocalIP, offer)
 }
 
@@ -174,6 +176,9 @@ func (m *Manager) Push(req PublishRequest, offer Offer, hooks *hook.Client) (str
 func (m *Manager) start(p *player, ip string, offer Offer) (string, string, error) {
 	m.mu.Lock()
 	if m.ctx.Err() != nil {
+		if p.flow != nil {
+			p.flow.counter.Close()
+		}
 		m.mu.Unlock()
 		return "", "", net.ErrClosed
 	}
@@ -184,6 +189,9 @@ func (m *Manager) start(p *player, ip string, offer Offer) (string, string, erro
 	cfg.applyOffer(offer)
 	pc, err := m.peer(cfg, p.push != nil, p.flow)
 	if err != nil {
+		if p.flow != nil {
+			p.flow.counter.Close()
+		}
 		m.sessions.Done()
 		return "", "", err
 	}
@@ -288,6 +296,9 @@ func (p *player) state(s pion.PeerConnectionState) {
 
 // close 同时终止 RTCP 读取和 ICE 传输，协商中途失败也走这里。
 func (p *player) close() {
+	if p.flow != nil {
+		defer p.flow.counter.Close()
+	}
 	p.cancel()
 	p.finishRoomAllocation()
 	if err := p.pc.Close(); err != nil {

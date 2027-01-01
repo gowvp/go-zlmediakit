@@ -38,6 +38,11 @@ func (c *Conn) WriteBinary(p []byte) error {
 	return c.writeFrame(OpBinary, p)
 }
 
+// WriteBinaryCount observes bytes actually written for the binary frame, including its header.
+func (c *Conn) WriteBinaryCount(p []byte, count func(int)) error {
+	return c.writeFrameCount(OpBinary, p, count)
+}
+
 // WriteClose 发送 CLOSE 帧：负载是两字节大端状态码加原因文字。官方版用它在直播连接上报告错误（状态码取 HTTP 状态码）。
 func (c *Conn) WriteClose(code uint16, reason string) error {
 	p := binary.BigEndian.AppendUint16(make([]byte, 0, 2+len(reason)), code)
@@ -46,7 +51,8 @@ func (c *Conn) WriteClose(code uint16, reason string) error {
 
 // writeFrame 把帧头和负载在同一把锁内连续写出，保证并发写入的帧不会交错。
 // 帧头和负载分两次写：负载可能很大（几十 KB 的 FLV 数据），不为了合并成一次写而复制它。
-func (c *Conn) writeFrame(op byte, p []byte) error {
+func (c *Conn) writeFrame(op byte, p []byte) error { return c.writeFrameCount(op, p, nil) }
+func (c *Conn) writeFrameCount(op byte, p []byte, count func(int)) error {
 	var buf [maxHeaderLen]byte
 	head := AppendHeader(buf[:0], Header{Fin: true, Opcode: op, Len: uint64(len(p))})
 	c.wmu.Lock()
@@ -56,13 +62,20 @@ func (c *Conn) writeFrame(op byte, p []byte) error {
 	}
 	// 和官方编码出口一致，计入交给连接发送的完整帧。
 	c.sent += uint64(len(head) + len(p))
-	if _, err := c.nc.Write(head); err != nil {
+	n, err := c.nc.Write(head)
+	if count != nil {
+		count(n)
+	}
+	if err != nil {
 		return err
 	}
 	if len(p) == 0 {
 		return nil
 	}
-	_, err := c.nc.Write(p)
+	n, err = c.nc.Write(p)
+	if count != nil {
+		count(n)
+	}
 	return err
 }
 

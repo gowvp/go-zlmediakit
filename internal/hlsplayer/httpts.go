@@ -33,5 +33,5 @@ func (p *HTTPPuller) Run(ctx context.Context, sink proxy.MediaSink) error {
 		return errHTTPStatus(resp.Status)
 	}
 	dec := newTSToSink(sink)
-	return dec.consumeStream(resp.Body)
+	return dec.consumeStream(proxy.TrackPullBody(sink, resp.Body))
 }

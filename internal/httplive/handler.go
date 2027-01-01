@@ -68,6 +68,8 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 		h.hs.Respond(w, r.Request, httpx.Reply{Status: http.StatusNotFound, ContentType: "text/html", Body: []byte(h.cfg.Snapshot().Get("http.notFound")), Close: connectionClose(r)})
 		return true
 	}
+	flow.traffic = h.reg.OpenTraffic(info)
+	defer flow.traffic.Close()
 	defer src.AttachPlayer(media.Player{Sock: sock, TypeID: httpSessionKind(info.Protocol == "https")})()
 	if info.Schema != media.SchemaRTMP {
 		defer h.reportFlow(flow, info, sock)
@@ -93,6 +95,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 		Status: http.StatusOK, ContentType: "video/x-flv",
 		Headers:         []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
 		BodyReader:      streamReader{pr, flow},
+		OnBodyWritten:   flow.traffic.Out,
 		NoContentLength: true,
 	}
 	h.hs.Respond(w, r.Request, rep)
@@ -137,9 +140,12 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 		flow.total = conn.SentBytes()
 		h.reportFlow(flow, info, sock)
 	}()
+	counter := h.reg.OpenTraffic(info)
+	defer counter.Close()
+	writeBinary := func(data []byte) error { return conn.WriteBinaryCount(data, counter.Out) }
 	defer ms.AttachPlayer(media.Player{Sock: sock, TypeID: httpSessionKind(info.Protocol == "wss")})()
 	if info.Schema != media.SchemaRTMP {
-		if err := pumpContainer(ctx, ms, conn.WriteBinary); err != nil {
+		if err := pumpContainer(ctx, ms, writeBinary); err != nil {
 			slog.Debug("WebSocket 直播结束", "err", err)
 		}
 		return
@@ -154,7 +160,7 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 	if err := m.WriteHeaderBlock(&hdr); err != nil {
 		return
 	}
-	if err := conn.WriteBinary(hdr.Bytes()); err != nil {
+	if err := writeBinary(hdr.Bytes()); err != nil {
 		return
 	}
 	sub := rtmpSrc.Subscribe()
@@ -179,7 +185,7 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 			if err := flv.WriteTag(&tag, pkt); err != nil {
 				return
 			}
-			if err := conn.WriteBinary(tag.Bytes()); err != nil {
+			if err := writeBinary(tag.Bytes()); err != nil {
 				return
 			}
 		}

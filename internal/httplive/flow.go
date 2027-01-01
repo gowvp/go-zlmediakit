@@ -9,6 +9,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 	"github.com/gowvp/go-zlmediakit/internal/wsx"
 )
 
@@ -16,6 +17,7 @@ import (
 type liveFlow struct {
 	started time.Time
 	total   uint64
+	traffic *traffic.Counter
 }
 
 // streamReader 在复制响应正文时计数，不把 HTTP 响应头算作媒体流量。

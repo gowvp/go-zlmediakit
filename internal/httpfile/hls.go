@@ -183,6 +183,7 @@ func (h *Handler) replyIndex(r *httpx.Request, tg target, cookie *httpcookie.Coo
 func (h *Handler) replySegment(r *httpx.Request, tg target, cookie *httpcookie.Cookie, hs *hlsState) httpx.Reply {
 	rep := h.sendFile(r, h.hlsPath(r, tg, hs.rootPath()))
 	hs.player.AddByteUsage(replySize(rep))
+	attachHLSTraffic(&rep, hs.player)
 	return withCookie(rep, cookie)
 }
 
@@ -208,6 +209,7 @@ func (h *Handler) hlsReply(r *httpx.Request, cookie *httpcookie.Cookie, hs *hlsS
 		rep = h.sendFile(r, path)
 	}
 	hs.player.AddByteUsage(replySize(rep))
+	attachHLSTraffic(&rep, hs.player)
 	return withCookie(rep, cookie)
 }
 
@@ -223,4 +225,13 @@ func replySize(rep httpx.Reply) uint64 {
 		return uint64(max(rep.BodySize, 0))
 	}
 	return uint64(len(rep.Body))
+}
+
+func attachHLSTraffic(rep *httpx.Reply, p *hls.Player) {
+	if rep.Status != 200 && rep.Status != 206 {
+		return
+	}
+	counter := p.OpenTraffic()
+	rep.OnBodyWritten = counter.Out
+	rep.OnBodyDone = counter.Close
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/gowvp/go-zlmediakit/internal/hook"
 	"github.com/gowvp/go-zlmediakit/internal/media"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // Player 是一个通过 Cookie 播放 HLS 的会话：记录谁在看、看了多久、用了多少流量。
@@ -106,3 +107,6 @@ func (p *Player) reportFlow(total, duration uint64) {
 	s := hook.SessionFrom(&p.sock)
 	go h.FlowReport(context.Background(), p.info, s, total, duration, true)
 }
+
+// OpenTraffic binds one real HTTP HLS response to its stream, independent of cookie expiration.
+func (p *Player) OpenTraffic() *traffic.Counter { return p.env.Registry.OpenTraffic(p.info) }

@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"io"
 	"net"
 	"sync"
 	"time"
@@ -9,11 +10,13 @@ import (
 	"github.com/gowvp/go-zlmediakit/internal/netx"
 	"github.com/gowvp/go-zlmediakit/internal/rtp"
 	"github.com/gowvp/go-zlmediakit/internal/stat"
+	"github.com/gowvp/go-zlmediakit/internal/traffic"
 )
 
 // proxySink 把拉流器的生命周期绑定到本次输出，关闭时防止重复注销。
 type proxySink struct {
-	stats *stat.Registry
+	stats   *stat.Registry
+	traffic *traffic.Counter
 	Output
 	p        *stream
 	timer    *time.Timer
@@ -95,6 +98,7 @@ func (s *proxySink) WriteRTP(p *rtp.Packet, key bool) {
 // Close 允许重试时把可复用的输出交还拉流循环，客户端和管理器重复关闭也只交接一次。
 func (s *proxySink) Close() error {
 	s.once.Do(func() {
+		defer s.traffic.Close()
 		if out, ok := s.Output.(interface{ Detach() bool }); ok && s.p.opt.RetryCount != 0 && s.p.ctx.Err() == nil && out.Detach() {
 			s.p.replay = s.Output
 			return
@@ -130,6 +134,7 @@ func (m *Manager) Control(key string, pause *bool, pos *uint32, speed *float64) 
 type pullConn struct {
 	net.Conn
 	counter PushCounter
+	traffic *traffic.Counter
 }
 
 // TrackPull 给每次拨号分配独立计数器，非代理播放器不需要维护查询状态。
@@ -138,7 +143,7 @@ func TrackPull(sink MediaSink, conn net.Conn) net.Conn {
 	if !ok {
 		return conn
 	}
-	c := &pullConn{Conn: netx.TrackClient(conn, s.stats)}
+	c := &pullConn{Conn: netx.TrackClient(conn, s.stats), traffic: s.traffic}
 	s.p.mu.Lock()
 	s.p.recv = &c.counter
 	s.p.mu.Unlock()
@@ -149,5 +154,52 @@ func TrackPull(sink MediaSink, conn net.Conn) net.Conn {
 func (c *pullConn) Read(b []byte) (int, error) {
 	n, err := c.Conn.Read(b)
 	c.counter.Add(n)
+	c.traffic.In(n)
 	return n, err
+}
+
+// CountPullBody observes bytes actually read from HTTP response bodies.
+func CountPullBody(sink MediaSink, n int) {
+	if s, ok := sink.(*proxySink); ok {
+		s.traffic.In(n)
+	}
+}
+
+type trafficReader struct {
+	io.Reader
+	sink MediaSink
+}
+
+func (r trafficReader) Read(b []byte) (int, error) {
+	n, err := r.Reader.Read(b)
+	CountPullBody(r.sink, n)
+	return n, err
+}
+func TrackPullBody(sink MediaSink, r io.Reader) io.Reader {
+	if _, ok := sink.(*proxySink); !ok {
+		return r
+	}
+	return trafficReader{r, sink}
+}
+
+// TrackPullUDP preserves UDP socket methods required by the RTSP client and counts read datagrams, without per-packet global locking.
+type pullUDP struct {
+	*net.UDPConn
+	traffic *traffic.Counter
+}
+
+func (c pullUDP) ReadFrom(b []byte) (int, net.Addr, error) {
+	n, addr, err := c.UDPConn.ReadFrom(b)
+	c.traffic.In(n)
+	return n, addr, err
+}
+func TrackPullUDP(sink MediaSink, pc net.PacketConn) net.PacketConn {
+	s, ok := sink.(*proxySink)
+	if !ok {
+		return pc
+	}
+	if udp, ok := pc.(*net.UDPConn); ok {
+		return pullUDP{udp, s.traffic}
+	}
+	return pc
 }

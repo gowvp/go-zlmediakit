@@ -76,6 +76,13 @@ func (p *Puller) Run(ctx context.Context, sink proxy.MediaSink) (err error) {
 		// 指定 UDP 时由调用方决定是否重试，不能在对端拒绝时悄悄改成 TCP。
 		c.Protocol = new(gortsplib.ProtocolUDP)
 		c.InitialUDPReadTimeout = mediaTimeout
+		c.ListenPacket = func(network, address string) (net.PacketConn, error) {
+			pc, err := net.ListenPacket(network, address)
+			if err != nil {
+				return nil, err
+			}
+			return proxy.TrackPullUDP(sink, pc), nil
+		}
 	case 2:
 		c.Protocol = new(gortsplib.ProtocolUDPMulticast)
 	default:

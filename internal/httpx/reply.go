@@ -57,6 +57,11 @@ type Reply struct {
 	// BodySize 是 BodyReader 里要发送的字节数。
 	BodySize int64
 
+	// OnBodyWritten observes successfully written response-body bytes, excluding HTTP headers.
+	// Long streams report each write; finite responses report the completed copy (including partial failures).
+	OnBodyWritten func(int)
+	OnBodyDone    func()
+
 	// Close 为真表示回完就断开连接，Connection 头写 close（调用方的 Headers 里另有 Connection 时以它为准）。
 	Close bool
 
@@ -150,6 +155,9 @@ func (s *Server) buildHeaders(r *http.Request, rep Reply) headerSet {
 // 要断开连接的响应（Close、请求要求 close、HTTP/1.0 请求）自己写出完整报文再关连接，
 // 这样状态文字、Connection 头都和官方版一致；其余响应交给标准库在长连接上发送。
 func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
+	if rep.OnBodyDone != nil {
+		defer rep.OnBodyDone()
+	}
 	if rep.BodyReader != nil {
 		defer rep.BodyReader.Close() //nolint:errcheck // 尽力清理：文件已读完或发送失败
 	}
@@ -181,14 +189,34 @@ func (s *Server) Respond(w http.ResponseWriter, r *http.Request, rep Reply) {
 func (rep Reply) writeBody(w io.Writer, unbounded bool) error {
 	if rep.BodyReader != nil {
 		if unbounded {
+			if rep.OnBodyWritten != nil {
+				w = bodyCounter{w, rep.OnBodyWritten}
+			}
 			_, err := io.Copy(w, rep.BodyReader)
 			return err
 		}
-		_, err := io.CopyN(w, rep.BodyReader, rep.BodySize)
+		n, err := io.CopyN(w, rep.BodyReader, rep.BodySize)
+		if rep.OnBodyWritten != nil {
+			rep.OnBodyWritten(int(n))
+		}
 		return err
 	}
-	_, err := w.Write(rep.Body)
+	n, err := w.Write(rep.Body)
+	if rep.OnBodyWritten != nil {
+		rep.OnBodyWritten(n)
+	}
 	return err
+}
+
+type bodyCounter struct {
+	io.Writer
+	report func(int)
+}
+
+func (w bodyCounter) Write(b []byte) (int, error) {
+	n, err := w.Writer.Write(b)
+	w.report(n)
+	return n, err
 }
 
 // streamBody 接管连接写出无 Content-Length 的直播响应，正文读完前保持连接；和官方 http-flv 一样。
@@ -249,11 +277,16 @@ func (s *Server) writeAndClose(w http.ResponseWriter, r *http.Request, rep Reply
 		buf.WriteString(kv.Name + ": " + kv.Value + "\r\n")
 	}
 	buf.WriteString("\r\n")
+	headerBytes := buf.Len()
 	if r.Method != http.MethodHead && rep.BodyReader == nil {
 		buf.Write(rep.Body)
 	}
 	if err := conn.SetWriteDeadline(time.Now().Add(writeTimeout)); err == nil {
-		if _, err := conn.Write(buf.Bytes()); err != nil {
+		n, err := conn.Write(buf.Bytes())
+		if rep.OnBodyWritten != nil && r.Method != http.MethodHead && rep.BodyReader == nil {
+			rep.OnBodyWritten(max(0, n-headerBytes))
+		}
+		if err != nil {
 			s.logWriteError(r, err)
 		} else if r.Method != http.MethodHead && rep.BodyReader != nil {
 			if err := rep.writeBody(conn, rep.NoContentLength); err != nil {

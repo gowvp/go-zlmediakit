@@ -29,6 +29,8 @@ const (
 
 // HLSPuller 的状态由 Run 独占，重连时代理工厂会分配新实例。
 type HLSPuller struct {
+	trafficSink proxy.MediaSink
+
 	URL             string
 	Client          *httpclient.Client
 	playURL         string
@@ -54,6 +56,8 @@ func NewHLSPuller(rawURL string, c *httpclient.Client) *HLSPuller {
 
 // Run 根据索引的下次刷新时间和片段播放进度取流，避免队列里有片段时停止刷新。
 func (p *HLSPuller) Run(ctx context.Context, sink proxy.MediaSink) error {
+	p.trafficSink = sink
+	defer func() { p.trafficSink = nil }()
 	dec := newTSToSink(sink)
 	for ctx.Err() == nil {
 		if p.playlist == nil || p.playlist.Live && !time.Now().Before(p.nextIndex) {
@@ -113,6 +117,7 @@ func (p *HLSPuller) fetchIndex(ctx context.Context) error {
 		if resp.Status != http.StatusOK && resp.Status != http.StatusPartialContent {
 			return errHTTPStatus(resp.Status)
 		}
+		proxy.CountPullBody(p.trafficSink, len(resp.Body))
 		pl, err := ParseM3U8(resp.URL, string(resp.Body))
 		if err != nil {
 			return err
@@ -175,6 +180,7 @@ func (p *HLSPuller) fetchSegment(ctx context.Context, dec *tsToSink, seg Segment
 	resp, err := p.Client.Do(ctx, seg.URL, httpclient.Options{CompleteTimeout: timeout})
 	if err == nil {
 		if resp.Status == http.StatusOK || resp.Status == http.StatusPartialContent {
+			proxy.CountPullBody(p.trafficSink, len(resp.Body))
 			err = dec.feed(resp.Body)
 		} else {
 			err = errHTTPStatus(resp.Status)
