@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -47,7 +48,8 @@ func TestRTP_GBNoneReaderLateClose(t *testing.T) {
 	if r["code"] != float64(0) || r["port"] == nil {
 		t.Fatalf("开国标 RTP 端口失败 %v", r)
 	}
-	stop := gbPush(t, "tcp", int(r["port"].(float64)), pkts)
+	var expectedStop atomic.Bool
+	stop := gbPushWithExpectedStop(t, "tcp", int(r["port"].(float64)), pkts, &expectedStop)
 	defer stop()
 	gbWaitSchemas(t, srv, "rtmp", "rtsp")
 	// 真实初始观众完成播放并离开，触发最后读者离开的无人计时器。
@@ -67,6 +69,8 @@ func TestRTP_GBNoneReaderLateClose(t *testing.T) {
 	}
 	t.Log("迟到 close=true 回调未误断在播国标流")
 	if delay == "3000" {
+		// 此后才允许发送端因正常关流收到 broken pipe；前一轮误断仍会失败。
+		expectedStop.Store(true)
 		gbWaitSecondNoneReaderClose(t, srv, h)
 	}
 }

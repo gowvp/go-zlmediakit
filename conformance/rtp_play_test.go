@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -85,6 +86,12 @@ func gbPSPacketsRepeat(t *testing.T, codec string, repetitions int) [][]byte {
 // 返回的停止函数等待发送协程退出，避免上一轮的包落进复用的端口。
 func gbPush(t *testing.T, network string, port int, pkts [][]byte) func() {
 	t.Helper()
+	return gbPushWithExpectedStop(t, network, port, pkts, nil)
+}
+
+// gbPushWithExpectedStop 仅在测试明确进入正常停流阶段时允许发送连接被服务端断开。
+func gbPushWithExpectedStop(t *testing.T, network string, port int, pkts [][]byte, expectedStop *atomic.Bool) func() {
+	t.Helper()
 	conn, err := net.DialTimeout(network, net.JoinHostPort("127.0.0.1", strconv.Itoa(port)), gbPlayWait)
 	if err != nil {
 		t.Fatal(err)
@@ -105,7 +112,7 @@ func gbPush(t *testing.T, network string, port int, pkts [][]byte) func() {
 				p = rtptest.TCPFrame(p)
 			}
 			if _, err := conn.Write(p); err != nil {
-				if ctx.Err() == nil {
+				if ctx.Err() == nil && (expectedStop == nil || !expectedStop.Load()) {
 					t.Errorf("国标推流中断 %v", err)
 				}
 				return
