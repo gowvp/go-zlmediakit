@@ -36,3 +36,7 @@ go vet ./internal/rtpserver ./internal/media ./internal/webapi ./conformance
 ```
 
 原始完整测试日志保留在该独立工作树的 `tmp/gb-none-reader-evidence/`。新分支 `fix/gb-none-reader-race` 未推送、不修改 main 或 v0.1.4 标签。
+
+最终重复回归：加速用例连续两轮均通过，RTMP 120 帧、RTSP 121 帧，第二次无人回调正常关闭。测试发送端仅在已确认新观众完整播放、进入明确预期正常关闭阶段时允许 TCP 断开；提前断开仍判为错误，避免期望的服务关闭被误当作回归。
+
+旧接口金样覆盖国标 RTP UDP/TCP 主动/被动/多路复用、MP4 录制、媒体生命周期及强制关闭、RTMP 迟到回调、直播无人观看和 auto_close，全部通过（`go test ./conformance -run '^Test(RTP_(udpIngest|tcpPassiveIngest|tcpActiveIngest|multiplex)|Record_mp4Flow|Media_lifecycle|RTMPLateClose|Muxer_(noneReaderEvent|autoClose))$' -count=1`）。现有流量统计真实进程测试 `TestTrafficStatsProcess`、相关三个包完整 race、vet、源码门禁均通过。
