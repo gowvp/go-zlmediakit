@@ -39,6 +39,7 @@ func (c *Conn) WriteBinary(p []byte) error {
 }
 
 // WriteBinaryCount observes bytes actually written for the binary frame, including its header.
+// WriteBinaryCount 发送二进制帧并报告实际写出的字节。
 func (c *Conn) WriteBinaryCount(p []byte, count func(int)) error {
 	return c.writeFrameCount(OpBinary, p, count)
 }
@@ -52,6 +53,8 @@ func (c *Conn) WriteClose(code uint16, reason string) error {
 // writeFrame 把帧头和负载在同一把锁内连续写出，保证并发写入的帧不会交错。
 // 帧头和负载分两次写：负载可能很大（几十 KB 的 FLV 数据），不为了合并成一次写而复制它。
 func (c *Conn) writeFrame(op byte, p []byte) error { return c.writeFrameCount(op, p, nil) }
+
+// writeFrameCount 组装帧头并按实际成功写入长度返回。
 func (c *Conn) writeFrameCount(op byte, p []byte, count func(int)) error {
 	var buf [maxHeaderLen]byte
 	head := AppendHeader(buf[:0], Header{Fin: true, Opcode: op, Len: uint64(len(p))})

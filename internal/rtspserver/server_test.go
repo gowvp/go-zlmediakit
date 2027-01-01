@@ -34,6 +34,7 @@ func startServer(t *testing.T, groups *Multicast) (string, *media.Registry) {
 func startServerMerge(t *testing.T, groups *Multicast, merge func() MergeConfig) (string, *media.Registry) {
 	t.Helper()
 	reg := media.NewRegistry(nil)
+	reg.Traffic.Enable()
 	srv := NewServer(ServerConfig{Multicast: groups, Media: reg, MaxRTPSize: 10, Transport: -1, Merge: merge})
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

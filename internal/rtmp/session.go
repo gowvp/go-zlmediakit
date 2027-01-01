@@ -269,7 +269,7 @@ func (s *session) onRead(r readResult) {
 func (s *session) onRecv(data []byte) error {
 	s.lastRecv = time.Now()
 	s.totalBytes += uint64(len(data))
-	if !s.trafficPlayer {
+	if s.trafficCounter != nil && !s.trafficPlayer {
 		s.trafficCounter.In(len(data))
 	}
 	if len(s.in) > maxParseBuffer {
@@ -333,7 +333,7 @@ func (s *session) flush() {
 	// 官方 onSendRawData 在交给套接字之前计入所有握手、控制和媒体数据。
 	s.totalBytes += uint64(len(s.out))
 	n, err := s.conn.Write(s.out)
-	if s.trafficPlayer {
+	if s.trafficCounter != nil && s.trafficPlayer {
 		s.trafficCounter.Out(n)
 	}
 	s.out = s.out[:0]
@@ -438,6 +438,7 @@ func errText(err error) string {
 	return err.Error()
 }
 
+// bindTraffic 在流鉴权成功后关联本次 RTMP 会话。
 func (s *session) bindTraffic(player bool) {
 	s.trafficCounter.Close()
 	s.trafficCounter = nil

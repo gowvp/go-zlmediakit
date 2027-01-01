@@ -166,6 +166,8 @@ func runService(ctx context.Context, stop context.CancelFunc, opts cli.Options, 
 	client.Stats = stats
 	hc := hook.New(cfg, client)
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
+	stopTraffic := hc.StartTraffic(ctx, reg.Traffic)
+	defer stopTraffic()
 	sessions := netx.NewRegistry()
 	reg.Stats, sessions.Stats = stats, stats
 	hlsSvc, mp4 := newMediaPlane(cfg, reg, hc, exe)

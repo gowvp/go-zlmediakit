@@ -158,7 +158,7 @@ func (c *pullConn) Read(b []byte) (int, error) {
 	return n, err
 }
 
-// CountPullBody observes bytes actually read from HTTP response bodies.
+// CountPullBody 累计 HTTP 代理实际读取的响应体字节。
 func CountPullBody(sink MediaSink, n int) {
 	if s, ok := sink.(*proxySink); ok {
 		s.traffic.In(n)
@@ -170,13 +170,16 @@ type trafficReader struct {
 	sink MediaSink
 }
 
+// Read 代理原始读取并仅累计实际收到的数据。
 func (r trafficReader) Read(b []byte) (int, error) {
 	n, err := r.Reader.Read(b)
 	CountPullBody(r.sink, n)
 	return n, err
 }
+
+// TrackPullBody 在启用时才包装 HTTP 响应体。
 func TrackPullBody(sink MediaSink, r io.Reader) io.Reader {
-	if _, ok := sink.(*proxySink); !ok {
+	if s, ok := sink.(*proxySink); !ok || s.traffic == nil {
 		return r
 	}
 	return trafficReader{r, sink}
@@ -188,14 +191,17 @@ type pullUDP struct {
 	traffic *traffic.Counter
 }
 
+// ReadFrom 保留 UDP 读取语义并累计已收到的字节。
 func (c pullUDP) ReadFrom(b []byte) (int, net.Addr, error) {
 	n, addr, err := c.UDPConn.ReadFrom(b)
 	c.traffic.In(n)
 	return n, addr, err
 }
+
+// TrackPullUDP 在启用时才包装 UDP 字节计数。
 func TrackPullUDP(sink MediaSink, pc net.PacketConn) net.PacketConn {
 	s, ok := sink.(*proxySink)
-	if !ok {
+	if !ok || s.traffic == nil {
 		return pc
 	}
 	if udp, ok := pc.(*net.UDPConn); ok {

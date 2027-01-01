@@ -33,12 +33,12 @@ type rtcFlow struct {
 
 // newFlow 只为有回调客户端的推拉会话创建计数器，保留原始 RTC 地址和查询参数。
 func (m *Manager) newFlow(info media.MediaInfo, hooks *hook.Client, mode string) *rtcFlow {
-	if hooks == nil && m.Traffic == nil {
-		return nil
-	}
 	var counter *traffic.Counter
 	if mode != "talk" {
 		counter = m.Traffic.Open(traffic.Key{Vhost: info.Vhost, App: info.App, Stream: info.Stream})
+	}
+	if hooks == nil && counter == nil {
+		return nil
 	}
 	return &rtcFlow{hooks: hooks, info: info, started: time.Now(), seq: m.flowSeq.Add(1), counter: counter, mode: mode}
 }
@@ -51,9 +51,10 @@ func (f *rtcFlow) BindLocalStream(_ *interceptor.StreamInfo, out interceptor.RTP
 	return interceptor.RTPWriterFunc(func(h *rtp.Header, b []byte, a interceptor.Attributes) (int, error) {
 		n, err := out.Write(h, b, a)
 		if err == nil {
-			f.total.Add(uint64(h.MarshalSize() + len(b)))
-			if f.mode == "play" {
-				f.counter.Out(h.MarshalSize() + len(b))
+			size := h.MarshalSize() + len(b)
+			f.total.Add(uint64(size))
+			if f.counter != nil && f.mode == "play" {
+				f.counter.Out(size)
 			}
 		}
 		return n, err
@@ -65,7 +66,7 @@ func (f *rtcFlow) BindRemoteStream(_ *interceptor.StreamInfo, in interceptor.RTP
 	return interceptor.RTPReaderFunc(func(b []byte, a interceptor.Attributes) (int, interceptor.Attributes, error) {
 		n, attr, err := in.Read(b, a)
 		f.total.Add(uint64(n))
-		if f.mode == "push" {
+		if f.counter != nil && f.mode == "push" {
 			f.counter.In(n)
 		}
 		return n, attr, err
@@ -77,7 +78,7 @@ func (f *rtcFlow) BindRTCPReader(in interceptor.RTCPReader) interceptor.RTCPRead
 	return interceptor.RTCPReaderFunc(func(b []byte, a interceptor.Attributes) (int, interceptor.Attributes, error) {
 		n, attr, err := in.Read(b, a)
 		f.total.Add(uint64(n))
-		if f.mode == "push" {
+		if f.counter != nil && f.mode == "push" {
 			f.counter.In(n)
 		}
 		return n, attr, err

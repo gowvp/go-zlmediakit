@@ -213,6 +213,7 @@ type bodyCounter struct {
 	report func(int)
 }
 
+// Write 保留写入结果并累计真实写出的响应字节。
 func (w bodyCounter) Write(b []byte) (int, error) {
 	n, err := w.Writer.Write(b)
 	w.report(n)

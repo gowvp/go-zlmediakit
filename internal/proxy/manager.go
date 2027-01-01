@@ -52,7 +52,7 @@ type Factory func(Options, func()) (Puller, Output, error)
 
 // Manager 按流名保留一个代理，网络操作和媒体注销都在表锁外执行。
 type Manager struct {
-	Traffic *traffic.Tracker
+	Traffic *traffic.Gate
 	Stats   *stat.Registry // 开始拉流前由入口绑定。
 	mu      sync.Mutex
 	entries map[string]*stream

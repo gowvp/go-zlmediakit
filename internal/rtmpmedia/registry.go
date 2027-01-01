@@ -334,6 +334,7 @@ func (r *Registry) finishDrop(s *Stream, ms *media.Source) {
 }
 
 // OpenTraffic is used only for externally authenticated RTMP sessions, not internal transmuxing.
+// OpenTraffic 按 RTMP 流标识关联会话统计。
 func (r *Registry) OpenTraffic(info rtmp.MediaInfo) *traffic.Counter {
 	return r.svc.Media.OpenTraffic(info)
 }

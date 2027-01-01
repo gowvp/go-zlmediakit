@@ -1,14 +1,16 @@
 package webapi
 
 import (
-	"github.com/gowvp/go-zlmediakit/internal/media"
 	"strings"
 	"testing"
+
+	"github.com/gowvp/go-zlmediakit/internal/media"
 )
 
+// TestTrafficStatsSecretAndRetention 验证新接口沿用鉴权并保留已结束短会话。
 func TestTrafficStatsSecretAndRetention(t *testing.T) {
 	var reg *media.Registry
-	env := startAPI(t, "", func(o *Options) { reg = media.NewRegistry(nil); o.Media = reg })
+	env := startAPI(t, "", func(o *Options) { reg = media.NewRegistry(nil); reg.Traffic.Enable(); o.Media = reg })
 	c := reg.OpenTraffic(media.MediaInfo{MediaTuple: media.MediaTuple{Vhost: "__defaultVhost__", App: "a", Stream: "private"}})
 	c.In(44)
 	c.Close()

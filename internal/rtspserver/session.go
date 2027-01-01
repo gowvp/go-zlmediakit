@@ -264,6 +264,7 @@ func fullURL(r *rtsp.Request) string {
 }
 
 // open 验证媒体地址后先执行 Hook，只有授权成功的请求才能登记或查找媒体源。
+// 允许超长：保留 RTSP 鉴权、初始化与统计登记的会话时序。
 func (s *session) open(r *rtsp.Request) error {
 	if s.id != "" || s.nonce != "" && (s.base != fullURL(r) || r.Method != "DESCRIBE") {
 		return s.reject(r, "454 Session Not Found", "")
@@ -424,13 +425,16 @@ func (s *session) Close() bool {
 
 // Only the source-facing input and viewer-facing output are media traffic.
 // RTSP control bytes in those directions are included after stream authentication.
+// trafficIn 仅累计已经绑定统计的输入连接字节。
 func (s *session) trafficIn(n int) {
-	if s.publisher {
+	if s.trafficCounter != nil && s.publisher {
 		s.trafficCounter.In(n)
 	}
 }
+
+// trafficOut 仅累计已经绑定统计的输出连接字节。
 func (s *session) trafficOut(n int) {
-	if !s.publisher {
+	if s.trafficCounter != nil && !s.publisher {
 		s.trafficCounter.Out(n)
 	}
 }

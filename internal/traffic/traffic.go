@@ -25,16 +25,21 @@ type Counter struct {
 	entry    *entry
 }
 
+// In 增加成功接收的方向字节，未启用或已关闭时立即返回。
 func (c *Counter) In(n int) {
-	if c != nil && n > 0 {
+	if c != nil && n > 0 && !c.owner.stopped.Load() {
 		c.inbound.Add(uint64(n))
 	}
 }
+
+// Out 增加成功写出的方向字节，计数仅写当前连接。
 func (c *Counter) Out(n int) {
-	if c != nil && n > 0 {
+	if c != nil && n > 0 && !c.owner.stopped.Load() {
 		c.outbound.Add(uint64(n))
 	}
 }
+
+// Close 在连接结束时归并累计字节；重复关闭由归并表保证幂等。
 func (c *Counter) Close() {
 	if c == nil {
 		return
@@ -53,6 +58,7 @@ type entry struct {
 
 type Tracker struct {
 	mu          sync.Mutex
+	stopped     atomic.Bool
 	epoch       string
 	seq         uint64
 	streams     map[Key]*entry
@@ -63,6 +69,7 @@ type Tracker struct {
 	evictions   uint64
 }
 
+// New 创建唯一统计周期，流表只在功能开启后分配。
 func New() *Tracker {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {
@@ -71,12 +78,16 @@ func New() *Tracker {
 	return &Tracker{epoch: hex.EncodeToString(b[:]), streams: make(map[Key]*entry), now: time.Now, retention: Retention, maxRetained: MaxRetained}
 }
 
+// Open 按源流标识注册一条连接并返回独立计数器。
 func (t *Tracker) Open(key Key) *Counter {
 	if t == nil || key.App == "" || key.Stream == "" {
 		return nil
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.stopped.Load() {
+		return nil
+	}
 	now := t.now()
 	t.prune(now)
 	e := t.streams[key]
@@ -95,9 +106,13 @@ func (t *Tracker) Open(key Key) *Counter {
 	return c
 }
 
+// close 把已结束连接的计数转入持久的当期累计，关闭后短会话仍可查询。
 func (t *Tracker) close(c *Counter) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.stopped.Load() {
+		return
+	}
 	e := c.entry
 	if _, ok := e.active[c]; !ok {
 		return
@@ -112,6 +127,7 @@ func (t *Tracker) close(c *Counter) {
 	t.prune(e.updated)
 }
 
+// prune 优先淘汰失效或超过上限的无连接流，活跃流不淘汰。
 func (t *Tracker) prune(now time.Time) {
 	for t.idle.Len() > 0 {
 		n := t.idle.Front()
@@ -133,18 +149,23 @@ type Sample struct {
 	ActiveSessions              int
 }
 type Snapshot struct {
+	Enabled   bool
 	Epoch     string
 	SampledAt int64
 	Evictions uint64
 	Data      []Sample
 }
 
+// Snapshot 得到所有活跃与已结束连接的流累计快照，不重置计数。
 func (t *Tracker) Snapshot() Snapshot {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+	if t.stopped.Load() {
+		return Snapshot{}
+	}
 	now := t.now()
 	t.prune(now)
-	out := Snapshot{Epoch: t.epoch, SampledAt: now.UnixMilli(), Evictions: t.evictions, Data: make([]Sample, 0, len(t.streams))}
+	out := Snapshot{Enabled: true, Epoch: t.epoch, SampledAt: now.UnixMilli(), Evictions: t.evictions, Data: make([]Sample, 0, len(t.streams))}
 	for _, e := range t.streams {
 		s := Sample{Key: e.key, Generation: e.generation, CreatedAt: e.created.UnixMilli(), UpdatedAt: e.updated.UnixMilli(), InboundBytes: e.inbound, OutboundBytes: e.outbound, ActiveSessions: len(e.active)}
 		if len(e.active) > 0 {
@@ -157,4 +178,25 @@ func (t *Tracker) Snapshot() Snapshot {
 		out.Data = append(out.Data, s)
 	}
 	return out
+}
+
+// stop 标记旧周期不可用并立即解除全表引用。仍在使用的连接计数对象随连接回收。
+func (t *Tracker) stop() {
+	t.stopped.Store(true)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, e := range t.streams {
+		clear(e.active)
+		e.idle = nil
+	}
+	clear(t.streams)
+	t.idle.Init()
+}
+
+// Writer 给 HTTP 响应提供可选写入计数；关闭时不设置回调，不包裹正常响应流。
+func (c *Counter) Writer() func(int) {
+	if c == nil {
+		return nil
+	}
+	return c.Out
 }

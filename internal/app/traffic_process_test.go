@@ -12,8 +12,8 @@ import (
 	w "github.com/gowvp/go-zlmediakit/conformance/scenarios/rtmpwire"
 )
 
-// Exercise a real MediaServer process and actual RTMP push/play and HTTP-FLV traffic.
-// The HTTP viewer is opened and closed between API reads; its traffic must survive.
+// TestTrafficStatsProcess 通过真实 MediaServer 进程验证默认关闭、热启、真实 RTMP/HTTP-FLV 会话字节和回调。
+// 允许超长：同一推流依次连接播放端、关闭统计并验证重启后的周期。
 func TestTrafficStatsProcess(t *testing.T) {
 	hp, rp := freePort(t), freePort(t)
 	conf := rtmpConf(t, hp, rp, 0)

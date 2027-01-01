@@ -214,11 +214,10 @@ func (p *Process) InputRTP(udp bool, sock media.SockInfo, data []byte) error {
 		if first {
 			p.cacheStart = p.env.now()
 			p.emitOnPublish()
+			p.trafficCounter = p.env.Registry.OpenTraffic(p.info)
 		}
 	}
-	if p.trafficCounter == nil {
-		p.trafficCounter = p.env.Registry.OpenTraffic(p.info)
-	}
+
 	p.trafficCounter.In(len(data))
 	p.totalBytes += uint64(len(data))
 	p.dumpPacket(data)

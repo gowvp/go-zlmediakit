@@ -41,7 +41,7 @@ type Manager struct {
 	// Sessions 是全进程共用的会话登记表：播放中的 WebRTC 观看者登记进去，getAllSession 能列出、kick_session 能踢掉。
 	// 启动监听后、接受请求前由调用方设置；为空时不登记。
 	Sessions *netx.Registry
-	Traffic  *traffic.Tracker
+	Traffic  *traffic.Gate
 
 	cfg      *config.Config
 	udp      ice.UDPMux
@@ -173,6 +173,7 @@ func (m *Manager) Push(req PublishRequest, offer Offer, hooks *hook.Client) (str
 }
 
 // start 只在协商成功后公布可删除的会话，和关闭共享端口的流程共用一个计数器。
+// 允许超长：同一操作完成会话协商、注册、失败清理及关闭计数。
 func (m *Manager) start(p *player, ip string, offer Offer) (string, string, error) {
 	m.mu.Lock()
 	if m.ctx.Err() != nil {

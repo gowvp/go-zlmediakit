@@ -95,7 +95,7 @@ func (h *Handler) serveHTTP(w http.ResponseWriter, r *httpx.Request) bool {
 		Status: http.StatusOK, ContentType: "video/x-flv",
 		Headers:         []httpx.Header{{Name: "Cache-Control", Value: "no-store"}},
 		BodyReader:      streamReader{pr, flow},
-		OnBodyWritten:   flow.traffic.Out,
+		OnBodyWritten:   flow.traffic.Writer(),
 		NoContentLength: true,
 	}
 	h.hs.Respond(w, r.Request, rep)
@@ -142,7 +142,10 @@ func (h *Handler) runWS(ctx context.Context, conn *wsx.Conn, info media.MediaInf
 	}()
 	counter := h.reg.OpenTraffic(info)
 	defer counter.Close()
-	writeBinary := func(data []byte) error { return conn.WriteBinaryCount(data, counter.Out) }
+	writeBinary := conn.WriteBinary
+	if counter != nil {
+		writeBinary = func(data []byte) error { return conn.WriteBinaryCount(data, counter.Out) }
+	}
 	defer ms.AttachPlayer(media.Player{Sock: sock, TypeID: httpSessionKind(info.Protocol == "wss")})()
 	if info.Schema != media.SchemaRTMP {
 		if err := pumpContainer(ctx, ms, writeBinary); err != nil {

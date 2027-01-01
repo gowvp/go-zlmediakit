@@ -49,6 +49,7 @@ func appendChunkSpans(dst net.Buffers, body [][]byte, size int, stamp uint32, ch
 
 // sendSegmentedMedia 保证已排队的控制消息先发送，媒体发送和确认沿用同一会话排序。
 // 仅此同步调用持有借用的原码片段；发送完成或失败都释放会话中对片段的引用。
+// 允许超长：同一批发送、计数和片段引用必须按会话时序处理。
 func (s *session) sendSegmentedMedia(p *Packet) error {
 	if len(s.out) > 0 {
 		s.flush()
@@ -63,7 +64,7 @@ func (s *session) sendSegmentedMedia(p *Packet) error {
 	s.totalBytes += uint64(n)
 	s.bytesSent += uint64(n)
 	written, err := s.conn.WriteBuffers(&view)
-	if s.trafficPlayer {
+	if s.trafficCounter != nil && s.trafficPlayer {
 		s.trafficCounter.Out(int(written))
 	}
 	clear(wire)

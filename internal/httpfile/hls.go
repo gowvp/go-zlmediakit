@@ -227,11 +227,15 @@ func replySize(rep httpx.Reply) uint64 {
 	return uint64(len(rep.Body))
 }
 
+// attachHLSTraffic 按实际 HLS 响应累计播放字节。
 func attachHLSTraffic(rep *httpx.Reply, p *hls.Player) {
 	if rep.Status != 200 && rep.Status != 206 {
 		return
 	}
 	counter := p.OpenTraffic()
+	if counter == nil {
+		return
+	}
 	rep.OnBodyWritten = counter.Out
 	rep.OnBodyDone = counter.Close
 }

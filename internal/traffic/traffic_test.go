@@ -6,6 +6,8 @@ import (
 	"time"
 )
 
+// TestRetainedShortSessions 验证短会话关闭后累计、重复关闭和超期淘汰。
+// 允许超长：在同一统计周期顺序观察关闭、重连与淘汰。
 func TestRetainedShortSessions(t *testing.T) {
 	tr := New()
 	now := time.Now()
@@ -47,6 +49,7 @@ func TestRetainedShortSessions(t *testing.T) {
 	}
 }
 
+// BenchmarkTrafficCounter 测量启用统计时每条连接更新入站和出站原子计数的成本。
 func BenchmarkTrafficCounter(b *testing.B) {
 	tr := New()
 	c := tr.Open(Key{"v", "a", "s"})
@@ -57,6 +60,8 @@ func BenchmarkTrafficCounter(b *testing.B) {
 		c.Out(1200)
 	}
 }
+
+// BenchmarkTrafficSnapshot1000 测量一千个流统计快照的时间与分配。
 func BenchmarkTrafficSnapshot1000(b *testing.B) {
 	tr := New()
 	for i := range 1000 {
@@ -66,6 +71,8 @@ func BenchmarkTrafficSnapshot1000(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		_ = tr.Snapshot()
+		if snap := tr.Snapshot(); !snap.Enabled {
+			b.Fatal("disabled tracker")
+		}
 	}
 }

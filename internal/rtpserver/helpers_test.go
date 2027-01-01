@@ -101,6 +101,7 @@ func newTestEnv(t *testing.T, h *fakeHooks, kv map[string]string) *Env {
 		t.Fatal(err)
 	}
 	reg := media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(cfg.Snapshot()) })
+	reg.Traffic.Enable()
 	env := &Env{Config: cfg, Registry: reg, CheckInterval: 20 * time.Millisecond}
 	if h != nil {
 		env.Hooks = h

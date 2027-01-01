@@ -113,6 +113,7 @@ type observedReader struct {
 	observe func(int)
 }
 
+// Read 统计实际读入的媒体数据，不改变原始读取结果。
 func (r observedReader) Read(b []byte) (int, error) {
 	n, err := r.Reader.Read(b)
 	r.observe(n)

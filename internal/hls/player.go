@@ -108,5 +108,5 @@ func (p *Player) reportFlow(total, duration uint64) {
 	go h.FlowReport(context.Background(), p.info, s, total, duration, true)
 }
 
-// OpenTraffic binds one real HTTP HLS response to its stream, independent of cookie expiration.
+// OpenTraffic 将真实 HLS 响应关联到媒体流，不依赖 Cookie 过期。
 func (p *Player) OpenTraffic() *traffic.Counter { return p.env.Registry.OpenTraffic(p.info) }

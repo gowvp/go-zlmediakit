@@ -24,6 +24,10 @@ import (
 const (
 	// KeySecret 是 HTTP API 密钥的配置键。
 	KeySecret = "api.secret"
+	// KeyTrafficHook 是 Go-ZLM 可选的通道累计流量回调地址。
+	KeyTrafficHook = "hook.on_traffic_stats"
+	// KeyTrafficInterval 是回调周期（秒），缺省时使用 30 秒。
+	KeyTrafficInterval = "hook.traffic_interval"
 	// KeyMediaServerID 是服务器 ID 的配置键，官方版每次启动都随机生成 16 位。
 	KeyMediaServerID = "general.mediaServerId"
 	// DefaultSecret 是官方版内置的默认 api.secret；启动时发现还是它（或空串）就会被随机值替换。
@@ -178,7 +182,9 @@ func (c *Config) Load(path string) (loaded bool, err error) {
 		return false, c.dumpLocked(path)
 	}
 	for _, key := range c.ref.mergeFrom(doc) {
-		slog.Warn("unknow config", "key", key)
+		if !optionalTrafficKey(key) {
+			slog.Warn("unknow config", "key", key)
+		}
 	}
 	old := c.publish()
 	c.reload.Emit(reloadEvent{old: old, cur: c.snap.Load()})

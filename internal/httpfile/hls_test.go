@@ -134,6 +134,7 @@ func startHLS(t *testing.T, ini string, hooks bool) *hlsTestEnv {
 	he.cookies = httpcookie.New(he.clock.now)
 	he.testEnv = startEnvWith(t, ini, hooks, he.cookies, func(e *testEnv, h *Handler, _ *hook.Client) {
 		he.reg = media.NewRegistry(func() media.RegistryConfig { return media.RegistryConfigFrom(e.cfg.Snapshot()) })
+		he.reg.Traffic.Enable()
 		he.hls = &hls.Env{
 			Config: e.cfg, Registry: he.reg, Hooks: he.flow, Clock: he.clock.now,
 			AbsolutePath: func(rel, root string) string { return AbsolutePath(rel, root, filepath.ToSlash(e.dir)) },
