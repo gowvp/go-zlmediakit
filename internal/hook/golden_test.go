@@ -26,6 +26,7 @@ type goldenHook struct {
 // TestServerStartedMatchesOfficialGolden 用官方版录下的 on_server_started 原始请求（金样）比对 Go 版发出的请求：
 // 请求头集合和请求体逐字节一致。金样里的占位符（端口、密钥、Hook 地址）换成测试里实际写进配置的值；
 // Content-Length 随体里 Hook 地址的长度变化，只验证等于实际体长。
+// 允许超长：在同一测试里保留官方原始请求、唯一批准差异和所有字段的完整比较。
 func TestServerStartedMatchesOfficialGolden(t *testing.T) {
 	root := harness.ModuleRoot(t)
 	raw, err := os.ReadFile(filepath.Join(root, "testdata", "golden", "conformance", "TestHook_serverStarted.json"))
