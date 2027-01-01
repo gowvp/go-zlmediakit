@@ -48,11 +48,12 @@ func TestRTP_GBNoneReaderLateClose(t *testing.T) {
 	gbWaitSchemas(t, srv, "rtmp", "rtsp")
 	// 真实初始观众完成播放并离开，触发最后读者离开的无人计时器。
 	gbDecodeRTSP(t, srv)
+	initialClosed := time.Now()
 	if _, err := h.WaitFor(muxerNoneReaderHook, 1, muxerHookWait); err != nil {
 		t.Fatal("未收到无人观看回调", err)
 	}
 	waiting := time.Now()
-	t.Logf("已收到无人观看回调，服务端应答阻塞 %s（无人超时 %sms）", gbLateHookDelay, delay)
+	t.Logf("首观众退出后 %s 收到无人观看回调，服务端应答阻塞 %s（配置 %sms）", waiting.Sub(initialClosed), gbLateHookDelay, delay)
 	players := gbLatePlayers(t, srv)
 	gbWaitLateReader(t, srv, waiting)
 	// 观察真实影音接收直到回调返回后仍能保持播放，不能仅测试空壳 Source 是否存在。
